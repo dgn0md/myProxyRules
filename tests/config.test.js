@@ -1699,16 +1699,35 @@ test('Apple real-IP DNS exceptions preserve encrypted route-specific resolvers a
     assert.equal(suffixMatches('icloud-content.com', host), false);
 });
 
-test('dynamic AI provider and DNS policy share the AI egress group', () => {
+test('dynamic AI provider and DNS policy share the AI egress group and precede Google', () => {
   const config = build().config;
-  assert.ok(config.rules.includes('RULE-SET,ai,AI'));
-  assert.deepEqual(
-    config.rules.filter((rule) => rule.endsWith(',AI')),
-    ['RULE-SET,ai,AI'],
-  );
+  const aiIndex = config.rules.indexOf('RULE-SET,ai,AI');
+  const googleIndex = config.rules.indexOf('RULE-SET,google,Google');
+  assert.ok(aiIndex >= 0);
+  assert.ok(aiIndex < googleIndex, 'AI must precede Google so Google AI domains route to AI');
+  for (const rule of [
+    'DOMAIN,openai-api.arkoselabs.com,AI',
+    'DOMAIN,daily-cloudcode-pa.sandbox.googleapis.com,AI',
+    'DOMAIN-SUFFIX,ai.com,AI',
+    'DOMAIN-SUFFIX,g.ai,AI',
+    'DOMAIN,cloud.zed.dev,AI',
+    'DOMAIN-SUFFIX,suno.com,AI',
+    'DOMAIN-SUFFIX,together.ai,AI',
+    'DOMAIN-SUFFIX,lmarena.ai,AI',
+  ]) {
+    const idx = config.rules.indexOf(rule);
+    assert.ok(idx >= 0, `missing AI rule ${rule}`);
+    assert.ok(idx < googleIndex, `${rule} must precede Google`);
+  }
   const resolvers = config.dns['nameserver-policy']['rule-set:ai'];
   assert.ok(resolvers?.length > 0, 'missing DNS policy for the AI rule-set');
   assert.ok(resolvers.every((dns) => dnsRouteFor(dns) === 'AI'));
+  assert.ok(config.dns['nameserver-policy']['openai-api.arkoselabs.com'].every((dns) => dnsRouteFor(dns) === 'AI'));
+  assert.ok(
+    config.dns['nameserver-policy']['daily-cloudcode-pa.sandbox.googleapis.com'].every(
+      (dns) => dnsRouteFor(dns) === 'AI',
+    ),
+  );
 });
 
 test('node UDP declarations pass through unchanged and QUIC blocking stays opt-in', () => {
