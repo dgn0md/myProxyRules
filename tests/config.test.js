@@ -662,14 +662,29 @@ test('Apple AI/Siri and product endpoints precede Apple CN, advertising and QUIC
   assert.equal(dnsRouteFor(policyForRuleSet(config, 'apple_siri_regex')[0]), siriAiGroup);
   assert.equal(dnsRouteFor(config.dns['nameserver-policy']['+.issuer.apple.com'][0]), siriAiGroup);
   assert.equal(config.dns['nameserver-policy']['+.smoot.apple.com'], undefined);
-  for (const domain of ['apple-native-relay.apple.com', 'gdmf.apple.com', 'mesu.apple.com']) {
+  for (const domain of [
+    'apple-native-relay.apple.com',
+    'gdmf.apple.com',
+    'gdmf-ados.apple.com',
+    'mesu.apple.com',
+    'mesu-cdn.apple.com.akadns.net',
+    'swallow.apple.com',
+    'swallow-apple-com.v.aaplimg.com',
+    'configuration.apple.com.akadns.net',
+  ]) {
     const siriRoute = rules.indexOf(`DOMAIN,${domain},${siriAiGroup}`);
     assert.ok(siriRoute >= 0, `missing Siri route ${domain}`);
     assert.ok(siriRoute < appleProxyDynamic, `${domain} must keep priority over the broad AppleProxy provider`);
     assert.equal(dnsRouteFor(config.dns['nameserver-policy'][domain][0]), siriAiGroup);
     assert.ok(config.dns['fake-ip-filter'].includes(domain), `missing fake-ip-filter entry ${domain}`);
   }
-  for (const domain of ['updates.cdn-apple.com', 'assets.cdn-apple.com']) {
+  for (const domain of [
+    'updates.cdn-apple.com',
+    'updates-http.cdn-apple.com',
+    'assets.cdn-apple.com',
+    'ml.cdn-apple.com',
+    'publicassets.cdn-apple.com',
+  ]) {
     const direct = rules.indexOf(`DOMAIN,${domain},直连`);
     assert.ok(direct >= 0, `missing direct download exception ${domain}`);
     assert.ok(direct < appleProxyDynamic, `${domain} must keep priority over the broad AppleProxy provider`);
@@ -1592,7 +1607,10 @@ test('domestic DNS policy covers explicit direct routes, geolocation-cn and defa
     policyKeyForRuleSet(config, 'geolocation-cn'),
     'rule-set:apple_cn',
     'updates.cdn-apple.com',
+    'updates-http.cdn-apple.com',
     'assets.cdn-apple.com',
+    'ml.cdn-apple.com',
+    'publicassets.cdn-apple.com',
   ])
     assert.deepEqual(
       key.startsWith('rule-set:')
