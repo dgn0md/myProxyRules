@@ -8,7 +8,7 @@
 | --- | --- | --- |
 | **启动解析**（`default-nameserver`） | `https://223.5.5.5/dns-query#DIRECT&name-cert-verify=dns.alidns.com`<br>`https://1.12.12.12/dns-query#DIRECT&name-cert-verify=doh.pub` | 仅用于满足 Mihomo IP 字面量要求、解析加密 DoH 服务器域名；不作普通业务兜底。 |
 | **节点引导**（`proxy-server-nameserver`） | `https://dns.alidns.com/dns-query#DIRECT`<br>`https://doh.pub/dns-query#DIRECT` | 解析代理节点域名，避免代理启动前依赖境外 DNS。 |
-| **国内加密 DoH**（显式直连与白名单） | 同上（阿里 / 腾讯 DoH `#DIRECT`） | 显式目标为 `直连` 的域名/集合、`geolocation-cn`、13 组国内厂商 `AND NOT @!cn`、`+.cn`、`dns_domestic_cdn`、`dns_microsoft_cdn`、`game_platforms_download_cn`、`Microsoft`/`FCM` 本地解析、固定 `apple_cn`、4 个 Apple 下载 CDN、无合格 Siri 候选时的普通 Apple 直连回退。 |
+| **国内加密 DoH**（显式直连与白名单） | 同上（阿里 / 腾讯 DoH `#DIRECT`） | 显式目标为 `直连` 的域名/集合、`geolocation-cn`、13 组国内厂商 `AND NOT @!cn`、`+.cn`、`dns_domestic_cdn`、`dns_microsoft_cdn`、`game_platforms_download_cn`、`Microsoft`/`FCM` 本地解析、固定 `apple_cn`、2 个 Apple 下载 CDN、无合格 Siri 候选时的普通 Apple 直连回退。 |
 | **服务组专属 DoH** | `https://cloudflare-dns.com/dns-query#<组名>&h3=true`<br>`https://dns.google/dns-query#<组名>` | 代理服务组的显式域名与动态 rule-set（`Other Apple Service` 跟随 `Siri Ai/Apple Intelligence`）。 |
 | **默认国外 DoH**（`nameserver`） | 同上，出口为 `#自动选择ex(大陆%26香港)`（极简或关闭该组时 `#默认代理`） | 未命中上述 policy 的全部普通查询，以及仅因 `cn_ip` 等 IP 兜底直连的未知域名。 |
 | **安全 RCODE** | `rcode://success` / `rcode://name_error` | `rule-set:private`（严格模式 `rcode://success`）、`use-application-dns.net`、广告/HTTPDNS 与无可用候选的拒绝组（`rcode://name_error`）。 |
@@ -31,7 +31,7 @@
 | `dns_domestic_cdn` | Sukka `domestic_cdn` 小集合；同步直连路由、国内 DoH，并在 `geolocation-!cn` 中以 `AND NOT` 排除。不替换为通用 `cdn`/`domestic`。 |
 | `dns_microsoft_cdn` | Sukka `microsoft_cdn` 下载静态资源；同步直连路由、国内 DoH，并在 `Microsoft` 中以 `AND NOT` 排除。不扩大为整个 Microsoft/Azure。 |
 | `game_platforms_download_cn` | `category-game-platforms-download@cn`；随 `海外游戏` 组生效并从 `overseas_games` 中以 `AND NOT` 排除，保留游戏平台/社区走代理。 |
-| `apple_cn` + 4 个 Apple 下载 CDN | 固定版本 `apple_cn.conf` 与 `gdmf`/`mesu`/`updates`/`assets` 四个域名保留国内 DoH；不引入整份 `apple_cdn`。 |
+| `apple_cn` + 2 个 Apple 下载 CDN | 固定版本 `apple_cn.conf` 与 `updates.cdn-apple.com`/`assets.cdn-apple.com` 两个域名保留国内 DoH；不引入整份 `apple_cdn`。 |
 | 无合格 Siri 候选回退 | 仅当 Siri 组为 `REJECT` 且 `Apple其他默认直连` 开启时，`rule-set:apple` 与 `setup.icloud.com` 回退国内 DoH。 |
 
 ## 4. 维护红线

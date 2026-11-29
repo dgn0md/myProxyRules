@@ -25,7 +25,7 @@
 
 | 回归维度 | 核心断言 |
 | --- | --- |
-| **Apple 与 Siri/PCC** | `apple_ip` 先于 `cn_ip`；`apple_cn_regex` 前置直连与国内 DoH；`apple_siri_regex`（含 `siri`/`guzzoni`/`smoot`、`mask*.icloud.com`/`mask*.apple-dns.net`、`apple-relay.*`、非 CN 的 `ssl.ls.apple.com$`/`ls-apple.com.akadns.net`）及 `gateway.icloud.com`、`tis.gateway.icloud.com`、`bag.itunes.apple.com`、`configuration.ls.apple.com`、`configuration.apple.com`、`gs-loc.apple.com` 进入 Siri 组并免 Fake-IP；`setup.icloud.com` 进入 `Other Apple Service` 且 DNS 跟随 Siri 组；`apple_proxy`/`apple_tv` 从实际快照抽样验证。 |
+| **Apple 与 Siri/PCC** | `apple_ip` 先于 `cn_ip`；`apple_cn_regex` 前置直连与国内 DoH；`apple_siri_regex`（含 `siri`/`guzzoni`/`smoot`、`mask*.icloud.com`/`mask*.apple-dns.net`、`apple-relay.*`、非 CN 的 `ssl.ls.apple.com$`/`ls-apple.com.akadns.net`）及 `apple-native-relay.apple.com`、`gdmf.apple.com`、`mesu.apple.com`、`gateway.icloud.com`、`tis.gateway.icloud.com`、`bag.itunes.apple.com`、`configuration.ls.apple.com`、`configuration.apple.com`、`gs-loc.apple.com` 进入 Siri 组并免 Fake-IP；`setup.icloud.com` 进入 `Other Apple Service` 且 DNS 跟随 Siri 组；`apple_proxy`/`apple_tv` 从实际快照抽样验证。 |
 | **DNS 与防泄漏** | 国内 policy 与节点引导使用阿里/腾讯 DoH `#DIRECT`；默认查询使用 Cloudflare DoH-H3 + Google DoH；`default-nameserver` 使用阿里/腾讯 IP DoH；验证 13 组国内厂商 `AND NOT` 命中/排除、`geolocation-cn`、`+.cn`、白名单 CDN、游戏下载直连与名单外查询（回环上游计数器，不产生公网业务查询）。 |
 | **嗅探与测速** | 合成 QUIC v1/v2 Initial 与 HTTP/TLS 验证纯 IP 嗅探与目标改写；本地 TLS 代理模拟 200/204/500/302/超时，验证 Apple HTTPS 200 测速期望状态。 |
 | **可选缓存压测** | `MYPROXY_CACHE_BENCH=1 ./tools/npmw run native:check` 对比 ARC/LRU 合成负载表现，仅作参考，不作门禁。 |
