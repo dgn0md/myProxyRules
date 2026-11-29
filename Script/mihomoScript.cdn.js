@@ -4,11 +4,11 @@
  * 来源：最初基于 AIsouler/MyClash（commit 4861619be366c7bacabfed6d581bb8c450de1ca1），现由本项目独立维护。
  * 许可：MIT License；Copyright (c) 2026 dgn0md、AIsouler。
  *
- * 最新 Raw SHA-256：c9bdc5ce86c85a56a08f1385560bb46d2994c211da673b1a097d0157f876abd6
+ * 最新 Raw SHA-256：ab1303cb179a9fcc48a6a5066f6b658927cc8d98cb020716a14afcfe249a7d69
  * Raw 脚本：https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Script/mihomoScript.js
  * CDN 脚本：https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Script/mihomoScript.cdn.js
  *
- * 缓存 CDN SHA-256：91ef529b0b3470c1bf1a444aa399bac3e2d4f9e4712ac5c2af1579eb2b6e7447
+ * 缓存 CDN SHA-256：0556927003f2058f1763162b7abb65c548850c2626e2cae7bf11ef3e4bfc6fbe
  */
 
 // --- 静态配置区域 ---
@@ -308,18 +308,23 @@ const regionRestrictedServiceNames = new Set(['Google', 'AI', 'TikTok', 'Meta', 
 const appleRealIpEndpoints = [
   'dejavu.apple.com',
   'sequoia.apple.com',
+  'swallow.apple.com',
+  'swallow-apple-com.v.aaplimg.com',
   '+.issuer.apple.com',
   '+.ropes.apple.com',
   '+.app.apple.com',
   'cp4.cloudflare.com',
   'apple-native-relay.apple.com',
   'gdmf.apple.com',
+  'gdmf-ados.apple.com',
   'mesu.apple.com',
+  'mesu-cdn.apple.com.akadns.net',
   'gateway.icloud.com',
   'tis.gateway.icloud.com',
   'bag.itunes.apple.com',
   'configuration.ls.apple.com',
   'configuration.apple.com',
+  'configuration.apple.com.akadns.net',
   'gs-loc.apple.com',
 ];
 
@@ -749,16 +754,21 @@ const appleEndpointDefinitions = [
       'cp4.cloudflare.com',
       'apple-native-relay.apple.com',
       'gdmf.apple.com',
+      'gdmf-ados.apple.com',
       'mesu.apple.com',
+      'mesu-cdn.apple.com.akadns.net',
       // 国际内容域整体覆盖，中国站内容域保留原规则；gateway 归入 Siri 组，setup 单独归入 Other Apple Service。
       '+.icloud-content.com',
       'gateway.icloud.com',
       'tis.gateway.icloud.com',
       'dejavu.apple.com',
       'sequoia.apple.com',
+      'swallow.apple.com',
+      'swallow-apple-com.v.aaplimg.com',
       'bag.itunes.apple.com',
       'configuration.ls.apple.com',
       'configuration.apple.com',
+      'configuration.apple.com.akadns.net',
       'gs-loc.apple.com',
     ],
   },
@@ -1905,7 +1915,13 @@ function applyAppleRouting(config, options) {
   }
   if (options.Apple下载直连) {
     // Apple 官方软件/资源 CDN；这些域名是共享资源端点，不能只按 AI 模型识别。
-    for (const domain of ['updates.cdn-apple.com', 'assets.cdn-apple.com']) {
+    for (const domain of [
+      'updates.cdn-apple.com',
+      'updates-http.cdn-apple.com',
+      'assets.cdn-apple.com',
+      'ml.cdn-apple.com',
+      'publicassets.cdn-apple.com',
+    ]) {
       specialRules.push(`DOMAIN,${domain},直连`);
     }
   }
