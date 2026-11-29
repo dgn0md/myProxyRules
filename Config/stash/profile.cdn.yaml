@@ -1,8 +1,8 @@
 # myProxyRules Stash profile
 # Raw profile: https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Config/stash/profile.yaml
 # CDN profile: https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Config/stash/profile.cdn.yaml
-# Raw SHA-256: 8b34955bdf1e99283d286ccd165fed171472ab0385360ae3662e939bff529bde
-# CDN SHA-256: 53d32dc7b4637bf06ad24732516ee2cc5903d4cef762be2204dbe51bf73b3ff7
+# Raw SHA-256: 8d4564c735c7b245b1b115d1a120d852dd9b3ab29b374b788f1dd736f23dea89
+# CDN SHA-256: 5011ec550708515ab6bb34ca412faa6096ea9535e40ebe4425762f9f53ba7068
 dns:
   enable: true
   ipv6: true
@@ -22,6 +22,9 @@ dns:
     - +.ropes.apple.com
     - +.app.apple.com
     - cp4.cloudflare.com
+    - apple-native-relay.apple.com
+    - gdmf.apple.com
+    - mesu.apple.com
     - gateway.icloud.com
     - tis.gateway.icloud.com
     - bag.itunes.apple.com
@@ -50,6 +53,15 @@ dns:
       - https://cloudflare-dns.com/dns-query#Siri Ai/Apple Intelligence&h3=true
       - https://dns.google/dns-query#Siri Ai/Apple Intelligence
     cp4.cloudflare.com:
+      - https://cloudflare-dns.com/dns-query#Siri Ai/Apple Intelligence&h3=true
+      - https://dns.google/dns-query#Siri Ai/Apple Intelligence
+    apple-native-relay.apple.com:
+      - https://cloudflare-dns.com/dns-query#Siri Ai/Apple Intelligence&h3=true
+      - https://dns.google/dns-query#Siri Ai/Apple Intelligence
+    gdmf.apple.com:
+      - https://cloudflare-dns.com/dns-query#Siri Ai/Apple Intelligence&h3=true
+      - https://dns.google/dns-query#Siri Ai/Apple Intelligence
+    mesu.apple.com:
       - https://cloudflare-dns.com/dns-query#Siri Ai/Apple Intelligence&h3=true
       - https://dns.google/dns-query#Siri Ai/Apple Intelligence
     +.icloud-content.com:
@@ -97,12 +109,6 @@ dns:
     setup.icloud.com:
       - https://cloudflare-dns.com/dns-query#Siri Ai/Apple Intelligence&h3=true
       - https://dns.google/dns-query#Siri Ai/Apple Intelligence
-    gdmf.apple.com:
-      - https://dns.alidns.com/dns-query#DIRECT
-      - https://doh.pub/dns-query#DIRECT
-    mesu.apple.com:
-      - https://dns.alidns.com/dns-query#DIRECT
-      - https://doh.pub/dns-query#DIRECT
     updates.cdn-apple.com:
       - https://dns.alidns.com/dns-query#DIRECT
       - https://doh.pub/dns-query#DIRECT
@@ -3081,6 +3087,9 @@ rules:
   - DOMAIN-SUFFIX,ropes.apple.com,Siri Ai/Apple Intelligence
   - DOMAIN-SUFFIX,app.apple.com,Siri Ai/Apple Intelligence
   - DOMAIN,cp4.cloudflare.com,Siri Ai/Apple Intelligence
+  - DOMAIN,apple-native-relay.apple.com,Siri Ai/Apple Intelligence
+  - DOMAIN,gdmf.apple.com,Siri Ai/Apple Intelligence
+  - DOMAIN,mesu.apple.com,Siri Ai/Apple Intelligence
   - DOMAIN-SUFFIX,icloud-content.com,Siri Ai/Apple Intelligence
   - DOMAIN,gateway.icloud.com,Siri Ai/Apple Intelligence
   - DOMAIN,tis.gateway.icloud.com,Siri Ai/Apple Intelligence
@@ -3098,8 +3107,6 @@ rules:
   - DOMAIN-SUFFIX,books.apple.com,AppleProxy
   - RULE-SET,apple_tv,AppleProxy
   - DOMAIN,setup.icloud.com,Other Apple Service
-  - DOMAIN,gdmf.apple.com,直连
-  - DOMAIN,mesu.apple.com,直连
   - DOMAIN,updates.cdn-apple.com,直连
   - DOMAIN,assets.cdn-apple.com,直连
   - RULE-SET,apple_proxy,AppleProxy

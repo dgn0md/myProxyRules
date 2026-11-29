@@ -1,10 +1,10 @@
 # myProxyRules Mihomo 全量静态配置
 # 来源：最初基于 AIsouler/MyClash（commit 4861619be366c7bacabfed6d581bb8c450de1ca1），现由本项目独立维护。
 # 许可：MIT License；Copyright (c) 2026 dgn0md、AIsouler。
-# 最新 Raw SHA-256：790e5d684c954d2c1ffb852f4664ac90f59b2e53b601141f67734bc509db5705
+# 最新 Raw SHA-256：b62a326a0b5ffa126d88051ad9902b5c5e4bc1d6fd59941bea760a17b52d2363
 # Raw 配置：https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Config/mihomoConfig.yaml
 # CDN 配置：https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Config/mihomoConfig.cdn.yaml
-# 缓存 CDN SHA-256：6098a013903190cd5dba85eebe175c6c84cccf78a23df102fe05f5da1bef7fcd
+# 缓存 CDN SHA-256：28782ff9085470bd6643697ea3343b5501ccc5b88d53da090ffe3d6f00b4445c
 # 仅适用于 Mihomo。关闭客户端 DNS 覆写。第一次使用请填 proxy-providers.订阅.url。
 # 此 YAML 的开关由生成器读取，Mihomo 不执行 x-myProxyRules。修改开关并推送后由 GitHub Actions 重新生成。
 # 机场非节点设置不会继承；需处理实际节点与节点 hosts 映射时使用 --subscription .local/subscription.yaml。
@@ -84,6 +84,9 @@ dns:
     - +.ropes.apple.com
     - +.app.apple.com
     - cp4.cloudflare.com
+    - apple-native-relay.apple.com
+    - gdmf.apple.com
+    - mesu.apple.com
     - gateway.icloud.com
     - tis.gateway.icloud.com
     - bag.itunes.apple.com
@@ -112,6 +115,15 @@ dns:
       - https://cloudflare-dns.com/dns-query#Siri Ai/Apple Intelligence&h3=true
       - https://dns.google/dns-query#Siri Ai/Apple Intelligence
     cp4.cloudflare.com:
+      - https://cloudflare-dns.com/dns-query#Siri Ai/Apple Intelligence&h3=true
+      - https://dns.google/dns-query#Siri Ai/Apple Intelligence
+    apple-native-relay.apple.com:
+      - https://cloudflare-dns.com/dns-query#Siri Ai/Apple Intelligence&h3=true
+      - https://dns.google/dns-query#Siri Ai/Apple Intelligence
+    gdmf.apple.com:
+      - https://cloudflare-dns.com/dns-query#Siri Ai/Apple Intelligence&h3=true
+      - https://dns.google/dns-query#Siri Ai/Apple Intelligence
+    mesu.apple.com:
       - https://cloudflare-dns.com/dns-query#Siri Ai/Apple Intelligence&h3=true
       - https://dns.google/dns-query#Siri Ai/Apple Intelligence
     +.icloud-content.com:
@@ -159,12 +171,6 @@ dns:
     setup.icloud.com:
       - https://cloudflare-dns.com/dns-query#Siri Ai/Apple Intelligence&h3=true
       - https://dns.google/dns-query#Siri Ai/Apple Intelligence
-    gdmf.apple.com:
-      - https://dns.alidns.com/dns-query#DIRECT
-      - https://doh.pub/dns-query#DIRECT
-    mesu.apple.com:
-      - https://dns.alidns.com/dns-query#DIRECT
-      - https://doh.pub/dns-query#DIRECT
     updates.cdn-apple.com:
       - https://dns.alidns.com/dns-query#DIRECT
       - https://doh.pub/dns-query#DIRECT
@@ -3148,6 +3154,9 @@ rules:
   - DOMAIN-SUFFIX,ropes.apple.com,Siri Ai/Apple Intelligence
   - DOMAIN-SUFFIX,app.apple.com,Siri Ai/Apple Intelligence
   - DOMAIN,cp4.cloudflare.com,Siri Ai/Apple Intelligence
+  - DOMAIN,apple-native-relay.apple.com,Siri Ai/Apple Intelligence
+  - DOMAIN,gdmf.apple.com,Siri Ai/Apple Intelligence
+  - DOMAIN,mesu.apple.com,Siri Ai/Apple Intelligence
   - DOMAIN-SUFFIX,icloud-content.com,Siri Ai/Apple Intelligence
   - DOMAIN,gateway.icloud.com,Siri Ai/Apple Intelligence
   - DOMAIN,tis.gateway.icloud.com,Siri Ai/Apple Intelligence
@@ -3165,8 +3174,6 @@ rules:
   - DOMAIN-SUFFIX,books.apple.com,AppleProxy
   - RULE-SET,apple_tv,AppleProxy
   - DOMAIN,setup.icloud.com,Other Apple Service
-  - DOMAIN,gdmf.apple.com,直连
-  - DOMAIN,mesu.apple.com,直连
   - DOMAIN,updates.cdn-apple.com,直连
   - DOMAIN,assets.cdn-apple.com,直连
   - RULE-SET,apple_proxy,AppleProxy

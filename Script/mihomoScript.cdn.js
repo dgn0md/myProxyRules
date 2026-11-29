@@ -4,11 +4,11 @@
  * 来源：最初基于 AIsouler/MyClash（commit 4861619be366c7bacabfed6d581bb8c450de1ca1），现由本项目独立维护。
  * 许可：MIT License；Copyright (c) 2026 dgn0md、AIsouler。
  *
- * 最新 Raw SHA-256：dfb570efb6e7efa077c20753cb9f7164b6dd4a1c6d20cfde78f473e17ea599bb
+ * 最新 Raw SHA-256：c9bdc5ce86c85a56a08f1385560bb46d2994c211da673b1a097d0157f876abd6
  * Raw 脚本：https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Script/mihomoScript.js
  * CDN 脚本：https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Script/mihomoScript.cdn.js
  *
- * 缓存 CDN SHA-256：3f9303e7f0c6b003fd2e2e1a5e43e09faa98a064f0bbad60f988a44edef366c8
+ * 缓存 CDN SHA-256：91ef529b0b3470c1bf1a444aa399bac3e2d4f9e4712ac5c2af1579eb2b6e7447
  */
 
 // --- 静态配置区域 ---
@@ -312,6 +312,9 @@ const appleRealIpEndpoints = [
   '+.ropes.apple.com',
   '+.app.apple.com',
   'cp4.cloudflare.com',
+  'apple-native-relay.apple.com',
+  'gdmf.apple.com',
+  'mesu.apple.com',
   'gateway.icloud.com',
   'tis.gateway.icloud.com',
   'bag.itunes.apple.com',
@@ -744,6 +747,9 @@ const appleEndpointDefinitions = [
       // app.apple.com 后缀规则已覆盖 Apple 清理代理主机。
       '+.app.apple.com',
       'cp4.cloudflare.com',
+      'apple-native-relay.apple.com',
+      'gdmf.apple.com',
+      'mesu.apple.com',
       // 国际内容域整体覆盖，中国站内容域保留原规则；gateway 归入 Siri 组，setup 单独归入 Other Apple Service。
       '+.icloud-content.com',
       'gateway.icloud.com',
@@ -1899,7 +1905,7 @@ function applyAppleRouting(config, options) {
   }
   if (options.Apple下载直连) {
     // Apple 官方软件/资源 CDN；这些域名是共享资源端点，不能只按 AI 模型识别。
-    for (const domain of ['gdmf.apple.com', 'mesu.apple.com', 'updates.cdn-apple.com', 'assets.cdn-apple.com']) {
+    for (const domain of ['updates.cdn-apple.com', 'assets.cdn-apple.com']) {
       specialRules.push(`DOMAIN,${domain},直连`);
     }
   }
