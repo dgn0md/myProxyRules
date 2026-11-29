@@ -120,7 +120,12 @@ const CASES = [
   ['cp4.cloudflare.com', APPLE_AI_GROUP],
   ['apple-native-relay.apple.com', APPLE_AI_GROUP],
   ['gdmf.apple.com', APPLE_AI_GROUP],
+  ['gdmf-ados.apple.com', APPLE_AI_GROUP],
   ['mesu.apple.com', APPLE_AI_GROUP],
+  ['mesu-cdn.apple.com.akadns.net', APPLE_AI_GROUP],
+  ['swallow.apple.com', APPLE_AI_GROUP],
+  ['swallow-apple-com.v.aaplimg.com', APPLE_AI_GROUP],
+  ['configuration.apple.com.akadns.net', APPLE_AI_GROUP],
   ['gateway.icloud.com', APPLE_AI_GROUP],
   ['tis.gateway.icloud.com', APPLE_AI_GROUP],
   ['guzzoni.apple.com', APPLE_AI_GROUP, 'apple_siri_regex'],
@@ -154,6 +159,9 @@ const CASES = [
   ['books.apple.com', APPLE_PROXY_GROUP],
   // Apple 下载直连精确例外 vs 普通 apple 规则集边界
   ['assets.cdn-apple.com', '直连'],
+  ['updates-http.cdn-apple.com', '直连'],
+  ['ml.cdn-apple.com', '直连'],
+  ['publicassets.cdn-apple.com', '直连'],
   ['swcdn.apple.com', OTHER_APPLE_GROUP, 'apple'],
   ['music.apple.com', OTHER_APPLE_GROUP, 'apple'],
   // AND NOT 排除边界（Microsoft / 海外游戏国内下载）

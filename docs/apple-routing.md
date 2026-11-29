@@ -6,11 +6,11 @@
 
 | 策略组 / 开关 | 覆盖范围 | 默认出口 | DNS 出口 |
 | --- | --- | --- | --- |
-| `Siri Ai/Apple Intelligence`（`Apple智能分流`） | Apple Intelligence、Siri、PCC、`apple-native-relay.apple.com`、`gdmf.apple.com`、`mesu.apple.com`、`gateway.icloud.com`、`tis.gateway.icloud.com`、`bag.itunes.apple.com`、`configuration.ls.apple.com`、`configuration.apple.com`、`gs-loc.apple.com`、国际 `icloud-content.com`、`cp4.cloudflare.com`，以及内联规则集 `apple_siri_regex`（含 `siri`/`guzzoni`/`smoot` 关键字、`mask*.icloud.com` / `mask*.apple-dns.net`、`apple-relay.*`（含 `apple-dns.net` / `mask.apple-dns.net`）、排除 `cn` 段的 `ssl.ls.apple.com$` 与 `ls-apple.com.akadns.net`）。 | 默认 `美国`（仅含允许地区，排除港澳陆及受限地区）；无合格候选时 `REJECT`。 | 跟随本组当前选择；无合格候选时 `rcode://name_error`。 |
+| `Siri Ai/Apple Intelligence`（`Apple智能分流`） | Apple Intelligence、Siri、PCC、`apple-native-relay.apple.com`、`gdmf.apple.com`、`gdmf-ados.apple.com`、`mesu.apple.com`、`mesu-cdn.apple.com.akadns.net`、`swallow.apple.com`、`swallow-apple-com.v.aaplimg.com`、`gateway.icloud.com`、`tis.gateway.icloud.com`、`bag.itunes.apple.com`、`configuration.ls.apple.com`、`configuration.apple.com`、`configuration.apple.com.akadns.net`、`gs-loc.apple.com`、国际 `icloud-content.com`、`cp4.cloudflare.com`，以及内联规则集 `apple_siri_regex`（含 `siri`/`guzzoni`/`smoot` 关键字、`mask*.icloud.com` / `mask*.apple-dns.net`、`apple-relay.*`（含 `apple-dns.net` / `mask.apple-dns.net`）、排除 `cn` 段的 `ssl.ls.apple.com$` 与 `ls-apple.com.akadns.net`）。 | 默认 `美国`（仅含允许地区，排除港澳陆及受限地区）；无合格候选时 `REJECT`。 | 跟随本组当前选择；无合格候选时 `rcode://name_error`。 |
 | `AppleProxy`（兼容旧别名 `Apple Product地区`） | Blackmatrix7 `AppleProxy.yaml` 动态集合、`apple-tvplus` MRS、News/Fitness/Sports/Books 产品入口、`apple_ip`（`no-resolve`）与 `apple-dns.com` / `apple-dns.net`（被前置 `apple_siri_regex` 覆盖的中继主机除外）。 | 初始 `美国`，可切其他候选或 `直连`。 | 跟随本组当前选择。 |
 | `Other Apple Service`（`Apple其他服务`） | 通用 `apple` MRS 集合与精确主机 `setup.icloud.com`。 | 默认 `直连`（由 `Apple其他默认直连` 控制）。 | 跟随 `Siri Ai/Apple Intelligence`；若无合格 Siri 候选且本组默认直连，回退阿里/腾讯 DoH。 |
 | `apple_cn_regex` / `apple_cn` | 前置内联正则 `apple_cn_regex`（含 `cn` 段的 Apple 域主机，受 `国内服务优先直连` 控制）与固定版本 SukkaW `apple_cn.conf`。 | `直连` | 阿里/腾讯 DoH。 |
-| `Apple下载直连`（默认开启） | `updates.cdn-apple.com`、`assets.cdn-apple.com`。 | `直连`（关闭后交由常规 Apple 规则） | 阿里/腾讯 DoH。 |
+| `Apple下载直连`（默认开启） | `updates.cdn-apple.com`、`updates-http.cdn-apple.com`、`assets.cdn-apple.com`、`ml.cdn-apple.com`、`publicassets.cdn-apple.com`。 | `直连`（关闭后交由常规 Apple 规则） | 阿里/腾讯 DoH。 |
 | `Apple媒体代理`（默认关闭） | 内联正则 `apple_media_regex`（`buy`/`p*-buy`/`play`/`se*` 等 `itunes.apple.com` 媒体购买接口）。 | 开启后进入 `AppleProxy` | 跟随 `AppleProxy`。 |
 
 ## 2. 规则与 DNS 优先级
@@ -21,7 +21,7 @@
 | 2 | `apple_cn_regex`（大陆 Apple 段直连） | 优先于 `apple_siri_regex`，使用阿里/腾讯 DoH。 |
 | 3 | Siri/PCC 精确与后缀域名 + `apple_siri_regex` | 全部进入 `fake-ip-filter`（国际 `icloud-content.com` 除外）；DNS 跟随 Siri 组。 |
 | 4 | `AppleProxy` 精确入口 + `apple_tv` + 可选 `apple_media_regex` | DNS 跟随 `AppleProxy`。 |
-| 5 | `setup.icloud.com`（`Other Apple Service`）→ `Apple下载直连`（2 个 CDN 域名）→ `apple_proxy` 动态集合 | 保护 `setup.icloud.com` 与 2 个下载 CDN 不被宽泛 `apple_proxy` 抢占。 |
+| 5 | `setup.icloud.com`（`Other Apple Service`）→ `Apple下载直连`（5 个 CDN 域名）→ `apple_proxy` 动态集合 | 保护 `setup.icloud.com` 与 5 个下载 CDN 不被宽泛 `apple_proxy` 抢占。 |
 | 6 | `AdBlock`（`category-ads-all`、`httpdns`）→ `apple_cn` → 可选 QUIC 拒绝 → `rule-set:apple`（`Other Apple Service`） | Apple 精确规则先于广告、Apple CN 与 QUIC 拒绝。 |
 | 7 | IP 规则段：`apple_ip` → `private_ip` → 其他服务 IP → `cn_ip`（均带 `no-resolve`） | 防止 `apple_ip` 被通用 `cn_ip` 先匹配；IP 集合无域名 DNS policy。 |
 
