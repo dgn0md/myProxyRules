@@ -169,6 +169,14 @@ const CASES = [
   ['res.cdn.office.net', '直连'],
   ['store.steampowered.com', '海外游戏'],
   ['dl.steam.clngaa.com', '直连', 'game_platforms_download_cn'],
+  // AI 优先于 Google（避免 Google AI 域名被 Google 组截胡）与补充 AI 端点
+  ['gemini.google.com', 'AI', 'ai'],
+  ['aistudio.google.com', 'AI', 'ai'],
+  ['antigravity.google', 'AI', 'ai'],
+  ['openai-api.arkoselabs.com', 'AI'],
+  ['daily-cloudcode-pa.sandbox.googleapis.com', 'AI'],
+  ['cloud.zed.dev', 'AI'],
+  ['suno.com', 'AI'],
   // category-stun 与 Google / 国内厂商的跨规则集优先级边界
   ['stun.l.google.com', 'Google'],
   ['stun.qq.com', '直连'],

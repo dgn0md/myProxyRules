@@ -33,5 +33,5 @@
 | --- | --- |
 | `domain` MRS / `classical` | 代理服务组 DNS 跟随对应组；直连目标使用阿里/腾讯 DoH；`apple` 连接走 `Other Apple Service`、DNS 跟随 Siri 组；`apple_cn_regex`/`apple_siri_regex` 通过内联 `classical` 规则集生效。 |
 | `ipcidr` MRS | 仅参与连接路由（全部带 `no-resolve`），无域名 DNS policy；顺序固定为 `apple_ip` → `private_ip` → 服务 IP（关闭组或极简模式时必代理服务 IP 回退 `默认代理`）→ `cn_ip`。 |
-| 保留的小规模精确例外 | 仅保留上游快照未覆盖的 `fsend.cn`、`ctaiot.com`、`international-gfe.download.nvidia.com`、`mb3admin.com`、`nubebelle.com` 与 Apple 专项例外。 |
+| 保留的小规模精确例外 | 仅保留上游快照未覆盖的 `fsend.cn`、`ctaiot.com`、`international-gfe.download.nvidia.com`、`mb3admin.com`、`nubebelle.com`、Apple 专项例外与 AI 补充端点（`AI` 组排在 `Google` 之前，确保 Google AI 域名落入 `AI` 组）。 |
 | 未使用清理 | 清理 provider 时同时扫描 `rules`、`dns` 及内联 provider 依赖，绝不误删仅供 DNS 使用的集合。 |
