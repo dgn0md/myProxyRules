@@ -1,7 +1,7 @@
 # myProxyRules Mihomo 全量静态配置
 # 来源：最初基于 AIsouler/MyClash（commit 4861619be366c7bacabfed6d581bb8c450de1ca1），现由本项目独立维护。
 # 许可：MIT License；Copyright (c) 2026 dgn0md、AIsouler。
-# 最新 Raw SHA-256：fb8a878427920e8220eee0f52e595ba63cf3cc73638fa5febae713b513abfe7d
+# 最新 Raw SHA-256：e9fe9dd5f8a61726ebbc8f0496892ee0a1b41008c5c8f3c9ad4cff7606d62fa1
 # Raw 配置：https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Config/mihomoConfig.yaml
 # CDN 配置：https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Config/mihomoConfig.cdn.yaml
 # 仅适用于 Mihomo。关闭客户端 DNS 覆写。第一次使用请填 proxy-providers.订阅.url。
@@ -214,6 +214,105 @@ dns:
     +.ctaiot.com:
       - https://dns.alidns.com/dns-query#DIRECT
       - https://doh.pub/dns-query#DIRECT
+    openai-api.arkoselabs.com:
+      - https://cloudflare-dns.com/dns-query#AI&h3=true
+      - https://dns.google/dns-query#AI
+    daily-cloudcode-pa.sandbox.googleapis.com:
+      - https://cloudflare-dns.com/dns-query#AI&h3=true
+      - https://dns.google/dns-query#AI
+    +.ai.com:
+      - https://cloudflare-dns.com/dns-query#AI&h3=true
+      - https://dns.google/dns-query#AI
+    +.g.ai:
+      - https://cloudflare-dns.com/dns-query#AI&h3=true
+      - https://dns.google/dns-query#AI
+    cloud.zed.dev:
+      - https://cloudflare-dns.com/dns-query#AI&h3=true
+      - https://dns.google/dns-query#AI
+    +.augmentcode.com:
+      - https://cloudflare-dns.com/dns-query#AI&h3=true
+      - https://dns.google/dns-query#AI
+    +.v0.dev:
+      - https://cloudflare-dns.com/dns-query#AI&h3=true
+      - https://dns.google/dns-query#AI
+    +.v0.app:
+      - https://cloudflare-dns.com/dns-query#AI&h3=true
+      - https://dns.google/dns-query#AI
+    +.lovable.dev:
+      - https://cloudflare-dns.com/dns-query#AI&h3=true
+      - https://dns.google/dns-query#AI
+    +.bolt.new:
+      - https://cloudflare-dns.com/dns-query#AI&h3=true
+      - https://dns.google/dns-query#AI
+    +.replit.com:
+      - https://cloudflare-dns.com/dns-query#AI&h3=true
+      - https://dns.google/dns-query#AI
+    +.runwayml.com:
+      - https://cloudflare-dns.com/dns-query#AI&h3=true
+      - https://dns.google/dns-query#AI
+    +.suno.com:
+      - https://cloudflare-dns.com/dns-query#AI&h3=true
+      - https://dns.google/dns-query#AI
+    +.suno.ai:
+      - https://cloudflare-dns.com/dns-query#AI&h3=true
+      - https://dns.google/dns-query#AI
+    +.udio.com:
+      - https://cloudflare-dns.com/dns-query#AI&h3=true
+      - https://dns.google/dns-query#AI
+    +.lumalabs.ai:
+      - https://cloudflare-dns.com/dns-query#AI&h3=true
+      - https://dns.google/dns-query#AI
+    +.pika.art:
+      - https://cloudflare-dns.com/dns-query#AI&h3=true
+      - https://dns.google/dns-query#AI
+    +.ideogram.ai:
+      - https://cloudflare-dns.com/dns-query#AI&h3=true
+      - https://dns.google/dns-query#AI
+    +.recraft.ai:
+      - https://cloudflare-dns.com/dns-query#AI&h3=true
+      - https://dns.google/dns-query#AI
+    +.fal.ai:
+      - https://cloudflare-dns.com/dns-query#AI&h3=true
+      - https://dns.google/dns-query#AI
+    +.fal.media:
+      - https://cloudflare-dns.com/dns-query#AI&h3=true
+      - https://dns.google/dns-query#AI
+    +.bfl.ai:
+      - https://cloudflare-dns.com/dns-query#AI&h3=true
+      - https://dns.google/dns-query#AI
+    +.heygen.com:
+      - https://cloudflare-dns.com/dns-query#AI&h3=true
+      - https://dns.google/dns-query#AI
+    +.gamma.app:
+      - https://cloudflare-dns.com/dns-query#AI&h3=true
+      - https://dns.google/dns-query#AI
+    +.civitai.com:
+      - https://cloudflare-dns.com/dns-query#AI&h3=true
+      - https://dns.google/dns-query#AI
+    +.character.ai:
+      - https://cloudflare-dns.com/dns-query#AI&h3=true
+      - https://dns.google/dns-query#AI
+    +.together.ai:
+      - https://cloudflare-dns.com/dns-query#AI&h3=true
+      - https://dns.google/dns-query#AI
+    +.together.xyz:
+      - https://cloudflare-dns.com/dns-query#AI&h3=true
+      - https://dns.google/dns-query#AI
+    +.fireworks.ai:
+      - https://cloudflare-dns.com/dns-query#AI&h3=true
+      - https://dns.google/dns-query#AI
+    +.replicate.com:
+      - https://cloudflare-dns.com/dns-query#AI&h3=true
+      - https://dns.google/dns-query#AI
+    +.sambanova.ai:
+      - https://cloudflare-dns.com/dns-query#AI&h3=true
+      - https://dns.google/dns-query#AI
+    +.deepinfra.com:
+      - https://cloudflare-dns.com/dns-query#AI&h3=true
+      - https://dns.google/dns-query#AI
+    +.lmarena.ai:
+      - https://cloudflare-dns.com/dns-query#AI&h3=true
+      - https://dns.google/dns-query#AI
     +.mb3admin.com:
       - https://cloudflare-dns.com/dns-query#Emby&h3=true
       - https://dns.google/dns-query#Emby
@@ -238,12 +337,12 @@ dns:
     rule-set:youtube:
       - https://cloudflare-dns.com/dns-query#YouTube&h3=true
       - https://dns.google/dns-query#YouTube
-    rule-set:google:
-      - https://cloudflare-dns.com/dns-query#Google&h3=true
-      - https://dns.google/dns-query#Google
     rule-set:ai:
       - https://cloudflare-dns.com/dns-query#AI&h3=true
       - https://dns.google/dns-query#AI
+    rule-set:google:
+      - https://cloudflare-dns.com/dns-query#Google&h3=true
+      - https://dns.google/dns-query#Google
     rule-set:github:
       - https://cloudflare-dns.com/dns-query#GitHub&h3=true
       - https://dns.google/dns-query#GitHub
@@ -398,8 +497,8 @@ proxy-groups:
       - 自动选择ex(大陆&香港)
       - FCM
       - YouTube
-      - Google
       - AI
+      - Google
       - GitHub
       - Microsoft
       - Other Apple Service
@@ -636,8 +735,8 @@ proxy-groups:
     max-failed-times: 3
     empty-fallback: REJECT
     type: select
-    name: Google
-    icon: https://fastly.jsdelivr.net/gh/dgn0md/myProxyRules@main/Icons/svg/common/Google.svg
+    name: AI
+    icon: https://fastly.jsdelivr.net/gh/dgn0md/myProxyRules@main/Icons/svg/common/ChatGPT.svg
     proxies:
       - 美国
       - 日本
@@ -668,8 +767,8 @@ proxy-groups:
     max-failed-times: 3
     empty-fallback: REJECT
     type: select
-    name: AI
-    icon: https://fastly.jsdelivr.net/gh/dgn0md/myProxyRules@main/Icons/svg/common/ChatGPT.svg
+    name: Google
+    icon: https://fastly.jsdelivr.net/gh/dgn0md/myProxyRules@main/Icons/svg/common/Google.svg
     proxies:
       - 美国
       - 日本
@@ -2571,22 +2670,6 @@ rule-providers:
     url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geosite/youtube.mrs
     path: ./ruleset/youtube.mrs
     path-in-bundle: geo/geosite/youtube.mrs
-  google:
-    type: http
-    format: mrs
-    interval: 86400
-    behavior: domain
-    url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geosite/google.mrs
-    path: ./ruleset/google.mrs
-    path-in-bundle: geo/geosite/google.mrs
-  google_ip:
-    type: http
-    format: mrs
-    interval: 86400
-    behavior: ipcidr
-    url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geoip/google.mrs
-    path: ./ruleset/google_ip.mrs
-    path-in-bundle: geo/geoip/google.mrs
   ai:
     type: http
     format: mrs
@@ -2603,6 +2686,22 @@ rule-providers:
     url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geoip/openai.mrs
     path: ./ruleset/openai_ip.mrs
     path-in-bundle: geo/geoip/openai.mrs
+  google:
+    type: http
+    format: mrs
+    interval: 86400
+    behavior: domain
+    url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geosite/google.mrs
+    path: ./ruleset/google.mrs
+    path-in-bundle: geo/geosite/google.mrs
+  google_ip:
+    type: http
+    format: mrs
+    interval: 86400
+    behavior: ipcidr
+    url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geoip/google.mrs
+    path: ./ruleset/google_ip.mrs
+    path-in-bundle: geo/geoip/google.mrs
   github:
     type: http
     format: mrs
@@ -3226,8 +3325,41 @@ rules:
   - RULE-SET,dns_microsoft_cdn,直连
   - RULE-SET,googlefcm,FCM
   - RULE-SET,youtube,YouTube
-  - RULE-SET,google,Google
   - RULE-SET,ai,AI
+  - DOMAIN,openai-api.arkoselabs.com,AI
+  - DOMAIN,daily-cloudcode-pa.sandbox.googleapis.com,AI
+  - DOMAIN-SUFFIX,ai.com,AI
+  - DOMAIN-SUFFIX,g.ai,AI
+  - DOMAIN,cloud.zed.dev,AI
+  - DOMAIN-SUFFIX,augmentcode.com,AI
+  - DOMAIN-SUFFIX,v0.dev,AI
+  - DOMAIN-SUFFIX,v0.app,AI
+  - DOMAIN-SUFFIX,lovable.dev,AI
+  - DOMAIN-SUFFIX,bolt.new,AI
+  - DOMAIN-SUFFIX,replit.com,AI
+  - DOMAIN-SUFFIX,runwayml.com,AI
+  - DOMAIN-SUFFIX,suno.com,AI
+  - DOMAIN-SUFFIX,suno.ai,AI
+  - DOMAIN-SUFFIX,udio.com,AI
+  - DOMAIN-SUFFIX,lumalabs.ai,AI
+  - DOMAIN-SUFFIX,pika.art,AI
+  - DOMAIN-SUFFIX,ideogram.ai,AI
+  - DOMAIN-SUFFIX,recraft.ai,AI
+  - DOMAIN-SUFFIX,fal.ai,AI
+  - DOMAIN-SUFFIX,fal.media,AI
+  - DOMAIN-SUFFIX,bfl.ai,AI
+  - DOMAIN-SUFFIX,heygen.com,AI
+  - DOMAIN-SUFFIX,gamma.app,AI
+  - DOMAIN-SUFFIX,civitai.com,AI
+  - DOMAIN-SUFFIX,character.ai,AI
+  - DOMAIN-SUFFIX,together.ai,AI
+  - DOMAIN-SUFFIX,together.xyz,AI
+  - DOMAIN-SUFFIX,fireworks.ai,AI
+  - DOMAIN-SUFFIX,replicate.com,AI
+  - DOMAIN-SUFFIX,sambanova.ai,AI
+  - DOMAIN-SUFFIX,deepinfra.com,AI
+  - DOMAIN-SUFFIX,lmarena.ai,AI
+  - RULE-SET,google,Google
   - RULE-SET,github,GitHub
   - AND,((RULE-SET,microsoft),(NOT,((RULE-SET,dns_microsoft_cdn)))),Microsoft
   - RULE-SET,apple,Other Apple Service
@@ -3270,8 +3402,8 @@ rules:
   - AND,((RULE-SET,geolocation-!cn),(NOT,((RULE-SET,dns_domestic_cdn)))),默认代理
   - RULE-SET,apple_ip,AppleProxy,no-resolve
   - RULE-SET,private_ip,直连,no-resolve
-  - RULE-SET,google_ip,Google,no-resolve
   - RULE-SET,openai_ip,AI,no-resolve
+  - RULE-SET,google_ip,Google,no-resolve
   - RULE-SET,microsoft_ip,Microsoft,no-resolve
   - RULE-SET,telegram_ip,Telegram,no-resolve
   - RULE-SET,tiktok_ip,TikTok,no-resolve

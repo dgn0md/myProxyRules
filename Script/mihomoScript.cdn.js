@@ -4,11 +4,11 @@
  * 来源：最初基于 AIsouler/MyClash（commit 4861619be366c7bacabfed6d581bb8c450de1ca1），现由本项目独立维护。
  * 许可：MIT License；Copyright (c) 2026 dgn0md、AIsouler。
  *
- * 最新 Raw SHA-256：ab1303cb179a9fcc48a6a5066f6b658927cc8d98cb020716a14afcfe249a7d69
+ * 最新 Raw SHA-256：3879259db1f3674103840b738b6399a3971d32fb14ed51046111abb66a079912
  * Raw 脚本：https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Script/mihomoScript.js
  * CDN 脚本：https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Script/mihomoScript.cdn.js
  *
- * 缓存 CDN SHA-256：0556927003f2058f1763162b7abb65c548850c2626e2cae7bf11ef3e4bfc6fbe
+ * 缓存 CDN SHA-256：3da9cb5410980002985db0e13d8206ac51f688465370f0eb6ba498bd97fb710b
  */
 
 // --- 静态配置区域 ---
@@ -506,6 +506,55 @@ const serviceConfigs = [
     rules: ['RULE-SET,youtube,YouTube'],
   },
   {
+    name: 'AI',
+    baseOption: selectBaseOption,
+    defaultSelected: '美国',
+    providers: {
+      ai: geositeProvider('category-ai-!cn', 'ai'),
+      openai_ip: geoipProvider('openai'),
+    },
+    icon: `${iconBaseUrl}common/ChatGPT.svg`,
+    rules: [
+      'RULE-SET,ai,AI',
+      // 补充 category-ai-!cn 尚未收录的高关联校验、伴生接口与主流海外 AI 服务
+      'DOMAIN,openai-api.arkoselabs.com,AI',
+      'DOMAIN,daily-cloudcode-pa.sandbox.googleapis.com,AI',
+      'DOMAIN-SUFFIX,ai.com,AI',
+      'DOMAIN-SUFFIX,g.ai,AI',
+      'DOMAIN,cloud.zed.dev,AI',
+      'DOMAIN-SUFFIX,augmentcode.com,AI',
+      'DOMAIN-SUFFIX,v0.dev,AI',
+      'DOMAIN-SUFFIX,v0.app,AI',
+      'DOMAIN-SUFFIX,lovable.dev,AI',
+      'DOMAIN-SUFFIX,bolt.new,AI',
+      'DOMAIN-SUFFIX,replit.com,AI',
+      'DOMAIN-SUFFIX,runwayml.com,AI',
+      'DOMAIN-SUFFIX,suno.com,AI',
+      'DOMAIN-SUFFIX,suno.ai,AI',
+      'DOMAIN-SUFFIX,udio.com,AI',
+      'DOMAIN-SUFFIX,lumalabs.ai,AI',
+      'DOMAIN-SUFFIX,pika.art,AI',
+      'DOMAIN-SUFFIX,ideogram.ai,AI',
+      'DOMAIN-SUFFIX,recraft.ai,AI',
+      'DOMAIN-SUFFIX,fal.ai,AI',
+      'DOMAIN-SUFFIX,fal.media,AI',
+      'DOMAIN-SUFFIX,bfl.ai,AI',
+      'DOMAIN-SUFFIX,heygen.com,AI',
+      'DOMAIN-SUFFIX,gamma.app,AI',
+      'DOMAIN-SUFFIX,civitai.com,AI',
+      'DOMAIN-SUFFIX,character.ai,AI',
+      'DOMAIN-SUFFIX,together.ai,AI',
+      'DOMAIN-SUFFIX,together.xyz,AI',
+      'DOMAIN-SUFFIX,fireworks.ai,AI',
+      'DOMAIN-SUFFIX,replicate.com,AI',
+      'DOMAIN-SUFFIX,sambanova.ai,AI',
+      'DOMAIN-SUFFIX,deepinfra.com,AI',
+      'DOMAIN-SUFFIX,lmarena.ai,AI',
+    ],
+    proxyIpRequired: true,
+    ipRules: ['RULE-SET,openai_ip,AI,no-resolve'],
+  },
+  {
     name: 'Google',
     baseOption: selectBaseOption,
     defaultSelected: '美国',
@@ -517,19 +566,6 @@ const serviceConfigs = [
     rules: ['RULE-SET,google,Google'],
     proxyIpRequired: true,
     ipRules: ['RULE-SET,google_ip,Google,no-resolve'],
-  },
-  {
-    name: 'AI',
-    baseOption: selectBaseOption,
-    defaultSelected: '美国',
-    providers: {
-      ai: geositeProvider('category-ai-!cn', 'ai'),
-      openai_ip: geoipProvider('openai'),
-    },
-    icon: `${iconBaseUrl}common/ChatGPT.svg`,
-    rules: ['RULE-SET,ai,AI'],
-    proxyIpRequired: true,
-    ipRules: ['RULE-SET,openai_ip,AI,no-resolve'],
   },
   {
     name: 'GitHub',
