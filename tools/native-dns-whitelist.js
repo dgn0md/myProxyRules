@@ -308,7 +308,7 @@ async function verifyDnsWhitelist({ binary, rulesDir, temp, snapshotReader }) {
         };
       }
       // Synthetic direct rules verify mainland DNS selection and the direct dial path.
-      const directDns = config.dns['nameserver-policy']['mesu.apple.com'] || [domestic.url, domestic.url];
+      const directDns = config.dns['nameserver-policy']['updates.cdn-apple.com'] || [domestic.url, domestic.url];
       assert.deepEqual(directDns, [domestic.url, domestic.url]);
       const directHosts = ['unknown-direct.dns-whitelist-probe.net', 'cdn-direct.hdslb.com'];
       config.rules.unshift(...directHosts.map((host) => `DOMAIN,${host},直连`));
@@ -393,7 +393,8 @@ async function verifyDnsWhitelist({ binary, rulesDir, temp, snapshotReader }) {
               ['fsend.cn', options.国内服务优先直连 !== false || matchesDomain(geolocationCn, 'fsend.cn')],
               ['chatgpt.com', false],
               ['guzzoni.apple.com', false],
-              ['mesu.apple.com', true],
+              ['mesu.apple.com', false],
+              ['updates.cdn-apple.com', true],
               ['gs-loc-cn.apple.com', options.国内服务优先直连 !== false],
             ];
         for (const [host, allowed] of cases) {
