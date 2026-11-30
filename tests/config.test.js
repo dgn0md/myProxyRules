@@ -655,10 +655,53 @@ test('Apple AI/Siri and product endpoints precede Apple CN, advertising and QUIC
   }
   assert.ok(
     providerPayload(config, 'apple_siri_regex').some(
-      (rule) => rule.includes('mesu|bag|configuration|gdmf|swallow|sequoia|dejavu') && rule.includes('aaplimg'),
+      (rule) =>
+        rule.includes('mesu|bag|configuration|gdmf|swallow|sequoia|dejavu|gs-loc') &&
+        rule.includes('edgesuite') &&
+        rule.includes('aaplimg'),
     ),
     'missing anchored Apple CDN CNAME regex in apple_siri_regex',
   );
+  const lsRule = providerPayload(config, 'apple_siri_regex').find((rule) => rule.includes('ssl\\.ls\\.apple\\.com'));
+  const cdnRule = providerPayload(config, 'apple_siri_regex').find((rule) => rule.includes('gs-loc'));
+  const cnRule = providerPayload(config, 'apple_cn_regex')[0];
+  const extractAndNotRegexes = (rule) => {
+    const match = rule.match(/^AND,\(\(DOMAIN-REGEX,(.+)\),\(NOT,\(\(DOMAIN-REGEX,(.+)\)\)\)\)$/);
+    assert.ok(match, `unexpected AND/NOT regex rule: ${rule}`);
+    return [new RegExp(match[1], 'i'), new RegExp(match[2], 'i')];
+  };
+  const extractAndRegexes = (rule) => {
+    const match = rule.match(/^AND,\(\(DOMAIN-REGEX,(.+)\),\(DOMAIN-REGEX,(.+)\)\)$/);
+    assert.ok(match, `unexpected AND regex rule: ${rule}`);
+    return [new RegExp(match[1], 'i'), new RegExp(match[2], 'i')];
+  };
+  const [lsMatch, lsNotCn] = extractAndNotRegexes(lsRule);
+  const [cdnMatch, cdnNotCn] = extractAndNotRegexes(cdnRule);
+  const [cnDomainMatch, cnSegmentMatch] = extractAndRegexes(cnRule);
+  for (const host of [
+    'gspe1-ssl.ls.apple.com',
+    'gspe1-ssl.ls.apple.com.edgesuite.net',
+    'gspe35-ssl.ls.apple.com.edgekey.net',
+  ]) {
+    assert.ok(lsMatch.test(host) && !lsNotCn.test(host), `expected apple_siri_regex to match ${host}`);
+  }
+  for (const host of ['configuration.ls.apple.com.edgesuite.net', 'gs-loc.apple.com.edgesuite.net']) {
+    assert.ok(cdnMatch.test(host) && !cdnNotCn.test(host), `expected apple_siri_regex CDN rule to match ${host}`);
+  }
+  assert.ok(
+    cnDomainMatch.test('gspe79-cn-ssl.ls.apple.com.edgesuite.net') &&
+      cnSegmentMatch.test('gspe79-cn-ssl.ls.apple.com.edgesuite.net'),
+    'expected apple_cn_regex to match CN Akamai CNAME host',
+  );
+  assert.ok(
+    !(
+      lsMatch.test('gspe79-cn-ssl.ls.apple.com.edgesuite.net') &&
+      !lsNotCn.test('gspe79-cn-ssl.ls.apple.com.edgesuite.net')
+    ),
+    'expected apple_siri_regex to exclude CN Akamai CNAME host',
+  );
+  assert.ok(!lsMatch.test('gspe1-ssl.ls.apple.com.example.test'), 'expected anchored suffix rejection');
+  assert.ok(!cnDomainMatch.test('gspe79-cn-ssl.ls.apple.com.example.test'), 'expected anchored CN suffix rejection');
   const directDownloadRoute = rules.indexOf('RULE-SET,apple_download_direct,直连');
   assert.ok(directDownloadRoute >= 0 && directDownloadRoute < appleProxyDynamic);
   for (const domain of [
@@ -1189,8 +1232,8 @@ test('AppleProxy and Apple product endpoints share one regional group; overseas 
       'DOMAIN-KEYWORD,smoot',
       'DOMAIN-REGEX,^mask(-[a-z0-9]+)?(\\.[a-z0-9-]+)*\\.(icloud\\.com|apple-dns\\.net)$',
       'DOMAIN-REGEX,(^|\\.)apple-relay\\.(apple\\.com|cloudflare\\.com|fastly-edge\\.com|akamaized\\.net|(mask\\.)?apple-dns\\.net)$',
-      'AND,((DOMAIN-REGEX,ssl\\.ls\\.apple\\.com$|(^|\\.)ls-apple\\.com\\.akadns\\.net$),(NOT,((DOMAIN-REGEX,(^|[.-])cn([.-]|$)))))',
-      'AND,((DOMAIN-REGEX,^(mesu|bag|configuration|gdmf|swallow|sequoia|dejavu)(-[a-z0-9]+)*(\\.itunes)?\\.(apple\\.com\\.akadns\\.net|itunes-apple\\.com\\.akadns\\.net|([a-z0-9-]+\\.)*aaplimg\\.com)$),(NOT,((DOMAIN-REGEX,(^|[.-])(cn|china)([.-]|$)))))',
+      'AND,((DOMAIN-REGEX,ssl\\.ls\\.apple\\.com(\\.(edgesuite|edgekey|akamaized|akadns)\\.net)?$|(^|\\.)ls-apple\\.com\\.akadns\\.net$),(NOT,((DOMAIN-REGEX,(^|[.-])cn([.-]|$)))))',
+      'AND,((DOMAIN-REGEX,^(mesu|bag|configuration|gdmf|swallow|sequoia|dejavu|gs-loc)(-[a-z0-9]+)*(\\.(itunes|ls))?\\.(apple\\.com\\.(akadns|edgesuite|edgekey|akamaized)\\.net|itunes-apple\\.com\\.akadns\\.net|([a-z0-9-]+\\.)*aaplimg\\.com)$),(NOT,((DOMAIN-REGEX,(^|[.-])(cn|china)([.-]|$)))))',
     ],
   });
   assert.deepEqual(defaults['rule-providers'].apple_cn_regex, {
@@ -1198,7 +1241,7 @@ test('AppleProxy and Apple product endpoints share one regional group; overseas 
     format: 'text',
     behavior: 'classical',
     payload: [
-      'AND,((DOMAIN-REGEX,(^|\\.)(apple\\.com|icloud\\.com|icloud-content\\.com|cdn-apple\\.com|aaplimg\\.com|apple-dns\\.(com|net)|ls-apple\\.com\\.akadns\\.net)(\\.cn)?$),(DOMAIN-REGEX,(^|[.-])cn([.-]|$)))',
+      'AND,((DOMAIN-REGEX,(^|\\.)(apple\\.com|icloud\\.com|icloud-content\\.com|cdn-apple\\.com|aaplimg\\.com|apple-dns\\.(com|net)|ls-apple\\.com\\.akadns\\.net)(\\.cn)?(\\.(edgesuite|edgekey|akamaized|akadns)\\.net)?$),(DOMAIN-REGEX,(^|[.-])cn([.-]|$)))',
     ],
   });
   assert.ok(defaults.rules.includes('RULE-SET,apple_cn_regex,直连'));
