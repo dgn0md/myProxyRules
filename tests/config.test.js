@@ -718,7 +718,9 @@ test('Apple AI/Siri and product endpoints precede Apple CN, advertising and QUIC
   }
   const downloadsProxied = build({ settings: { options: { Apple下载直连: false } } }).config;
   assert.ok(!downloadsProxied.rules.includes('RULE-SET,apple_download_direct,直连'));
+  assert.ok(!downloadsProxied.rules.includes('RULE-SET,apple_download_direct_cdn_regex,直连'));
   assert.equal(downloadsProxied['rule-providers'].apple_download_direct, undefined);
+  assert.equal(downloadsProxied['rule-providers'].apple_download_direct_cdn_regex, undefined);
   assert.ok(downloadsProxied.rules.includes(`RULE-SET,apple_proxy,${appleProxyGroup}`));
   assert.ok(!rules.includes('RULE-SET,cn,直连'));
 });
@@ -905,7 +907,7 @@ test('dynamic IP rules keep service egress aligned with their domain DNS policy'
         );
         if (config['rule-providers'].apple) {
           assert.ok(config.rules.includes(`RULE-SET,apple,${otherAppleGroup}`));
-          assert.ok(config.dns['nameserver-policy']['rule-set:apple'].every((dns) => dnsRouteFor(dns) === siriAiGroup));
+          assert.ok(policyForRuleSet(config, 'apple').every((dns) => dnsRouteFor(dns) === siriAiGroup));
         }
       }
     }
@@ -1230,10 +1232,11 @@ test('AppleProxy and Apple product endpoints share one regional group; overseas 
       'DOMAIN-KEYWORD,siri',
       'DOMAIN-KEYWORD,guzzoni',
       'DOMAIN-KEYWORD,smoot',
-      'DOMAIN-REGEX,^mask(-[a-z0-9]+)?(\\.[a-z0-9-]+)*\\.(icloud\\.com|apple-dns\\.net)$',
+      'DOMAIN-REGEX,^mask(-[a-z0-9]+)?(\\.[a-z0-9-]+)*\\.(icloud\\.com|apple-dns\\.net)(\\.(edgesuite|edgekey|akamaized|akadns)\\.net)?$',
       'DOMAIN-REGEX,(^|\\.)apple-relay\\.(apple\\.com|cloudflare\\.com|fastly-edge\\.com|akamaized\\.net|(mask\\.)?apple-dns\\.net)$',
-      'AND,((DOMAIN-REGEX,ssl\\.ls\\.apple\\.com(\\.(edgesuite|edgekey|akamaized|akadns)\\.net)?$|(^|\\.)ls-apple\\.com\\.akadns\\.net$),(NOT,((DOMAIN-REGEX,(^|[.-])cn([.-]|$)))))',
+      'AND,((DOMAIN-REGEX,ssl\\.ls\\.apple\\.com(\\.(edgesuite|edgekey|akamaized|akadns)\\.net|\\.([a-z0-9-]+\\.)*aaplimg\\.com)?$|(^|\\.)ls-apple\\.com\\.akadns\\.net$),(NOT,((DOMAIN-REGEX,(^|[.-])cn([.-]|$)))))',
       'AND,((DOMAIN-REGEX,^(mesu|bag|configuration|gdmf|swallow|sequoia|dejavu|gs-loc)(-[a-z0-9]+)*(\\.(itunes|ls))?\\.(apple\\.com\\.(akadns|edgesuite|edgekey|akamaized)\\.net|itunes-apple\\.com\\.akadns\\.net|([a-z0-9-]+\\.)*aaplimg\\.com)$),(NOT,((DOMAIN-REGEX,(^|[.-])(cn|china)([.-]|$)))))',
+      'AND,((DOMAIN-REGEX,^(tis\\.)?gateway\\.icloud\\.com\\.(edgesuite|edgekey|akamaized|akadns)\\.net$),(NOT,((DOMAIN-REGEX,(^|[.-])(cn|china)([.-]|$)))))',
     ],
   });
   assert.deepEqual(defaults['rule-providers'].apple_cn_regex, {
@@ -1338,7 +1341,7 @@ test('Other Apple Service traffic stays on its group while DNS follows the Siri 
   for (const subscription of [undefined, clean()]) {
     const config = build({ subscription }).config;
     assert.ok(config.rules.includes(`RULE-SET,apple,${otherAppleGroup}`));
-    assert.ok(config.dns['nameserver-policy']['rule-set:apple'].every((dns) => dnsRouteFor(dns) === siriAiGroup));
+    assert.ok(policyForRuleSet(config, 'apple').every((dns) => dnsRouteFor(dns) === siriAiGroup));
     assert.ok(config.rules.includes(`RULE-SET,apple_other_domains,${otherAppleGroup}`));
     assert.deepEqual(providerPayload(config, 'apple_other_domains'), ['setup.icloud.com']);
     assert.ok(policyForRuleSet(config, 'apple_other_domains').every((dns) => dnsRouteFor(dns) === siriAiGroup));
@@ -1356,7 +1359,7 @@ test('Other Apple DNS retains a Siri egress selector when Siri routing is disabl
     !config.rules.some((rule) => rule.endsWith(`,${siriAiGroup}`)),
     'Siri service routes should remain disabled',
   );
-  assert.ok(config.dns['nameserver-policy']['rule-set:apple'].every((dns) => dnsRouteFor(dns) === siriAiGroup));
+  assert.ok(policyForRuleSet(config, 'apple').every((dns) => dnsRouteFor(dns) === siriAiGroup));
   graph(config);
 });
 test('Other Apple direct route keeps encrypted DNS when no eligible Siri region exists', () => {
@@ -1397,11 +1400,7 @@ test('legacy Apple group switches migrate to the consolidated names and explicit
   const legacyRegionDetectionOff = build({ settings: { options: { Apple地区检测: false } } }).config;
   assert.ok(legacyRegionDetectionOff['proxy-groups'].some((group) => group.name === siriAiGroup));
   assert.ok(!legacyRegionDetectionOff.rules.some((rule) => rule.endsWith(`,${siriAiGroup}`)));
-  assert.ok(
-    legacyRegionDetectionOff.dns['nameserver-policy']['rule-set:apple'].every(
-      (dns) => dnsRouteFor(dns) === siriAiGroup,
-    ),
-  );
+  assert.ok(policyForRuleSet(legacyRegionDetectionOff, 'apple').every((dns) => dnsRouteFor(dns) === siriAiGroup));
   assert.ok(legacyRegionDetectionOff['proxy-groups'].some((group) => group.name === appleProxyGroup));
 
   const explicit = build({
@@ -1759,6 +1758,7 @@ test('service CDN CNAME regex providers cover anchored variants with strict boun
   for (const host of [
     'api.anthropic.com.cdn.cloudflare.net',
     'claude.ai.cdn.cloudflare.net',
+    'claude.site.cdn.cloudflare.net',
     'assets.claudeusercontent.com.cdn.cloudflare.net',
     'chatgpt.com.cdn.cloudflare.net',
     'codex.openai.com.cdn.cloudflare.net',
@@ -1769,13 +1769,20 @@ test('service CDN CNAME regex providers cover anchored variants with strict boun
     'api.x.ai.cdn.cloudflare.net',
     'meta.ai.cdn.cloudflare.net',
     'muse.ai.cdn.cloudflare.net',
+    'openrouter.ai.cdn.cloudflare.net',
+    'api.groq.com.cdn.cloudflare.net',
     'openaicom-api-abcd1234.z01.azurefd.net',
     'staging-openaicom-storage.azureedge.net',
     'openaicomproductionae4b.blob.core.windows.net',
+    'oaidalleapiprodscus.blob.core.windows.net',
+    'chatgpt-async-webps-prod-eastus-1.webpubsub.azure.com',
     'autopush-cloudcode-pa.sandbox.googleapis.com',
     'daily-antigravity-pa.sandbox.googleapis.com',
     'autopush-generativelanguage.sandbox.googleapis.com',
     'daily-geminiweb-pa.clients6.google.com',
+    'aiplatform.googleapis.com',
+    'us-central1-aiplatform.googleapis.com',
+    'vertexai.googleapis.com',
   ]) {
     assert.equal(matchesAny(aiRegexes, host), true, `ai_cdn_regex should match ${host}`);
   }
@@ -1784,12 +1791,14 @@ test('service CDN CNAME regex providers cover anchored variants with strict boun
     'example.com.cdn.cloudflare.net',
     'api.x.com.cdn.cloudflare.net',
     'contoso.blob.core.windows.net',
+    'evil.webpubsub.azure.com',
     'openai.azure.com',
     'maps.googleapis.com',
     'storage.googleapis.com',
   ]) {
     assert.equal(matchesAny(aiRegexes, host), false, `ai_cdn_regex must not match ${host}`);
   }
+  assert.ok(providerPayload(config, 'ai_custom').includes('copilot.github.com'));
 
   const twitterRegexes = extractRegexes('twitter_cdn_regex');
   for (const host of [
@@ -1811,11 +1820,17 @@ test('service CDN CNAME regex providers cover anchored variants with strict boun
     'tiktokv.us.edgekey.net',
     'p19-tiktokcdn-com.akamaized.net',
     'v16-tiktokcdn-us-com.akamaized.net',
+    'tiktokcdn.com.c.worldfcdn.com',
+    'tiktokcdn.com.c.worldfcdn2.com',
+    'byteoversea.com.akamaized.net',
   ]) {
     assert.equal(matchesAny(tiktokRegexes, host), true, `tiktok_cdn_regex should match ${host}`);
   }
-  for (const host of ['douyin.com.akamaized.net', 'example.com.edgesuite.net']) {
+  for (const host of ['douyin.com.akamaized.net', 'douyin.com.c.worldfcdn.com', 'example.com.edgesuite.net']) {
     assert.equal(matchesAny(tiktokRegexes, host), false, `tiktok_cdn_regex must not match ${host}`);
+  }
+  for (const domain of ['+.byteoversea.com', '+.ibytedtos.com', '+.ibyteimg.com']) {
+    assert.ok(providerPayload(config, 'tiktok_custom').includes(domain), `missing tiktok_custom ${domain}`);
   }
 
   const spotifyRegexes = extractRegexes('spotify_cdn_regex');
@@ -1832,8 +1847,96 @@ test('service CDN CNAME regex providers cover anchored variants with strict boun
     assert.equal(matchesAny(spotifyRegexes, host), false, `spotify_cdn_regex must not match ${host}`);
   }
 
+  const extraCdnCases = [
+    [
+      'github_cdn_regex',
+      'GitHub',
+      ['github.map.fastly.net', 'github.global.ssl.fastly.net', 'githubassets.com.edgekey.net'],
+      ['notgithub.com.edgekey.net'],
+    ],
+    [
+      'apple_cdn_regex',
+      otherAppleGroup,
+      [
+        'is1-ssl.mzstatic.com.edgesuite.net',
+        'swcdn.apple.com.edgesuite.net',
+        'setup.icloud.com.edgesuite.net',
+        'gsa.apple.com.akadns.net',
+      ],
+      ['notapple.com.edgesuite.net'],
+    ],
+    [
+      'apple_download_direct_cdn_regex',
+      '直连',
+      ['updates.cdn-apple.com.akamaized.net', 'assets.cdn-apple.com.edgesuite.net'],
+      ['swcdn.apple.com.edgesuite.net'],
+    ],
+    ['telegram_cdn_regex', 'Telegram', ['telegram.org.cdn.cloudflare.net'], ['nottelegram.org.cdn.cloudflare.net']],
+    [
+      'overseas_games_cdn_regex',
+      '海外游戏',
+      [
+        'store.steampowered.com.edgesuite.net',
+        'store.epicgames.com.edgesuite.net',
+        'gst.prod.dl.playstation.net.edgesuite.net',
+        'eshop.nintendo.net.edgekey.net',
+      ],
+      ['notsteampowered.com.edgesuite.net'],
+    ],
+    [
+      'meta_cdn_regex',
+      'Meta',
+      ['facebook.com.edgekey.net', 'fbcdn.net.akamaized.net', 'instagram.com.edgekey.net', 'whatsapp.net.edgekey.net'],
+      ['notfacebook.com.edgekey.net'],
+    ],
+    [
+      'line_cdn_regex',
+      'Line',
+      ['line-scdn.net.akamaized.net', 'obs.line-scdn.net.edgekey.net', 'line-apps.com.edgesuite.net'],
+      ['online.me.akamaized.net'],
+    ],
+    [
+      'netflix_cdn_regex',
+      'Netflix',
+      ['assets.nflxext.com.edgekey.net', 'nflximg.net.akamaized.net'],
+      ['notnetflix.com.edgekey.net'],
+    ],
+    ['pikpak_cdn_regex', 'PikPak', ['mypikpak.com.cdn.cloudflare.net'], ['notmypikpak.com.cdn.cloudflare.net']],
+    [
+      'crypto_cdn_regex',
+      'Crypto',
+      ['www.binance.com.cdn.cloudflare.net', 'www.coinbase.com.cdn.cloudflare.net', 'binance.com.akamaized.net'],
+      ['notbinance.com.cdn.cloudflare.net'],
+    ],
+    [
+      'paypal_cdn_regex',
+      'PayPal',
+      ['www.paypal.com.edgekey.net', 'www.paypalobjects.com.edgesuite.net', 'paypal.map.fastly.net'],
+      ['notpaypal.com.edgekey.net'],
+    ],
+    [
+      'patreon_cdn_regex',
+      'Patreon',
+      ['www.patreon.com.cdn.cloudflare.net', 'patreonusercontent.com.cdn.cloudflare.net'],
+      ['notpatreon.com.cdn.cloudflare.net'],
+    ],
+    ['ehentai_cdn_regex', 'EHentai', ['e-hentai.org.cdn.cloudflare.net'], ['note-hentai.org.cdn.cloudflare.net']],
+  ];
+  for (const [provider, group, positives, negatives] of extraCdnCases) {
+    const regexes = extractRegexes(provider);
+    for (const host of positives) assert.equal(matchesAny(regexes, host), true, `${provider} should match ${host}`);
+    for (const host of negatives) assert.equal(matchesAny(regexes, host), false, `${provider} must not match ${host}`);
+    assert.ok(config.rules.includes(`RULE-SET,${provider},${group}`), `missing rule for ${provider}`);
+    const resolvers = policyForRuleSet(config, provider);
+    assert.ok(resolvers?.length > 0, `missing DNS policy for ${provider}`);
+    if (group === '直连') assert.deepEqual(resolvers, domesticDnsResolvers);
+    else if (group === otherAppleGroup) assert.ok(resolvers.every((dns) => dnsRouteFor(dns) === siriAiGroup));
+    else assert.ok(resolvers.every((dns) => dnsRouteFor(dns) === group));
+  }
+
   for (const [provider, group] of [
     ['ai_cdn_regex', 'AI'],
+    ['tiktok_custom', 'TikTok'],
     ['tiktok_cdn_regex', 'TikTok'],
     ['twitter_cdn_regex', 'Twitter'],
     ['spotify_cdn_regex', 'Spotify'],
@@ -1929,7 +2032,7 @@ test('CLI applies edited booleans and preserves the subscription URL from a sett
   const generated = YAML.parse(fs.readFileSync(output, 'utf8'));
   assert.equal(generated['proxy-providers'].订阅.url, settings['proxy-providers'].订阅.url);
   assert.ok(generated['proxy-groups'].some((group) => group.name === siriAiGroup));
-  assert.ok(generated.dns['nameserver-policy']['rule-set:apple'].every((dns) => dnsRouteFor(dns) === siriAiGroup));
+  assert.ok(policyForRuleSet(generated, 'apple').every((dns) => dnsRouteFor(dns) === siriAiGroup));
 });
 test('CLI rejects removed x-myClashRules metadata with a migration message', () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'myproxylegacy-'));
