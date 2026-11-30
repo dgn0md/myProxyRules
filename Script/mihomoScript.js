@@ -4,7 +4,7 @@
  * 来源：最初基于 AIsouler/MyClash（commit 4861619be366c7bacabfed6d581bb8c450de1ca1），现由本项目独立维护。
  * 许可：MIT License；Copyright (c) 2026 dgn0md、AIsouler。
  *
- * 最新 Raw SHA-256：1fcbbacd3b6eaede4e3507397d17436d98481d32c4a905e05cee837d5a39e9eb
+ * 最新 Raw SHA-256：5b83d432c9e77c7d7fe6d344aa3de514948c3facaaf2b67138e038757e849f55
  * Raw 脚本：https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Script/mihomoScript.js
  * CDN 脚本：https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Script/mihomoScript.cdn.js
  */
@@ -562,10 +562,16 @@ const serviceConfigs = [
         '+.deepinfra.com',
         '+.lmarena.ai',
       ]),
+      // 锚定主流海外 AI 的 Cloudflare/Azure CDN CNAME 变体及 Google AI（Gemini/Antigravity/CloudCode）环境变体
+      ai_cdn_regex: inlineClassicalProvider([
+        'DOMAIN-REGEX,(^|\\.)(openai\\.(com|org)|chatgpt\\.(com|site)|oaistatic\\.com|oaiusercontent\\.com|sora\\.com|anthropic\\.com|claude\\.(ai|com|app|dev)|claudeusercontent\\.com|clau\\.de|grok\\.com|grok\\.x\\.com|x\\.ai|meta\\.ai|metaaiusercontent\\.com|muse\\.ai|perplexity\\.ai|pplx\\.ai|cursor\\.(sh|com)|cursorapi\\.com)\\.cdn\\.cloudflare\\.net$',
+        'DOMAIN-REGEX,^([a-z0-9-]+-)?openai(com|api|assets|static|storage)[a-z0-9-]*\\.(azureedge\\.net|([a-z0-9-]+\\.)?azurefd\\.net|blob\\.core\\.windows\\.net)$',
+        'DOMAIN-REGEX,^([a-z0-9-]+-)?(antigravity(-pa)?|cloudcode-pa|cloudaicompanion|generativelanguage|geminiweb-pa|alkalicore-pa|alkalimakersuite-pa|appsgenaiserver-pa|notebooklm(-pa)?|aisandbox-pa|robinfrontend-pa|geller-pa|proactivebackend-pa)\\.(sandbox\\.googleapis\\.com|googleapis\\.com|clients6?\\.google\\.com)$',
+      ]),
       openai_ip: geoipProvider('openai'),
     },
     icon: `${iconBaseUrl}common/ChatGPT.svg`,
-    rules: ['RULE-SET,ai,AI', 'RULE-SET,ai_custom,AI'],
+    rules: ['RULE-SET,ai,AI', 'RULE-SET,ai_custom,AI', 'RULE-SET,ai_cdn_regex,AI'],
     proxyIpRequired: true,
     ipRules: ['RULE-SET,openai_ip,AI,no-resolve'],
   },
@@ -639,10 +645,14 @@ const serviceConfigs = [
     defaultSelected: '美国',
     providers: {
       tiktok: geositeProvider('tiktok'),
+      tiktok_cdn_regex: inlineClassicalProvider([
+        'DOMAIN-REGEX,(^|\\.)(tiktok(cdn(-us|-eu)?|v|w)?\\.(com|us|eu)|ttlivecdn\\.com|ttwstatic\\.com)\\.(akamaized\\.net|edgekey\\.net|edgesuite\\.net|akadns\\.net|cdn\\.cloudflare\\.net)$',
+        'DOMAIN-REGEX,^[a-z0-9-]+-tiktok(cdn|v)[a-z0-9-]*\\.(akamaized\\.net|edgekey\\.net|edgesuite\\.net|akadns\\.net)$',
+      ]),
       tiktok_ip: geoipProvider('tiktok'),
     },
     icon: `${iconBaseUrl}common/TikTok.svg`,
-    rules: ['RULE-SET,tiktok,TikTok'],
+    rules: ['RULE-SET,tiktok,TikTok', 'RULE-SET,tiktok_cdn_regex,TikTok'],
     proxyIpRequired: true,
     ipRules: ['RULE-SET,tiktok_ip,TikTok,no-resolve'],
   },
@@ -651,10 +661,14 @@ const serviceConfigs = [
     baseOption: selectBaseOption,
     providers: {
       twitter: geositeProvider('twitter'),
+      twitter_cdn_regex: inlineClassicalProvider([
+        'DOMAIN-REGEX,(^|\\.)(x\\.com|twitter\\.com|twimg\\.com)\\.(cdn\\.cloudflare\\.net|akamaized\\.net|edgekey\\.net|edgesuite\\.net|akadns\\.net)$',
+        'DOMAIN-REGEX,(^|\\.)(twitter|twimg)\\.map\\.fastly(lb)?\\.net$',
+      ]),
       twitter_ip: geoipProvider('twitter'),
     },
     icon: `${iconBaseUrl}common/X.svg`,
-    rules: ['RULE-SET,twitter,Twitter'],
+    rules: ['RULE-SET,twitter,Twitter', 'RULE-SET,twitter_cdn_regex,Twitter'],
     proxyIpRequired: true,
     ipRules: ['RULE-SET,twitter_ip,Twitter,no-resolve'],
   },
@@ -723,10 +737,15 @@ const serviceConfigs = [
     direct: true,
     providers: {
       spotify: geositeProvider('spotify'),
+      spotify_cdn_regex: inlineClassicalProvider([
+        'DOMAIN-REGEX,(^|\\.)(spotify\\.com|scdn\\.co|spotifycdn\\.(com|net))\\.(akamaized\\.net|edgekey\\.net|edgesuite\\.net|akadns\\.net|cdn\\.cloudflare\\.net)$',
+        'DOMAIN-REGEX,^(audio|heads)[a-z0-9-]*-spotify-com\\.akamaized\\.net$',
+        'DOMAIN-REGEX,(^|\\.)spotify\\.map\\.fastly(lb)?\\.net$',
+      ]),
       spotify_ip: geoipProvider('spotify'),
     },
     icon: `${iconBaseUrl}common/Spotify.svg`,
-    rules: ['RULE-SET,spotify,Spotify'],
+    rules: ['RULE-SET,spotify,Spotify', 'RULE-SET,spotify_cdn_regex,Spotify'],
     ipRules: ['RULE-SET,spotify_ip,Spotify,no-resolve'],
   },
   {

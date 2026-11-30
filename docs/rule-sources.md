@@ -31,7 +31,7 @@
 
 | Provider 类型 | 路由与 DNS 行为 |
 | --- | --- |
-| `domain` MRS / `inline` / `classical` | 代理服务组 DNS 跟随对应组；直连目标使用阿里/腾讯 DoH；`apple` 连接走 `Other Apple Service`、DNS 跟随 Siri 组；精确域名例外模块化为内联 `domain` 规则集（如 `apple_siri_domains`、`apple_icloud_content`、`apple_proxy_domains`、`apple_other_domains`、`apple_download_direct`、`domestic_custom_domains`、`ai_custom`、`emby_custom`、`cn_tld`），正则与复合逻辑通过内联 `classical` 规则集（`apple_cn_regex`、`apple_siri_regex`、`apple_media_regex`、`emby_keyword`、`domestic_vendors`、`block_foreign_quic`）生效。 |
+| `domain` MRS / `inline` / `classical` | 代理服务组 DNS 跟随对应组；直连目标使用阿里/腾讯 DoH；`apple` 连接走 `Other Apple Service`、DNS 跟随 Siri 组；精确域名例外模块化为内联 `domain` 规则集（如 `apple_siri_domains`、`apple_icloud_content`、`apple_proxy_domains`、`apple_other_domains`、`apple_download_direct`、`domestic_custom_domains`、`ai_custom`、`emby_custom`、`cn_tld`），正则与复合逻辑通过内联 `classical` 规则集（`apple_cn_regex`、`apple_siri_regex`、`apple_media_regex`、`ai_cdn_regex`、`tiktok_cdn_regex`、`twitter_cdn_regex`、`spotify_cdn_regex`、`emby_keyword`、`domestic_vendors`、`block_foreign_quic`）生效。 |
 | `ipcidr` MRS | 仅参与连接路由（全部带 `no-resolve`），无域名 DNS policy；顺序固定为 `apple_ip` → `private_ip` → 服务 IP（关闭组或极简模式时必代理服务 IP 回退 `默认代理`）→ `cn_ip`。 |
 | 保留的小规模精确例外 | 仅保留上游快照未覆盖的 `domestic_custom_domains`（`fsend.cn`、`ctaiot.com`、`international-gfe.download.nvidia.com`）、`emby_custom`（`mb3admin.com`、`nubebelle.com`）、Apple 专项内联集与 `ai_custom` 补充端点（`AI` 组排在 `Google` 之前，确保 Google AI 域名落入 `AI` 组）。 |
 | 未使用清理 | 清理 provider 时同时扫描 `rules`、`dns` 及内联 provider 依赖，绝不误删仅供 DNS 使用的集合。 |
