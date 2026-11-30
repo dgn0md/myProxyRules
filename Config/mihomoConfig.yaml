@@ -1,7 +1,7 @@
 # myProxyRules Mihomo 全量静态配置
 # 来源：最初基于 AIsouler/MyClash（commit 4861619be366c7bacabfed6d581bb8c450de1ca1），现由本项目独立维护。
 # 许可：MIT License；Copyright (c) 2026 dgn0md、AIsouler。
-# 最新 Raw SHA-256：69f6341b30ca6c5b195b89fefdf7ef6f17fcb0673b836e92569de61ee857e673
+# 最新 Raw SHA-256：6ba5dbcc1c0e9f8b0efeaa87f60a16ea603e5d38a522d11857a5db2c46e7dd81
 # Raw 配置：https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Config/mihomoConfig.yaml
 # CDN 配置：https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Config/mihomoConfig.cdn.yaml
 # 仅适用于 Mihomo。关闭客户端 DNS 覆写。第一次使用请填 proxy-providers.订阅.url。
@@ -104,7 +104,7 @@ dns:
     rule-set:apple_other_domains:
       - https://cloudflare-dns.com/dns-query#Siri Ai/Apple Intelligence&h3=true
       - https://dns.google/dns-query#Siri Ai/Apple Intelligence
-    rule-set:apple_download_direct:
+    rule-set:apple_download_direct,apple_download_direct_cdn_regex:
       - https://dns.alidns.com/dns-query#DIRECT
       - https://doh.pub/dns-query#DIRECT
     rule-set:apple_proxy:
@@ -123,43 +123,43 @@ dns:
     rule-set:google:
       - https://cloudflare-dns.com/dns-query#Google&h3=true
       - https://dns.google/dns-query#Google
-    rule-set:github:
+    rule-set:github,github_cdn_regex:
       - https://cloudflare-dns.com/dns-query#GitHub&h3=true
       - https://dns.google/dns-query#GitHub
     rule-set:microsoft:
       - https://dns.alidns.com/dns-query#DIRECT
       - https://doh.pub/dns-query#DIRECT
-    rule-set:apple:
+    rule-set:apple,apple_cdn_regex:
       - https://cloudflare-dns.com/dns-query#Siri Ai/Apple Intelligence&h3=true
       - https://dns.google/dns-query#Siri Ai/Apple Intelligence
-    rule-set:telegram:
+    rule-set:telegram,telegram_cdn_regex:
       - https://cloudflare-dns.com/dns-query#Telegram&h3=true
       - https://dns.google/dns-query#Telegram
     rule-set:game_platforms_download_cn:
       - https://dns.alidns.com/dns-query#DIRECT
       - https://doh.pub/dns-query#DIRECT
-    rule-set:overseas_games:
+    rule-set:overseas_games,overseas_games_cdn_regex:
       - https://cloudflare-dns.com/dns-query#海外游戏&h3=true
       - https://dns.google/dns-query#海外游戏
-    rule-set:tiktok,tiktok_cdn_regex:
+    rule-set:tiktok,tiktok_custom,tiktok_cdn_regex:
       - https://cloudflare-dns.com/dns-query#TikTok&h3=true
       - https://dns.google/dns-query#TikTok
     rule-set:twitter,twitter_cdn_regex:
       - https://cloudflare-dns.com/dns-query#Twitter&h3=true
       - https://dns.google/dns-query#Twitter
-    rule-set:meta:
+    rule-set:meta,meta_cdn_regex:
       - https://cloudflare-dns.com/dns-query#Meta&h3=true
       - https://dns.google/dns-query#Meta
-    rule-set:line:
+    rule-set:line,line_cdn_regex:
       - https://cloudflare-dns.com/dns-query#Line&h3=true
       - https://dns.google/dns-query#Line
-    rule-set:netflix:
+    rule-set:netflix,netflix_cdn_regex:
       - https://cloudflare-dns.com/dns-query#Netflix&h3=true
       - https://dns.google/dns-query#Netflix
     rule-set:emby,emby_custom,emby_keyword:
       - https://cloudflare-dns.com/dns-query#Emby&h3=true
       - https://dns.google/dns-query#Emby
-    rule-set:pikpak:
+    rule-set:pikpak,pikpak_cdn_regex:
       - https://cloudflare-dns.com/dns-query#PikPak&h3=true
       - https://dns.google/dns-query#PikPak
     rule-set:tracker:
@@ -168,16 +168,16 @@ dns:
     rule-set:spotify,spotify_cdn_regex:
       - https://cloudflare-dns.com/dns-query#Spotify&h3=true
       - https://dns.google/dns-query#Spotify
-    rule-set:cryptocurrency:
+    rule-set:cryptocurrency,crypto_cdn_regex:
       - https://cloudflare-dns.com/dns-query#Crypto&h3=true
       - https://dns.google/dns-query#Crypto
-    rule-set:paypal:
+    rule-set:paypal,paypal_cdn_regex:
       - https://cloudflare-dns.com/dns-query#PayPal&h3=true
       - https://dns.google/dns-query#PayPal
-    rule-set:patreon:
+    rule-set:patreon,patreon_cdn_regex:
       - https://cloudflare-dns.com/dns-query#Patreon&h3=true
       - https://dns.google/dns-query#Patreon
-    rule-set:ehentai:
+    rule-set:ehentai,ehentai_cdn_regex:
       - https://cloudflare-dns.com/dns-query#EHentai&h3=true
       - https://dns.google/dns-query#EHentai
     rule-set:dns_domestic_cdn,domestic_vendors,geolocation-cn,cn_tld:
@@ -2500,6 +2500,7 @@ rule-providers:
     payload:
       - openai-api.arkoselabs.com
       - daily-cloudcode-pa.sandbox.googleapis.com
+      - copilot.github.com
       - +.ai.com
       - +.g.ai
       - cloud.zed.dev
@@ -2536,9 +2537,10 @@ rule-providers:
     format: text
     behavior: classical
     payload:
-      - DOMAIN-REGEX,(^|\.)(openai\.(com|org)|chatgpt\.(com|site)|oaistatic\.com|oaiusercontent\.com|sora\.com|anthropic\.com|claude\.(ai|com|app|dev)|claudeusercontent\.com|clau\.de|grok\.com|grok\.x\.com|x\.ai|meta\.ai|metaaiusercontent\.com|muse\.ai|perplexity\.ai|pplx\.ai|cursor\.(sh|com)|cursorapi\.com)\.cdn\.cloudflare\.net$
-      - DOMAIN-REGEX,^([a-z0-9-]+-)?openai(com|api|assets|static|storage)[a-z0-9-]*\.(azureedge\.net|([a-z0-9-]+\.)?azurefd\.net|blob\.core\.windows\.net)$
-      - DOMAIN-REGEX,^([a-z0-9-]+-)?(antigravity(-pa)?|cloudcode-pa|cloudaicompanion|generativelanguage|geminiweb-pa|alkalicore-pa|alkalimakersuite-pa|appsgenaiserver-pa|notebooklm(-pa)?|aisandbox-pa|robinfrontend-pa|geller-pa|proactivebackend-pa)\.(sandbox\.googleapis\.com|googleapis\.com|clients6?\.google\.com)$
+      - DOMAIN-REGEX,(^|\.)(openai\.(com|org)|chatgpt\.(com|site)|oaistatic\.com|oaiusercontent\.com|sora\.com|anthropic\.(com|team)|claude\.(ai|com|app|dev|site|new)|claudeusercontent\.com|clau\.de|grok\.com|grok\.x\.com|x\.ai|meta\.ai|metaaiusercontent\.com|muse\.ai|perplexity\.ai|pplx\.ai|cursor\.(sh|com)|cursorapi\.com|openrouter\.ai|groq\.com|mistral\.ai|cohere\.com|windsurf\.com|codeium\.com)\.cdn\.cloudflare\.net$
+      - DOMAIN-REGEX,^([a-z0-9-]+-)?(openai(com|api|assets|static|storage)|oai(dalle|api|assets|static|storage))[a-z0-9-]*\.(azureedge\.net|([a-z0-9-]+\.)?azurefd\.net|blob\.core\.windows\.net)$
+      - DOMAIN-REGEX,^chatgpt-[a-z0-9-]+\.webpubsub\.azure\.com$
+      - DOMAIN-REGEX,^([a-z0-9-]+-)?(antigravity(-pa)?|cloudcode-pa|cloudaicompanion|generativelanguage|geminiweb-pa|alkalicore-pa|alkalimakersuite-pa|appsgenaiserver-pa|notebooklm(-pa)?|aisandbox-pa|robinfrontend-pa|geller-pa|proactivebackend-pa|aiplatform|vertexai)\.(sandbox\.googleapis\.com|googleapis\.com|clients6?\.google\.com)$
   openai_ip:
     type: http
     format: mrs
@@ -2571,6 +2573,13 @@ rule-providers:
     url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geosite/github.mrs
     path: ./ruleset/github.mrs
     path-in-bundle: geo/geosite/github.mrs
+  github_cdn_regex:
+    type: inline
+    format: text
+    behavior: classical
+    payload:
+      - DOMAIN-REGEX,(^|\.)(github\.com|githubassets\.com|githubusercontent\.com)\.(edgekey|edgesuite|akamaized|akadns)\.net$
+      - DOMAIN-REGEX,(^|\.)github\.(map\.fastly(lb)?|global\.ssl\.fastly)\.net$
   microsoft:
     type: http
     format: mrs
@@ -2595,6 +2604,12 @@ rule-providers:
     url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geosite/apple.mrs
     path: ./ruleset/apple.mrs
     path-in-bundle: geo/geosite/apple.mrs
+  apple_cdn_regex:
+    type: inline
+    format: text
+    behavior: classical
+    payload:
+      - DOMAIN-REGEX,(^|\.)(apple\.com|icloud\.com|mzstatic\.com|cdn-apple\.com)\.(edgesuite|edgekey|akamaized|akadns)\.net$
   telegram:
     type: http
     format: mrs
@@ -2603,6 +2618,12 @@ rule-providers:
     url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geosite/telegram.mrs
     path: ./ruleset/telegram.mrs
     path-in-bundle: geo/geosite/telegram.mrs
+  telegram_cdn_regex:
+    type: inline
+    format: text
+    behavior: classical
+    payload:
+      - DOMAIN-REGEX,(^|\.)(telegram\.org|t\.me|telegram-cdn\.org)\.cdn\.cloudflare\.net$
   telegram_ip:
     type: http
     format: mrs
@@ -2619,6 +2640,12 @@ rule-providers:
     url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geosite/category-games-!cn.mrs
     path: ./ruleset/overseas_games.mrs
     path-in-bundle: geo/geosite/category-games-!cn.mrs
+  overseas_games_cdn_regex:
+    type: inline
+    format: text
+    behavior: classical
+    payload:
+      - DOMAIN-REGEX,(^|\.)(steampowered\.com|steamcommunity\.com|steamstatic\.com|epicgames\.com|playstation\.(com|net)|nintendo\.(com|net)|battle\.net|riotgames\.com)\.(edgesuite|edgekey|akamaized|akadns)\.net$
   game_platforms_download_cn:
     type: http
     format: mrs
@@ -2635,12 +2662,19 @@ rule-providers:
     url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geosite/tiktok.mrs
     path: ./ruleset/tiktok.mrs
     path-in-bundle: geo/geosite/tiktok.mrs
+  tiktok_custom:
+    type: inline
+    behavior: domain
+    payload:
+      - +.byteoversea.com
+      - +.ibytedtos.com
+      - +.ibyteimg.com
   tiktok_cdn_regex:
     type: inline
     format: text
     behavior: classical
     payload:
-      - DOMAIN-REGEX,(^|\.)(tiktok(cdn(-us|-eu)?|v|w)?\.(com|us|eu)|ttlivecdn\.com|ttwstatic\.com)\.(akamaized\.net|edgekey\.net|edgesuite\.net|akadns\.net|cdn\.cloudflare\.net)$
+      - DOMAIN-REGEX,(^|\.)(tiktok(cdn(-us|-eu)?|v|w)?\.(com|us|eu)|ttlivecdn\.com|ttwstatic\.com|byteoversea\.com|ibytedtos\.com|ibyteimg\.com)\.(akamaized\.net|edgekey\.net|edgesuite\.net|akadns\.net|cdn\.cloudflare\.net|([a-z0-9-]+\.)?worldfcdn2?\.com)$
       - DOMAIN-REGEX,^[a-z0-9-]+-tiktok(cdn|v)[a-z0-9-]*\.(akamaized\.net|edgekey\.net|edgesuite\.net|akadns\.net)$
   tiktok_ip:
     type: http
@@ -2681,6 +2715,12 @@ rule-providers:
     url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geosite/meta.mrs
     path: ./ruleset/meta.mrs
     path-in-bundle: geo/geosite/meta.mrs
+  meta_cdn_regex:
+    type: inline
+    format: text
+    behavior: classical
+    payload:
+      - DOMAIN-REGEX,(^|\.)(facebook\.com|fbcdn\.net|instagram\.com|cdninstagram\.com|whatsapp\.(com|net)|threads\.(net|com))\.(akamaized|edgekey|edgesuite|akadns)\.net$
   facebook_ip:
     type: http
     format: mrs
@@ -2697,6 +2737,12 @@ rule-providers:
     url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geosite/line.mrs
     path: ./ruleset/line.mrs
     path-in-bundle: geo/geosite/line.mrs
+  line_cdn_regex:
+    type: inline
+    format: text
+    behavior: classical
+    payload:
+      - DOMAIN-REGEX,(^|\.)(line\.me|line-scdn\.net|line-apps\.com|line-cdn\.net|linecorp\.com)\.(akamaized|edgesuite|edgekey|akadns)\.net$
   netflix:
     type: http
     format: mrs
@@ -2705,6 +2751,12 @@ rule-providers:
     url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geosite/netflix.mrs
     path: ./ruleset/netflix.mrs
     path-in-bundle: geo/geosite/netflix.mrs
+  netflix_cdn_regex:
+    type: inline
+    format: text
+    behavior: classical
+    payload:
+      - DOMAIN-REGEX,(^|\.)(netflix\.(com|net)|nflxext\.com|nflximg\.(com|net)|nflxso\.net|nflxvideo\.net)\.(edgesuite|edgekey|akamaized|akadns)\.net$
   netflix_ip:
     type: http
     format: mrs
@@ -2741,6 +2793,12 @@ rule-providers:
     url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geosite/pikpak.mrs
     path: ./ruleset/pikpak.mrs
     path-in-bundle: geo/geosite/pikpak.mrs
+  pikpak_cdn_regex:
+    type: inline
+    format: text
+    behavior: classical
+    payload:
+      - DOMAIN-REGEX,(^|\.)(mypikpak\.(com|net)|pikpakdrive\.com)\.cdn\.cloudflare\.net$
   tracker:
     type: http
     format: mrs
@@ -2781,6 +2839,12 @@ rule-providers:
     url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geosite/category-cryptocurrency.mrs
     path: ./ruleset/cryptocurrency.mrs
     path-in-bundle: geo/geosite/category-cryptocurrency.mrs
+  crypto_cdn_regex:
+    type: inline
+    format: text
+    behavior: classical
+    payload:
+      - DOMAIN-REGEX,(^|\.)(binance\.(com|us|org)|bnbstatic\.com|coinbase\.com|okx\.com|bybit\.com|kraken\.com|bitget\.com|gate\.io|kucoin\.com)\.(cdn\.cloudflare\.net|akamaized\.net|edgekey\.net|edgesuite\.net|akadns\.net)$
   paypal:
     type: http
     format: mrs
@@ -2789,6 +2853,13 @@ rule-providers:
     url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geosite/paypal.mrs
     path: ./ruleset/paypal.mrs
     path-in-bundle: geo/geosite/paypal.mrs
+  paypal_cdn_regex:
+    type: inline
+    format: text
+    behavior: classical
+    payload:
+      - DOMAIN-REGEX,(^|\.)(paypal\.com|paypalobjects\.com|venmo\.com|braintreegateway\.com)\.(edgekey|edgesuite|akamaized|akadns)\.net$
+      - DOMAIN-REGEX,(^|\.)paypal\.map\.fastly(lb)?\.net$
   patreon:
     type: http
     format: mrs
@@ -2797,6 +2868,12 @@ rule-providers:
     url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geosite/patreon.mrs
     path: ./ruleset/patreon.mrs
     path-in-bundle: geo/geosite/patreon.mrs
+  patreon_cdn_regex:
+    type: inline
+    format: text
+    behavior: classical
+    payload:
+      - DOMAIN-REGEX,(^|\.)(patreon\.com|patreonusercontent\.com)\.cdn\.cloudflare\.net$
   ehentai:
     type: http
     format: mrs
@@ -2805,6 +2882,12 @@ rule-providers:
     url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geosite/ehentai.mrs
     path: ./ruleset/ehentai.mrs
     path-in-bundle: geo/geosite/ehentai.mrs
+  ehentai_cdn_regex:
+    type: inline
+    format: text
+    behavior: classical
+    payload:
+      - DOMAIN-REGEX,(^|\.)(e-hentai\.org|exhentai\.org|ehgt\.org)\.cdn\.cloudflare\.net$
   category-ads-all:
     type: http
     format: mrs
@@ -3081,10 +3164,11 @@ rule-providers:
       - DOMAIN-KEYWORD,siri
       - DOMAIN-KEYWORD,guzzoni
       - DOMAIN-KEYWORD,smoot
-      - DOMAIN-REGEX,^mask(-[a-z0-9]+)?(\.[a-z0-9-]+)*\.(icloud\.com|apple-dns\.net)$
+      - DOMAIN-REGEX,^mask(-[a-z0-9]+)?(\.[a-z0-9-]+)*\.(icloud\.com|apple-dns\.net)(\.(edgesuite|edgekey|akamaized|akadns)\.net)?$
       - DOMAIN-REGEX,(^|\.)apple-relay\.(apple\.com|cloudflare\.com|fastly-edge\.com|akamaized\.net|(mask\.)?apple-dns\.net)$
-      - AND,((DOMAIN-REGEX,ssl\.ls\.apple\.com(\.(edgesuite|edgekey|akamaized|akadns)\.net)?$|(^|\.)ls-apple\.com\.akadns\.net$),(NOT,((DOMAIN-REGEX,(^|[.-])cn([.-]|$)))))
+      - AND,((DOMAIN-REGEX,ssl\.ls\.apple\.com(\.(edgesuite|edgekey|akamaized|akadns)\.net|\.([a-z0-9-]+\.)*aaplimg\.com)?$|(^|\.)ls-apple\.com\.akadns\.net$),(NOT,((DOMAIN-REGEX,(^|[.-])cn([.-]|$)))))
       - AND,((DOMAIN-REGEX,^(mesu|bag|configuration|gdmf|swallow|sequoia|dejavu|gs-loc)(-[a-z0-9]+)*(\.(itunes|ls))?\.(apple\.com\.(akadns|edgesuite|edgekey|akamaized)\.net|itunes-apple\.com\.akadns\.net|([a-z0-9-]+\.)*aaplimg\.com)$),(NOT,((DOMAIN-REGEX,(^|[.-])(cn|china)([.-]|$)))))
+      - AND,((DOMAIN-REGEX,^(tis\.)?gateway\.icloud\.com\.(edgesuite|edgekey|akamaized|akadns)\.net$),(NOT,((DOMAIN-REGEX,(^|[.-])(cn|china)([.-]|$)))))
   apple_proxy_domains:
     type: inline
     behavior: domain
@@ -3116,6 +3200,12 @@ rule-providers:
       - assets.cdn-apple.com
       - ml.cdn-apple.com
       - publicassets.cdn-apple.com
+  apple_download_direct_cdn_regex:
+    type: inline
+    format: text
+    behavior: classical
+    payload:
+      - DOMAIN-REGEX,^(updates(-http)?|assets|ml|publicassets)\.cdn-apple\.com\.(edgesuite|edgekey|akamaized|akadns)\.net$
   dns_domestic_cdn:
     type: http
     behavior: classical
@@ -3142,6 +3232,7 @@ rules:
   - RULE-SET,apple_tv,AppleProxy
   - RULE-SET,apple_other_domains,Other Apple Service
   - RULE-SET,apple_download_direct,直连
+  - RULE-SET,apple_download_direct_cdn_regex,直连
   - RULE-SET,apple_proxy,AppleProxy
   - RULE-SET,category-ads-all,AdBlock
   - RULE-SET,httpdns,AdBlock
@@ -3159,29 +3250,42 @@ rules:
   - RULE-SET,ai_cdn_regex,AI
   - RULE-SET,google,Google
   - RULE-SET,github,GitHub
+  - RULE-SET,github_cdn_regex,GitHub
   - RULE-SET,microsoft,Microsoft
   - RULE-SET,apple,Other Apple Service
+  - RULE-SET,apple_cdn_regex,Other Apple Service
   - RULE-SET,telegram,Telegram
+  - RULE-SET,telegram_cdn_regex,Telegram
   - RULE-SET,game_platforms_download_cn,直连
   - RULE-SET,overseas_games,海外游戏
+  - RULE-SET,overseas_games_cdn_regex,海外游戏
   - RULE-SET,tiktok,TikTok
+  - RULE-SET,tiktok_custom,TikTok
   - RULE-SET,tiktok_cdn_regex,TikTok
   - RULE-SET,twitter,Twitter
   - RULE-SET,twitter_cdn_regex,Twitter
   - RULE-SET,meta,Meta
+  - RULE-SET,meta_cdn_regex,Meta
   - RULE-SET,line,Line
+  - RULE-SET,line_cdn_regex,Line
   - RULE-SET,netflix,Netflix
+  - RULE-SET,netflix_cdn_regex,Netflix
   - RULE-SET,emby,Emby
   - RULE-SET,emby_custom,Emby
   - RULE-SET,emby_keyword,Emby
   - RULE-SET,pikpak,PikPak
+  - RULE-SET,pikpak_cdn_regex,PikPak
   - RULE-SET,tracker,BT/PT
   - RULE-SET,spotify,Spotify
   - RULE-SET,spotify_cdn_regex,Spotify
   - RULE-SET,cryptocurrency,Crypto
+  - RULE-SET,crypto_cdn_regex,Crypto
   - RULE-SET,paypal,PayPal
+  - RULE-SET,paypal_cdn_regex,PayPal
   - RULE-SET,patreon,Patreon
+  - RULE-SET,patreon_cdn_regex,Patreon
   - RULE-SET,ehentai,EHentai
+  - RULE-SET,ehentai_cdn_regex,EHentai
   - RULE-SET,dns_domestic_cdn,直连
   - RULE-SET,domestic_vendors,直连
   - RULE-SET,geolocation-cn,直连
