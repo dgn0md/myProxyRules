@@ -4,7 +4,7 @@
  * 来源：最初基于 AIsouler/MyClash（commit 4861619be366c7bacabfed6d581bb8c450de1ca1），现由本项目独立维护。
  * 许可：MIT License；Copyright (c) 2026 dgn0md、AIsouler。
  *
- * 最新 Raw SHA-256：dbcdfb1321af53d22bef7f2516dfb848d02090b835038227e16d4966d5747ec5
+ * 最新 Raw SHA-256：4c39f3044b9727e9ab89d56450ebcfe96ed650e90f8b1a73ac86c368f5e13d43
  * Raw 脚本：https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Script/mihomoScript.js
  * CDN 脚本：https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Script/mihomoScript.cdn.js
  */
@@ -530,6 +530,7 @@ const serviceConfigs = [
       ai_custom: inlineDomainProvider([
         'openai-api.arkoselabs.com',
         'daily-cloudcode-pa.sandbox.googleapis.com',
+        'copilot.github.com',
         '+.ai.com',
         '+.g.ai',
         'cloud.zed.dev',
@@ -562,11 +563,12 @@ const serviceConfigs = [
         '+.deepinfra.com',
         '+.lmarena.ai',
       ]),
-      // 锚定主流海外 AI 的 Cloudflare/Azure CDN CNAME 变体及 Google AI（Gemini/Antigravity/CloudCode）环境变体
+      // 锚定主流海外 AI 的 Cloudflare/Azure CDN CNAME 变体及 Google AI（Gemini/Antigravity/CloudCode/Vertex）环境变体
       ai_cdn_regex: inlineClassicalProvider([
-        'DOMAIN-REGEX,(^|\\.)(openai\\.(com|org)|chatgpt\\.(com|site)|oaistatic\\.com|oaiusercontent\\.com|sora\\.com|anthropic\\.com|claude\\.(ai|com|app|dev)|claudeusercontent\\.com|clau\\.de|grok\\.com|grok\\.x\\.com|x\\.ai|meta\\.ai|metaaiusercontent\\.com|muse\\.ai|perplexity\\.ai|pplx\\.ai|cursor\\.(sh|com)|cursorapi\\.com)\\.cdn\\.cloudflare\\.net$',
-        'DOMAIN-REGEX,^([a-z0-9-]+-)?openai(com|api|assets|static|storage)[a-z0-9-]*\\.(azureedge\\.net|([a-z0-9-]+\\.)?azurefd\\.net|blob\\.core\\.windows\\.net)$',
-        'DOMAIN-REGEX,^([a-z0-9-]+-)?(antigravity(-pa)?|cloudcode-pa|cloudaicompanion|generativelanguage|geminiweb-pa|alkalicore-pa|alkalimakersuite-pa|appsgenaiserver-pa|notebooklm(-pa)?|aisandbox-pa|robinfrontend-pa|geller-pa|proactivebackend-pa)\\.(sandbox\\.googleapis\\.com|googleapis\\.com|clients6?\\.google\\.com)$',
+        'DOMAIN-REGEX,(^|\\.)(openai\\.(com|org)|chatgpt\\.(com|site)|oaistatic\\.com|oaiusercontent\\.com|sora\\.com|anthropic\\.(com|team)|claude\\.(ai|com|app|dev|site|new)|claudeusercontent\\.com|clau\\.de|grok\\.com|grok\\.x\\.com|x\\.ai|meta\\.ai|metaaiusercontent\\.com|muse\\.ai|perplexity\\.ai|pplx\\.ai|cursor\\.(sh|com)|cursorapi\\.com|openrouter\\.ai|groq\\.com|mistral\\.ai|cohere\\.com|windsurf\\.com|codeium\\.com)\\.cdn\\.cloudflare\\.net$',
+        'DOMAIN-REGEX,^([a-z0-9-]+-)?(openai(com|api|assets|static|storage)|oai(dalle|api|assets|static|storage))[a-z0-9-]*\\.(azureedge\\.net|([a-z0-9-]+\\.)?azurefd\\.net|blob\\.core\\.windows\\.net)$',
+        'DOMAIN-REGEX,^chatgpt-[a-z0-9-]+\\.webpubsub\\.azure\\.com$',
+        'DOMAIN-REGEX,^([a-z0-9-]+-)?(antigravity(-pa)?|cloudcode-pa|cloudaicompanion|generativelanguage|geminiweb-pa|alkalicore-pa|alkalimakersuite-pa|appsgenaiserver-pa|notebooklm(-pa)?|aisandbox-pa|robinfrontend-pa|geller-pa|proactivebackend-pa|aiplatform|vertexai)\\.(sandbox\\.googleapis\\.com|googleapis\\.com|clients6?\\.google\\.com)$',
       ]),
       openai_ip: geoipProvider('openai'),
     },
@@ -591,9 +593,15 @@ const serviceConfigs = [
   {
     name: 'GitHub',
     baseOption: selectBaseOption,
-    providers: { github: geositeProvider('github') },
+    providers: {
+      github: geositeProvider('github'),
+      github_cdn_regex: inlineClassicalProvider([
+        'DOMAIN-REGEX,(^|\\.)(github\\.com|githubassets\\.com|githubusercontent\\.com)\\.(edgekey|edgesuite|akamaized|akadns)\\.net$',
+        'DOMAIN-REGEX,(^|\\.)github\\.(map\\.fastly(lb)?|global\\.ssl\\.fastly)\\.net$',
+      ]),
+    },
     icon: `${iconBaseUrl}common/GitHub.svg`,
-    rules: ['RULE-SET,github,GitHub'],
+    rules: ['RULE-SET,github,GitHub', 'RULE-SET,github_cdn_regex,GitHub'],
   },
   {
     name: 'Microsoft',
@@ -612,19 +620,27 @@ const serviceConfigs = [
     option: 'Apple其他服务',
     baseOption: selectBaseOption,
     direct: true,
-    providers: { apple: geositeProvider('apple') },
+    providers: {
+      apple: geositeProvider('apple'),
+      apple_cdn_regex: inlineClassicalProvider([
+        'DOMAIN-REGEX,(^|\\.)(apple\\.com|icloud\\.com|mzstatic\\.com|cdn-apple\\.com)\\.(edgesuite|edgekey|akamaized|akadns)\\.net$',
+      ]),
+    },
     icon: `${iconBaseUrl}common/Apple.svg`,
-    rules: [`RULE-SET,apple,${appleOtherGroupName}`],
+    rules: [`RULE-SET,apple,${appleOtherGroupName}`, `RULE-SET,apple_cdn_regex,${appleOtherGroupName}`],
   },
   {
     name: 'Telegram',
     baseOption: selectBaseOption,
     providers: {
       telegram: geositeProvider('telegram'),
+      telegram_cdn_regex: inlineClassicalProvider([
+        'DOMAIN-REGEX,(^|\\.)(telegram\\.org|t\\.me|telegram-cdn\\.org)\\.cdn\\.cloudflare\\.net$',
+      ]),
       telegram_ip: geoipProvider('telegram'),
     },
     icon: `${iconBaseUrl}common/Telegram.svg`,
-    rules: ['RULE-SET,telegram,Telegram'],
+    rules: ['RULE-SET,telegram,Telegram', 'RULE-SET,telegram_cdn_regex,Telegram'],
     proxyIpRequired: true,
     ipRules: ['RULE-SET,telegram_ip,Telegram,no-resolve'],
   },
@@ -634,10 +650,17 @@ const serviceConfigs = [
     direct: true,
     providers: {
       overseas_games: geositeProvider('category-games-!cn', 'overseas_games'),
+      overseas_games_cdn_regex: inlineClassicalProvider([
+        'DOMAIN-REGEX,(^|\\.)(steampowered\\.com|steamcommunity\\.com|steamstatic\\.com|epicgames\\.com|playstation\\.(com|net)|nintendo\\.(com|net)|battle\\.net|riotgames\\.com)\\.(edgesuite|edgekey|akamaized|akadns)\\.net$',
+      ]),
       game_platforms_download_cn: geositeProvider('category-game-platforms-download@cn', 'game_platforms_download_cn'),
     },
     icon: `${iconBaseUrl}common/Game.svg`,
-    rules: ['RULE-SET,game_platforms_download_cn,直连', 'RULE-SET,overseas_games,海外游戏'],
+    rules: [
+      'RULE-SET,game_platforms_download_cn,直连',
+      'RULE-SET,overseas_games,海外游戏',
+      'RULE-SET,overseas_games_cdn_regex,海外游戏',
+    ],
   },
   {
     name: 'TikTok',
@@ -645,14 +668,15 @@ const serviceConfigs = [
     defaultSelected: '美国',
     providers: {
       tiktok: geositeProvider('tiktok'),
+      tiktok_custom: inlineDomainProvider(['+.byteoversea.com', '+.ibytedtos.com', '+.ibyteimg.com']),
       tiktok_cdn_regex: inlineClassicalProvider([
-        'DOMAIN-REGEX,(^|\\.)(tiktok(cdn(-us|-eu)?|v|w)?\\.(com|us|eu)|ttlivecdn\\.com|ttwstatic\\.com)\\.(akamaized\\.net|edgekey\\.net|edgesuite\\.net|akadns\\.net|cdn\\.cloudflare\\.net)$',
+        'DOMAIN-REGEX,(^|\\.)(tiktok(cdn(-us|-eu)?|v|w)?\\.(com|us|eu)|ttlivecdn\\.com|ttwstatic\\.com|byteoversea\\.com|ibytedtos\\.com|ibyteimg\\.com)\\.(akamaized\\.net|edgekey\\.net|edgesuite\\.net|akadns\\.net|cdn\\.cloudflare\\.net|([a-z0-9-]+\\.)?worldfcdn2?\\.com)$',
         'DOMAIN-REGEX,^[a-z0-9-]+-tiktok(cdn|v)[a-z0-9-]*\\.(akamaized\\.net|edgekey\\.net|edgesuite\\.net|akadns\\.net)$',
       ]),
       tiktok_ip: geoipProvider('tiktok'),
     },
     icon: `${iconBaseUrl}common/TikTok.svg`,
-    rules: ['RULE-SET,tiktok,TikTok', 'RULE-SET,tiktok_cdn_regex,TikTok'],
+    rules: ['RULE-SET,tiktok,TikTok', 'RULE-SET,tiktok_custom,TikTok', 'RULE-SET,tiktok_cdn_regex,TikTok'],
     proxyIpRequired: true,
     ipRules: ['RULE-SET,tiktok_ip,TikTok,no-resolve'],
   },
@@ -678,29 +702,40 @@ const serviceConfigs = [
     defaultSelected: '美国',
     providers: {
       meta: geositeProvider('meta'),
+      meta_cdn_regex: inlineClassicalProvider([
+        'DOMAIN-REGEX,(^|\\.)(facebook\\.com|fbcdn\\.net|instagram\\.com|cdninstagram\\.com|whatsapp\\.(com|net)|threads\\.(net|com))\\.(akamaized|edgekey|edgesuite|akadns)\\.net$',
+      ]),
       facebook_ip: geoipProvider('facebook'),
     },
     icon: `${iconBaseUrl}common/Meta.svg`,
-    rules: ['RULE-SET,meta,Meta'],
+    rules: ['RULE-SET,meta,Meta', 'RULE-SET,meta_cdn_regex,Meta'],
     proxyIpRequired: true,
     ipRules: ['RULE-SET,facebook_ip,Meta,no-resolve'],
   },
   {
     name: 'Line',
     baseOption: selectBaseOption,
-    providers: { line: geositeProvider('line') },
+    providers: {
+      line: geositeProvider('line'),
+      line_cdn_regex: inlineClassicalProvider([
+        'DOMAIN-REGEX,(^|\\.)(line\\.me|line-scdn\\.net|line-apps\\.com|line-cdn\\.net|linecorp\\.com)\\.(akamaized|edgesuite|edgekey|akadns)\\.net$',
+      ]),
+    },
     icon: `${iconBaseUrl}common/Line.svg`,
-    rules: ['RULE-SET,line,Line'],
+    rules: ['RULE-SET,line,Line', 'RULE-SET,line_cdn_regex,Line'],
   },
   {
     name: 'Netflix',
     baseOption: selectBaseOption,
     providers: {
       netflix: geositeProvider('netflix'),
+      netflix_cdn_regex: inlineClassicalProvider([
+        'DOMAIN-REGEX,(^|\\.)(netflix\\.(com|net)|nflxext\\.com|nflximg\\.(com|net)|nflxso\\.net|nflxvideo\\.net)\\.(edgesuite|edgekey|akamaized|akadns)\\.net$',
+      ]),
       netflix_ip: geoipProvider('netflix'),
     },
     icon: `${iconBaseUrl}common/Netflix.svg`,
-    rules: ['RULE-SET,netflix,Netflix'],
+    rules: ['RULE-SET,netflix,Netflix', 'RULE-SET,netflix_cdn_regex,Netflix'],
     ipRules: ['RULE-SET,netflix_ip,Netflix,no-resolve'],
   },
   {
@@ -719,9 +754,14 @@ const serviceConfigs = [
     name: 'PikPak',
     baseOption: selectBaseOption,
     direct: true,
-    providers: { pikpak: geositeProvider('pikpak') },
+    providers: {
+      pikpak: geositeProvider('pikpak'),
+      pikpak_cdn_regex: inlineClassicalProvider([
+        'DOMAIN-REGEX,(^|\\.)(mypikpak\\.(com|net)|pikpakdrive\\.com)\\.cdn\\.cloudflare\\.net$',
+      ]),
+    },
     icon: `${iconBaseUrl}common/PikPak.svg`,
-    rules: ['RULE-SET,pikpak,PikPak'],
+    rules: ['RULE-SET,pikpak,PikPak', 'RULE-SET,pikpak_cdn_regex,PikPak'],
   },
   {
     name: 'BT/PT',
@@ -752,34 +792,55 @@ const serviceConfigs = [
     name: 'Crypto',
     baseOption: selectBaseOption,
     defaultSelected: '日本',
-    providers: { cryptocurrency: geositeProvider('category-cryptocurrency', 'cryptocurrency') },
+    providers: {
+      cryptocurrency: geositeProvider('category-cryptocurrency', 'cryptocurrency'),
+      crypto_cdn_regex: inlineClassicalProvider([
+        'DOMAIN-REGEX,(^|\\.)(binance\\.(com|us|org)|bnbstatic\\.com|coinbase\\.com|okx\\.com|bybit\\.com|kraken\\.com|bitget\\.com|gate\\.io|kucoin\\.com)\\.(cdn\\.cloudflare\\.net|akamaized\\.net|edgekey\\.net|edgesuite\\.net|akadns\\.net)$',
+      ]),
+    },
     icon: `${iconBaseUrl}common/Bitcoin.svg`,
-    rules: ['RULE-SET,cryptocurrency,Crypto'],
+    rules: ['RULE-SET,cryptocurrency,Crypto', 'RULE-SET,crypto_cdn_regex,Crypto'],
   },
   {
     name: 'PayPal',
     baseOption: selectBaseOption,
     defaultSelected: '美国',
-    providers: { paypal: geositeProvider('paypal') },
+    providers: {
+      paypal: geositeProvider('paypal'),
+      paypal_cdn_regex: inlineClassicalProvider([
+        'DOMAIN-REGEX,(^|\\.)(paypal\\.com|paypalobjects\\.com|venmo\\.com|braintreegateway\\.com)\\.(edgekey|edgesuite|akamaized|akadns)\\.net$',
+        'DOMAIN-REGEX,(^|\\.)paypal\\.map\\.fastly(lb)?\\.net$',
+      ]),
+    },
     icon: `${iconBaseUrl}common/PayPal.svg`,
-    rules: ['RULE-SET,paypal,PayPal'],
+    rules: ['RULE-SET,paypal,PayPal', 'RULE-SET,paypal_cdn_regex,PayPal'],
   },
   {
     name: 'Patreon',
     baseOption: selectBaseOption,
     defaultSelected: '香港',
-    providers: { patreon: geositeProvider('patreon') },
+    providers: {
+      patreon: geositeProvider('patreon'),
+      patreon_cdn_regex: inlineClassicalProvider([
+        'DOMAIN-REGEX,(^|\\.)(patreon\\.com|patreonusercontent\\.com)\\.cdn\\.cloudflare\\.net$',
+      ]),
+    },
     icon: `${iconBaseUrl}common/Patreon.svg`,
-    rules: ['RULE-SET,patreon,Patreon'],
+    rules: ['RULE-SET,patreon,Patreon', 'RULE-SET,patreon_cdn_regex,Patreon'],
   },
   {
     name: 'EHentai',
     baseOption: selectBaseOption,
     direct: true,
     defaultSelected: '美国',
-    providers: { ehentai: geositeProvider('ehentai') },
+    providers: {
+      ehentai: geositeProvider('ehentai'),
+      ehentai_cdn_regex: inlineClassicalProvider([
+        'DOMAIN-REGEX,(^|\\.)(e-hentai\\.org|exhentai\\.org|ehgt\\.org)\\.cdn\\.cloudflare\\.net$',
+      ]),
+    },
     icon: `${iconBaseUrl}common/EHentai.svg`,
-    rules: ['RULE-SET,ehentai,EHentai'],
+    rules: ['RULE-SET,ehentai,EHentai', 'RULE-SET,ehentai_cdn_regex,EHentai'],
   },
   {
     name: 'AdBlock',
@@ -820,6 +881,9 @@ const appleDownloadDirectRuleProvider = inlineDomainProvider([
   'ml.cdn-apple.com',
   'publicassets.cdn-apple.com',
 ]);
+const appleDownloadDirectCdnRegexRuleProvider = inlineClassicalProvider([
+  'DOMAIN-REGEX,^(updates(-http)?|assets|ml|publicassets)\\.cdn-apple\\.com\\.(edgesuite|edgekey|akamaized|akadns)\\.net$',
+]);
 const appleEndpointDefinitions = [
   {
     name: appleAiGroupName,
@@ -834,10 +898,11 @@ const appleSiriRegexRuleProvider = inlineClassicalProvider([
   'DOMAIN-KEYWORD,siri',
   'DOMAIN-KEYWORD,guzzoni',
   'DOMAIN-KEYWORD,smoot',
-  'DOMAIN-REGEX,^mask(-[a-z0-9]+)?(\\.[a-z0-9-]+)*\\.(icloud\\.com|apple-dns\\.net)$',
+  'DOMAIN-REGEX,^mask(-[a-z0-9]+)?(\\.[a-z0-9-]+)*\\.(icloud\\.com|apple-dns\\.net)(\\.(edgesuite|edgekey|akamaized|akadns)\\.net)?$',
   'DOMAIN-REGEX,(^|\\.)apple-relay\\.(apple\\.com|cloudflare\\.com|fastly-edge\\.com|akamaized\\.net|(mask\\.)?apple-dns\\.net)$',
-  'AND,((DOMAIN-REGEX,ssl\\.ls\\.apple\\.com(\\.(edgesuite|edgekey|akamaized|akadns)\\.net)?$|(^|\\.)ls-apple\\.com\\.akadns\\.net$),(NOT,((DOMAIN-REGEX,(^|[.-])cn([.-]|$)))))',
+  'AND,((DOMAIN-REGEX,ssl\\.ls\\.apple\\.com(\\.(edgesuite|edgekey|akamaized|akadns)\\.net|\\.([a-z0-9-]+\\.)*aaplimg\\.com)?$|(^|\\.)ls-apple\\.com\\.akadns\\.net$),(NOT,((DOMAIN-REGEX,(^|[.-])cn([.-]|$)))))',
   'AND,((DOMAIN-REGEX,^(mesu|bag|configuration|gdmf|swallow|sequoia|dejavu|gs-loc)(-[a-z0-9]+)*(\\.(itunes|ls))?\\.(apple\\.com\\.(akadns|edgesuite|edgekey|akamaized)\\.net|itunes-apple\\.com\\.akadns\\.net|([a-z0-9-]+\\.)*aaplimg\\.com)$),(NOT,((DOMAIN-REGEX,(^|[.-])(cn|china)([.-]|$)))))',
+  'AND,((DOMAIN-REGEX,^(tis\\.)?gateway\\.icloud\\.com\\.(edgesuite|edgekey|akamaized|akadns)\\.net$),(NOT,((DOMAIN-REGEX,(^|[.-])(cn|china)([.-]|$)))))',
 ]);
 const appleCnRegexRuleProvider = inlineClassicalProvider([
   'AND,((DOMAIN-REGEX,(^|\\.)(apple\\.com|icloud\\.com|icloud-content\\.com|cdn-apple\\.com|aaplimg\\.com|apple-dns\\.(com|net)|ls-apple\\.com\\.akadns\\.net)(\\.cn)?(\\.(edgesuite|edgekey|akamaized|akadns)\\.net)?$),(DOMAIN-REGEX,(^|[.-])cn([.-]|$)))',
@@ -1948,7 +2013,8 @@ function applyAppleRouting(config, options) {
   }
   if (options.Apple下载直连) {
     config['rule-providers'].apple_download_direct = appleDownloadDirectRuleProvider;
-    specialRules.push('RULE-SET,apple_download_direct,直连');
+    config['rule-providers'].apple_download_direct_cdn_regex = appleDownloadDirectCdnRegexRuleProvider;
+    specialRules.push('RULE-SET,apple_download_direct,直连', 'RULE-SET,apple_download_direct_cdn_regex,直连');
   }
   if (options[appleProxyGroupName]) {
     // 宽泛 AppleProxy 成员最后匹配，保留上方 Siri、共享 iCloud 与下载域名的精确边界。
