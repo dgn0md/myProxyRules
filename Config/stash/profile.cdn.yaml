@@ -1,8 +1,8 @@
 # myProxyRules Stash profile
 # Raw profile: https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Config/stash/profile.yaml
 # CDN profile: https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Config/stash/profile.cdn.yaml
-# Raw SHA-256: 4caf4a15ab51f9c2856875f8f1d187163877b5edc1ad21d51187bd1a61f1893f
-# CDN SHA-256: 6ccfd10c8ff81f6c7f47c8ecbced2a946562e574513d72ed9876ef5eae497101
+# Raw SHA-256: ef2efa2029829c75dce499a673b2b03b5f19756c5175ea680dd0d5ab7cce8844
+# CDN SHA-256: 3583a0eb09a3174f053d8132ddc05b19df8743ae335b96b916cbc9384dd121a2
 dns:
   enable: true
   ipv6: true
@@ -2395,9 +2395,12 @@ rule-providers:
       - gdmf-ados.apple.com
       - mesu.apple.com
       - mesu-cdn.apple.com.akadns.net
+      - mesu.g.aaplimg.com
       - gateway.icloud.com
       - tis.gateway.icloud.com
       - bag.itunes.apple.com
+      - bag-cdn.itunes-apple.com.akadns.net
+      - bag.itunes.g.aaplimg.com
       - configuration.ls.apple.com
       - configuration.apple.com
       - configuration.apple.com.akadns.net

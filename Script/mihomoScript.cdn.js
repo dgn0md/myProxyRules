@@ -4,11 +4,11 @@
  * 来源：最初基于 AIsouler/MyClash（commit 4861619be366c7bacabfed6d581bb8c450de1ca1），现由本项目独立维护。
  * 许可：MIT License；Copyright (c) 2026 dgn0md、AIsouler。
  *
- * 最新 Raw SHA-256：f1d3aa61b61a0b159cb9cc3048536d85aea4f4a98feff6a3b7a63ea7fea7a8bf
+ * 最新 Raw SHA-256：2de34d498ac76a43bd3664fef897ca85d17a44e2698c65d4f07cb4c587c5a2ff
  * Raw 脚本：https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Script/mihomoScript.js
  * CDN 脚本：https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Script/mihomoScript.cdn.js
  *
- * 缓存 CDN SHA-256：506f3625579efcdaf65a46e46686fc4294fe0d552272df1f2e97ae917b49cca8
+ * 缓存 CDN SHA-256：c25ea37bcf972f552785e1f20e9ebe61a9a2b55c2611372d00ba4d04460c73ec
  */
 
 // --- 静态配置区域 ---
@@ -315,9 +315,12 @@ const appleRealIpEndpoints = [
   'gdmf-ados.apple.com',
   'mesu.apple.com',
   'mesu-cdn.apple.com.akadns.net',
+  'mesu.g.aaplimg.com',
   'gateway.icloud.com',
   'tis.gateway.icloud.com',
   'bag.itunes.apple.com',
+  'bag-cdn.itunes-apple.com.akadns.net',
+  'bag.itunes.g.aaplimg.com',
   'configuration.ls.apple.com',
   'configuration.apple.com',
   'configuration.apple.com.akadns.net',

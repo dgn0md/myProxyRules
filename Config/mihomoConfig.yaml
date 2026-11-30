@@ -1,7 +1,7 @@
 # myProxyRules Mihomo 全量静态配置
 # 来源：最初基于 AIsouler/MyClash（commit 4861619be366c7bacabfed6d581bb8c450de1ca1），现由本项目独立维护。
 # 许可：MIT License；Copyright (c) 2026 dgn0md、AIsouler。
-# 最新 Raw SHA-256：371da9f4a4d153528b4603ff4d48332fe104aca4f49a42e3d4c89900341ac733
+# 最新 Raw SHA-256：58230c08314641d8cad1c83f2e9c30a6b6dc612e973003980c8b775256bcd3b0
 # Raw 配置：https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Config/mihomoConfig.yaml
 # CDN 配置：https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Config/mihomoConfig.cdn.yaml
 # 仅适用于 Mihomo。关闭客户端 DNS 覆写。第一次使用请填 proxy-providers.订阅.url。
@@ -2460,9 +2460,12 @@ rule-providers:
       - gdmf-ados.apple.com
       - mesu.apple.com
       - mesu-cdn.apple.com.akadns.net
+      - mesu.g.aaplimg.com
       - gateway.icloud.com
       - tis.gateway.icloud.com
       - bag.itunes.apple.com
+      - bag-cdn.itunes-apple.com.akadns.net
+      - bag.itunes.g.aaplimg.com
       - configuration.ls.apple.com
       - configuration.apple.com
       - configuration.apple.com.akadns.net
