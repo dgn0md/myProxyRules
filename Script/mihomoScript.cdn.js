@@ -4,11 +4,11 @@
  * 来源：最初基于 AIsouler/MyClash（commit 4861619be366c7bacabfed6d581bb8c450de1ca1），现由本项目独立维护。
  * 许可：MIT License；Copyright (c) 2026 dgn0md、AIsouler。
  *
- * 最新 Raw SHA-256：5b83d432c9e77c7d7fe6d344aa3de514948c3facaaf2b67138e038757e849f55
+ * 最新 Raw SHA-256：dbcdfb1321af53d22bef7f2516dfb848d02090b835038227e16d4966d5747ec5
  * Raw 脚本：https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Script/mihomoScript.js
  * CDN 脚本：https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Script/mihomoScript.cdn.js
  *
- * 缓存 CDN SHA-256：f3ced52c2f0eacd4fca61d5cd84caae2ad161d7fd06c1bd7a62f23da08affd20
+ * 缓存 CDN SHA-256：5c7f477f108c4521174e7b33ccc76f4cfe4c3f559bad93f312366a6eb1fb44b0
  */
 
 // --- 静态配置区域 ---
@@ -838,11 +838,11 @@ const appleSiriRegexRuleProvider = inlineClassicalProvider([
   'DOMAIN-KEYWORD,smoot',
   'DOMAIN-REGEX,^mask(-[a-z0-9]+)?(\\.[a-z0-9-]+)*\\.(icloud\\.com|apple-dns\\.net)$',
   'DOMAIN-REGEX,(^|\\.)apple-relay\\.(apple\\.com|cloudflare\\.com|fastly-edge\\.com|akamaized\\.net|(mask\\.)?apple-dns\\.net)$',
-  'AND,((DOMAIN-REGEX,ssl\\.ls\\.apple\\.com$|(^|\\.)ls-apple\\.com\\.akadns\\.net$),(NOT,((DOMAIN-REGEX,(^|[.-])cn([.-]|$)))))',
-  'AND,((DOMAIN-REGEX,^(mesu|bag|configuration|gdmf|swallow|sequoia|dejavu)(-[a-z0-9]+)*(\\.itunes)?\\.(apple\\.com\\.akadns\\.net|itunes-apple\\.com\\.akadns\\.net|([a-z0-9-]+\\.)*aaplimg\\.com)$),(NOT,((DOMAIN-REGEX,(^|[.-])(cn|china)([.-]|$)))))',
+  'AND,((DOMAIN-REGEX,ssl\\.ls\\.apple\\.com(\\.(edgesuite|edgekey|akamaized|akadns)\\.net)?$|(^|\\.)ls-apple\\.com\\.akadns\\.net$),(NOT,((DOMAIN-REGEX,(^|[.-])cn([.-]|$)))))',
+  'AND,((DOMAIN-REGEX,^(mesu|bag|configuration|gdmf|swallow|sequoia|dejavu|gs-loc)(-[a-z0-9]+)*(\\.(itunes|ls))?\\.(apple\\.com\\.(akadns|edgesuite|edgekey|akamaized)\\.net|itunes-apple\\.com\\.akadns\\.net|([a-z0-9-]+\\.)*aaplimg\\.com)$),(NOT,((DOMAIN-REGEX,(^|[.-])(cn|china)([.-]|$)))))',
 ]);
 const appleCnRegexRuleProvider = inlineClassicalProvider([
-  'AND,((DOMAIN-REGEX,(^|\\.)(apple\\.com|icloud\\.com|icloud-content\\.com|cdn-apple\\.com|aaplimg\\.com|apple-dns\\.(com|net)|ls-apple\\.com\\.akadns\\.net)(\\.cn)?$),(DOMAIN-REGEX,(^|[.-])cn([.-]|$)))',
+  'AND,((DOMAIN-REGEX,(^|\\.)(apple\\.com|icloud\\.com|icloud-content\\.com|cdn-apple\\.com|aaplimg\\.com|apple-dns\\.(com|net)|ls-apple\\.com\\.akadns\\.net)(\\.cn)?(\\.(edgesuite|edgekey|akamaized|akadns)\\.net)?$),(DOMAIN-REGEX,(^|[.-])cn([.-]|$)))',
 ]);
 const appleMediaRegexRuleProvider = inlineClassicalProvider([
   'DOMAIN-REGEX,^(?:(?:p\\d+-)?buy|play|se\\d*)\\.itunes\\.apple\\.com$',
