@@ -4,7 +4,7 @@
  * 来源：最初基于 AIsouler/MyClash（commit 4861619be366c7bacabfed6d581bb8c450de1ca1），现由本项目独立维护。
  * 许可：MIT License；Copyright (c) 2026 dgn0md、AIsouler。
  *
- * 最新 Raw SHA-256：3879259db1f3674103840b738b6399a3971d32fb14ed51046111abb66a079912
+ * 最新 Raw SHA-256：f1d3aa61b61a0b159cb9cc3048536d85aea4f4a98feff6a3b7a63ea7fea7a8bf
  * Raw 脚本：https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Script/mihomoScript.js
  * CDN 脚本：https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Script/mihomoScript.cdn.js
  */
@@ -94,12 +94,10 @@ const prefixRules = [
   'RULE-SET,nvidia_cn,直连',
   'RULE-SET,apple_cn,直连',
   'RULE-SET,microsoft_cn,直连',
-  'DOMAIN,fsend.cn,直连',
-  'DOMAIN,international-gfe.download.nvidia.com,直连',
-  'DOMAIN-SUFFIX,ctaiot.com,直连',
+  'RULE-SET,domestic_custom_domains,直连',
 ];
 const geolocationCnRule = 'RULE-SET,geolocation-cn,直连';
-const cnSuffixDirectRule = 'DOMAIN-SUFFIX,cn,直连';
+const cnSuffixDirectRule = 'RULE-SET,cn_tld,直连';
 
 // 此处添加自定义节点，填入下方[]内（可选，留空则不生成“自建节点”策略组）
 // 自定义节点不参与节点过滤与 hosts 改写；与订阅节点（标准化后）重名时自动添加“自建-”前缀
@@ -137,9 +135,7 @@ const excludeFilter =
   /群|返利|循环|官网|客服|网站|网址|获取|订阅|流量|到期|机场|下次|版本|官址|过期|已用|联系|邮箱|工单|贩卖|通知|倒卖|防止|国内|地址|频道|电报|无法|说明|提示|访问|支持|教程|关注|更新|作者|加入|超时|收藏|优惠|福利|邀请|好友|失联|选择|剩余|公益|发布|DIZTNA|通路|登录|禁止|定时|渠道|牢记|永久|余额|阁下|本站|刷新|导航|建议|重置|以下|过滤|⚠️|@|t\.me\/\+|\bexpire\b|\bhttps?:\/\/|\.com|\btraffic\b/iu;
 
 // 拦截代理QUIC
-const blockForeignQuic = [
-  'AND,((NETWORK,UDP),(DST-PORT,443),(NOT,((OR,((RULE-SET,cn),(RULE-SET,cn_ip,no-resolve)))))),REJECT',
-];
+const blockForeignQuic = ['RULE-SET,block_foreign_quic,REJECT'];
 
 // 直连节点
 const directProxies = [
@@ -365,8 +361,25 @@ function geoipProvider(source, localName = `${source}_ip`) {
   };
 }
 
+function inlineDomainProvider(payload) {
+  return {
+    type: 'inline',
+    behavior: 'domain',
+    payload: [...payload],
+  };
+}
+
+function inlineClassicalProvider(payload) {
+  return {
+    type: 'inline',
+    format: 'text',
+    behavior: 'classical',
+    payload: [...payload],
+  };
+}
+
 // 大陆核心服务与基础设施厂商动态集合；无 @!cn 的国内厂商/大类已由 geolocation-cn 覆盖，
-// 此处仅保留带同源 @!cn 海外子集的 13 组核心厂商，按 domestic AND NOT domestic_noncn 路由与 DNS 解析。
+// 此处仅保留带同源 @!cn 海外子集的 13 组核心厂商，按 domestic AND NOT domestic_noncn 汇总为单一规则集供路由与 DNS 复用。
 const domesticServiceModules = [
   'alibaba',
   'bilibili',
@@ -386,22 +399,17 @@ const domesticServiceModules = [
 function buildDomesticServiceRoutes(providers) {
   const routesEnabled = ruleOptionsEnable.国内服务优先直连;
   if (!routesEnabled) return [];
-  const rules = [];
+  const vendorPayloads = [];
   for (const source of domesticServiceModules) {
     const name = `domestic_${source}`;
     const overseas = `${name}_noncn`;
     const overseasFile = `${source}@!cn`;
     providers[name] = geositeProvider(source, name);
     providers[overseas] = geositeProvider(overseasFile, overseas);
-    providers[`${name}_dns`] = {
-      type: 'inline',
-      format: 'text',
-      behavior: 'classical',
-      payload: [`AND,((RULE-SET,${name}),(NOT,((RULE-SET,${overseas}))))`],
-    };
-    rules.push(`AND,((RULE-SET,${name}),(NOT,((RULE-SET,${overseas})))),直连`);
+    vendorPayloads.push(`AND,((RULE-SET,${name}),(NOT,((RULE-SET,${overseas}))))`);
   }
-  return rules;
+  providers.domestic_vendors = inlineClassicalProvider(vendorPayloads);
+  return ['RULE-SET,domestic_vendors,直连'];
 }
 
 // 定义基础 Rule Providers
@@ -422,7 +430,9 @@ const baseRuleProviders = {
     path: './ruleset/apple_cn.list',
   },
   microsoft_cn: geositeProvider('microsoft@cn'),
+  domestic_custom_domains: inlineDomainProvider(['fsend.cn', 'international-gfe.download.nvidia.com', '+.ctaiot.com']),
   'geolocation-cn': geositeProvider('geolocation-cn'),
+  cn_tld: inlineDomainProvider(['+.cn']),
   cn_ip: geoipProvider('cn'),
 
   // --- 代理规则集 ---
@@ -433,6 +443,10 @@ const baseRuleProviders = {
   // --- 其他规则集 ---
 
   fakeip_filter: geositeProvider('fakeip-filter'),
+  apple_siri_domains: inlineDomainProvider(appleRealIpEndpoints),
+  block_foreign_quic: inlineClassicalProvider([
+    'AND,((NETWORK,UDP),(DST-PORT,443),(NOT,((OR,((RULE-SET,cn),(RULE-SET,cn_ip,no-resolve))))))',
+  ]),
   cn: geositeProvider('cn'),
   douyin: geositeProvider('douyin'),
 };
@@ -509,46 +523,46 @@ const serviceConfigs = [
     defaultSelected: '美国',
     providers: {
       ai: geositeProvider('category-ai-!cn', 'ai'),
+      // 补充 category-ai-!cn 尚未收录的高关联校验、伴生接口与主流海外 AI 服务
+      ai_custom: inlineDomainProvider([
+        'openai-api.arkoselabs.com',
+        'daily-cloudcode-pa.sandbox.googleapis.com',
+        '+.ai.com',
+        '+.g.ai',
+        'cloud.zed.dev',
+        '+.augmentcode.com',
+        '+.v0.dev',
+        '+.v0.app',
+        '+.lovable.dev',
+        '+.bolt.new',
+        '+.replit.com',
+        '+.runwayml.com',
+        '+.suno.com',
+        '+.suno.ai',
+        '+.udio.com',
+        '+.lumalabs.ai',
+        '+.pika.art',
+        '+.ideogram.ai',
+        '+.recraft.ai',
+        '+.fal.ai',
+        '+.fal.media',
+        '+.bfl.ai',
+        '+.heygen.com',
+        '+.gamma.app',
+        '+.civitai.com',
+        '+.character.ai',
+        '+.together.ai',
+        '+.together.xyz',
+        '+.fireworks.ai',
+        '+.replicate.com',
+        '+.sambanova.ai',
+        '+.deepinfra.com',
+        '+.lmarena.ai',
+      ]),
       openai_ip: geoipProvider('openai'),
     },
     icon: `${iconBaseUrl}common/ChatGPT.svg`,
-    rules: [
-      'RULE-SET,ai,AI',
-      // 补充 category-ai-!cn 尚未收录的高关联校验、伴生接口与主流海外 AI 服务
-      'DOMAIN,openai-api.arkoselabs.com,AI',
-      'DOMAIN,daily-cloudcode-pa.sandbox.googleapis.com,AI',
-      'DOMAIN-SUFFIX,ai.com,AI',
-      'DOMAIN-SUFFIX,g.ai,AI',
-      'DOMAIN,cloud.zed.dev,AI',
-      'DOMAIN-SUFFIX,augmentcode.com,AI',
-      'DOMAIN-SUFFIX,v0.dev,AI',
-      'DOMAIN-SUFFIX,v0.app,AI',
-      'DOMAIN-SUFFIX,lovable.dev,AI',
-      'DOMAIN-SUFFIX,bolt.new,AI',
-      'DOMAIN-SUFFIX,replit.com,AI',
-      'DOMAIN-SUFFIX,runwayml.com,AI',
-      'DOMAIN-SUFFIX,suno.com,AI',
-      'DOMAIN-SUFFIX,suno.ai,AI',
-      'DOMAIN-SUFFIX,udio.com,AI',
-      'DOMAIN-SUFFIX,lumalabs.ai,AI',
-      'DOMAIN-SUFFIX,pika.art,AI',
-      'DOMAIN-SUFFIX,ideogram.ai,AI',
-      'DOMAIN-SUFFIX,recraft.ai,AI',
-      'DOMAIN-SUFFIX,fal.ai,AI',
-      'DOMAIN-SUFFIX,fal.media,AI',
-      'DOMAIN-SUFFIX,bfl.ai,AI',
-      'DOMAIN-SUFFIX,heygen.com,AI',
-      'DOMAIN-SUFFIX,gamma.app,AI',
-      'DOMAIN-SUFFIX,civitai.com,AI',
-      'DOMAIN-SUFFIX,character.ai,AI',
-      'DOMAIN-SUFFIX,together.ai,AI',
-      'DOMAIN-SUFFIX,together.xyz,AI',
-      'DOMAIN-SUFFIX,fireworks.ai,AI',
-      'DOMAIN-SUFFIX,replicate.com,AI',
-      'DOMAIN-SUFFIX,sambanova.ai,AI',
-      'DOMAIN-SUFFIX,deepinfra.com,AI',
-      'DOMAIN-SUFFIX,lmarena.ai,AI',
-    ],
+    rules: ['RULE-SET,ai,AI', 'RULE-SET,ai_custom,AI'],
     proxyIpRequired: true,
     ipRules: ['RULE-SET,openai_ip,AI,no-resolve'],
   },
@@ -614,10 +628,7 @@ const serviceConfigs = [
       game_platforms_download_cn: geositeProvider('category-game-platforms-download@cn', 'game_platforms_download_cn'),
     },
     icon: `${iconBaseUrl}common/Game.svg`,
-    rules: [
-      'RULE-SET,game_platforms_download_cn,直连',
-      'AND,((RULE-SET,overseas_games),(NOT,((RULE-SET,game_platforms_download_cn)))),海外游戏',
-    ],
+    rules: ['RULE-SET,game_platforms_download_cn,直连', 'RULE-SET,overseas_games,海外游戏'],
   },
   {
     name: 'TikTok',
@@ -681,20 +692,11 @@ const serviceConfigs = [
     direct: true,
     providers: {
       emby: geositeProvider('category-emby', 'emby'),
-      emby_keyword: {
-        type: 'inline',
-        format: 'text',
-        behavior: 'classical',
-        payload: ['DOMAIN-KEYWORD,emby'],
-      },
+      emby_custom: inlineDomainProvider(['+.mb3admin.com', '+.nubebelle.com']),
+      emby_keyword: inlineClassicalProvider(['DOMAIN-KEYWORD,emby']),
     },
     icon: `${iconBaseUrl}common/Emby.svg`,
-    rules: [
-      'RULE-SET,emby,Emby',
-      'DOMAIN-SUFFIX,mb3admin.com,Emby',
-      'DOMAIN-SUFFIX,nubebelle.com,Emby',
-      'RULE-SET,emby_keyword,Emby',
-    ],
+    rules: ['RULE-SET,emby,Emby', 'RULE-SET,emby_custom,Emby', 'RULE-SET,emby_keyword,Emby'],
   },
   {
     name: 'PikPak',
@@ -776,77 +778,50 @@ const serviceConfigs = [
 // DOMAIN-SUFFIX 不匹配 icloud-content.com.cn，不靠地区代码推断大陆，也不按 IP 地理位置判断。
 // 同时覆盖地区根域、edge 以及其他命名结构；照片/文件等普通国际 iCloud 内容也会代理。
 // 不代理整个 apple.com / cloudflare.com / icloud.com 或 17/8。
+const appleSiriDomainsRuleProvider = baseRuleProviders.apple_siri_domains;
+const appleIcloudContentRuleProvider = inlineDomainProvider(['+.icloud-content.com']);
+const appleProxyDomainsRuleProvider = inlineDomainProvider([
+  // Apple DNS service namespace not covered by the AppleProxy provider.
+  '+.apple-dns.com',
+  'news-client-search.apple.com',
+  // TV+ domain membership is supplied by the daily apple-tvplus rule provider below.
+  '+.fitness.apple.com',
+  '+.sports.apple.com',
+  '+.books.apple.com',
+]);
+const appleOtherDomainsRuleProvider = inlineDomainProvider(['setup.icloud.com']);
+// Apple 官方软件/资源 CDN；这些域名是共享资源端点，不能只按 AI 模型识别。
+const appleDownloadDirectRuleProvider = inlineDomainProvider([
+  'updates.cdn-apple.com',
+  'updates-http.cdn-apple.com',
+  'assets.cdn-apple.com',
+  'ml.cdn-apple.com',
+  'publicassets.cdn-apple.com',
+]);
 const appleEndpointDefinitions = [
   {
     name: appleAiGroupName,
     option: 'Apple智能分流',
-    domains: [
-      '+.issuer.apple.com',
-      '+.ropes.apple.com',
-      // app.apple.com 后缀规则已覆盖 Apple 清理代理主机。
-      '+.app.apple.com',
-      'cp4.cloudflare.com',
-      'apple-native-relay.apple.com',
-      'gdmf.apple.com',
-      'gdmf-ados.apple.com',
-      'mesu.apple.com',
-      'mesu-cdn.apple.com.akadns.net',
-      // 国际内容域整体覆盖，中国站内容域保留原规则；gateway 归入 Siri 组，setup 单独归入 Other Apple Service。
-      '+.icloud-content.com',
-      'gateway.icloud.com',
-      'tis.gateway.icloud.com',
-      'dejavu.apple.com',
-      'sequoia.apple.com',
-      'swallow.apple.com',
-      'swallow-apple-com.v.aaplimg.com',
-      'bag.itunes.apple.com',
-      'configuration.ls.apple.com',
-      'configuration.apple.com',
-      'configuration.apple.com.akadns.net',
-      'gs-loc.apple.com',
-    ],
   },
   {
     name: appleProxyGroupName,
     option: appleProxyGroupName,
-    domains: [
-      // Apple DNS service namespace not covered by the AppleProxy provider.
-      '+.apple-dns.com',
-      'news-client-search.apple.com',
-      // TV+ domain membership is supplied by the daily apple-tvplus rule provider below.
-      '+.fitness.apple.com',
-      '+.sports.apple.com',
-      '+.books.apple.com',
-    ],
   },
 ];
-const appleSiriRegexRuleProvider = {
-  type: 'inline',
-  format: 'text',
-  behavior: 'classical',
-  payload: [
-    'DOMAIN-KEYWORD,siri',
-    'DOMAIN-KEYWORD,guzzoni',
-    'DOMAIN-KEYWORD,smoot',
-    'DOMAIN-REGEX,^mask(-[a-z0-9]+)?(\\.[a-z0-9-]+)*\\.(icloud\\.com|apple-dns\\.net)$',
-    'DOMAIN-REGEX,(^|\\.)apple-relay\\.(apple\\.com|cloudflare\\.com|fastly-edge\\.com|akamaized\\.net|(mask\\.)?apple-dns\\.net)$',
-    'AND,((DOMAIN-REGEX,ssl\\.ls\\.apple\\.com$|(^|\\.)ls-apple\\.com\\.akadns\\.net$),(NOT,((DOMAIN-REGEX,(^|[.-])cn([.-]|$)))))',
-  ],
-};
-const appleCnRegexRuleProvider = {
-  type: 'inline',
-  format: 'text',
-  behavior: 'classical',
-  payload: [
-    'AND,((DOMAIN-REGEX,(^|\\.)(apple\\.com|icloud\\.com|icloud-content\\.com|cdn-apple\\.com|aaplimg\\.com|apple-dns\\.(com|net)|ls-apple\\.com\\.akadns\\.net)(\\.cn)?$),(DOMAIN-REGEX,(^|[.-])cn([.-]|$)))',
-  ],
-};
-const appleMediaRegexRuleProvider = {
-  type: 'inline',
-  format: 'text',
-  behavior: 'classical',
-  payload: ['DOMAIN-REGEX,^(?:(?:p\\d+-)?buy|play|se\\d*)\\.itunes\\.apple\\.com$'],
-};
+const appleSiriRegexRuleProvider = inlineClassicalProvider([
+  'DOMAIN-KEYWORD,siri',
+  'DOMAIN-KEYWORD,guzzoni',
+  'DOMAIN-KEYWORD,smoot',
+  'DOMAIN-REGEX,^mask(-[a-z0-9]+)?(\\.[a-z0-9-]+)*\\.(icloud\\.com|apple-dns\\.net)$',
+  'DOMAIN-REGEX,(^|\\.)apple-relay\\.(apple\\.com|cloudflare\\.com|fastly-edge\\.com|akamaized\\.net|(mask\\.)?apple-dns\\.net)$',
+  'AND,((DOMAIN-REGEX,ssl\\.ls\\.apple\\.com$|(^|\\.)ls-apple\\.com\\.akadns\\.net$),(NOT,((DOMAIN-REGEX,(^|[.-])cn([.-]|$)))))',
+]);
+const appleCnRegexRuleProvider = inlineClassicalProvider([
+  'AND,((DOMAIN-REGEX,(^|\\.)(apple\\.com|icloud\\.com|icloud-content\\.com|cdn-apple\\.com|aaplimg\\.com|apple-dns\\.(com|net)|ls-apple\\.com\\.akadns\\.net)(\\.cn)?$),(DOMAIN-REGEX,(^|[.-])cn([.-]|$)))',
+]);
+const appleMediaRegexRuleProvider = inlineClassicalProvider([
+  'DOMAIN-REGEX,^(?:(?:p\\d+-)?buy|play|se\\d*)\\.itunes\\.apple\\.com$',
+]);
 const appleProxyRuleProvider = {
   type: 'http',
   format: 'yaml',
@@ -857,7 +832,6 @@ const appleProxyRuleProvider = {
 };
 const appleIpRuleProvider = geoipProvider('apple');
 const appleTvRuleProvider = geositeProvider('apple-tvplus', 'apple_tv');
-const appleOtherExactEndpoints = ['setup.icloud.com'];
 for (const { name, option } of appleEndpointDefinitions) {
   serviceConfigs.push({
     name,
@@ -1652,7 +1626,7 @@ function buildDnsAndHostsConfig(config, filteredProxies) {
     'enhanced-mode': 'fake-ip',
     'fake-ip-range': '198.18.0.1/15',
     'fake-ip-range6': '2001:2::1/48',
-    'fake-ip-filter': ['rule-set:private', 'rule-set:fakeip_filter', ...appleRealIpEndpoints],
+    'fake-ip-filter': ['rule-set:private', 'rule-set:fakeip_filter', 'rule-set:apple_siri_domains'],
     'default-nameserver': [...defaultDNS],
     'proxy-server-nameserver': [...proxyServerDNS],
     'proxy-server-nameserver-policy': {},
@@ -1860,7 +1834,7 @@ function applyAppleRouting(config, options) {
     specialRules.push('RULE-SET,apple_cn_regex,直连');
   }
   // 极简模式仅关闭常规服务组；安全与 Apple 精细例外仍由各自开关控制。
-  for (const { name, option, domains } of appleEndpointDefinitions) {
+  for (const { name, option } of appleEndpointDefinitions) {
     if (!options[option]) continue;
     let group = groups.find((g) => g.name === name);
     if (!group) {
@@ -1882,25 +1856,23 @@ function applyAppleRouting(config, options) {
       // Keep Apple AI/Siri on eligible country groups; prefer the US when available.
       group.proxies = selectEligibleRegionProxies(groups);
       delete group['default-selected'];
+      config['rule-providers'].apple_siri_domains = appleSiriDomainsRuleProvider;
+      config['rule-providers'].apple_icloud_content = appleIcloudContentRuleProvider;
+      config['rule-providers'].apple_siri_regex = appleSiriRegexRuleProvider;
+      specialRules.push(
+        `RULE-SET,apple_siri_domains,${appleAiGroupName}`,
+        `RULE-SET,apple_icloud_content,${appleAiGroupName}`,
+        `RULE-SET,apple_siri_regex,${appleAiGroupName}`,
+      );
+      if (!config.dns['fake-ip-filter'].includes('rule-set:apple_siri_regex')) {
+        config.dns['fake-ip-filter'].push('rule-set:apple_siri_regex');
+      }
     } else {
       // Default first item is the US candidate group; do not rely on default-selected support.
       const selected = group.proxies.includes(unitedStatesRegion.name) ? unitedStatesRegion.name : '默认代理';
       group.proxies = [selected, ...group.proxies.filter((p) => p !== selected)];
       delete group['default-selected'];
-    }
-    for (const domain of domains) {
-      specialRules.push(
-        `${domain.startsWith('+.') ? 'DOMAIN-SUFFIX' : 'DOMAIN'},${domain.replace(/^\+\./, '')},${name}`,
-      );
-    }
-    if (name === appleAiGroupName) {
-      config['rule-providers'].apple_siri_regex = appleSiriRegexRuleProvider;
-      specialRules.push(`RULE-SET,apple_siri_regex,${appleAiGroupName}`);
-      if (!config.dns['fake-ip-filter'].includes('rule-set:apple_siri_regex')) {
-        config.dns['fake-ip-filter'].push('rule-set:apple_siri_regex');
-      }
-    }
-    if (name === appleProxyGroupName) {
+      config['rule-providers'].apple_proxy_domains = appleProxyDomainsRuleProvider;
       // TV+ 动态规则与其他产品共享同一地区选择器。
       config['rule-providers'].apple_proxy = appleProxyRuleProvider;
       if (!config['rule-providers'].apple_ip) {
@@ -1908,7 +1880,10 @@ function applyAppleRouting(config, options) {
         specialIpRules.push(`RULE-SET,apple_ip,${appleProxyGroupName},no-resolve`);
       }
       config['rule-providers'].apple_tv = appleTvRuleProvider;
-      specialRules.push(`RULE-SET,apple_tv,${appleProxyGroupName}`);
+      specialRules.push(
+        `RULE-SET,apple_proxy_domains,${appleProxyGroupName}`,
+        `RULE-SET,apple_tv,${appleProxyGroupName}`,
+      );
       if (options.Apple媒体代理) {
         config['rule-providers'].apple_media_regex = appleMediaRegexRuleProvider;
         specialRules.push(`RULE-SET,apple_media_regex,${appleProxyGroupName}`);
@@ -1938,7 +1913,8 @@ function applyAppleRouting(config, options) {
       groups.splice(1, 0, group);
       groups[0].proxies.push(appleOtherGroupName);
     }
-    for (const domain of appleOtherExactEndpoints) specialRules.push(`DOMAIN,${domain},${appleOtherGroupName}`);
+    config['rule-providers'].apple_other_domains = appleOtherDomainsRuleProvider;
+    specialRules.push(`RULE-SET,apple_other_domains,${appleOtherGroupName}`);
   }
   for (const [name, enabled] of [[appleOtherGroupName, options.Apple其他默认直连]]) {
     const group = groups.find((g) => g.name === name);
@@ -1948,16 +1924,8 @@ function applyAppleRouting(config, options) {
     }
   }
   if (options.Apple下载直连) {
-    // Apple 官方软件/资源 CDN；这些域名是共享资源端点，不能只按 AI 模型识别。
-    for (const domain of [
-      'updates.cdn-apple.com',
-      'updates-http.cdn-apple.com',
-      'assets.cdn-apple.com',
-      'ml.cdn-apple.com',
-      'publicassets.cdn-apple.com',
-    ]) {
-      specialRules.push(`DOMAIN,${domain},直连`);
-    }
+    config['rule-providers'].apple_download_direct = appleDownloadDirectRuleProvider;
+    specialRules.push('RULE-SET,apple_download_direct,直连');
   }
   if (options[appleProxyGroupName]) {
     // 宽泛 AppleProxy 成员最后匹配，保留上方 Siri、共享 iCloud 与下载域名的精确边界。
@@ -2028,14 +1996,6 @@ function applyDnsPolicies(config, options, { specialRules, specialIpRules }) {
       (domesticPrefixRuleSet.has(rule) || rule === geolocationCnRule || rule === cnSuffixDirectRule)
     )
       continue;
-    if (rule === 'RULE-SET,microsoft,Microsoft') {
-      remainingRules.push('AND,((RULE-SET,microsoft),(NOT,((RULE-SET,dns_microsoft_cdn)))),Microsoft');
-      continue;
-    }
-    if (rule === 'RULE-SET,geolocation-!cn,默认代理') {
-      remainingRules.push('AND,((RULE-SET,geolocation-!cn),(NOT,((RULE-SET,dns_domestic_cdn)))),默认代理');
-      continue;
-    }
     remainingRules.push(rule);
   }
   let prefixInsertIndex = 0;
@@ -2046,7 +2006,10 @@ function applyDnsPolicies(config, options, { specialRules, specialIpRules }) {
   if (directDomesticCdnRules.length) {
     const domesticInsertIndex = remainingRules.findIndex(
       (rule) =>
-        rule.includes('RULE-SET,domestic_') || rule === geolocationCnRule || rule.includes('RULE-SET,geolocation-!cn'),
+        rule === 'RULE-SET,domestic_vendors,直连' ||
+        rule === geolocationCnRule ||
+        rule === 'RULE-SET,category-stun,默认代理' ||
+        rule === 'RULE-SET,geolocation-!cn,默认代理',
     );
     const targetIndex = domesticInsertIndex >= 0 ? domesticInsertIndex : remainingRules.length;
     remainingRules.splice(targetIndex, 0, ...directDomesticCdnRules);
@@ -2078,8 +2041,6 @@ function applyDnsPolicies(config, options, { specialRules, specialIpRules }) {
       const [, type, domain, target] = literalMatch;
       if (rejectTargets.has(target)) continue;
       const policyKey = type === 'DOMAIN-SUFFIX' ? `+.${domain}` : domain;
-      // 广域 +.cn 后缀不前置到显式域名区，避免抢先覆盖广告/HTTPDNS/服务 rule-set policy；在下方 geolocation-cn 之后追加。
-      if (policyKey === '+.cn') continue;
       if (!literalDomainEgress.has(policyKey)) literalDomainEgress.set(policyKey, target);
     }
   }
@@ -2096,7 +2057,6 @@ function applyDnsPolicies(config, options, { specialRules, specialIpRules }) {
     }
   }
   // 显式域名规则的 DNS policy 与目标一致：直连使用国内加密 DNS，服务组经同一选择组查询 DNS。
-  // DOMAIN-KEYWORD/REGEX 通过 classical rule-set 匹配相同域名范围。
   for (const [policyKey, target] of literalDomainEgress) {
     if (target === '直连') {
       literalEntries.set(policyKey, [...chinaDNS]);
@@ -2111,7 +2071,8 @@ function applyDnsPolicies(config, options, { specialRules, specialIpRules }) {
   literalEntries.set('use-application-dns.net', 'rcode://name_error');
   orderedDnsPolicyEntries.push(...literalEntries.entries());
 
-  // Mihomo 按 policy 顺序匹配：显式主机/后缀 → private / apple_tv / apple_proxy / 广告 / 前置直连与下载 CDN / 明确海外服务集合 → 国内 CDN / 国内厂商集合 → 广域 geolocation 集合。
+  // Mihomo 按 policy 顺序匹配，与 rules 优先级保持一致：
+  // private → Apple 精确例外与服务集合 → 广告/HTTPDNS → 前置直连与下载 CDN → 明确海外服务集合 → 国内 CDN / 国内厂商 / geolocation-cn / .cn → STUN / geolocation-!cn。
   if (Object.hasOwn(existingDnsPolicy, 'rule-set:private')) {
     orderedDnsPolicyEntries.push(['rule-set:private', existingDnsPolicy['rule-set:private']]);
   }
@@ -2133,30 +2094,16 @@ function applyDnsPolicies(config, options, { specialRules, specialIpRules }) {
     addedRuleSetKeys.add(key);
     orderedDnsPolicyEntries.push([key, value]);
   };
-  for (const priorityProvider of [
-    'apple_cn_regex',
-    'apple_siri_regex',
-    'apple_media_regex',
-    'apple_tv',
-    'apple_proxy',
-    'category-ads-all',
-    'httpdns',
-  ]) {
-    if (domainRuleSetEgress.has(priorityProvider)) {
-      pushRuleSetPolicy(
-        `rule-set:${priorityProvider}`,
-        resolveProviderDns(priorityProvider, domainRuleSetEgress.get(priorityProvider)),
-      );
-    }
-  }
+  const deferredTailProviders = new Set([
+    'dns_domestic_cdn',
+    'domestic_vendors',
+    'geolocation-cn',
+    'cn_tld',
+    'category-stun',
+    'geolocation-!cn',
+  ]);
   for (const [providerName, target] of domainRuleSetEgress) {
-    if (
-      addedRuleSetKeys.has(`rule-set:${providerName}`) ||
-      providerName === 'dns_domestic_cdn' ||
-      providerName === 'category-stun' ||
-      providerName.startsWith('domestic_') ||
-      providerName.startsWith('geolocation-')
-    ) {
+    if (addedRuleSetKeys.has(`rule-set:${providerName}`) || deferredTailProviders.has(providerName)) {
       continue;
     }
     pushRuleSetPolicy(`rule-set:${providerName}`, resolveProviderDns(providerName, target));
@@ -2167,19 +2114,17 @@ function applyDnsPolicies(config, options, { specialRules, specialIpRules }) {
   if (config['rule-providers'].dns_domestic_cdn) {
     pushRuleSetPolicy('rule-set:dns_domestic_cdn', [...chinaDNS]);
   }
-  // Domestic vendor DNS policies follow the domestic-service route switch: all 13 paired sets
-  // use the same AND NOT predicate as routing.
-  for (const source of domesticServiceModules) {
-    const providerName = `domestic_${source}_dns`;
-    if (config['rule-providers'][providerName]) pushRuleSetPolicy(`rule-set:${providerName}`, [...chinaDNS]);
+  // Domestic vendor DNS policy follows the domestic-service route switch via the shared AND NOT rule-set.
+  if (config['rule-providers'].domestic_vendors) {
+    pushRuleSetPolicy('rule-set:domestic_vendors', [...chinaDNS]);
   }
   // geolocation-cn is the existing mainland domain DNS match set. Keep its policy even
   // when the domestic-route switch removes its routing rule; specific policies must win.
   if (config['rule-providers']['geolocation-cn']) {
     pushRuleSetPolicy('rule-set:geolocation-cn', [...chinaDNS]);
   }
-  if (options.国内服务优先直连) {
-    orderedDnsPolicyEntries.push(['+.cn', [...chinaDNS]]);
+  if (domainRuleSetEgress.has('cn_tld')) {
+    pushRuleSetPolicy('rule-set:cn_tld', [...chinaDNS]);
   }
   if (domainRuleSetEgress.has('category-stun')) {
     pushRuleSetPolicy(

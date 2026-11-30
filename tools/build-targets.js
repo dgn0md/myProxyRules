@@ -289,6 +289,22 @@ function appendRule(target, line, config, supported, omitted, mappedRemoteProvid
   }
   if (parsed.type === 'RULE-SET') {
     const providerName = parsed.parts[1];
+    const provider = config?.['rule-providers']?.[providerName];
+    if (provider?.type === 'inline' && provider.behavior === 'domain' && Array.isArray(provider.payload)) {
+      for (const entry of provider.payload) {
+        if (typeof entry !== 'string' || !entry) continue;
+        const ruleType = entry.startsWith('+.') ? 'DOMAIN-SUFFIX' : 'DOMAIN';
+        const domain = entry.startsWith('+.') ? entry.slice(2) : entry;
+        const converted = convertInlineRule(target, {
+          parts: [ruleType, domain, parsed.policy],
+          type: ruleType,
+          policy: parsed.policy,
+          options: parsed.options,
+        });
+        if (converted) supported.push(converted);
+      }
+      return;
+    }
     if (providerName === 'cn_ip') {
       omitted.push('cn_ip MRS is not replaced by a different client GeoIP database.');
       return;
@@ -457,9 +473,13 @@ function assertSafeProfileConfig(config) {
 
 function addDnsMappings(config) {
   const policy = (config.dns && config.dns['nameserver-policy']) || {};
+  const providers = config['rule-providers'] || {};
   const lines = [];
+  const appendDomain = (pattern, urls) => {
+    const mappedPattern = pattern.startsWith('+.') ? '/*.' + pattern.slice(2) : '/' + pattern;
+    lines.push('doh-server = ' + mappedPattern + '/' + urls.join(','));
+  };
   for (const [pattern, value] of Object.entries(policy)) {
-    if (pattern.startsWith('rule-set:')) continue;
     const values = Array.isArray(value) ? value : [value];
     const urls = unique(
       values
@@ -467,8 +487,17 @@ function addDnsMappings(config) {
         .map((item) => item.split('#')[0]),
     );
     if (!urls.length) continue;
-    const mappedPattern = pattern.startsWith('+.') ? '/*.' + pattern.slice(2) : '/' + pattern;
-    lines.push('doh-server = ' + mappedPattern + '/' + urls.join(','));
+    if (pattern.startsWith('rule-set:')) {
+      for (const providerName of pattern.slice('rule-set:'.length).split(',')) {
+        const provider = providers[providerName];
+        if (provider?.type !== 'inline' || provider.behavior !== 'domain' || !Array.isArray(provider.payload)) continue;
+        for (const entry of provider.payload) {
+          if (typeof entry === 'string' && entry) appendDomain(entry, urls);
+        }
+      }
+      continue;
+    }
+    appendDomain(pattern, urls);
   }
   return unique(lines);
 }
