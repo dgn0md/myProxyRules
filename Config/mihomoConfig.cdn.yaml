@@ -1,10 +1,10 @@
 # myProxyRules Mihomo 全量静态配置
 # 来源：最初基于 AIsouler/MyClash（commit 4861619be366c7bacabfed6d581bb8c450de1ca1），现由本项目独立维护。
 # 许可：MIT License；Copyright (c) 2026 dgn0md、AIsouler。
-# 最新 Raw SHA-256：693ccc1ef73e6f61added6f7fd041eeeded2973d04623528436a6bd8323bd7ff
+# 最新 Raw SHA-256：5827fb08e94ee5c8d51936af695b5195957530e960f73ca76466d83d1cb7386e
 # Raw 配置：https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Config/mihomoConfig.yaml
 # CDN 配置：https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Config/mihomoConfig.cdn.yaml
-# 缓存 CDN SHA-256：e92c55313b66caec8bd4e12f98c1fe1ef2a9597e0580dd0b83f3fc94b1fe4d91
+# 缓存 CDN SHA-256：957c07bc78a4a6a3552e33e1ef9b485b8106391e58436b8c2ccab669d94e5140
 # 仅适用于 Mihomo。关闭客户端 DNS 覆写。第一次使用请填 proxy-providers.订阅.url。
 # 此 YAML 的开关由生成器读取，Mihomo 不执行 x-myProxyRules。修改开关并推送后由 GitHub Actions 重新生成。
 # 机场非节点设置不会继承；需处理实际节点与节点 hosts 映射时使用 --subscription .local/subscription.yaml。
@@ -118,7 +118,7 @@ dns:
     rule-set:youtube:
       - https://cloudflare-dns.com/dns-query#YouTube&h3=true
       - https://dns.google/dns-query#YouTube
-    rule-set:ai,ai_custom:
+    rule-set:ai,ai_custom,ai_cdn_regex:
       - https://cloudflare-dns.com/dns-query#AI&h3=true
       - https://dns.google/dns-query#AI
     rule-set:google:
@@ -142,10 +142,10 @@ dns:
     rule-set:overseas_games:
       - https://cloudflare-dns.com/dns-query#海外游戏&h3=true
       - https://dns.google/dns-query#海外游戏
-    rule-set:tiktok:
+    rule-set:tiktok,tiktok_cdn_regex:
       - https://cloudflare-dns.com/dns-query#TikTok&h3=true
       - https://dns.google/dns-query#TikTok
-    rule-set:twitter:
+    rule-set:twitter,twitter_cdn_regex:
       - https://cloudflare-dns.com/dns-query#Twitter&h3=true
       - https://dns.google/dns-query#Twitter
     rule-set:meta:
@@ -166,7 +166,7 @@ dns:
     rule-set:tracker:
       - https://cloudflare-dns.com/dns-query#BT/PT&h3=true
       - https://dns.google/dns-query#BT/PT
-    rule-set:spotify:
+    rule-set:spotify,spotify_cdn_regex:
       - https://cloudflare-dns.com/dns-query#Spotify&h3=true
       - https://dns.google/dns-query#Spotify
     rule-set:cryptocurrency:
@@ -2532,6 +2532,14 @@ rule-providers:
       - +.sambanova.ai
       - +.deepinfra.com
       - +.lmarena.ai
+  ai_cdn_regex:
+    type: inline
+    format: text
+    behavior: classical
+    payload:
+      - DOMAIN-REGEX,(^|\.)(openai\.(com|org)|chatgpt\.(com|site)|oaistatic\.com|oaiusercontent\.com|sora\.com|anthropic\.com|claude\.(ai|com|app|dev)|claudeusercontent\.com|clau\.de|grok\.com|grok\.x\.com|x\.ai|meta\.ai|metaaiusercontent\.com|muse\.ai|perplexity\.ai|pplx\.ai|cursor\.(sh|com)|cursorapi\.com)\.cdn\.cloudflare\.net$
+      - DOMAIN-REGEX,^([a-z0-9-]+-)?openai(com|api|assets|static|storage)[a-z0-9-]*\.(azureedge\.net|([a-z0-9-]+\.)?azurefd\.net|blob\.core\.windows\.net)$
+      - DOMAIN-REGEX,^([a-z0-9-]+-)?(antigravity(-pa)?|cloudcode-pa|cloudaicompanion|generativelanguage|geminiweb-pa|alkalicore-pa|alkalimakersuite-pa|appsgenaiserver-pa|notebooklm(-pa)?|aisandbox-pa|robinfrontend-pa|geller-pa|proactivebackend-pa)\.(sandbox\.googleapis\.com|googleapis\.com|clients6?\.google\.com)$
   openai_ip:
     type: http
     format: mrs
@@ -2628,6 +2636,13 @@ rule-providers:
     url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geosite/tiktok.mrs
     path: ./ruleset/tiktok.mrs
     path-in-bundle: geo/geosite/tiktok.mrs
+  tiktok_cdn_regex:
+    type: inline
+    format: text
+    behavior: classical
+    payload:
+      - DOMAIN-REGEX,(^|\.)(tiktok(cdn(-us|-eu)?|v|w)?\.(com|us|eu)|ttlivecdn\.com|ttwstatic\.com)\.(akamaized\.net|edgekey\.net|edgesuite\.net|akadns\.net|cdn\.cloudflare\.net)$
+      - DOMAIN-REGEX,^[a-z0-9-]+-tiktok(cdn|v)[a-z0-9-]*\.(akamaized\.net|edgekey\.net|edgesuite\.net|akadns\.net)$
   tiktok_ip:
     type: http
     format: mrs
@@ -2644,6 +2659,13 @@ rule-providers:
     url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geosite/twitter.mrs
     path: ./ruleset/twitter.mrs
     path-in-bundle: geo/geosite/twitter.mrs
+  twitter_cdn_regex:
+    type: inline
+    format: text
+    behavior: classical
+    payload:
+      - DOMAIN-REGEX,(^|\.)(x\.com|twitter\.com|twimg\.com)\.(cdn\.cloudflare\.net|akamaized\.net|edgekey\.net|edgesuite\.net|akadns\.net)$
+      - DOMAIN-REGEX,(^|\.)(twitter|twimg)\.map\.fastly(lb)?\.net$
   twitter_ip:
     type: http
     format: mrs
@@ -2736,6 +2758,14 @@ rule-providers:
     url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geosite/spotify.mrs
     path: ./ruleset/spotify.mrs
     path-in-bundle: geo/geosite/spotify.mrs
+  spotify_cdn_regex:
+    type: inline
+    format: text
+    behavior: classical
+    payload:
+      - DOMAIN-REGEX,(^|\.)(spotify\.com|scdn\.co|spotifycdn\.(com|net))\.(akamaized\.net|edgekey\.net|edgesuite\.net|akadns\.net|cdn\.cloudflare\.net)$
+      - DOMAIN-REGEX,^(audio|heads)[a-z0-9-]*-spotify-com\.akamaized\.net$
+      - DOMAIN-REGEX,(^|\.)spotify\.map\.fastly(lb)?\.net$
   spotify_ip:
     type: http
     format: mrs
@@ -3127,6 +3157,7 @@ rules:
   - RULE-SET,youtube,YouTube
   - RULE-SET,ai,AI
   - RULE-SET,ai_custom,AI
+  - RULE-SET,ai_cdn_regex,AI
   - RULE-SET,google,Google
   - RULE-SET,github,GitHub
   - RULE-SET,microsoft,Microsoft
@@ -3135,7 +3166,9 @@ rules:
   - RULE-SET,game_platforms_download_cn,直连
   - RULE-SET,overseas_games,海外游戏
   - RULE-SET,tiktok,TikTok
+  - RULE-SET,tiktok_cdn_regex,TikTok
   - RULE-SET,twitter,Twitter
+  - RULE-SET,twitter_cdn_regex,Twitter
   - RULE-SET,meta,Meta
   - RULE-SET,line,Line
   - RULE-SET,netflix,Netflix
@@ -3145,6 +3178,7 @@ rules:
   - RULE-SET,pikpak,PikPak
   - RULE-SET,tracker,BT/PT
   - RULE-SET,spotify,Spotify
+  - RULE-SET,spotify_cdn_regex,Spotify
   - RULE-SET,cryptocurrency,Crypto
   - RULE-SET,paypal,PayPal
   - RULE-SET,patreon,Patreon
