@@ -19,7 +19,7 @@
 | --- | --- | --- |
 | 1 | `DST-PORT,53,内置DNS`、`DST-PORT,853,REJECT` | 接管 TUN DNS 53，拦截外部 DoT/DoQ。 |
 | 2 | `apple_cn_regex`（大陆 Apple 段直连） | 优先于 `apple_siri_regex`，使用阿里/腾讯 DoH。 |
-| 3 | Siri/PCC 精确与后缀域名 + `apple_siri_regex` | 全部进入 `fake-ip-filter`（国际 `icloud-content.com` 除外）；DNS 跟随 Siri 组。 |
+| 3 | `apple_siri_domains` + `apple_icloud_content` + `apple_siri_regex` | `apple_siri_domains` 与 `apple_siri_regex` 进入 `fake-ip-filter`（`apple_icloud_content` 保持 Fake-IP）；DNS 跟随 Siri 组。 |
 | 4 | `AppleProxy` 精确入口 + `apple_tv` + 可选 `apple_media_regex` | DNS 跟随 `AppleProxy`。 |
 | 5 | `setup.icloud.com`（`Other Apple Service`）→ `Apple下载直连`（5 个 CDN 域名）→ `apple_proxy` 动态集合 | 保护 `setup.icloud.com` 与 5 个下载 CDN 不被宽泛 `apple_proxy` 抢占。 |
 | 6 | `AdBlock`（`category-ads-all`、`httpdns`）→ `apple_cn` → 可选 QUIC 拒绝 → `rule-set:apple`（`Other Apple Service`） | Apple 精确规则先于广告、Apple CN 与 QUIC 拒绝。 |

@@ -180,3 +180,24 @@ test('Quantumult X static region policies keep their auto-select sub-policy and 
   assert.match(renderTarget('surge', ipv4Only).text, /^ipv6 = false$/m);
   assert.match(renderTarget('shadowrocket', ipv4Only).text, /^ipv6 = false$/m);
 });
+
+test('inline domain rule-sets expand into native client rules and Quantumult X DNS mappings', () => {
+  const defaultConfig = build().config;
+  const surge = renderTarget('surge', defaultConfig).text;
+  const shadowrocket = renderTarget('shadowrocket', defaultConfig).text;
+  const qx = renderTarget('quantumultx', defaultConfig).text;
+
+  for (const text of [surge, shadowrocket]) {
+    assert.ok(text.includes('DOMAIN-SUFFIX,issuer.apple.com,Siri Ai/Apple Intelligence'));
+    assert.ok(text.includes('DOMAIN-SUFFIX,icloud-content.com,Siri Ai/Apple Intelligence'));
+    assert.ok(text.includes('DOMAIN,updates.cdn-apple.com,直连'));
+    assert.ok(text.includes('DOMAIN,openai-api.arkoselabs.com,AI'));
+    assert.ok(text.includes('DOMAIN-SUFFIX,cn,直连'));
+  }
+  assert.ok(qx.includes('host-suffix, issuer.apple.com, Siri Ai/Apple Intelligence'));
+  assert.ok(qx.includes('host, openai-api.arkoselabs.com, AI'));
+  assert.ok(
+    qx.includes('doh-server = /*.issuer.apple.com/https://cloudflare-dns.com/dns-query,https://dns.google/dns-query'),
+  );
+  assert.ok(qx.includes('doh-server = /*.cn/https://dns.alidns.com/dns-query,https://doh.pub/dns-query'));
+});

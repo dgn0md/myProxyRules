@@ -17,22 +17,21 @@
 
 | 优先级 | `nameserver-policy` 区段 | 说明 |
 | --- | --- | --- |
-| 1 | 显式主机与精确后缀（含 Apple/Siri、Apple 下载 CDN、`use-application-dns.net` 等） | 始终优先于动态 rule-set（广域 `+.cn` 除外，后置至第 6 步）。 |
-| 2 | `rule-set:private` → `apple_cn_regex` → `apple_siri_regex` → `apple_media_regex` → `apple_tv` / `apple_proxy` → `category-ads-all` / `httpdns` | 保护 Apple 精细例外与广告/HTTPDNS 拦截。 |
-| 3 | 前置直连与明确服务集合（`synology`、`nvidia_cn`、`apple_cn`、`microsoft_cn`、`dns_microsoft_cdn`、各代理服务组、`game_platforms_download_cn` 等） | 保护下载 CDN 子集与海外服务专属解析出口。 |
-| 4 | `rule-set:dns_domestic_cdn` → 13 组 `domestic_*_dns`（`domestic AND NOT domestic_noncn`） | `dns_domestic_cdn` 默认常驻；13 组厂商 policy 随 `国内服务优先直连` 启停。 |
-| 5 | `rule-set:geolocation-cn` → `+.cn` | `geolocation-cn` 独立生效；`+.cn` 随 `国内服务优先直连` 启停，避免抢占上方服务/广告。 |
-| 6 | `rule-set:category-stun` → `rule-set:geolocation-!cn` → 默认 `nameserver` | 其余海外公共 STUN 与海外域名走默认代理出口解析。 |
+| 1 | `use-application-dns.net`、`rule-set:private` | 禁用浏览器 DoH 旁路并保护私网查询。 |
+| 2 | `apple_cn_regex` → `apple_siri_domains` / `apple_icloud_content` / `apple_siri_regex` → `apple_proxy_domains` / `apple_tv` / `apple_media_regex` → `apple_other_domains` → `apple_download_direct` → `apple_proxy` → `category-ads-all` / `httpdns` | 与 `rules` 保持一致的优先级顺序，保护 Apple 精细例外、下载 CDN 与广告/HTTPDNS 拦截。 |
+| 3 | 前置直连与明确服务集合（`synology`、`nvidia_cn`、`apple_cn`、`microsoft_cn`、`domestic_custom_domains`、`dns_microsoft_cdn`、各代理服务组及 `ai_custom`/`emby_custom`/`emby_keyword`、`game_platforms_download_cn` 等） | 保护下载 CDN 子集与海外服务专属解析出口。 |
+| 4 | `rule-set:dns_domestic_cdn` → `domestic_vendors`（汇总 13 组 `domestic AND NOT domestic_noncn`）→ `geolocation-cn` → `cn_tld`（`+.cn`） | `dns_domestic_cdn` 与 `geolocation-cn` 默认常驻；`domestic_vendors` 与 `cn_tld` 随 `国内服务优先直连` 启停，避免抢占上方服务/广告。 |
+| 5 | `rule-set:category-stun` → `rule-set:geolocation-!cn` → 默认 `nameserver` | 其余海外公共 STUN 与海外域名走默认代理出口解析。 |
 
 ## 3. 常驻白名单与专项例外
 
 | 集合 / 例外 | 范围与限制 |
 | --- | --- |
-| `dns_domestic_cdn` | Sukka `domestic_cdn` 小集合；同步直连路由、国内 DoH，并在 `geolocation-!cn` 中以 `AND NOT` 排除。不替换为通用 `cdn`/`domestic`。 |
-| `dns_microsoft_cdn` | Sukka `microsoft_cdn` 下载静态资源；同步直连路由、国内 DoH，并在 `Microsoft` 中以 `AND NOT` 排除。不扩大为整个 Microsoft/Azure。 |
-| `game_platforms_download_cn` | `category-game-platforms-download@cn`；随 `海外游戏` 组生效并从 `overseas_games` 中以 `AND NOT` 排除，保留游戏平台/社区走代理。 |
-| `apple_cn` + 5 个 Apple 下载 CDN | 固定版本 `apple_cn.conf` 与 `updates`/`updates-http`/`assets`/`ml`/`publicassets`（`cdn-apple.com`）五个域名保留国内 DoH；不引入整份 `apple_cdn`。 |
-| 无合格 Siri 候选回退 | 仅当 Siri 组为 `REJECT` 且 `Apple其他默认直连` 开启时，`rule-set:apple` 与 `setup.icloud.com` 回退国内 DoH。 |
+| `dns_domestic_cdn` | Sukka `domestic_cdn` 小集合；前置直连路由（先于 `geolocation-!cn` 短路命中）与国内 DoH。不替换为通用 `cdn`/`domestic`。 |
+| `dns_microsoft_cdn` | Sukka `microsoft_cdn` 下载静态资源；前置直连路由（先于 `Microsoft` 短路命中）与国内 DoH。不扩大为整个 Microsoft/Azure。 |
+| `game_platforms_download_cn` | `category-game-platforms-download@cn`；随 `海外游戏` 组生效并置于 `overseas_games` 之前直接短路直连，保留游戏平台/社区走代理。 |
+| `apple_cn` + `apple_download_direct`（5 个 Apple 下载 CDN） | 固定版本 `apple_cn.conf` 与 `apple_download_direct` 内联域名集保留国内 DoH；不引入整份 `apple_cdn`。 |
+| 无合格 Siri 候选回退 | 仅当 Siri 组为 `REJECT` 且 `Apple其他默认直连` 开启时，`rule-set:apple` 与 `rule-set:apple_other_domains`（`setup.icloud.com`）回退国内 DoH。 |
 
 ## 4. 维护红线
 
