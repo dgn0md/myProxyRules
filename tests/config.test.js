@@ -1670,11 +1670,17 @@ test('dynamic AI provider and DNS policy share the AI egress group and precede G
   const config = build().config;
   const aiIndex = config.rules.indexOf('RULE-SET,ai,AI');
   const aiCustomIndex = config.rules.indexOf('RULE-SET,ai_custom,AI');
+  const aiCdnRegexIndex = config.rules.indexOf('RULE-SET,ai_cdn_regex,AI');
   const googleIndex = config.rules.indexOf('RULE-SET,google,Google');
   assert.ok(aiIndex >= 0);
   assert.ok(aiCustomIndex >= 0);
+  assert.ok(aiCdnRegexIndex >= 0);
   assert.ok(aiIndex < googleIndex, 'AI must precede Google so Google AI domains route to AI');
   assert.ok(aiCustomIndex < googleIndex, 'ai_custom must precede Google so Google AI domains route to AI');
+  assert.ok(
+    aiCdnRegexIndex < googleIndex,
+    'ai_cdn_regex must precede Google so Google AI sandbox/API variants route to AI',
+  );
   for (const domain of [
     'openai-api.arkoselabs.com',
     'daily-cloudcode-pa.sandbox.googleapis.com',
@@ -1687,10 +1693,112 @@ test('dynamic AI provider and DNS policy share the AI egress group and precede G
   ]) {
     assert.ok(providerPayload(config, 'ai_custom').includes(domain), `missing AI custom domain ${domain}`);
   }
-  for (const provider of ['ai', 'ai_custom']) {
+  for (const provider of ['ai', 'ai_custom', 'ai_cdn_regex']) {
     const resolvers = policyForRuleSet(config, provider);
     assert.ok(resolvers?.length > 0, `missing DNS policy for ${provider}`);
     assert.ok(resolvers.every((dns) => dnsRouteFor(dns) === 'AI'));
+  }
+});
+
+test('service CDN CNAME regex providers cover anchored variants with strict boundaries and group DNS alignment', () => {
+  const config = build().config;
+  const extractRegexes = (providerName) => {
+    const provider = config['rule-providers'][providerName];
+    assert.ok(provider && provider.type === 'inline' && provider.behavior === 'classical', `missing ${providerName}`);
+    return provider.payload.map((entry) => {
+      assert.ok(entry.startsWith('DOMAIN-REGEX,'), `expected DOMAIN-REGEX in ${providerName}: ${entry}`);
+      return new RegExp(entry.slice('DOMAIN-REGEX,'.length), 'i');
+    });
+  };
+  const matchesAny = (regexes, host) => regexes.some((re) => re.test(host));
+
+  const aiRegexes = extractRegexes('ai_cdn_regex');
+  for (const host of [
+    'api.anthropic.com.cdn.cloudflare.net',
+    'claude.ai.cdn.cloudflare.net',
+    'assets.claudeusercontent.com.cdn.cloudflare.net',
+    'chatgpt.com.cdn.cloudflare.net',
+    'codex.openai.com.cdn.cloudflare.net',
+    'cdn.oaistatic.com.cdn.cloudflare.net',
+    'files.oaiusercontent.com.cdn.cloudflare.net',
+    'grok.com.cdn.cloudflare.net',
+    'grok.x.com.cdn.cloudflare.net',
+    'api.x.ai.cdn.cloudflare.net',
+    'meta.ai.cdn.cloudflare.net',
+    'muse.ai.cdn.cloudflare.net',
+    'openaicom-api-abcd1234.z01.azurefd.net',
+    'staging-openaicom-storage.azureedge.net',
+    'openaicomproductionae4b.blob.core.windows.net',
+    'autopush-cloudcode-pa.sandbox.googleapis.com',
+    'daily-antigravity-pa.sandbox.googleapis.com',
+    'autopush-generativelanguage.sandbox.googleapis.com',
+    'daily-geminiweb-pa.clients6.google.com',
+  ]) {
+    assert.equal(matchesAny(aiRegexes, host), true, `ai_cdn_regex should match ${host}`);
+  }
+  for (const host of [
+    'notopenai.com.cdn.cloudflare.net',
+    'example.com.cdn.cloudflare.net',
+    'api.x.com.cdn.cloudflare.net',
+    'contoso.blob.core.windows.net',
+    'openai.azure.com',
+    'maps.googleapis.com',
+    'storage.googleapis.com',
+  ]) {
+    assert.equal(matchesAny(aiRegexes, host), false, `ai_cdn_regex must not match ${host}`);
+  }
+
+  const twitterRegexes = extractRegexes('twitter_cdn_regex');
+  for (const host of [
+    'api.x.com.cdn.cloudflare.net',
+    'abs.twimg.com.akamaized.net',
+    'video.twimg.com.edgekey.net',
+    'pbs.twimg.map.fastly.net',
+    'twitter.map.fastlylb.net',
+  ]) {
+    assert.equal(matchesAny(twitterRegexes, host), true, `twitter_cdn_regex should match ${host}`);
+  }
+  for (const host of ['notx.com.cdn.cloudflare.net', 'example.com.akamaized.net']) {
+    assert.equal(matchesAny(twitterRegexes, host), false, `twitter_cdn_regex must not match ${host}`);
+  }
+
+  const tiktokRegexes = extractRegexes('tiktok_cdn_regex');
+  for (const host of [
+    'tiktokcdn-eu.com.akamaized.net',
+    'tiktokv.us.edgekey.net',
+    'p19-tiktokcdn-com.akamaized.net',
+    'v16-tiktokcdn-us-com.akamaized.net',
+  ]) {
+    assert.equal(matchesAny(tiktokRegexes, host), true, `tiktok_cdn_regex should match ${host}`);
+  }
+  for (const host of ['douyin.com.akamaized.net', 'example.com.edgesuite.net']) {
+    assert.equal(matchesAny(tiktokRegexes, host), false, `tiktok_cdn_regex must not match ${host}`);
+  }
+
+  const spotifyRegexes = extractRegexes('spotify_cdn_regex');
+  for (const host of [
+    'audio2-ak-spotify-com.akamaized.net',
+    'heads-fa-spotify-com.akamaized.net',
+    'cdn.scdn.co.edgekey.net',
+    'spotify.com.akamaized.net',
+    'cdn.spotify.map.fastlylb.net',
+  ]) {
+    assert.equal(matchesAny(spotifyRegexes, host), true, `spotify_cdn_regex should match ${host}`);
+  }
+  for (const host of ['notspotify.com.akamaized.net', 'example.map.fastly.net']) {
+    assert.equal(matchesAny(spotifyRegexes, host), false, `spotify_cdn_regex must not match ${host}`);
+  }
+
+  for (const [provider, group] of [
+    ['ai_cdn_regex', 'AI'],
+    ['tiktok_cdn_regex', 'TikTok'],
+    ['twitter_cdn_regex', 'Twitter'],
+    ['spotify_cdn_regex', 'Spotify'],
+  ]) {
+    assert.ok(config.rules.includes(`RULE-SET,${provider},${group}`));
+    const resolvers = policyForRuleSet(config, provider);
+    assert.ok(resolvers?.length > 0, `missing DNS policy for ${provider}`);
+    assert.ok(resolvers.every((dns) => dnsRouteFor(dns) === group));
   }
 });
 
