@@ -1,7 +1,7 @@
 # myProxyRules Stash profile
 # Raw profile: https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Config/stash/profile.yaml
 # CDN profile: https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Config/stash/profile.cdn.yaml
-# Raw SHA-256: ebe860f3bb3dbf7edfb788167e20b6eca435df07b2b4879dbe18466698b0c18f
+# Raw SHA-256: 4caf4a15ab51f9c2856875f8f1d187163877b5edc1ad21d51187bd1a61f1893f
 dns:
   enable: true
   ipv6: true
@@ -15,26 +15,7 @@ dns:
   fake-ip-filter:
     - rule-set:private
     - rule-set:fakeip_filter
-    - dejavu.apple.com
-    - sequoia.apple.com
-    - swallow.apple.com
-    - swallow-apple-com.v.aaplimg.com
-    - +.issuer.apple.com
-    - +.ropes.apple.com
-    - +.app.apple.com
-    - cp4.cloudflare.com
-    - apple-native-relay.apple.com
-    - gdmf.apple.com
-    - gdmf-ados.apple.com
-    - mesu.apple.com
-    - mesu-cdn.apple.com.akadns.net
-    - gateway.icloud.com
-    - tis.gateway.icloud.com
-    - bag.itunes.apple.com
-    - configuration.ls.apple.com
-    - configuration.apple.com
-    - configuration.apple.com.akadns.net
-    - gs-loc.apple.com
+    - rule-set:apple_siri_domains
     - rule-set:apple_siri_regex
   default-nameserver:
     - https://223.5.5.5/dns-query#DIRECT&name-cert-verify=dns.alidns.com
@@ -47,235 +28,34 @@ dns:
     - https://cloudflare-dns.com/dns-query#自动选择ex(大陆%26香港)&h3=true
     - https://dns.google/dns-query#自动选择ex(大陆%26香港)
   nameserver-policy:
-    +.issuer.apple.com:
-      - https://cloudflare-dns.com/dns-query#Siri Ai/Apple Intelligence&h3=true
-      - https://dns.google/dns-query#Siri Ai/Apple Intelligence
-    +.ropes.apple.com:
-      - https://cloudflare-dns.com/dns-query#Siri Ai/Apple Intelligence&h3=true
-      - https://dns.google/dns-query#Siri Ai/Apple Intelligence
-    +.app.apple.com:
-      - https://cloudflare-dns.com/dns-query#Siri Ai/Apple Intelligence&h3=true
-      - https://dns.google/dns-query#Siri Ai/Apple Intelligence
-    cp4.cloudflare.com:
-      - https://cloudflare-dns.com/dns-query#Siri Ai/Apple Intelligence&h3=true
-      - https://dns.google/dns-query#Siri Ai/Apple Intelligence
-    apple-native-relay.apple.com:
-      - https://cloudflare-dns.com/dns-query#Siri Ai/Apple Intelligence&h3=true
-      - https://dns.google/dns-query#Siri Ai/Apple Intelligence
-    gdmf.apple.com:
-      - https://cloudflare-dns.com/dns-query#Siri Ai/Apple Intelligence&h3=true
-      - https://dns.google/dns-query#Siri Ai/Apple Intelligence
-    gdmf-ados.apple.com:
-      - https://cloudflare-dns.com/dns-query#Siri Ai/Apple Intelligence&h3=true
-      - https://dns.google/dns-query#Siri Ai/Apple Intelligence
-    mesu.apple.com:
-      - https://cloudflare-dns.com/dns-query#Siri Ai/Apple Intelligence&h3=true
-      - https://dns.google/dns-query#Siri Ai/Apple Intelligence
-    mesu-cdn.apple.com.akadns.net:
-      - https://cloudflare-dns.com/dns-query#Siri Ai/Apple Intelligence&h3=true
-      - https://dns.google/dns-query#Siri Ai/Apple Intelligence
-    +.icloud-content.com:
-      - https://cloudflare-dns.com/dns-query#Siri Ai/Apple Intelligence&h3=true
-      - https://dns.google/dns-query#Siri Ai/Apple Intelligence
-    gateway.icloud.com:
-      - https://cloudflare-dns.com/dns-query#Siri Ai/Apple Intelligence&h3=true
-      - https://dns.google/dns-query#Siri Ai/Apple Intelligence
-    tis.gateway.icloud.com:
-      - https://cloudflare-dns.com/dns-query#Siri Ai/Apple Intelligence&h3=true
-      - https://dns.google/dns-query#Siri Ai/Apple Intelligence
-    dejavu.apple.com:
-      - https://cloudflare-dns.com/dns-query#Siri Ai/Apple Intelligence&h3=true
-      - https://dns.google/dns-query#Siri Ai/Apple Intelligence
-    sequoia.apple.com:
-      - https://cloudflare-dns.com/dns-query#Siri Ai/Apple Intelligence&h3=true
-      - https://dns.google/dns-query#Siri Ai/Apple Intelligence
-    swallow.apple.com:
-      - https://cloudflare-dns.com/dns-query#Siri Ai/Apple Intelligence&h3=true
-      - https://dns.google/dns-query#Siri Ai/Apple Intelligence
-    swallow-apple-com.v.aaplimg.com:
-      - https://cloudflare-dns.com/dns-query#Siri Ai/Apple Intelligence&h3=true
-      - https://dns.google/dns-query#Siri Ai/Apple Intelligence
-    bag.itunes.apple.com:
-      - https://cloudflare-dns.com/dns-query#Siri Ai/Apple Intelligence&h3=true
-      - https://dns.google/dns-query#Siri Ai/Apple Intelligence
-    configuration.ls.apple.com:
-      - https://cloudflare-dns.com/dns-query#Siri Ai/Apple Intelligence&h3=true
-      - https://dns.google/dns-query#Siri Ai/Apple Intelligence
-    configuration.apple.com:
-      - https://cloudflare-dns.com/dns-query#Siri Ai/Apple Intelligence&h3=true
-      - https://dns.google/dns-query#Siri Ai/Apple Intelligence
-    configuration.apple.com.akadns.net:
-      - https://cloudflare-dns.com/dns-query#Siri Ai/Apple Intelligence&h3=true
-      - https://dns.google/dns-query#Siri Ai/Apple Intelligence
-    gs-loc.apple.com:
-      - https://cloudflare-dns.com/dns-query#Siri Ai/Apple Intelligence&h3=true
-      - https://dns.google/dns-query#Siri Ai/Apple Intelligence
-    +.apple-dns.com:
-      - https://cloudflare-dns.com/dns-query#AppleProxy&h3=true
-      - https://dns.google/dns-query#AppleProxy
-    news-client-search.apple.com:
-      - https://cloudflare-dns.com/dns-query#AppleProxy&h3=true
-      - https://dns.google/dns-query#AppleProxy
-    +.fitness.apple.com:
-      - https://cloudflare-dns.com/dns-query#AppleProxy&h3=true
-      - https://dns.google/dns-query#AppleProxy
-    +.sports.apple.com:
-      - https://cloudflare-dns.com/dns-query#AppleProxy&h3=true
-      - https://dns.google/dns-query#AppleProxy
-    +.books.apple.com:
-      - https://cloudflare-dns.com/dns-query#AppleProxy&h3=true
-      - https://dns.google/dns-query#AppleProxy
-    setup.icloud.com:
-      - https://cloudflare-dns.com/dns-query#Siri Ai/Apple Intelligence&h3=true
-      - https://dns.google/dns-query#Siri Ai/Apple Intelligence
-    updates.cdn-apple.com:
-      - https://dns.alidns.com/dns-query#DIRECT
-      - https://doh.pub/dns-query#DIRECT
-    updates-http.cdn-apple.com:
-      - https://dns.alidns.com/dns-query#DIRECT
-      - https://doh.pub/dns-query#DIRECT
-    assets.cdn-apple.com:
-      - https://dns.alidns.com/dns-query#DIRECT
-      - https://doh.pub/dns-query#DIRECT
-    ml.cdn-apple.com:
-      - https://dns.alidns.com/dns-query#DIRECT
-      - https://doh.pub/dns-query#DIRECT
-    publicassets.cdn-apple.com:
-      - https://dns.alidns.com/dns-query#DIRECT
-      - https://doh.pub/dns-query#DIRECT
-    fsend.cn:
-      - https://dns.alidns.com/dns-query#DIRECT
-      - https://doh.pub/dns-query#DIRECT
-    international-gfe.download.nvidia.com:
-      - https://dns.alidns.com/dns-query#DIRECT
-      - https://doh.pub/dns-query#DIRECT
-    +.ctaiot.com:
-      - https://dns.alidns.com/dns-query#DIRECT
-      - https://doh.pub/dns-query#DIRECT
-    openai-api.arkoselabs.com:
-      - https://cloudflare-dns.com/dns-query#AI&h3=true
-      - https://dns.google/dns-query#AI
-    daily-cloudcode-pa.sandbox.googleapis.com:
-      - https://cloudflare-dns.com/dns-query#AI&h3=true
-      - https://dns.google/dns-query#AI
-    +.ai.com:
-      - https://cloudflare-dns.com/dns-query#AI&h3=true
-      - https://dns.google/dns-query#AI
-    +.g.ai:
-      - https://cloudflare-dns.com/dns-query#AI&h3=true
-      - https://dns.google/dns-query#AI
-    cloud.zed.dev:
-      - https://cloudflare-dns.com/dns-query#AI&h3=true
-      - https://dns.google/dns-query#AI
-    +.augmentcode.com:
-      - https://cloudflare-dns.com/dns-query#AI&h3=true
-      - https://dns.google/dns-query#AI
-    +.v0.dev:
-      - https://cloudflare-dns.com/dns-query#AI&h3=true
-      - https://dns.google/dns-query#AI
-    +.v0.app:
-      - https://cloudflare-dns.com/dns-query#AI&h3=true
-      - https://dns.google/dns-query#AI
-    +.lovable.dev:
-      - https://cloudflare-dns.com/dns-query#AI&h3=true
-      - https://dns.google/dns-query#AI
-    +.bolt.new:
-      - https://cloudflare-dns.com/dns-query#AI&h3=true
-      - https://dns.google/dns-query#AI
-    +.replit.com:
-      - https://cloudflare-dns.com/dns-query#AI&h3=true
-      - https://dns.google/dns-query#AI
-    +.runwayml.com:
-      - https://cloudflare-dns.com/dns-query#AI&h3=true
-      - https://dns.google/dns-query#AI
-    +.suno.com:
-      - https://cloudflare-dns.com/dns-query#AI&h3=true
-      - https://dns.google/dns-query#AI
-    +.suno.ai:
-      - https://cloudflare-dns.com/dns-query#AI&h3=true
-      - https://dns.google/dns-query#AI
-    +.udio.com:
-      - https://cloudflare-dns.com/dns-query#AI&h3=true
-      - https://dns.google/dns-query#AI
-    +.lumalabs.ai:
-      - https://cloudflare-dns.com/dns-query#AI&h3=true
-      - https://dns.google/dns-query#AI
-    +.pika.art:
-      - https://cloudflare-dns.com/dns-query#AI&h3=true
-      - https://dns.google/dns-query#AI
-    +.ideogram.ai:
-      - https://cloudflare-dns.com/dns-query#AI&h3=true
-      - https://dns.google/dns-query#AI
-    +.recraft.ai:
-      - https://cloudflare-dns.com/dns-query#AI&h3=true
-      - https://dns.google/dns-query#AI
-    +.fal.ai:
-      - https://cloudflare-dns.com/dns-query#AI&h3=true
-      - https://dns.google/dns-query#AI
-    +.fal.media:
-      - https://cloudflare-dns.com/dns-query#AI&h3=true
-      - https://dns.google/dns-query#AI
-    +.bfl.ai:
-      - https://cloudflare-dns.com/dns-query#AI&h3=true
-      - https://dns.google/dns-query#AI
-    +.heygen.com:
-      - https://cloudflare-dns.com/dns-query#AI&h3=true
-      - https://dns.google/dns-query#AI
-    +.gamma.app:
-      - https://cloudflare-dns.com/dns-query#AI&h3=true
-      - https://dns.google/dns-query#AI
-    +.civitai.com:
-      - https://cloudflare-dns.com/dns-query#AI&h3=true
-      - https://dns.google/dns-query#AI
-    +.character.ai:
-      - https://cloudflare-dns.com/dns-query#AI&h3=true
-      - https://dns.google/dns-query#AI
-    +.together.ai:
-      - https://cloudflare-dns.com/dns-query#AI&h3=true
-      - https://dns.google/dns-query#AI
-    +.together.xyz:
-      - https://cloudflare-dns.com/dns-query#AI&h3=true
-      - https://dns.google/dns-query#AI
-    +.fireworks.ai:
-      - https://cloudflare-dns.com/dns-query#AI&h3=true
-      - https://dns.google/dns-query#AI
-    +.replicate.com:
-      - https://cloudflare-dns.com/dns-query#AI&h3=true
-      - https://dns.google/dns-query#AI
-    +.sambanova.ai:
-      - https://cloudflare-dns.com/dns-query#AI&h3=true
-      - https://dns.google/dns-query#AI
-    +.deepinfra.com:
-      - https://cloudflare-dns.com/dns-query#AI&h3=true
-      - https://dns.google/dns-query#AI
-    +.lmarena.ai:
-      - https://cloudflare-dns.com/dns-query#AI&h3=true
-      - https://dns.google/dns-query#AI
-    +.mb3admin.com:
-      - https://cloudflare-dns.com/dns-query#Emby&h3=true
-      - https://dns.google/dns-query#Emby
-    +.nubebelle.com:
-      - https://cloudflare-dns.com/dns-query#Emby&h3=true
-      - https://dns.google/dns-query#Emby
     use-application-dns.net: rcode://name_error
     rule-set:private: rcode://success
     rule-set:apple_cn_regex:
       - https://dns.alidns.com/dns-query#DIRECT
       - https://doh.pub/dns-query#DIRECT
-    rule-set:apple_siri_regex:
+    rule-set:apple_siri_domains,apple_icloud_content,apple_siri_regex:
       - https://cloudflare-dns.com/dns-query#Siri Ai/Apple Intelligence&h3=true
       - https://dns.google/dns-query#Siri Ai/Apple Intelligence
-    rule-set:apple_tv,apple_proxy:
+    rule-set:apple_proxy_domains,apple_tv:
+      - https://cloudflare-dns.com/dns-query#AppleProxy&h3=true
+      - https://dns.google/dns-query#AppleProxy
+    rule-set:apple_other_domains:
+      - https://cloudflare-dns.com/dns-query#Siri Ai/Apple Intelligence&h3=true
+      - https://dns.google/dns-query#Siri Ai/Apple Intelligence
+    rule-set:apple_download_direct:
+      - https://dns.alidns.com/dns-query#DIRECT
+      - https://doh.pub/dns-query#DIRECT
+    rule-set:apple_proxy:
       - https://cloudflare-dns.com/dns-query#AppleProxy&h3=true
       - https://dns.google/dns-query#AppleProxy
     rule-set:category-ads-all,httpdns: rcode://name_error
-    rule-set:synology,nvidia_cn,apple_cn,microsoft_cn,dns_microsoft_cdn,googlefcm:
+    rule-set:synology,nvidia_cn,apple_cn,microsoft_cn,domestic_custom_domains,dns_microsoft_cdn,googlefcm:
       - https://dns.alidns.com/dns-query#DIRECT
       - https://doh.pub/dns-query#DIRECT
     rule-set:youtube:
       - https://cloudflare-dns.com/dns-query#YouTube&h3=true
       - https://dns.google/dns-query#YouTube
-    rule-set:ai:
+    rule-set:ai,ai_custom:
       - https://cloudflare-dns.com/dns-query#AI&h3=true
       - https://dns.google/dns-query#AI
     rule-set:google:
@@ -314,7 +94,7 @@ dns:
     rule-set:netflix:
       - https://cloudflare-dns.com/dns-query#Netflix&h3=true
       - https://dns.google/dns-query#Netflix
-    rule-set:emby,emby_keyword:
+    rule-set:emby,emby_custom,emby_keyword:
       - https://cloudflare-dns.com/dns-query#Emby&h3=true
       - https://dns.google/dns-query#Emby
     rule-set:pikpak:
@@ -338,10 +118,7 @@ dns:
     rule-set:ehentai:
       - https://cloudflare-dns.com/dns-query#EHentai&h3=true
       - https://dns.google/dns-query#EHentai
-    rule-set:dns_domestic_cdn,domestic_alibaba_dns,domestic_bilibili_dns,domestic_bytedance_dns,domestic_chinamobile_dns,domestic_chinatelecom_dns,domestic_chinaunicom_dns,domestic_huaweicloud_dns,domestic_jd_dns,domestic_netease_dns,domestic_sina_dns,domestic_tencent_dns,domestic_xiaomi_dns,domestic_xiaohongshu_dns,geolocation-cn:
-      - https://dns.alidns.com/dns-query#DIRECT
-      - https://doh.pub/dns-query#DIRECT
-    +.cn:
+    rule-set:dns_domestic_cdn,domestic_vendors,geolocation-cn,cn_tld:
       - https://dns.alidns.com/dns-query#DIRECT
       - https://doh.pub/dns-query#DIRECT
     rule-set:category-stun,geolocation-!cn:
@@ -2548,6 +2325,13 @@ rule-providers:
     url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geosite/microsoft@cn.mrs
     path: ./ruleset/microsoft@cn.mrs
     path-in-bundle: geo/geosite/microsoft@cn.mrs
+  domestic_custom_domains:
+    type: inline
+    behavior: domain
+    payload:
+      - fsend.cn
+      - international-gfe.download.nvidia.com
+      - +.ctaiot.com
   geolocation-cn:
     type: http
     format: mrs
@@ -2556,6 +2340,11 @@ rule-providers:
     url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geosite/geolocation-cn.mrs
     path: ./ruleset/geolocation-cn.mrs
     path-in-bundle: geo/geosite/geolocation-cn.mrs
+  cn_tld:
+    type: inline
+    behavior: domain
+    payload:
+      - +.cn
   cn_ip:
     type: http
     format: mrs
@@ -2588,6 +2377,30 @@ rule-providers:
     url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geosite/fakeip-filter.mrs
     path: ./ruleset/fakeip-filter.mrs
     path-in-bundle: geo/geosite/fakeip-filter.mrs
+  apple_siri_domains:
+    type: inline
+    behavior: domain
+    payload:
+      - dejavu.apple.com
+      - sequoia.apple.com
+      - swallow.apple.com
+      - swallow-apple-com.v.aaplimg.com
+      - +.issuer.apple.com
+      - +.ropes.apple.com
+      - +.app.apple.com
+      - cp4.cloudflare.com
+      - apple-native-relay.apple.com
+      - gdmf.apple.com
+      - gdmf-ados.apple.com
+      - mesu.apple.com
+      - mesu-cdn.apple.com.akadns.net
+      - gateway.icloud.com
+      - tis.gateway.icloud.com
+      - bag.itunes.apple.com
+      - configuration.ls.apple.com
+      - configuration.apple.com
+      - configuration.apple.com.akadns.net
+      - gs-loc.apple.com
   googlefcm:
     type: http
     format: mrs
@@ -2612,6 +2425,43 @@ rule-providers:
     url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geosite/category-ai-!cn.mrs
     path: ./ruleset/ai.mrs
     path-in-bundle: geo/geosite/category-ai-!cn.mrs
+  ai_custom:
+    type: inline
+    behavior: domain
+    payload:
+      - openai-api.arkoselabs.com
+      - daily-cloudcode-pa.sandbox.googleapis.com
+      - +.ai.com
+      - +.g.ai
+      - cloud.zed.dev
+      - +.augmentcode.com
+      - +.v0.dev
+      - +.v0.app
+      - +.lovable.dev
+      - +.bolt.new
+      - +.replit.com
+      - +.runwayml.com
+      - +.suno.com
+      - +.suno.ai
+      - +.udio.com
+      - +.lumalabs.ai
+      - +.pika.art
+      - +.ideogram.ai
+      - +.recraft.ai
+      - +.fal.ai
+      - +.fal.media
+      - +.bfl.ai
+      - +.heygen.com
+      - +.gamma.app
+      - +.civitai.com
+      - +.character.ai
+      - +.together.ai
+      - +.together.xyz
+      - +.fireworks.ai
+      - +.replicate.com
+      - +.sambanova.ai
+      - +.deepinfra.com
+      - +.lmarena.ai
   openai_ip:
     type: http
     format: mrs
@@ -2780,6 +2630,12 @@ rule-providers:
     url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geosite/category-emby.mrs
     path: ./ruleset/emby.mrs
     path-in-bundle: geo/geosite/category-emby.mrs
+  emby_custom:
+    type: inline
+    behavior: domain
+    payload:
+      - +.mb3admin.com
+      - +.nubebelle.com
   emby_keyword:
     type: inline
     format: text
@@ -2897,12 +2753,6 @@ rule-providers:
     url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geosite/alibaba@!cn.mrs
     path: ./ruleset/domestic_alibaba_noncn.mrs
     path-in-bundle: geo/geosite/alibaba@!cn.mrs
-  domestic_alibaba_dns:
-    type: inline
-    format: text
-    behavior: classical
-    payload:
-      - AND,((RULE-SET,domestic_alibaba),(NOT,((RULE-SET,domestic_alibaba_noncn))))
   domestic_bilibili:
     type: http
     format: mrs
@@ -2919,12 +2769,6 @@ rule-providers:
     url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geosite/bilibili@!cn.mrs
     path: ./ruleset/domestic_bilibili_noncn.mrs
     path-in-bundle: geo/geosite/bilibili@!cn.mrs
-  domestic_bilibili_dns:
-    type: inline
-    format: text
-    behavior: classical
-    payload:
-      - AND,((RULE-SET,domestic_bilibili),(NOT,((RULE-SET,domestic_bilibili_noncn))))
   domestic_bytedance:
     type: http
     format: mrs
@@ -2941,12 +2785,6 @@ rule-providers:
     url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geosite/bytedance@!cn.mrs
     path: ./ruleset/domestic_bytedance_noncn.mrs
     path-in-bundle: geo/geosite/bytedance@!cn.mrs
-  domestic_bytedance_dns:
-    type: inline
-    format: text
-    behavior: classical
-    payload:
-      - AND,((RULE-SET,domestic_bytedance),(NOT,((RULE-SET,domestic_bytedance_noncn))))
   domestic_chinamobile:
     type: http
     format: mrs
@@ -2963,12 +2801,6 @@ rule-providers:
     url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geosite/chinamobile@!cn.mrs
     path: ./ruleset/domestic_chinamobile_noncn.mrs
     path-in-bundle: geo/geosite/chinamobile@!cn.mrs
-  domestic_chinamobile_dns:
-    type: inline
-    format: text
-    behavior: classical
-    payload:
-      - AND,((RULE-SET,domestic_chinamobile),(NOT,((RULE-SET,domestic_chinamobile_noncn))))
   domestic_chinatelecom:
     type: http
     format: mrs
@@ -2985,12 +2817,6 @@ rule-providers:
     url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geosite/chinatelecom@!cn.mrs
     path: ./ruleset/domestic_chinatelecom_noncn.mrs
     path-in-bundle: geo/geosite/chinatelecom@!cn.mrs
-  domestic_chinatelecom_dns:
-    type: inline
-    format: text
-    behavior: classical
-    payload:
-      - AND,((RULE-SET,domestic_chinatelecom),(NOT,((RULE-SET,domestic_chinatelecom_noncn))))
   domestic_chinaunicom:
     type: http
     format: mrs
@@ -3007,12 +2833,6 @@ rule-providers:
     url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geosite/chinaunicom@!cn.mrs
     path: ./ruleset/domestic_chinaunicom_noncn.mrs
     path-in-bundle: geo/geosite/chinaunicom@!cn.mrs
-  domestic_chinaunicom_dns:
-    type: inline
-    format: text
-    behavior: classical
-    payload:
-      - AND,((RULE-SET,domestic_chinaunicom),(NOT,((RULE-SET,domestic_chinaunicom_noncn))))
   domestic_huaweicloud:
     type: http
     format: mrs
@@ -3029,12 +2849,6 @@ rule-providers:
     url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geosite/huaweicloud@!cn.mrs
     path: ./ruleset/domestic_huaweicloud_noncn.mrs
     path-in-bundle: geo/geosite/huaweicloud@!cn.mrs
-  domestic_huaweicloud_dns:
-    type: inline
-    format: text
-    behavior: classical
-    payload:
-      - AND,((RULE-SET,domestic_huaweicloud),(NOT,((RULE-SET,domestic_huaweicloud_noncn))))
   domestic_jd:
     type: http
     format: mrs
@@ -3051,12 +2865,6 @@ rule-providers:
     url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geosite/jd@!cn.mrs
     path: ./ruleset/domestic_jd_noncn.mrs
     path-in-bundle: geo/geosite/jd@!cn.mrs
-  domestic_jd_dns:
-    type: inline
-    format: text
-    behavior: classical
-    payload:
-      - AND,((RULE-SET,domestic_jd),(NOT,((RULE-SET,domestic_jd_noncn))))
   domestic_netease:
     type: http
     format: mrs
@@ -3073,12 +2881,6 @@ rule-providers:
     url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geosite/netease@!cn.mrs
     path: ./ruleset/domestic_netease_noncn.mrs
     path-in-bundle: geo/geosite/netease@!cn.mrs
-  domestic_netease_dns:
-    type: inline
-    format: text
-    behavior: classical
-    payload:
-      - AND,((RULE-SET,domestic_netease),(NOT,((RULE-SET,domestic_netease_noncn))))
   domestic_sina:
     type: http
     format: mrs
@@ -3095,12 +2897,6 @@ rule-providers:
     url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geosite/sina@!cn.mrs
     path: ./ruleset/domestic_sina_noncn.mrs
     path-in-bundle: geo/geosite/sina@!cn.mrs
-  domestic_sina_dns:
-    type: inline
-    format: text
-    behavior: classical
-    payload:
-      - AND,((RULE-SET,domestic_sina),(NOT,((RULE-SET,domestic_sina_noncn))))
   domestic_tencent:
     type: http
     format: mrs
@@ -3117,12 +2913,6 @@ rule-providers:
     url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geosite/tencent@!cn.mrs
     path: ./ruleset/domestic_tencent_noncn.mrs
     path-in-bundle: geo/geosite/tencent@!cn.mrs
-  domestic_tencent_dns:
-    type: inline
-    format: text
-    behavior: classical
-    payload:
-      - AND,((RULE-SET,domestic_tencent),(NOT,((RULE-SET,domestic_tencent_noncn))))
   domestic_xiaomi:
     type: http
     format: mrs
@@ -3139,12 +2929,6 @@ rule-providers:
     url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geosite/xiaomi@!cn.mrs
     path: ./ruleset/domestic_xiaomi_noncn.mrs
     path-in-bundle: geo/geosite/xiaomi@!cn.mrs
-  domestic_xiaomi_dns:
-    type: inline
-    format: text
-    behavior: classical
-    payload:
-      - AND,((RULE-SET,domestic_xiaomi),(NOT,((RULE-SET,domestic_xiaomi_noncn))))
   domestic_xiaohongshu:
     type: http
     format: mrs
@@ -3161,11 +2945,23 @@ rule-providers:
     url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geosite/xiaohongshu@!cn.mrs
     path: ./ruleset/domestic_xiaohongshu_noncn.mrs
     path-in-bundle: geo/geosite/xiaohongshu@!cn.mrs
-  domestic_xiaohongshu_dns:
+  domestic_vendors:
     type: inline
     format: text
     behavior: classical
     payload:
+      - AND,((RULE-SET,domestic_alibaba),(NOT,((RULE-SET,domestic_alibaba_noncn))))
+      - AND,((RULE-SET,domestic_bilibili),(NOT,((RULE-SET,domestic_bilibili_noncn))))
+      - AND,((RULE-SET,domestic_bytedance),(NOT,((RULE-SET,domestic_bytedance_noncn))))
+      - AND,((RULE-SET,domestic_chinamobile),(NOT,((RULE-SET,domestic_chinamobile_noncn))))
+      - AND,((RULE-SET,domestic_chinatelecom),(NOT,((RULE-SET,domestic_chinatelecom_noncn))))
+      - AND,((RULE-SET,domestic_chinaunicom),(NOT,((RULE-SET,domestic_chinaunicom_noncn))))
+      - AND,((RULE-SET,domestic_huaweicloud),(NOT,((RULE-SET,domestic_huaweicloud_noncn))))
+      - AND,((RULE-SET,domestic_jd),(NOT,((RULE-SET,domestic_jd_noncn))))
+      - AND,((RULE-SET,domestic_netease),(NOT,((RULE-SET,domestic_netease_noncn))))
+      - AND,((RULE-SET,domestic_sina),(NOT,((RULE-SET,domestic_sina_noncn))))
+      - AND,((RULE-SET,domestic_tencent),(NOT,((RULE-SET,domestic_tencent_noncn))))
+      - AND,((RULE-SET,domestic_xiaomi),(NOT,((RULE-SET,domestic_xiaomi_noncn))))
       - AND,((RULE-SET,domestic_xiaohongshu),(NOT,((RULE-SET,domestic_xiaohongshu_noncn))))
   apple_cn_regex:
     type: inline
@@ -3173,6 +2969,11 @@ rule-providers:
     behavior: classical
     payload:
       - AND,((DOMAIN-REGEX,(^|\.)(apple\.com|icloud\.com|icloud-content\.com|cdn-apple\.com|aaplimg\.com|apple-dns\.(com|net)|ls-apple\.com\.akadns\.net)(\.cn)?$),(DOMAIN-REGEX,(^|[.-])cn([.-]|$)))
+  apple_icloud_content:
+    type: inline
+    behavior: domain
+    payload:
+      - +.icloud-content.com
   apple_siri_regex:
     type: inline
     format: text
@@ -3184,6 +2985,15 @@ rule-providers:
       - DOMAIN-REGEX,^mask(-[a-z0-9]+)?(\.[a-z0-9-]+)*\.(icloud\.com|apple-dns\.net)$
       - DOMAIN-REGEX,(^|\.)apple-relay\.(apple\.com|cloudflare\.com|fastly-edge\.com|akamaized\.net|(mask\.)?apple-dns\.net)$
       - AND,((DOMAIN-REGEX,ssl\.ls\.apple\.com$|(^|\.)ls-apple\.com\.akadns\.net$),(NOT,((DOMAIN-REGEX,(^|[.-])cn([.-]|$)))))
+  apple_proxy_domains:
+    type: inline
+    behavior: domain
+    payload:
+      - +.apple-dns.com
+      - news-client-search.apple.com
+      - +.fitness.apple.com
+      - +.sports.apple.com
+      - +.books.apple.com
   apple_tv:
     type: http
     format: mrs
@@ -3192,6 +3002,20 @@ rule-providers:
     url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geosite/apple-tvplus.mrs
     path: ./ruleset/apple_tv.mrs
     path-in-bundle: geo/geosite/apple-tvplus.mrs
+  apple_other_domains:
+    type: inline
+    behavior: domain
+    payload:
+      - setup.icloud.com
+  apple_download_direct:
+    type: inline
+    behavior: domain
+    payload:
+      - updates.cdn-apple.com
+      - updates-http.cdn-apple.com
+      - assets.cdn-apple.com
+      - ml.cdn-apple.com
+      - publicassets.cdn-apple.com
   dns_domestic_cdn:
     type: http
     behavior: classical
@@ -3210,40 +3034,13 @@ rules:
   - DST-PORT,53,内置DNS
   - DST-PORT,853,REJECT
   - RULE-SET,apple_cn_regex,直连
-  - DOMAIN-SUFFIX,issuer.apple.com,Siri Ai/Apple Intelligence
-  - DOMAIN-SUFFIX,ropes.apple.com,Siri Ai/Apple Intelligence
-  - DOMAIN-SUFFIX,app.apple.com,Siri Ai/Apple Intelligence
-  - DOMAIN,cp4.cloudflare.com,Siri Ai/Apple Intelligence
-  - DOMAIN,apple-native-relay.apple.com,Siri Ai/Apple Intelligence
-  - DOMAIN,gdmf.apple.com,Siri Ai/Apple Intelligence
-  - DOMAIN,gdmf-ados.apple.com,Siri Ai/Apple Intelligence
-  - DOMAIN,mesu.apple.com,Siri Ai/Apple Intelligence
-  - DOMAIN,mesu-cdn.apple.com.akadns.net,Siri Ai/Apple Intelligence
-  - DOMAIN-SUFFIX,icloud-content.com,Siri Ai/Apple Intelligence
-  - DOMAIN,gateway.icloud.com,Siri Ai/Apple Intelligence
-  - DOMAIN,tis.gateway.icloud.com,Siri Ai/Apple Intelligence
-  - DOMAIN,dejavu.apple.com,Siri Ai/Apple Intelligence
-  - DOMAIN,sequoia.apple.com,Siri Ai/Apple Intelligence
-  - DOMAIN,swallow.apple.com,Siri Ai/Apple Intelligence
-  - DOMAIN,swallow-apple-com.v.aaplimg.com,Siri Ai/Apple Intelligence
-  - DOMAIN,bag.itunes.apple.com,Siri Ai/Apple Intelligence
-  - DOMAIN,configuration.ls.apple.com,Siri Ai/Apple Intelligence
-  - DOMAIN,configuration.apple.com,Siri Ai/Apple Intelligence
-  - DOMAIN,configuration.apple.com.akadns.net,Siri Ai/Apple Intelligence
-  - DOMAIN,gs-loc.apple.com,Siri Ai/Apple Intelligence
+  - RULE-SET,apple_siri_domains,Siri Ai/Apple Intelligence
+  - RULE-SET,apple_icloud_content,Siri Ai/Apple Intelligence
   - RULE-SET,apple_siri_regex,Siri Ai/Apple Intelligence
-  - DOMAIN-SUFFIX,apple-dns.com,AppleProxy
-  - DOMAIN,news-client-search.apple.com,AppleProxy
-  - DOMAIN-SUFFIX,fitness.apple.com,AppleProxy
-  - DOMAIN-SUFFIX,sports.apple.com,AppleProxy
-  - DOMAIN-SUFFIX,books.apple.com,AppleProxy
+  - RULE-SET,apple_proxy_domains,AppleProxy
   - RULE-SET,apple_tv,AppleProxy
-  - DOMAIN,setup.icloud.com,Other Apple Service
-  - DOMAIN,updates.cdn-apple.com,直连
-  - DOMAIN,updates-http.cdn-apple.com,直连
-  - DOMAIN,assets.cdn-apple.com,直连
-  - DOMAIN,ml.cdn-apple.com,直连
-  - DOMAIN,publicassets.cdn-apple.com,直连
+  - RULE-SET,apple_other_domains,Other Apple Service
+  - RULE-SET,apple_download_direct,直连
   - RULE-SET,apple_proxy,AppleProxy
   - RULE-SET,category-ads-all,AdBlock
   - RULE-SET,httpdns,AdBlock
@@ -3252,61 +3049,26 @@ rules:
   - RULE-SET,nvidia_cn,直连
   - RULE-SET,apple_cn,直连
   - RULE-SET,microsoft_cn,直连
-  - DOMAIN,fsend.cn,直连
-  - DOMAIN,international-gfe.download.nvidia.com,直连
-  - DOMAIN-SUFFIX,ctaiot.com,直连
+  - RULE-SET,domestic_custom_domains,直连
   - RULE-SET,dns_microsoft_cdn,直连
   - RULE-SET,googlefcm,FCM
   - RULE-SET,youtube,YouTube
   - RULE-SET,ai,AI
-  - DOMAIN,openai-api.arkoselabs.com,AI
-  - DOMAIN,daily-cloudcode-pa.sandbox.googleapis.com,AI
-  - DOMAIN-SUFFIX,ai.com,AI
-  - DOMAIN-SUFFIX,g.ai,AI
-  - DOMAIN,cloud.zed.dev,AI
-  - DOMAIN-SUFFIX,augmentcode.com,AI
-  - DOMAIN-SUFFIX,v0.dev,AI
-  - DOMAIN-SUFFIX,v0.app,AI
-  - DOMAIN-SUFFIX,lovable.dev,AI
-  - DOMAIN-SUFFIX,bolt.new,AI
-  - DOMAIN-SUFFIX,replit.com,AI
-  - DOMAIN-SUFFIX,runwayml.com,AI
-  - DOMAIN-SUFFIX,suno.com,AI
-  - DOMAIN-SUFFIX,suno.ai,AI
-  - DOMAIN-SUFFIX,udio.com,AI
-  - DOMAIN-SUFFIX,lumalabs.ai,AI
-  - DOMAIN-SUFFIX,pika.art,AI
-  - DOMAIN-SUFFIX,ideogram.ai,AI
-  - DOMAIN-SUFFIX,recraft.ai,AI
-  - DOMAIN-SUFFIX,fal.ai,AI
-  - DOMAIN-SUFFIX,fal.media,AI
-  - DOMAIN-SUFFIX,bfl.ai,AI
-  - DOMAIN-SUFFIX,heygen.com,AI
-  - DOMAIN-SUFFIX,gamma.app,AI
-  - DOMAIN-SUFFIX,civitai.com,AI
-  - DOMAIN-SUFFIX,character.ai,AI
-  - DOMAIN-SUFFIX,together.ai,AI
-  - DOMAIN-SUFFIX,together.xyz,AI
-  - DOMAIN-SUFFIX,fireworks.ai,AI
-  - DOMAIN-SUFFIX,replicate.com,AI
-  - DOMAIN-SUFFIX,sambanova.ai,AI
-  - DOMAIN-SUFFIX,deepinfra.com,AI
-  - DOMAIN-SUFFIX,lmarena.ai,AI
+  - RULE-SET,ai_custom,AI
   - RULE-SET,google,Google
   - RULE-SET,github,GitHub
-  - AND,((RULE-SET,microsoft),(NOT,((RULE-SET,dns_microsoft_cdn)))),Microsoft
+  - RULE-SET,microsoft,Microsoft
   - RULE-SET,apple,Other Apple Service
   - RULE-SET,telegram,Telegram
   - RULE-SET,game_platforms_download_cn,直连
-  - AND,((RULE-SET,overseas_games),(NOT,((RULE-SET,game_platforms_download_cn)))),海外游戏
+  - RULE-SET,overseas_games,海外游戏
   - RULE-SET,tiktok,TikTok
   - RULE-SET,twitter,Twitter
   - RULE-SET,meta,Meta
   - RULE-SET,line,Line
   - RULE-SET,netflix,Netflix
   - RULE-SET,emby,Emby
-  - DOMAIN-SUFFIX,mb3admin.com,Emby
-  - DOMAIN-SUFFIX,nubebelle.com,Emby
+  - RULE-SET,emby_custom,Emby
   - RULE-SET,emby_keyword,Emby
   - RULE-SET,pikpak,PikPak
   - RULE-SET,tracker,BT/PT
@@ -3316,23 +3078,11 @@ rules:
   - RULE-SET,patreon,Patreon
   - RULE-SET,ehentai,EHentai
   - RULE-SET,dns_domestic_cdn,直连
-  - AND,((RULE-SET,domestic_alibaba),(NOT,((RULE-SET,domestic_alibaba_noncn)))),直连
-  - AND,((RULE-SET,domestic_bilibili),(NOT,((RULE-SET,domestic_bilibili_noncn)))),直连
-  - AND,((RULE-SET,domestic_bytedance),(NOT,((RULE-SET,domestic_bytedance_noncn)))),直连
-  - AND,((RULE-SET,domestic_chinamobile),(NOT,((RULE-SET,domestic_chinamobile_noncn)))),直连
-  - AND,((RULE-SET,domestic_chinatelecom),(NOT,((RULE-SET,domestic_chinatelecom_noncn)))),直连
-  - AND,((RULE-SET,domestic_chinaunicom),(NOT,((RULE-SET,domestic_chinaunicom_noncn)))),直连
-  - AND,((RULE-SET,domestic_huaweicloud),(NOT,((RULE-SET,domestic_huaweicloud_noncn)))),直连
-  - AND,((RULE-SET,domestic_jd),(NOT,((RULE-SET,domestic_jd_noncn)))),直连
-  - AND,((RULE-SET,domestic_netease),(NOT,((RULE-SET,domestic_netease_noncn)))),直连
-  - AND,((RULE-SET,domestic_sina),(NOT,((RULE-SET,domestic_sina_noncn)))),直连
-  - AND,((RULE-SET,domestic_tencent),(NOT,((RULE-SET,domestic_tencent_noncn)))),直连
-  - AND,((RULE-SET,domestic_xiaomi),(NOT,((RULE-SET,domestic_xiaomi_noncn)))),直连
-  - AND,((RULE-SET,domestic_xiaohongshu),(NOT,((RULE-SET,domestic_xiaohongshu_noncn)))),直连
+  - RULE-SET,domestic_vendors,直连
   - RULE-SET,geolocation-cn,直连
-  - DOMAIN-SUFFIX,cn,直连
+  - RULE-SET,cn_tld,直连
   - RULE-SET,category-stun,默认代理
-  - AND,((RULE-SET,geolocation-!cn),(NOT,((RULE-SET,dns_domestic_cdn)))),默认代理
+  - RULE-SET,geolocation-!cn,默认代理
   - RULE-SET,apple_ip,AppleProxy,no-resolve
   - RULE-SET,private_ip,直连,no-resolve
   - RULE-SET,openai_ip,AI,no-resolve
