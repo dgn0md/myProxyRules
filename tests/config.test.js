@@ -644,12 +644,21 @@ test('Apple AI/Siri and product endpoints precede Apple CN, advertising and QUIC
     'gdmf-ados.apple.com',
     'mesu.apple.com',
     'mesu-cdn.apple.com.akadns.net',
+    'mesu.g.aaplimg.com',
     'swallow.apple.com',
     'swallow-apple-com.v.aaplimg.com',
+    'bag-cdn.itunes-apple.com.akadns.net',
+    'bag.itunes.g.aaplimg.com',
     'configuration.apple.com.akadns.net',
   ]) {
     assert.ok(providerPayload(config, 'apple_siri_domains').includes(domain), `missing Siri domain ${domain}`);
   }
+  assert.ok(
+    providerPayload(config, 'apple_siri_regex').some(
+      (rule) => rule.includes('mesu|bag|configuration|gdmf|swallow|sequoia|dejavu') && rule.includes('aaplimg'),
+    ),
+    'missing anchored Apple CDN CNAME regex in apple_siri_regex',
+  );
   const directDownloadRoute = rules.indexOf('RULE-SET,apple_download_direct,直连');
   assert.ok(directDownloadRoute >= 0 && directDownloadRoute < appleProxyDynamic);
   for (const domain of [
@@ -1181,6 +1190,7 @@ test('AppleProxy and Apple product endpoints share one regional group; overseas 
       'DOMAIN-REGEX,^mask(-[a-z0-9]+)?(\\.[a-z0-9-]+)*\\.(icloud\\.com|apple-dns\\.net)$',
       'DOMAIN-REGEX,(^|\\.)apple-relay\\.(apple\\.com|cloudflare\\.com|fastly-edge\\.com|akamaized\\.net|(mask\\.)?apple-dns\\.net)$',
       'AND,((DOMAIN-REGEX,ssl\\.ls\\.apple\\.com$|(^|\\.)ls-apple\\.com\\.akadns\\.net$),(NOT,((DOMAIN-REGEX,(^|[.-])cn([.-]|$)))))',
+      'AND,((DOMAIN-REGEX,^(mesu|bag|configuration|gdmf|swallow|sequoia|dejavu)(-[a-z0-9]+)*(\\.itunes)?\\.(apple\\.com\\.akadns\\.net|itunes-apple\\.com\\.akadns\\.net|([a-z0-9-]+\\.)*aaplimg\\.com)$),(NOT,((DOMAIN-REGEX,(^|[.-])(cn|china)([.-]|$)))))',
     ],
   });
   assert.deepEqual(defaults['rule-providers'].apple_cn_regex, {
@@ -1418,6 +1428,8 @@ test('AppleFlow PCC and Siri endpoints use the eligible selector with US default
     'dejavu.apple.com',
     'sequoia.apple.com',
     'bag.itunes.apple.com',
+    'bag-cdn.itunes-apple.com.akadns.net',
+    'bag.itunes.g.aaplimg.com',
     'configuration.ls.apple.com',
     'configuration.apple.com',
     'gs-loc.apple.com',
@@ -1632,6 +1644,8 @@ test('Apple real-IP DNS exceptions preserve encrypted route-specific resolvers a
     'gateway.icloud.com',
     'tis.gateway.icloud.com',
     'bag.itunes.apple.com',
+    'bag-cdn.itunes-apple.com.akadns.net',
+    'bag.itunes.g.aaplimg.com',
     'configuration.ls.apple.com',
     'configuration.apple.com',
     'gs-loc.apple.com',
