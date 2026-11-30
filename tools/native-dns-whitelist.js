@@ -12,23 +12,48 @@ const { build } = require('./build');
 const { fixtures, freePort } = require('./runtime-routing');
 const { createSnapshotReader, matchesDomain } = require('./native-snapshot');
 
+function matchesInlineDomain(pattern, host) {
+  if (pattern.startsWith('+.')) {
+    const suffix = pattern.slice(2).toLowerCase();
+    return host === suffix || host.endsWith(`.${suffix}`);
+  }
+  return pattern.toLowerCase() === host;
+}
+
 function hasLiteralDnsPolicy(config, host) {
+  const providers = config['rule-providers'] || {};
   return Object.keys(config.dns['nameserver-policy']).some((key) => {
-    if (key.startsWith('rule-set:')) return false;
-    if (key.startsWith('+.')) {
-      const suffix = key.slice(2).toLowerCase();
-      return host === suffix || host.endsWith(`.${suffix}`);
+    if (key.startsWith('rule-set:')) {
+      return key
+        .slice('rule-set:'.length)
+        .split(',')
+        .some((name) => {
+          if (name === 'cn_tld') return false;
+          const provider = providers[name];
+          return (
+            provider?.type === 'inline' &&
+            provider.behavior === 'domain' &&
+            provider.payload.some((entry) => matchesInlineDomain(entry, host))
+          );
+        });
     }
-    return key.toLowerCase() === host;
+    return matchesInlineDomain(key, host);
   });
+}
+
+function policyForRuleSet(config, providerName) {
+  const key = Object.keys(config.dns['nameserver-policy']).find(
+    (entry) => entry.startsWith('rule-set:') && entry.slice('rule-set:'.length).split(',').includes(providerName),
+  );
+  return key ? config.dns['nameserver-policy'][key] : undefined;
 }
 
 function readDomesticDnsSamples(snapshotReader, config) {
   const providers = config['rule-providers'];
+  assert.ok(providers.domestic_vendors, 'missing domestic_vendors rule-set');
   const modules = Object.keys(providers)
-    .filter((name) => name.startsWith('domestic_') && name.endsWith('_dns'))
-    .map((policyProvider) => {
-      const sourceProvider = policyProvider.slice(0, -'_dns'.length);
+    .filter((name) => providers[name].type !== 'inline' && name.startsWith('domestic_') && !name.endsWith('_noncn'))
+    .map((sourceProvider) => {
       const full = snapshotReader.read(sourceProvider);
       const overseas = snapshotReader.read(`${sourceProvider}_noncn`);
       const included = full.candidates.find((host) => !overseas.matches(host));
@@ -39,7 +64,7 @@ function readDomesticDnsSamples(snapshotReader, config) {
       assert.ok(excludedCandidates.length, `${sourceProvider}: no overlap with its overseas subset`);
       return {
         sourceProvider,
-        policyProvider,
+        policyProvider: 'domestic_vendors',
         included,
         excludedCandidates,
         matches: (host) => full.matches(host) && !overseas.matches(host),
@@ -243,12 +268,13 @@ async function verifyDnsWhitelist({ binary, rulesDir, temp, snapshotReader }) {
     {
       name: 'domestic-vendor-alibaba-policy',
       options: {},
-      domesticPolicyProvider: 'domestic_alibaba_dns',
+      domesticPolicyProvider: 'domestic_vendors',
+      domesticSourceProvider: 'domestic_alibaba',
     },
   ];
   try {
     evidence.push(await verifyProxyNodeBootstrapDns({ binary, temp, domestic, foreign, local }));
-    for (const { name, options, expanded, domesticPolicyProvider } of modes) {
+    for (const { name, options, expanded, domesticPolicyProvider, domesticSourceProvider } of modes) {
       const config = build({
         settings: { options },
         ...(expanded ? { subscription: { proxies: [node] } } : {}),
@@ -308,7 +334,7 @@ async function verifyDnsWhitelist({ binary, rulesDir, temp, snapshotReader }) {
         };
       }
       // Synthetic direct rules verify mainland DNS selection and the direct dial path.
-      const directDns = config.dns['nameserver-policy']['updates.cdn-apple.com'] || [domestic.url, domestic.url];
+      const directDns = policyForRuleSet(config, 'apple_download_direct') || [domestic.url, domestic.url];
       assert.deepEqual(directDns, [domestic.url, domestic.url]);
       const directHosts = ['unknown-direct.dns-whitelist-probe.net', 'cdn-direct.hdslb.com'];
       config.rules.unshift(...directHosts.map((host) => `DOMAIN,${host},直连`));
@@ -358,8 +384,8 @@ async function verifyDnsWhitelist({ binary, rulesDir, temp, snapshotReader }) {
         }
         const vendorCases = [];
         if (domesticPolicyProvider) {
-          const module = domesticDnsSamples.modules.find((entry) => entry.policyProvider === domesticPolicyProvider);
-          assert.ok(module, `${domesticPolicyProvider}: missing DNS match samples`);
+          const module = domesticDnsSamples.modules.find((entry) => entry.sourceProvider === domesticSourceProvider);
+          assert.ok(module, `${domesticSourceProvider}: missing DNS match samples`);
           vendorCases.push([module.included, true], [module.excludedCandidates[0], false]);
         }
         const cases = domesticPolicyProvider

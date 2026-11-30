@@ -122,7 +122,7 @@ async function run() {
     const snapshotReader = createSnapshotReader({ binary, rulesDir, temp, providers });
     const modules = [];
     for (const name of Object.keys(providers).filter(
-      (name) => name.startsWith('domestic_') && !name.endsWith('_noncn') && !name.endsWith('_dns'),
+      (name) => providers[name].type !== 'inline' && name.startsWith('domestic_') && !name.endsWith('_noncn'),
     )) {
       const full = snapshotReader.read(name);
       const overseasProvider = providers[`${name}_noncn`];
@@ -153,10 +153,19 @@ async function run() {
     config.dns['use-hosts'] = false;
     for (const key of ['nameserver', 'direct-nameserver', 'proxy-server-nameserver'])
       config.dns[key] = ['rcode://success'];
-    for (const key of Object.keys(config.dns['nameserver-policy']))
-      config.dns['nameserver-policy'][key] = [
-        key === '+.icloud-content.com' ? 'rcode://name_error' : 'rcode://success',
-      ];
+    const isolatedDnsPolicy = {};
+    for (const key of Object.keys(config.dns['nameserver-policy'])) {
+      if (key.startsWith('rule-set:') && key.slice(9).split(',').includes('apple_icloud_content')) {
+        for (const name of key.slice(9).split(',')) {
+          isolatedDnsPolicy[`rule-set:${name}`] = [
+            name === 'apple_icloud_content' ? 'rcode://name_error' : 'rcode://success',
+          ];
+        }
+      } else {
+        isolatedDnsPolicy[key] = [key === '+.icloud-content.com' ? 'rcode://name_error' : 'rcode://success'];
+      }
+    }
+    config.dns['nameserver-policy'] = isolatedDnsPolicy;
     config.ntp.enable = false;
     config['mixed-port'] = proxyPort;
     config['external-controller'] = `127.0.0.1:${port}`;
@@ -386,7 +395,7 @@ async function run() {
       const domesticModuleCases = [[domesticSamples.outside, null]];
       // Earlier service rules may take priority or reject a vendor sample. Find a connected
       // witness for each module in the actual snapshot, and require it to survive toggling.
-      for (const { source, candidates, excluded, excludeOverseas } of domesticSamples.modules) {
+      for (const { source, candidates, excluded } of domesticSamples.modules) {
         let witness;
         for (const host of candidates) {
           const [result] = await verifyRouting({
@@ -398,8 +407,7 @@ async function run() {
             skipMissingConnection: true,
           });
           if (result.skipped) continue;
-          const expectedRule = excludeOverseas ? 'AND' : 'RULESET';
-          if (result.rule.toUpperCase() === expectedRule && result.payload.includes(`domestic_${source}`)) {
+          if (result.rule.toUpperCase() === 'RULESET' && result.payload === 'domestic_vendors') {
             witness = host;
             break;
           }
@@ -428,11 +436,10 @@ async function run() {
         for (const result of decisions) {
           const source = domesticModuleCases.find(([host]) => host === result.host)[1];
           const enabled = source && options.国内服务优先直连 !== false;
-          const matchedModule =
-            ['AND', 'RULESET'].includes(result.rule.toUpperCase()) && /(?:^|RuleSet,)domestic_/.test(result.payload);
+          const matchedModule = result.rule.toUpperCase() === 'RULESET' && result.payload === 'domestic_vendors';
           assert.equal(!!matchedModule, !!enabled, `${result.host}: ${JSON.stringify({ options, result })}`);
           if (enabled) {
-            assert.ok(result.payload.includes(`domestic_${source}`), JSON.stringify(result));
+            assert.equal(result.payload, 'domestic_vendors', JSON.stringify(result));
             assert.ok(result.chains.includes('直连'), JSON.stringify(result));
           }
           domesticEvidence.push({ options, ...result });
