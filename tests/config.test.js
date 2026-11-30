@@ -32,6 +32,9 @@ function policyForRuleSet(config, provider) {
   const key = policyKeyForRuleSet(config, provider);
   return key ? config.dns['nameserver-policy'][key] : undefined;
 }
+function providerPayload(config, name) {
+  return config['rule-providers'][name]?.payload || [];
+}
 function graph(config) {
   const groups = new Map(config['proxy-groups'].map((g) => [g.name, g]));
   const nodes = new Set(config.proxies.map((p) => p.name));
@@ -453,84 +456,55 @@ test('domestic vendor DNS policies follow the route toggle and match domestic se
           assert.deepEqual(config.dns[field], baseline.dns[field]);
         for (const provider of ['dns_domestic_cdn', 'dns_microsoft_cdn'])
           assert.deepEqual(policyForRuleSet(config, provider), policyForRuleSet(baseline, provider));
-        for (const [source, excludeOverseas] of modules) {
+        const enabled = options.国内服务优先直连 !== false;
+        const vendorsRule = 'RULE-SET,domestic_vendors,直连';
+        assert.equal(config.rules.includes(vendorsRule), enabled);
+        assert.equal(!!config['rule-providers'].domestic_vendors, enabled);
+        assert.deepEqual(policyForRuleSet(config, 'domestic_vendors'), enabled ? domesticResolvers : undefined);
+        if (enabled) {
+          assert.equal(config['rule-providers'].domestic_vendors.type, 'inline');
+          assert.equal(config['rule-providers'].domestic_vendors.behavior, 'classical');
+          assert.deepEqual(
+            config['rule-providers'].domestic_vendors.payload,
+            modules.map(
+              ([source]) => `AND,((RULE-SET,domestic_${source}),(NOT,((RULE-SET,domestic_${source}_noncn))))`,
+            ),
+          );
+          const policyIndex = Object.keys(config.dns['nameserver-policy']).indexOf(
+            policyKeyForRuleSet(config, 'domestic_vendors'),
+          );
+          const geolocationIndex = Object.keys(config.dns['nameserver-policy']).indexOf(
+            policyKeyForRuleSet(config, 'geolocation-cn'),
+          );
+          const providerOrder = policyKeyForRuleSet(config, 'domestic_vendors').slice('rule-set:'.length).split(',');
+          assert.ok(
+            policyIndex <= geolocationIndex &&
+              providerOrder.indexOf('domestic_vendors') < providerOrder.indexOf('geolocation-cn'),
+            'domestic_vendors must precede the broad geolocation-cn policy',
+          );
+          const index = config.rules.indexOf(vendorsRule);
+          assert.ok(index < config.rules.indexOf('RULE-SET,geolocation-cn,直连'));
+          assert.ok(index < config.rules.indexOf('RULE-SET,geolocation-!cn,默认代理'));
+          if (!minimal)
+            for (const service of ['tiktok', 'ai', 'ads']) {
+              const serviceIndex = config.rules.findIndex((entry) => entry.startsWith(`RULE-SET,${service},`));
+              if (serviceIndex >= 0) assert.ok(serviceIndex < index);
+            }
+        }
+        for (const [source] of modules) {
           const name = `domestic_${source}`;
-          const rule = excludeOverseas
-            ? `AND,((RULE-SET,${name}),(NOT,((RULE-SET,${name}_noncn)))),直连`
-            : `RULE-SET,${name},直连`;
-          const enabled = options.国内服务优先直连 !== false;
-          assert.equal(config.rules.includes(rule), enabled);
-          const moduleProviders = excludeOverseas
-            ? [
-                [name, source],
-                [`${name}_noncn`, `${source}@!cn`],
-              ]
-            : [[name, source]];
-          for (const [provider, file] of moduleProviders) {
+          for (const [provider, file] of [
+            [name, source],
+            [`${name}_noncn`, `${source}@!cn`],
+          ]) {
             assert.equal(!!config['rule-providers'][provider], enabled);
             if (!enabled) continue;
             assert.ok(config['rule-providers'][provider].url.endsWith(`/geosite/${file}.mrs`));
             assert.equal(config['rule-providers'][provider].interval, 86400);
           }
-          const dnsProvider = `${name}_dns`;
-          if (excludeOverseas) {
-            assert.equal(
-              !!config['rule-providers'][dnsProvider],
-              enabled,
-              `${dnsProvider} should follow 国内服务优先直连`,
-            );
-            if (enabled)
-              assert.deepEqual(config['rule-providers'][dnsProvider], {
-                type: 'inline',
-                format: 'text',
-                behavior: 'classical',
-                payload: [`AND,((RULE-SET,${name}),(NOT,((RULE-SET,${name}_noncn))))`],
-              });
-            assert.deepEqual(policyForRuleSet(config, dnsProvider), enabled ? domesticResolvers : undefined);
-            assert.equal(policyForRuleSet(config, name), undefined);
-            assert.equal(policyForRuleSet(config, `${name}_noncn`), undefined);
-            if (enabled) {
-              const policyIndex = Object.keys(config.dns['nameserver-policy']).indexOf(
-                policyKeyForRuleSet(config, dnsProvider),
-              );
-              const geolocationIndex = Object.keys(config.dns['nameserver-policy']).indexOf(
-                policyKeyForRuleSet(config, 'geolocation-cn'),
-              );
-              const providerOrder = policyKeyForRuleSet(config, dnsProvider).slice('rule-set:'.length).split(',');
-              assert.ok(
-                policyIndex <= geolocationIndex &&
-                  providerOrder.indexOf(dnsProvider) < providerOrder.indexOf('geolocation-cn'),
-                `${dnsProvider} must precede the broad geolocation-cn policy`,
-              );
-            }
-          } else {
-            assert.equal(config['rule-providers'][dnsProvider], undefined);
-            assert.deepEqual(policyForRuleSet(config, name), enabled ? domesticResolvers : undefined);
-            if (enabled) {
-              const policyIndex = Object.keys(config.dns['nameserver-policy']).indexOf(
-                policyKeyForRuleSet(config, name),
-              );
-              const geolocationIndex = Object.keys(config.dns['nameserver-policy']).indexOf(
-                policyKeyForRuleSet(config, 'geolocation-cn'),
-              );
-              const providerOrder = policyKeyForRuleSet(config, name).slice('rule-set:'.length).split(',');
-              assert.ok(
-                policyIndex <= geolocationIndex &&
-                  providerOrder.indexOf(name) < providerOrder.indexOf('geolocation-cn'),
-                `${name} must precede the broad geolocation-cn policy`,
-              );
-            }
-          }
-          if (enabled) {
-            const index = config.rules.indexOf(rule);
-            assert.ok(index < config.rules.indexOf('RULE-SET,geolocation-cn,直连'));
-            assert.ok(index < config.rules.findIndex((entry) => entry.includes('RULE-SET,geolocation-!cn')));
-            if (!minimal)
-              for (const service of ['tiktok', 'ai', 'ads']) {
-                const serviceIndex = config.rules.findIndex((entry) => entry.startsWith(`RULE-SET,${service},`));
-                if (serviceIndex >= 0) assert.ok(serviceIndex < index);
-              }
-          }
+          assert.equal(config['rule-providers'][`${name}_dns`], undefined);
+          assert.equal(policyForRuleSet(config, name), undefined);
+          assert.equal(policyForRuleSet(config, `${name}_noncn`), undefined);
         }
         graph(config);
       }
@@ -645,9 +619,9 @@ test('Apple AI/Siri and product endpoints precede Apple CN, advertising and QUIC
   assert.ok(appleProxyDynamic >= 0);
   for (const ref of ['RULE-SET,apple_cn,直连', 'RULE-SET,category-ads-all,AdBlock', 'RULE-SET,httpdns,AdBlock'])
     assert.ok(apple < rules.indexOf(ref));
-  assert.ok(apple < rules.findIndex((r) => r.startsWith('AND,')));
-  assert.ok(!rules.includes(`DOMAIN-SUFFIX,smoot.apple.com,${siriAiGroup}`));
-  assert.ok(!rules.includes(`DOMAIN-SUFFIX,apple.com,${siriAiGroup}`));
+  assert.ok(apple < rules.indexOf('RULE-SET,block_foreign_quic,REJECT'));
+  assert.ok(!providerPayload(config, 'apple_siri_domains').includes('+.smoot.apple.com'));
+  assert.ok(!providerPayload(config, 'apple_siri_domains').includes('+.apple.com'));
   assert.equal(config['proxy-groups'].find((g) => g.name === siriAiGroup).proxies[0], '美国');
   const products = config['proxy-groups'].find((g) => g.name === appleProxyGroup);
   assert.equal(products.proxies[0], '美国');
@@ -660,8 +634,10 @@ test('Apple AI/Siri and product endpoints precede Apple CN, advertising and QUIC
     rules.indexOf(`RULE-SET,apple_ip,${appleProxyGroup},no-resolve`) < rules.indexOf('RULE-SET,cn_ip,直连,no-resolve'),
   );
   assert.equal(dnsRouteFor(policyForRuleSet(config, 'apple_siri_regex')[0]), siriAiGroup);
-  assert.equal(dnsRouteFor(config.dns['nameserver-policy']['+.issuer.apple.com'][0]), siriAiGroup);
-  assert.equal(config.dns['nameserver-policy']['+.smoot.apple.com'], undefined);
+  assert.equal(dnsRouteFor(policyForRuleSet(config, 'apple_siri_domains')[0]), siriAiGroup);
+  const siriDomainsRoute = rules.indexOf(`RULE-SET,apple_siri_domains,${siriAiGroup}`);
+  assert.ok(siriDomainsRoute >= 0 && siriDomainsRoute < appleProxyDynamic);
+  assert.ok(config.dns['fake-ip-filter'].includes('rule-set:apple_siri_domains'));
   for (const domain of [
     'apple-native-relay.apple.com',
     'gdmf.apple.com',
@@ -672,12 +648,10 @@ test('Apple AI/Siri and product endpoints precede Apple CN, advertising and QUIC
     'swallow-apple-com.v.aaplimg.com',
     'configuration.apple.com.akadns.net',
   ]) {
-    const siriRoute = rules.indexOf(`DOMAIN,${domain},${siriAiGroup}`);
-    assert.ok(siriRoute >= 0, `missing Siri route ${domain}`);
-    assert.ok(siriRoute < appleProxyDynamic, `${domain} must keep priority over the broad AppleProxy provider`);
-    assert.equal(dnsRouteFor(config.dns['nameserver-policy'][domain][0]), siriAiGroup);
-    assert.ok(config.dns['fake-ip-filter'].includes(domain), `missing fake-ip-filter entry ${domain}`);
+    assert.ok(providerPayload(config, 'apple_siri_domains').includes(domain), `missing Siri domain ${domain}`);
   }
+  const directDownloadRoute = rules.indexOf('RULE-SET,apple_download_direct,直连');
+  assert.ok(directDownloadRoute >= 0 && directDownloadRoute < appleProxyDynamic);
   for (const domain of [
     'updates.cdn-apple.com',
     'updates-http.cdn-apple.com',
@@ -685,12 +659,14 @@ test('Apple AI/Siri and product endpoints precede Apple CN, advertising and QUIC
     'ml.cdn-apple.com',
     'publicassets.cdn-apple.com',
   ]) {
-    const direct = rules.indexOf(`DOMAIN,${domain},直连`);
-    assert.ok(direct >= 0, `missing direct download exception ${domain}`);
-    assert.ok(direct < appleProxyDynamic, `${domain} must keep priority over the broad AppleProxy provider`);
+    assert.ok(
+      providerPayload(config, 'apple_download_direct').includes(domain),
+      `missing direct download exception ${domain}`,
+    );
   }
   const downloadsProxied = build({ settings: { options: { Apple下载直连: false } } }).config;
-  assert.ok(!downloadsProxied.rules.includes('DOMAIN,assets.cdn-apple.com,直连'));
+  assert.ok(!downloadsProxied.rules.includes('RULE-SET,apple_download_direct,直连'));
+  assert.equal(downloadsProxied['rule-providers'].apple_download_direct, undefined);
   assert.ok(downloadsProxied.rules.includes(`RULE-SET,apple_proxy,${appleProxyGroup}`));
   assert.ok(!rules.includes('RULE-SET,cn,直连'));
 });
@@ -709,27 +685,26 @@ test('Apple IP routes to AppleProxy before cn_ip in every output mode', () => {
   }
 });
 test('Apple DNS domain suffixes route to AppleProxy with matching DNS', () => {
-  const targets = [[`DOMAIN-SUFFIX,apple-dns.com,${appleProxyGroup}`, '+.apple-dns.com']];
   for (const subscription of [undefined, clean()]) {
     for (const minimal of [false, true]) {
       const config = build({ subscription, settings: { options: { 极简分流: minimal } } }).config;
-      for (const [rule, policyKey] of targets) {
-        const index = config.rules.indexOf(rule);
-        assert.ok(index >= 0, `missing ${rule}`);
-        for (const laterRule of [
-          `RULE-SET,apple_cn,直连`,
-          `RULE-SET,apple,${otherAppleGroup}`,
-          'RULE-SET,category-ads-all,AdBlock',
-          'RULE-SET,httpdns,AdBlock',
-        ]) {
-          const laterIndex = config.rules.indexOf(laterRule);
-          if (laterIndex >= 0) assert.ok(index < laterIndex, `${rule} must precede ${laterRule}`);
-        }
-        const policy = config.dns['nameserver-policy'][policyKey];
-        assert.ok(policy, `missing DNS policy ${policyKey}`);
-        for (const resolver of Array.isArray(policy) ? policy : [policy])
-          assert.equal(dnsRouteFor(resolver), appleProxyGroup, `${policyKey} DNS → ${resolver}`);
+      const domainsRule = `RULE-SET,apple_proxy_domains,${appleProxyGroup}`;
+      const index = config.rules.indexOf(domainsRule);
+      assert.ok(index >= 0, `missing ${domainsRule}`);
+      assert.ok(providerPayload(config, 'apple_proxy_domains').includes('+.apple-dns.com'));
+      for (const laterRule of [
+        `RULE-SET,apple_cn,直连`,
+        `RULE-SET,apple,${otherAppleGroup}`,
+        'RULE-SET,category-ads-all,AdBlock',
+        'RULE-SET,httpdns,AdBlock',
+      ]) {
+        const laterIndex = config.rules.indexOf(laterRule);
+        if (laterIndex >= 0) assert.ok(index < laterIndex, `${domainsRule} must precede ${laterRule}`);
       }
+      const policy = policyForRuleSet(config, 'apple_proxy_domains');
+      assert.ok(policy, 'missing DNS policy for apple_proxy_domains');
+      for (const resolver of Array.isArray(policy) ? policy : [policy])
+        assert.equal(dnsRouteFor(resolver), appleProxyGroup, `apple_proxy_domains DNS → ${resolver}`);
       const dynamicRule = `RULE-SET,apple_proxy,${appleProxyGroup}`;
       const dynamicIndex = config.rules.indexOf(dynamicRule);
       assert.ok(dynamicIndex >= 0, `missing ${dynamicRule}`);
@@ -746,7 +721,7 @@ test('Apple DNS domain suffixes route to AppleProxy with matching DNS', () => {
         policyForRuleSet(config, 'apple_proxy')?.every((resolver) => dnsRouteFor(resolver) === appleProxyGroup),
         'AppleProxy dynamic members must use AppleProxy DNS egress',
       );
-      assert.ok(!config.rules.includes(`DOMAIN-SUFFIX,apple-dns.com.cn,${appleProxyGroup}`));
+      assert.ok(!providerPayload(config, 'apple_proxy_domains').includes('+.apple-dns.com.cn'));
     }
   }
 });
@@ -891,19 +866,16 @@ test('Siri AI domain routes use matching DNS policy and precede QUIC rejection i
         subscription,
         settings: { options: { 极简分流: minimal, 拦截代理QUIC: true } },
       }).config;
-      const routes = config.rules
-        .map((rule, index) => ({ index, parts: rule.split(',') }))
-        .filter(({ parts }) => ['DOMAIN', 'DOMAIN-SUFFIX'].includes(parts[0]) && parts[2] === siriAiGroup);
-      assert.ok(routes.length > 0, 'expected Siri AI domain routes');
-      const quic = config.rules.findIndex((entry) => entry.startsWith('AND,') && entry.endsWith(',REJECT'));
+      const quic = config.rules.indexOf('RULE-SET,block_foreign_quic,REJECT');
       assert.ok(quic >= 0, 'QUIC reject rule is enabled for this test');
-      for (const { index, parts } of routes) {
-        assert.ok(index < quic, `${parts[0]},${parts[1]} must precede QUIC rejection`);
-        const key = parts[0] === 'DOMAIN-SUFFIX' ? `+.${parts[1]}` : parts[1];
-        const resolvers = config.dns['nameserver-policy'][key];
-        assert.ok(resolvers, `missing DNS policy for ${key}`);
+      for (const provider of ['apple_siri_domains', 'apple_icloud_content', 'apple_siri_regex']) {
+        const index = config.rules.indexOf(`RULE-SET,${provider},${siriAiGroup}`);
+        assert.ok(index >= 0, `missing Siri AI rule-set ${provider}`);
+        assert.ok(index < quic, `${provider} must precede QUIC rejection`);
+        const resolvers = policyForRuleSet(config, provider);
+        assert.ok(resolvers, `missing DNS policy for ${provider}`);
         for (const resolver of Array.isArray(resolvers) ? resolvers : [resolvers])
-          assert.equal(dnsRouteFor(resolver), siriAiGroup, `${key} DNS must use ${siriAiGroup}`);
+          assert.equal(dnsRouteFor(resolver), siriAiGroup, `${provider} DNS must use ${siriAiGroup}`);
       }
     }
   }
@@ -916,21 +888,22 @@ test('shared iCloud endpoints use Other Apple Service and matching DNS in both o
         subscription,
         settings: { options: { 极简分流: minimal, 拦截代理QUIC: true } },
       }).config;
+      const rule = `RULE-SET,apple_other_domains,${otherAppleGroup}`;
+      const routeIndex = config.rules.indexOf(rule);
+      assert.ok(routeIndex >= 0, `missing ${rule} in minimal=${minimal}`);
+      assert.ok(routeIndex < config.rules.indexOf('RULE-SET,apple_cn,直连'));
+      const dns = policyForRuleSet(config, 'apple_other_domains');
+      assert.ok(dns, 'missing DNS policy for apple_other_domains');
+      for (const resolver of Array.isArray(dns) ? dns : [dns])
+        assert.ok(
+          dnsRouteFor(resolver) === siriAiGroup,
+          `Other Apple Service DNS must use ${siriAiGroup}: ${resolver}`,
+        );
       for (const host of hosts) {
-        const rule = `DOMAIN,${host},${otherAppleGroup}`;
-        const routeIndex = config.rules.indexOf(rule);
-        assert.ok(routeIndex >= 0, `missing ${rule} in minimal=${minimal}`);
-        assert.ok(!config.rules.includes(`DOMAIN,${host},${siriAiGroup}`));
-        assert.ok(routeIndex < config.rules.indexOf('RULE-SET,apple_cn,直连'));
-        const dns = config.dns['nameserver-policy'][host];
-        assert.ok(dns, `missing DNS policy for ${host}`);
-        for (const resolver of Array.isArray(dns) ? dns : [dns])
-          assert.ok(
-            dnsRouteFor(resolver) === siriAiGroup,
-            `Other Apple Service DNS must use ${siriAiGroup}: ${resolver}`,
-          );
+        assert.ok(providerPayload(config, 'apple_other_domains').includes(host));
+        assert.ok(!providerPayload(config, 'apple_siri_domains').includes(host));
+        assert.ok(!config.dns['fake-ip-filter'].includes(host));
       }
-      assert.ok(!config.dns['fake-ip-filter'].includes('setup.icloud.com'));
       const group = config['proxy-groups'].find((entry) => entry.name === otherAppleGroup);
       assert.ok(group, `missing ${otherAppleGroup} group in minimal=${minimal}`);
       assert.equal(group.proxies[0], '直连');
@@ -941,14 +914,12 @@ test('shared iCloud endpoints use Other Apple Service and matching DNS in both o
       subscription,
       settings: { options: { [otherAppleOption]: false } },
     }).config;
-    for (const host of hosts) {
-      assert.ok(!disabled.rules.includes(`DOMAIN,${host},${otherAppleGroup}`));
-      assert.ok(!disabled.dns['nameserver-policy'][host]);
-    }
+    assert.ok(!disabled.rules.includes(`RULE-SET,apple_other_domains,${otherAppleGroup}`));
+    assert.equal(disabled['rule-providers'].apple_other_domains, undefined);
+    assert.equal(policyForRuleSet(disabled, 'apple_other_domains'), undefined);
   }
 });
 test('international iCloud content suffix shares priority routing and DNS while excluding China sites', () => {
-  const targets = [[`DOMAIN-SUFFIX,icloud-content.com,${siriAiGroup}`, '+.icloud-content.com']];
   for (const subscription of [undefined, clean()]) {
     for (const minimal of [false, true]) {
       const config = build({
@@ -960,33 +931,32 @@ test('international iCloud content suffix shares priority routing and DNS while 
       assert.ok(!config['rule-providers'].apple_ai_edge);
       assert.ok(!config.rules.includes(`RULE-SET,apple_ai_edge,${siriAiGroup}`));
       assert.ok(!config.dns['nameserver-policy']['rule-set:apple_ai_edge']);
-      for (const [rule, policy] of targets) {
-        const index = config.rules.indexOf(rule);
-        assert.ok(index >= 0, `missing AI exception: ${rule}`);
-        for (const [i, other] of config.rules.entries()) {
-          if (/^RULE-SET,(apple_cn|apple|category-ads-all|httpdns),|^AND,/.test(other))
-            assert.ok(index < i, `${policy} must precede ${other}`);
-        }
-        assert.deepEqual(
-          config.dns['nameserver-policy'][policy],
-          config.dns['nameserver-policy']['+.issuer.apple.com'],
-        );
+      const rule = `RULE-SET,apple_icloud_content,${siriAiGroup}`;
+      const index = config.rules.indexOf(rule);
+      assert.ok(index >= 0, `missing AI exception: ${rule}`);
+      assert.deepEqual(providerPayload(config, 'apple_icloud_content'), ['+.icloud-content.com']);
+      for (const [i, other] of config.rules.entries()) {
+        if (/^RULE-SET,(apple_cn|apple|category-ads-all|httpdns|block_foreign_quic),/.test(other))
+          assert.ok(index < i, `apple_icloud_content must precede ${other}`);
       }
+      assert.deepEqual(
+        policyForRuleSet(config, 'apple_icloud_content'),
+        policyForRuleSet(config, 'apple_siri_domains'),
+      );
       for (const suffix of ['icloud.com', 'icloud.com.cn', 'icloud-content.com.cn', 'gateway.icloud.com']) {
-        assert.ok(!config.rules.includes(`DOMAIN-SUFFIX,${suffix},${siriAiGroup}`));
-        assert.ok(!config.dns['nameserver-policy'][`+.${suffix}`]);
+        assert.ok(!providerPayload(config, 'apple_siri_domains').includes(`+.${suffix}`));
+        assert.ok(!providerPayload(config, 'apple_icloud_content').includes(`+.${suffix}`));
       }
       for (const host of ['gateway.icloud.com.cn', 'ussjc1.icloud-content.com.cn', 'xactu3.icloud-content.com.cn']) {
-        assert.ok(!config.rules.includes(`DOMAIN,${host},${siriAiGroup}`));
-        assert.ok(!config.dns['nameserver-policy'][host]);
+        assert.ok(!providerPayload(config, 'apple_siri_domains').includes(host));
+        assert.ok(!providerPayload(config, 'apple_icloud_content').includes(host));
       }
     }
     const off = build({ subscription, settings: { options: { [siriAiOption]: false } } }).config;
     graph(off);
-    for (const [rule, policy] of targets) {
-      assert.ok(!off.rules.includes(rule));
-      assert.ok(!off.dns['nameserver-policy'][policy]);
-    }
+    assert.ok(!off.rules.includes(`RULE-SET,apple_icloud_content,${siriAiGroup}`));
+    assert.equal(off['rule-providers'].apple_icloud_content, undefined);
+    assert.equal(policyForRuleSet(off, 'apple_icloud_content'), undefined);
   }
 });
 test('proxy node hostname bootstrap uses mainland encrypted DNS before proxies are available', () => {
@@ -1190,27 +1160,15 @@ test('AppleProxy and Apple product endpoints share one regional group; overseas 
   assert.ok(products);
   assert.equal(products.proxies[0], '美国');
   assert.ok(products.proxies.includes('直连'));
-  for (const rule of defaults.rules) {
-    const match = /^(DOMAIN|DOMAIN-SUFFIX),([^,]+),(.+)$/.exec(rule);
-    if (!match || ![siriAiGroup, appleProxyGroup, otherAppleGroup].includes(match[3])) continue;
-    const [, type, domain, target] = match;
-    const policyKey = type === 'DOMAIN-SUFFIX' ? `+.${domain}` : domain;
-    const policy = defaults.dns['nameserver-policy'][policyKey];
-    assert.ok(policy, `missing DNS policy for ${rule}`);
-    const dnsTarget = target === otherAppleGroup ? siriAiGroup : target;
-    for (const resolver of Array.isArray(policy) ? policy : [policy])
-      assert.equal(dnsRouteFor(resolver), dnsTarget, `${rule} uses ${policyKey} → ${resolver}`);
-  }
+  assert.ok(defaults.rules.includes(`RULE-SET,apple_proxy_domains,${appleProxyGroup}`));
+  assert.ok(policyForRuleSet(defaults, 'apple_proxy_domains')?.every((dns) => dnsRouteFor(dns) === appleProxyGroup));
   for (const domain of [
     'news-client-search.apple.com',
     '+.fitness.apple.com',
     '+.sports.apple.com',
     '+.books.apple.com',
   ]) {
-    const ruleDomain = domain.startsWith('+.') ? domain.slice(2) : domain;
-    const type = domain.startsWith('+.') ? 'DOMAIN-SUFFIX' : 'DOMAIN';
-    assert.ok(defaults.rules.includes(`${type},${ruleDomain},${appleProxyGroup}`));
-    assert.equal(dnsRouteFor(defaults.dns['nameserver-policy'][domain]?.[0]), appleProxyGroup);
+    assert.ok(providerPayload(defaults, 'apple_proxy_domains').includes(domain));
   }
   assert.deepEqual(defaults['rule-providers'].apple_siri_regex, {
     type: 'inline',
@@ -1287,22 +1245,23 @@ test('AppleProxy and Apple product endpoints share one regional group; overseas 
   assert.ok(media.rules.includes(`RULE-SET,apple_media_regex,${appleProxyGroup}`));
   assert.ok(policyForRuleSet(media, 'apple_media_regex')?.every((dns) => dnsRouteFor(dns) === appleProxyGroup));
 });
-test('literal domain routes use mainland DNS when direct and service DNS follows the target group', () => {
+test('inline domain rule-sets use mainland DNS when direct and service DNS follows the target group', () => {
   for (const subscription of [undefined, clean()]) {
     for (const minimal of [false, true]) {
       const config = build({ subscription, settings: { options: { 极简分流: minimal } } }).config;
       const groups = new Map(config['proxy-groups'].map((group) => [group.name, group]));
       let checked = 0;
       for (const rule of config.rules) {
-        const match = /^(DOMAIN|DOMAIN-SUFFIX),([^,]+),([^,]+)(?:,|$)/.exec(rule);
+        const match = /^RULE-SET,([^,]+),([^,]+)(?:,|$)/.exec(rule);
         if (!match) continue;
-        const [, type, domain, target] = match;
+        const [, providerName, target] = match;
+        const provider = config['rule-providers'][providerName];
+        if (provider?.type !== 'inline' || provider.behavior !== 'domain') continue;
         const group = groups.get(target);
         if (target !== '直连' && !group) continue;
         const dnsTarget = target === otherAppleGroup ? siriAiGroup : target;
         const dnsGroup = groups.get(dnsTarget);
-        const policyKey = type === 'DOMAIN-SUFFIX' ? `+.${domain}` : domain;
-        const policy = config.dns['nameserver-policy'][policyKey];
+        const policy = policyForRuleSet(config, providerName);
         assert.ok(policy, `missing nameserver-policy for ${rule}`);
         checked++;
         if (target === '直连') {
@@ -1314,10 +1273,11 @@ test('literal domain routes use mainland DNS when direct and service DNS follows
           assert.equal(policy, 'rcode://name_error', `${rule} must fail closed with its DNS egress group`);
         } else {
           for (const resolver of Array.isArray(policy) ? policy : [policy])
-            assert.equal(dnsRouteFor(resolver), dnsTarget, `${rule} uses ${policyKey} → ${resolver}`);
+            assert.equal(dnsRouteFor(resolver), dnsTarget, `${rule} uses ${providerName} → ${resolver}`);
         }
       }
       assert.ok(checked > 0);
+      assert.ok(!config.rules.some((rule) => /^(DOMAIN|DOMAIN-SUFFIX),/.test(rule)));
     }
   }
 });
@@ -1326,10 +1286,9 @@ test('Other Apple Service traffic stays on its group while DNS follows the Siri 
     const config = build({ subscription }).config;
     assert.ok(config.rules.includes(`RULE-SET,apple,${otherAppleGroup}`));
     assert.ok(config.dns['nameserver-policy']['rule-set:apple'].every((dns) => dnsRouteFor(dns) === siriAiGroup));
-    for (const host of ['setup.icloud.com']) {
-      assert.ok(config.rules.includes(`DOMAIN,${host},${otherAppleGroup}`));
-      assert.ok(config.dns['nameserver-policy'][host].every((dns) => dnsRouteFor(dns) === siriAiGroup));
-    }
+    assert.ok(config.rules.includes(`RULE-SET,apple_other_domains,${otherAppleGroup}`));
+    assert.deepEqual(providerPayload(config, 'apple_other_domains'), ['setup.icloud.com']);
+    assert.ok(policyForRuleSet(config, 'apple_other_domains').every((dns) => dnsRouteFor(dns) === siriAiGroup));
     const group = config['proxy-groups'].find((entry) => entry.name === otherAppleGroup);
     assert.ok(group);
     assert.equal(group.proxies[0], '直连');
@@ -1352,9 +1311,9 @@ test('Other Apple direct route keeps encrypted DNS when no eligible Siri region 
   assert.deepEqual(config['proxy-groups'].find((group) => group.name === siriAiGroup).proxies, ['REJECT']);
   assert.equal(config['proxy-groups'].find((group) => group.name === otherAppleGroup).proxies[0], '直连');
   assert.deepEqual(policyForRuleSet(config, 'apple'), domesticDnsResolvers);
-  for (const key of ['setup.icloud.com']) assert.deepEqual(config.dns['nameserver-policy'][key], domesticDnsResolvers);
-  assert.equal(config.dns['nameserver-policy']['gateway.icloud.com'], 'rcode://name_error');
-  assert.equal(config.dns['nameserver-policy']['tis.gateway.icloud.com'], 'rcode://name_error');
+  assert.deepEqual(policyForRuleSet(config, 'apple_other_domains'), domesticDnsResolvers);
+  assert.equal(policyForRuleSet(config, 'apple_siri_domains'), 'rcode://name_error');
+  assert.equal(policyForRuleSet(config, 'apple_icloud_content'), 'rcode://name_error');
   assert.equal(policyForRuleSet(config, 'apple_siri_regex'), 'rcode://name_error');
 });
 test('strict DNS validates every generated upstream field', () => {
@@ -1449,36 +1408,30 @@ test('renamed option keys migrate to their short names and explicit short names 
 
 test('AppleFlow PCC and Siri endpoints use the eligible selector with US default before QUIC rejection', () => {
   const config = build({ subscription: clean(), settings: { options: { 拦截代理QUIC: true } } }).config;
-  const pcc = [
-    ['DOMAIN-SUFFIX', 'issuer.apple.com', siriAiGroup],
-    ['DOMAIN-SUFFIX', 'ropes.apple.com', siriAiGroup],
-    ['DOMAIN-SUFFIX', 'app.apple.com', siriAiGroup],
-    ['DOMAIN', 'cp4.cloudflare.com', siriAiGroup],
+  const expectedSiriDomains = [
+    '+.issuer.apple.com',
+    '+.ropes.apple.com',
+    '+.app.apple.com',
+    'cp4.cloudflare.com',
+    'gateway.icloud.com',
+    'tis.gateway.icloud.com',
+    'dejavu.apple.com',
+    'sequoia.apple.com',
+    'bag.itunes.apple.com',
+    'configuration.ls.apple.com',
+    'configuration.apple.com',
+    'gs-loc.apple.com',
   ];
-  const siri = [
-    ['DOMAIN', 'gateway.icloud.com', siriAiGroup],
-    ['DOMAIN', 'tis.gateway.icloud.com', siriAiGroup],
-    ['DOMAIN', 'dejavu.apple.com', siriAiGroup],
-    ['DOMAIN', 'sequoia.apple.com', siriAiGroup],
-    ['DOMAIN', 'bag.itunes.apple.com', siriAiGroup],
-    ['DOMAIN', 'configuration.ls.apple.com', siriAiGroup],
-    ['DOMAIN', 'configuration.apple.com', siriAiGroup],
-    ['DOMAIN', 'gs-loc.apple.com', siriAiGroup],
-  ];
-  const quicReject = config.rules.findIndex((rule) => rule.startsWith('AND,') && rule.endsWith(',REJECT'));
+  const quicReject = config.rules.indexOf('RULE-SET,block_foreign_quic,REJECT');
   assert.ok(quicReject >= 0, 'QUIC reject rule is enabled for this test');
-  const siriRegexIndex = config.rules.indexOf(`RULE-SET,apple_siri_regex,${siriAiGroup}`);
-  assert.ok(siriRegexIndex >= 0 && siriRegexIndex < quicReject, 'apple_siri_regex must precede QUIC rejection');
-  assert.ok(policyForRuleSet(config, 'apple_siri_regex')?.every((dns) => dnsRouteFor(dns) === siriAiGroup));
-  assert.ok(config.dns['fake-ip-filter'].includes('rule-set:apple_siri_regex'));
-  for (const [type, domain, target] of [...pcc, ...siri]) {
-    const rule = `${type},${domain},${target}`;
-    const index = config.rules.indexOf(rule);
-    assert.ok(index >= 0, `missing ${rule}`);
-    assert.ok(index < quicReject, `${rule} must precede QUIC rejection`);
-    const policyKey = type === 'DOMAIN-SUFFIX' ? `+.${domain}` : domain;
-    assert.ok(config.dns['nameserver-policy'][policyKey]?.some((dns) => dnsRouteFor(dns) === target));
-    assert.ok(config.dns['fake-ip-filter'].includes(policyKey), `missing real-IP exception ${policyKey}`);
+  for (const provider of ['apple_siri_domains', 'apple_siri_regex']) {
+    const idx = config.rules.indexOf(`RULE-SET,${provider},${siriAiGroup}`);
+    assert.ok(idx >= 0 && idx < quicReject, `${provider} must precede QUIC rejection`);
+    assert.ok(policyForRuleSet(config, provider)?.every((dns) => dnsRouteFor(dns) === siriAiGroup));
+    assert.ok(config.dns['fake-ip-filter'].includes(`rule-set:${provider}`));
+  }
+  for (const domain of expectedSiriDomains) {
+    assert.ok(providerPayload(config, 'apple_siri_domains').includes(domain), `missing real-IP Siri domain ${domain}`);
   }
   for (const name of ['AI', siriAiGroup]) {
     assert.deepEqual(config['proxy-groups'].find((group) => group.name === name).proxies, ['美国']);
@@ -1548,7 +1501,7 @@ test('AI, Google, TikTok, Meta and Siri AI expose only eligible country groups a
       if (minimal) continue;
       assert.ok(policyForRuleSet(config, provider).every((dns) => dnsRouteFor(dns) === target));
     }
-    assert.ok(config.dns['nameserver-policy']['+.issuer.apple.com'].every((dns) => dnsRouteFor(dns) === siriAiGroup));
+    assert.ok(policyForRuleSet(config, 'apple_siri_domains').every((dns) => dnsRouteFor(dns) === siriAiGroup));
     assert.ok(policyForRuleSet(config, 'apple_siri_regex').every((dns) => dnsRouteFor(dns) === siriAiGroup));
   }
 });
@@ -1586,7 +1539,7 @@ test('domestic DNS policy covers explicit direct routes, geolocation-cn and defa
   const msCdnKey = policyKeyForRuleSet(config, 'dns_microsoft_cdn');
   const gameDownloadCnKey = policyKeyForRuleSet(config, 'game_platforms_download_cn');
   const domesticCdnKey = policyKeyForRuleSet(config, 'dns_domestic_cdn');
-  assert.ok(keys.indexOf('+.issuer.apple.com') < keys.indexOf(msCdnKey));
+  assert.ok(keys.indexOf(policyKeyForRuleSet(config, 'apple_siri_domains')) < keys.indexOf(msCdnKey));
   assert.ok(keys.indexOf(msCdnKey) < keys.indexOf(policyKeyForRuleSet(config, 'microsoft')));
   assert.ok(keys.indexOf(gameDownloadCnKey) < keys.indexOf(policyKeyForRuleSet(config, 'overseas_games')));
   assert.ok(keys.indexOf(policyKeyForRuleSet(config, 'google')) < keys.indexOf(domesticCdnKey));
@@ -1600,24 +1553,18 @@ test('domestic DNS policy covers explicit direct routes, geolocation-cn and defa
     keys.indexOf(policyKeyForRuleSet(config, 'overseas_games')) <
       keys.indexOf(policyKeyForRuleSet(config, 'geolocation-cn')),
   );
-  for (const key of [
-    msCdnKey,
-    gameDownloadCnKey,
-    domesticCdnKey,
-    policyKeyForRuleSet(config, 'geolocation-cn'),
-    'rule-set:apple_cn',
-    'updates.cdn-apple.com',
-    'updates-http.cdn-apple.com',
-    'assets.cdn-apple.com',
-    'ml.cdn-apple.com',
-    'publicassets.cdn-apple.com',
+  for (const provider of [
+    'dns_microsoft_cdn',
+    'game_platforms_download_cn',
+    'dns_domestic_cdn',
+    'domestic_vendors',
+    'geolocation-cn',
+    'cn_tld',
+    'apple_cn',
+    'apple_download_direct',
+    'domestic_custom_domains',
   ])
-    assert.deepEqual(
-      key.startsWith('rule-set:')
-        ? (config.dns['nameserver-policy'][key] ?? policyForRuleSet(config, key.slice('rule-set:'.length)))
-        : config.dns['nameserver-policy'][key],
-      domesticResolvers,
-    );
+    assert.deepEqual(policyForRuleSet(config, provider), domesticResolvers, `rule-set:${provider}`);
   const directDomainProviders = new Set();
   for (const rule of config.rules) {
     const match = /^RULE-SET,([^,]+),直连(?:,|$)/.exec(rule);
@@ -1659,9 +1606,13 @@ test('every routed domain rule-set uses its configured DNS egress group', () => 
       for (const resolver of Array.isArray(dns) ? dns : [dns]) assert.equal(dnsRouteFor(resolver), dnsTarget);
     }
   }
-  assert.ok(config.dns['nameserver-policy']['rule-set:ai'].every((dns) => dnsRouteFor(dns) === 'AI'));
-  assert.ok(config.dns['nameserver-policy']['rule-set:google'].every((dns) => dnsRouteFor(dns) === 'Google'));
-  assert.ok(config.dns['nameserver-policy']['rule-set:youtube'].every((dns) => dnsRouteFor(dns) === 'YouTube'));
+  assert.ok(policyForRuleSet(config, 'ai').every((dns) => dnsRouteFor(dns) === 'AI'));
+  assert.ok(policyForRuleSet(config, 'ai_custom').every((dns) => dnsRouteFor(dns) === 'AI'));
+  assert.ok(policyForRuleSet(config, 'google').every((dns) => dnsRouteFor(dns) === 'Google'));
+  assert.ok(policyForRuleSet(config, 'youtube').every((dns) => dnsRouteFor(dns) === 'YouTube'));
+  assert.ok(config.rules.includes('RULE-SET,emby_custom,Emby'));
+  assert.deepEqual(providerPayload(config, 'emby_custom'), ['+.mb3admin.com', '+.nubebelle.com']);
+  assert.ok(policyForRuleSet(config, 'emby_custom').every((dns) => dnsRouteFor(dns) === 'Emby'));
   assert.ok(config.rules.includes('RULE-SET,emby_keyword,Emby'));
   assert.deepEqual(config['rule-providers'].emby_keyword.payload, ['DOMAIN-KEYWORD,emby']);
   assert.ok(policyForRuleSet(config, 'emby_keyword').every((dns) => dnsRouteFor(dns) === 'Emby'));
@@ -1670,8 +1621,10 @@ test('every routed domain rule-set uses its configured DNS egress group', () => 
 test('Apple real-IP DNS exceptions preserve encrypted route-specific resolvers and narrow iCloud suffix', () => {
   const config = build().config;
   const filters = config.dns['fake-ip-filter'];
+  assert.ok(filters.includes('rule-set:apple_siri_domains'), 'missing Fake-IP filter rule-set:apple_siri_domains');
+  assert.ok(filters.includes('rule-set:apple_siri_regex'), 'missing Fake-IP filter rule-set:apple_siri_regex');
+  const siriDomains = providerPayload(config, 'apple_siri_domains');
   for (const domain of [
-    'rule-set:apple_siri_regex',
     '+.issuer.apple.com',
     '+.ropes.apple.com',
     '+.app.apple.com',
@@ -1683,15 +1636,15 @@ test('Apple real-IP DNS exceptions preserve encrypted route-specific resolvers a
     'configuration.apple.com',
     'gs-loc.apple.com',
   ])
-    assert.ok(filters.includes(domain), `missing Fake-IP filter ${domain}`);
-  assert.ok(!filters.includes('+.smoot.apple.com'));
-  assert.ok(!filters.includes('+.icloud-content.com'));
-  const policy = config.dns['nameserver-policy'];
-  for (const key of ['+.issuer.apple.com', 'cp4.cloudflare.com']) {
-    assert.ok(policy[key]);
-    for (const resolver of policy[key]) assert.match(resolver, /^(https|tls|quic):\/\//);
+    assert.ok(siriDomains.includes(domain), `missing real-IP domain ${domain}`);
+  assert.ok(!siriDomains.includes('+.smoot.apple.com'));
+  assert.ok(!siriDomains.includes('+.icloud-content.com'));
+  assert.ok(!filters.includes('rule-set:apple_icloud_content'));
+  for (const provider of ['apple_siri_domains', 'apple_icloud_content', 'apple_siri_regex']) {
+    const resolvers = policyForRuleSet(config, provider);
+    assert.ok(resolvers, `missing DNS policy for ${provider}`);
+    for (const resolver of resolvers) assert.match(resolver, /^(https|tls|quic):\/\//);
   }
-  for (const resolver of policyForRuleSet(config, 'apple_siri_regex')) assert.match(resolver, /^(https|tls|quic):\/\//);
   const suffixMatches = (suffix, domain) => domain === suffix || domain.endsWith(`.${suffix}`);
   for (const host of ['icloud-content.com', 'edge.hkg.icloud-content.com', 'a.b.icloud-content.com'])
     assert.equal(suffixMatches('icloud-content.com', host), true);
@@ -1702,32 +1655,29 @@ test('Apple real-IP DNS exceptions preserve encrypted route-specific resolvers a
 test('dynamic AI provider and DNS policy share the AI egress group and precede Google', () => {
   const config = build().config;
   const aiIndex = config.rules.indexOf('RULE-SET,ai,AI');
+  const aiCustomIndex = config.rules.indexOf('RULE-SET,ai_custom,AI');
   const googleIndex = config.rules.indexOf('RULE-SET,google,Google');
   assert.ok(aiIndex >= 0);
+  assert.ok(aiCustomIndex >= 0);
   assert.ok(aiIndex < googleIndex, 'AI must precede Google so Google AI domains route to AI');
-  for (const rule of [
-    'DOMAIN,openai-api.arkoselabs.com,AI',
-    'DOMAIN,daily-cloudcode-pa.sandbox.googleapis.com,AI',
-    'DOMAIN-SUFFIX,ai.com,AI',
-    'DOMAIN-SUFFIX,g.ai,AI',
-    'DOMAIN,cloud.zed.dev,AI',
-    'DOMAIN-SUFFIX,suno.com,AI',
-    'DOMAIN-SUFFIX,together.ai,AI',
-    'DOMAIN-SUFFIX,lmarena.ai,AI',
+  assert.ok(aiCustomIndex < googleIndex, 'ai_custom must precede Google so Google AI domains route to AI');
+  for (const domain of [
+    'openai-api.arkoselabs.com',
+    'daily-cloudcode-pa.sandbox.googleapis.com',
+    '+.ai.com',
+    '+.g.ai',
+    'cloud.zed.dev',
+    '+.suno.com',
+    '+.together.ai',
+    '+.lmarena.ai',
   ]) {
-    const idx = config.rules.indexOf(rule);
-    assert.ok(idx >= 0, `missing AI rule ${rule}`);
-    assert.ok(idx < googleIndex, `${rule} must precede Google`);
+    assert.ok(providerPayload(config, 'ai_custom').includes(domain), `missing AI custom domain ${domain}`);
   }
-  const resolvers = config.dns['nameserver-policy']['rule-set:ai'];
-  assert.ok(resolvers?.length > 0, 'missing DNS policy for the AI rule-set');
-  assert.ok(resolvers.every((dns) => dnsRouteFor(dns) === 'AI'));
-  assert.ok(config.dns['nameserver-policy']['openai-api.arkoselabs.com'].every((dns) => dnsRouteFor(dns) === 'AI'));
-  assert.ok(
-    config.dns['nameserver-policy']['daily-cloudcode-pa.sandbox.googleapis.com'].every(
-      (dns) => dnsRouteFor(dns) === 'AI',
-    ),
-  );
+  for (const provider of ['ai', 'ai_custom']) {
+    const resolvers = policyForRuleSet(config, provider);
+    assert.ok(resolvers?.length > 0, `missing DNS policy for ${provider}`);
+    assert.ok(resolvers.every((dns) => dnsRouteFor(dns) === 'AI'));
+  }
 });
 
 test('node UDP declarations pass through unchanged and QUIC blocking stays opt-in', () => {
@@ -1740,9 +1690,13 @@ test('node UDP declarations pass through unchanged and QUIC blocking stays opt-i
   }
   const defaults = build().config;
   assert.equal(load().ruleOptionsEnable['拦截代理QUIC'], false);
-  assert.ok(!defaults.rules.some((rule) => rule.startsWith('AND,') && rule.endsWith(',REJECT')));
+  assert.ok(!defaults.rules.includes('RULE-SET,block_foreign_quic,REJECT'));
+  assert.equal(defaults['rule-providers'].block_foreign_quic, undefined);
   const enabled = build({ settings: { options: { 拦截代理QUIC: true } } }).config;
-  assert.ok(enabled.rules.some((rule) => rule.startsWith('AND,') && rule.endsWith(',REJECT')));
+  assert.ok(enabled.rules.includes('RULE-SET,block_foreign_quic,REJECT'));
+  assert.deepEqual(enabled['rule-providers'].block_foreign_quic.payload, [
+    'AND,((NETWORK,UDP),(DST-PORT,443),(NOT,((OR,((RULE-SET,cn),(RULE-SET,cn_ip,no-resolve))))))',
+  ]);
 });
 test('provider IP preference and both rate filters preserve ordinary region groups', () => {
   const config = build({
@@ -1904,19 +1858,24 @@ test('anti-DNS-leak hardening blocks DoT/DoQ 853, Firefox DoH canary, aligns STU
     assert.ok(config['rule-providers']['category-stun']);
     assert.ok(config.rules.includes('RULE-SET,category-stun,默认代理'));
     assert.ok(
-      config.rules.indexOf('DOMAIN-SUFFIX,cn,直连') < config.rules.indexOf('RULE-SET,category-stun,默认代理'),
+      config.rules.indexOf('RULE-SET,cn_tld,直连') < config.rules.indexOf('RULE-SET,category-stun,默认代理'),
       'category-stun must stay after domestic domains so mainland STUN stays direct',
     );
     assert.ok(
       config.rules.indexOf('RULE-SET,category-stun,默认代理') <
-        config.rules.indexOf('AND,((RULE-SET,geolocation-!cn),(NOT,((RULE-SET,dns_domestic_cdn)))),默认代理'),
+        config.rules.indexOf('RULE-SET,geolocation-!cn,默认代理'),
       'category-stun must precede geolocation-!cn',
     );
     assert.ok(config.rules.includes('RULE-SET,dns_microsoft_cdn,直连'));
-    assert.ok(config.rules.includes('AND,((RULE-SET,microsoft),(NOT,((RULE-SET,dns_microsoft_cdn)))),Microsoft'));
+    assert.ok(
+      config.rules.indexOf('RULE-SET,dns_microsoft_cdn,直连') < config.rules.indexOf('RULE-SET,microsoft,Microsoft'),
+      'dns_microsoft_cdn must precede Microsoft so direct CDN downloads short-circuit first',
+    );
     assert.ok(config.rules.includes('RULE-SET,game_platforms_download_cn,直连'));
     assert.ok(
-      config.rules.includes('AND,((RULE-SET,overseas_games),(NOT,((RULE-SET,game_platforms_download_cn)))),海外游戏'),
+      config.rules.indexOf('RULE-SET,game_platforms_download_cn,直连') <
+        config.rules.indexOf('RULE-SET,overseas_games,海外游戏'),
+      'game_platforms_download_cn must precede overseas_games so mainland game downloads short-circuit first',
     );
     assert.ok(config.rules.includes('RULE-SET,tracker,BT/PT'));
     assert.ok(config.rules.includes('RULE-SET,category-ads-all,AdBlock'));
@@ -1924,28 +1883,33 @@ test('anti-DNS-leak hardening blocks DoT/DoQ 853, Firefox DoH canary, aligns STU
     assert.equal(policyForRuleSet(config, 'httpdns'), 'rcode://name_error');
     assert.ok(config.rules.includes('RULE-SET,openai_ip,AI,no-resolve'));
     assert.ok(config.rules.includes('RULE-SET,dns_domestic_cdn,直连'));
-    assert.ok(config.rules.includes('DOMAIN-SUFFIX,cn,直连'));
-    assert.ok(config.rules.indexOf('RULE-SET,geolocation-cn,直连') < config.rules.indexOf('DOMAIN-SUFFIX,cn,直连'));
+    assert.ok(config.rules.includes('RULE-SET,cn_tld,直连'));
+    assert.deepEqual(providerPayload(config, 'cn_tld'), ['+.cn']);
+    assert.ok(config.rules.indexOf('RULE-SET,geolocation-cn,直连') < config.rules.indexOf('RULE-SET,cn_tld,直连'));
+    assert.ok(config.rules.indexOf('RULE-SET,cn_tld,直连') < config.rules.indexOf('RULE-SET,geolocation-!cn,默认代理'));
     assert.ok(
-      config.rules.indexOf('DOMAIN-SUFFIX,cn,直连') <
-        config.rules.indexOf('AND,((RULE-SET,geolocation-!cn),(NOT,((RULE-SET,dns_domestic_cdn)))),默认代理'),
+      config.rules.indexOf('RULE-SET,dns_domestic_cdn,直连') <
+        config.rules.indexOf('RULE-SET,geolocation-!cn,默认代理'),
+      'dns_domestic_cdn must precede geolocation-!cn',
     );
-    assert.deepEqual(config.dns['nameserver-policy']['+.cn'], domesticDnsResolvers);
+    assert.deepEqual(policyForRuleSet(config, 'cn_tld'), domesticDnsResolvers);
     const policyKeys = Object.keys(config.dns['nameserver-policy']);
+    const cnTldKey = policyKeyForRuleSet(config, 'cn_tld');
+    const cnTldOrder = cnTldKey.slice('rule-set:'.length).split(',');
     assert.ok(
-      policyKeys.indexOf(policyKeyForRuleSet(config, 'geolocation-cn')) < policyKeys.indexOf('+.cn'),
-      '+.cn DNS policy must stay after geolocation-cn and specific service policies',
+      cnTldOrder.indexOf('geolocation-cn') < cnTldOrder.indexOf('cn_tld'),
+      'cn_tld DNS policy must stay after geolocation-cn and specific service policies',
     );
     assert.ok(
-      policyKeys.indexOf('+.cn') < policyKeys.indexOf(policyKeyForRuleSet(config, 'category-stun')),
-      'category-stun DNS policy must stay after +.cn and domestic DNS policies',
+      policyKeys.indexOf(cnTldKey) < policyKeys.indexOf(policyKeyForRuleSet(config, 'category-stun')),
+      'category-stun DNS policy must stay after cn_tld and domestic DNS policies',
     );
     assert.ok(
-      policyKeys.indexOf('+.cn') < policyKeys.indexOf(policyKeyForRuleSet(config, 'geolocation-!cn')),
-      '+.cn DNS policy must precede geolocation-!cn',
+      policyKeys.indexOf(cnTldKey) < policyKeys.indexOf(policyKeyForRuleSet(config, 'geolocation-!cn')),
+      'cn_tld DNS policy must precede geolocation-!cn',
     );
     assert.deepEqual(policyForRuleSet(config, 'category-stun'), policyForRuleSet(config, 'geolocation-!cn'));
-    assert.ok(config.rules.includes('AND,((RULE-SET,geolocation-!cn),(NOT,((RULE-SET,dns_domestic_cdn)))),默认代理'));
+    assert.ok(config.rules.includes('RULE-SET,geolocation-!cn,默认代理'));
     assert.ok(config.rules.includes('RULE-SET,cn_ip,直连,no-resolve'));
     assert.deepEqual(policyForRuleSet(config, 'microsoft'), domesticDnsResolvers);
     assert.deepEqual(policyForRuleSet(config, 'googlefcm'), domesticDnsResolvers);
