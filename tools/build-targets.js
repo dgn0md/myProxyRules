@@ -201,10 +201,6 @@ function resolveRuleSource(target, providerName, config) {
   return entry?.fallback[target];
 }
 
-function rawRuleUrl(target, providerName, config) {
-  return resolveRuleSource(target, providerName, config)?.url;
-}
-
 function targetName(name) {
   if (name === 'DIRECT' || name.startsWith('🇨🇳 直连 |') || name === '内置DNS') return 'DIRECT';
   if (name === 'REJECT' || name === 'REJECT-DROP') return 'REJECT';
@@ -744,7 +740,6 @@ module.exports = {
   buildRules,
   generateTarget,
   parseArgs,
-  rawRuleUrl,
   renderTarget,
   resolveRuleSource,
   sameUpstreamRuleCandidates,
