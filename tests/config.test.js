@@ -607,7 +607,7 @@ test('sniffing recovers pure-IP domain metadata and overrides destinations in ev
     }
   }
 });
-test('Apple AI/Siri and product endpoints precede Apple CN, advertising and QUIC', () => {
+test('Apple AI/Siri and product endpoints precede Apple CN and advertising after global QUIC rejection', () => {
   const config = build({ settings: { options: { 拦截代理QUIC: true } } }).config;
   const rules = config.rules;
   assert.equal(config['rule-providers'].apple_cn.behavior, 'classical');
@@ -620,7 +620,7 @@ test('Apple AI/Siri and product endpoints precede Apple CN, advertising and QUIC
   assert.ok(appleProxyDynamic >= 0);
   for (const ref of ['RULE-SET,apple_cn,直连', 'RULE-SET,category-ads-all,AdBlock', 'RULE-SET,httpdns,AdBlock'])
     assert.ok(apple < rules.indexOf(ref));
-  assert.ok(apple < rules.indexOf('RULE-SET,block_foreign_quic,REJECT'));
+  assert.ok(rules.indexOf('RULE-SET,block_foreign_quic,REJECT') < apple);
   assert.ok(!providerPayload(config, 'apple_siri_domains').includes('+.smoot.apple.com'));
   assert.ok(!providerPayload(config, 'apple_siri_domains').includes('+.apple.com'));
   assert.equal(config['proxy-groups'].find((g) => g.name === siriAiGroup).proxies[0], '美国');
@@ -922,48 +922,57 @@ test('dynamic IP rules keep service egress aligned with their domain DNS policy'
     }
   }
 });
-test('Siri QUIC rejection precedes only Siri traffic and leaves its DNS policy intact in both output modes', () => {
-  const rejectRule = 'RULE-SET,block_siri_quic,REJECT';
+test('global QUIC rejection covers Siri and preserves direct exceptions and DNS in both output modes', () => {
+  const rejectRule = 'RULE-SET,block_foreign_quic,REJECT';
   const providers = ['apple_siri_domains', 'apple_icloud_content', 'apple_siri_regex'];
   for (const subscription of [undefined, clean()]) {
     for (const minimal of [false, true]) {
       const options = { 极简分流: minimal };
       const config = build({ subscription, settings: { options } }).config;
-      const siriQuic = config.rules.indexOf(rejectRule);
-      assert.ok(siriQuic > config.rules.indexOf('RULE-SET,apple_cn_regex,直连'));
-      assert.ok(!config.rules.includes('RULE-SET,block_foreign_quic,REJECT'));
-      assert.deepEqual(providerPayload(config, 'block_siri_quic'), [
-        'AND,((NETWORK,UDP),(DST-PORT,443),(OR,((RULE-SET,apple_siri_domains),(RULE-SET,apple_icloud_content),(RULE-SET,apple_siri_regex))))',
-      ]);
-      assert.equal(policyForRuleSet(config, 'block_siri_quic'), undefined);
+      const quic = config.rules.indexOf(rejectRule);
+      assert.equal(quic, 2);
+      assert.equal(config.rules.filter((rule) => rule === rejectRule).length, 1);
+      assert.ok(!Object.hasOwn(config['rule-providers'], 'block_siri_quic'));
+      const [payload] = providerPayload(config, 'block_foreign_quic');
+      assert.ok(payload.startsWith('AND,((NETWORK,UDP),(DST-PORT,443),(NOT,'));
+      assert.ok(payload.includes('(RULE-SET,cn)'));
+      for (const rule of config.rules.filter((rule) => /,直连(?:,no-resolve)?$/.test(rule)))
+        assert.ok(payload.includes(`(${rule.replace(/,直连(?=,no-resolve$|$)/, '')})`), rule);
+      assert.ok(payload.includes('(RULE-SET,apple_other_domains)'));
+      assert.equal(policyForRuleSet(config, 'block_foreign_quic'), undefined);
       for (const provider of providers) {
         const index = config.rules.indexOf(`RULE-SET,${provider},${siriAiGroup}`);
-        assert.ok(index > siriQuic, `${provider} must follow Siri QUIC rejection`);
+        assert.ok(index > quic, `${provider} must follow global QUIC rejection`);
+        assert.ok(!payload.includes(`(RULE-SET,${provider})`));
         const resolvers = policyForRuleSet(config, provider);
         assert.ok(resolvers, `missing DNS policy for ${provider}`);
         for (const resolver of Array.isArray(resolvers) ? resolvers : [resolvers])
           assert.equal(dnsRouteFor(resolver), siriAiGroup, `${provider} DNS must use ${siriAiGroup}`);
       }
-      const off = build({ subscription, settings: { options: { ...options, 拦截SiriQUIC: false } } }).config;
+      const off = build({ subscription, settings: { options: { ...options, 拦截代理QUIC: false } } }).config;
       assert.deepEqual(
         off.rules,
         config.rules.filter((rule) => rule !== rejectRule),
       );
-      assert.ok(!Object.hasOwn(off['rule-providers'], 'block_siri_quic'));
+      assert.ok(!Object.hasOwn(off['rule-providers'], 'block_foreign_quic'));
       assert.deepEqual(off.dns, config.dns);
 
-      const globalOnly = build({
+      const noAppleDirect = build({
         subscription,
-        settings: { options: { ...options, 拦截SiriQUIC: false, 拦截代理QUIC: true } },
+        settings: { options: { ...options, Apple其他默认直连: false, Apple下载直连: false, 国内服务优先直连: false } },
       }).config;
-      const globalQuic = globalOnly.rules.indexOf('RULE-SET,block_foreign_quic,REJECT');
-      assert.ok(globalQuic > globalOnly.rules.indexOf(`RULE-SET,apple_siri_regex,${siriAiGroup}`));
+      assert.doesNotMatch(
+        providerPayload(noAppleDirect, 'block_foreign_quic')[0],
+        /apple_other_domains|apple_download_direct|apple_cn_regex/,
+      );
 
       const siriOff = build({ subscription, settings: { options: { ...options, [siriAiOption]: false } } }).config;
-      assert.ok(!siriOff.rules.includes(rejectRule));
-      assert.ok(!Object.hasOwn(siriOff['rule-providers'], 'block_siri_quic'));
+      assert.ok(siriOff.rules.includes(rejectRule));
     }
   }
+  const legacy = build({ settings: { options: { 拦截SiriQUIC: false } } });
+  assert.ok(legacy.config.rules.includes(rejectRule));
+  assert.ok(!Object.hasOwn(YAML.parse(legacy.text)['x-myProxyRules'].options, '拦截SiriQUIC'));
 });
 test('shared iCloud endpoints use Other Apple Service and matching DNS in both output modes', () => {
   const hosts = ['setup.icloud.com'];
@@ -1021,7 +1030,7 @@ test('international iCloud content suffix shares priority routing and DNS while 
       assert.ok(index >= 0, `missing AI exception: ${rule}`);
       assert.deepEqual(providerPayload(config, 'apple_icloud_content'), ['+.icloud-content.com']);
       for (const [i, other] of config.rules.entries()) {
-        if (/^RULE-SET,(apple_cn|apple|category-ads-all|httpdns|block_foreign_quic),/.test(other))
+        if (/^RULE-SET,(apple_cn|apple|category-ads-all|httpdns),/.test(other))
           assert.ok(index < i, `apple_icloud_content must precede ${other}`);
       }
       assert.deepEqual(
@@ -1490,7 +1499,7 @@ test('renamed option keys migrate to their short names and explicit short names 
   }
 });
 
-test('AppleFlow PCC and Siri endpoints use the eligible selector with US default before QUIC rejection', () => {
+test('AppleFlow PCC and Siri endpoints use the eligible selector with US default after global QUIC rejection', () => {
   const config = build({ subscription: clean(), settings: { options: { 拦截代理QUIC: true } } }).config;
   const expectedSiriDomains = [
     '+.issuer.apple.com',
@@ -1512,7 +1521,7 @@ test('AppleFlow PCC and Siri endpoints use the eligible selector with US default
   assert.ok(quicReject >= 0, 'QUIC reject rule is enabled for this test');
   for (const provider of ['apple_siri_domains', 'apple_siri_regex']) {
     const idx = config.rules.indexOf(`RULE-SET,${provider},${siriAiGroup}`);
-    assert.ok(idx >= 0 && idx < quicReject, `${provider} must precede QUIC rejection`);
+    assert.ok(idx > quicReject, `${provider} must follow global QUIC rejection`);
     assert.ok(policyForRuleSet(config, provider)?.every((dns) => dnsRouteFor(dns) === siriAiGroup));
     assert.ok(config.dns['fake-ip-filter'].includes(`rule-set:${provider}`));
   }
@@ -2033,7 +2042,7 @@ test('public service endpoints and supplemental Tracker provider preserve scoped
   assert.equal(policyForRuleSet(config, 'apple_cn_regex'), undefined);
 });
 
-test('node UDP declarations pass through unchanged and QUIC blocking stays opt-in', () => {
+test('node UDP declarations pass through unchanged with global QUIC blocking enabled', () => {
   for (const udp of [true, false, undefined]) {
     const node = { ...clean().proxies[0], name: '美国 UDP fixture' };
     if (udp !== undefined) node.udp = udp;
@@ -2041,15 +2050,7 @@ test('node UDP declarations pass through unchanged and QUIC blocking stays opt-i
     const actual = config.proxies.find((proxy) => proxy.name.includes('UDP fixture'));
     assert.equal(actual.udp, udp);
   }
-  const defaults = build().config;
-  assert.equal(load().ruleOptionsEnable['拦截代理QUIC'], false);
-  assert.ok(!defaults.rules.includes('RULE-SET,block_foreign_quic,REJECT'));
-  assert.equal(defaults['rule-providers'].block_foreign_quic, undefined);
-  const enabled = build({ settings: { options: { 拦截代理QUIC: true } } }).config;
-  assert.ok(enabled.rules.includes('RULE-SET,block_foreign_quic,REJECT'));
-  assert.deepEqual(enabled['rule-providers'].block_foreign_quic.payload, [
-    'AND,((NETWORK,UDP),(DST-PORT,443),(NOT,((OR,((RULE-SET,cn),(RULE-SET,cn_ip,no-resolve))))))',
-  ]);
+  assert.equal(load().ruleOptionsEnable['拦截代理QUIC'], true);
 });
 test('provider IP preference and both rate filters preserve ordinary region groups', () => {
   const config = build({

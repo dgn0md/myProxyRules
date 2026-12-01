@@ -1,7 +1,7 @@
 # myProxyRules Stash profile
 # Raw profile: https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Config/stash/profile.yaml
 # CDN profile: https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Config/stash/profile.cdn.yaml
-# Raw SHA-256: d26d0733838f251f243eedd5330043daf4f5b6adc17368db0feb69fc47edaa48
+# Raw SHA-256: af61710adfb5155d439ce5f388f9b2c22e3f18e1b853464e482fcb7b56ecb064
 dns:
   enable: true
   ipv6: true
@@ -2404,6 +2404,14 @@ rule-providers:
       - configuration.apple.com
       - configuration.apple.com.akadns.net
       - gs-loc.apple.com
+  cn:
+    type: http
+    format: mrs
+    interval: 86400
+    behavior: domain
+    url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geosite/cn.mrs
+    path: ./ruleset/cn.mrs
+    path-in-bundle: geo/geosite/cn.mrs
   googlefcm:
     type: http
     format: mrs
@@ -3151,12 +3159,6 @@ rule-providers:
       - AND,((DOMAIN-REGEX,ssl\.ls\.apple\.com(\.(edgesuite|edgekey|akamaized|akadns)\.net|\.([a-z0-9-]+\.)*aaplimg\.com)?$|(^|\.)ls-apple\.com\.akadns\.net$),(NOT,((DOMAIN-REGEX,(^|[.-])cn([.-]|$)))))
       - AND,((DOMAIN-REGEX,^((mesu|bag|configuration|gdmf|swallow|sequoia|dejavu|gs-loc)(-[a-z0-9]+)*(\.(itunes|ls))?\.(apple\.com\.(akadns|edgesuite|edgekey|akamaized)\.net|itunes-apple\.com\.akadns\.net|([a-z0-9-]+\.)*aaplimg\.com)|mesu-cdn\.origin-apple\.com\.akadns\.net)$),(NOT,((DOMAIN-REGEX,(^|[.-])(cn|china)([.-]|$)))))
       - AND,((DOMAIN-REGEX,^(tis\.)?gateway\.icloud\.com\.(edgesuite|edgekey|akamaized|akadns)\.net$),(NOT,((DOMAIN-REGEX,(^|[.-])(cn|china)([.-]|$)))))
-  block_siri_quic:
-    type: inline
-    format: text
-    behavior: classical
-    payload:
-      - AND,((NETWORK,UDP),(DST-PORT,443),(OR,((RULE-SET,apple_siri_domains),(RULE-SET,apple_icloud_content),(RULE-SET,apple_siri_regex))))
   apple_proxy_domains:
     type: inline
     behavior: domain
@@ -3208,11 +3210,17 @@ rule-providers:
     interval: 86400
     url: https://ruleset.skk.moe/Clash/non_ip/microsoft_cdn.txt
     path: ./ruleset/dns_microsoft_cdn.list
+  block_foreign_quic:
+    type: inline
+    format: text
+    behavior: classical
+    payload:
+      - AND,((NETWORK,UDP),(DST-PORT,443),(NOT,((OR,((RULE-SET,cn),(RULE-SET,apple_cn_regex),(RULE-SET,apple_download_direct),(RULE-SET,apple_download_direct_cdn_regex),(RULE-SET,private),(RULE-SET,synology),(RULE-SET,nvidia_cn),(RULE-SET,apple_cn),(RULE-SET,microsoft_cn),(RULE-SET,domestic_custom_domains),(RULE-SET,dns_microsoft_cdn),(RULE-SET,game_platforms_download_cn),(RULE-SET,dns_domestic_cdn),(RULE-SET,domestic_vendors),(RULE-SET,geolocation-cn),(RULE-SET,cn_tld),(RULE-SET,private_ip,no-resolve),(RULE-SET,cn_ip,no-resolve),(RULE-SET,apple_other_domains))))))
 rules:
   - DST-PORT,53,内置DNS
   - DST-PORT,853,REJECT
+  - RULE-SET,block_foreign_quic,REJECT
   - RULE-SET,apple_cn_regex,直连
-  - RULE-SET,block_siri_quic,REJECT
   - RULE-SET,apple_siri_domains,Siri Ai/Apple Intelligence
   - RULE-SET,apple_icloud_content,Siri Ai/Apple Intelligence
   - RULE-SET,apple_siri_regex,Siri Ai/Apple Intelligence

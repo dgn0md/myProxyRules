@@ -29,7 +29,7 @@
 | **服务组 CDN/CNAME 正则** | `ai_cdn_regex`（Anthropic/Claude、OpenAI/ChatGPT/Codex、xAI/Grok、Meta AI/Muse、OpenRouter/Groq/Mistral/Cohere/Windsurf/Codeium 等 Cloudflare CNAME，OpenAI/OAI Azure Edge/Front Door/Blob 与 ChatGPT WebPubSub，以及 Google AI/Gemini/Antigravity/CloudCode/Vertex 环境变体）、`github_cdn_regex`、`telegram_cdn_regex`、`overseas_games_cdn_regex`、`tiktok_cdn_regex`（含 `worldfcdn` 与 `tiktok_custom` 字节海外共享域）、`twitter_cdn_regex`、`meta_cdn_regex`、`line_cdn_regex`、`netflix_cdn_regex`、`pikpak_cdn_regex`、`spotify_cdn_regex`、`crypto_cdn_regex`、`paypal_cdn_regex`、`patreon_cdn_regex` 与 `ehentai_cdn_regex` 覆盖正例命中、跨组优先级（`AI` 先于 `Google`/`GitHub`/`Microsoft`/`Twitter`）与负例排除边界，且 DNS policy 跟随对应服务组。 |
 | **DNS 与防泄漏** | 国内 policy 与节点引导使用阿里/腾讯 DoH `#DIRECT`；默认查询使用 Cloudflare 与 Google 的 HTTPS/TCP DoH；`default-nameserver` 使用阿里/腾讯 IP DoH；验证 13 组国内厂商 `AND NOT` 命中/排除、`geolocation-cn`、`+.cn`、白名单 CDN、游戏下载直连与名单外查询（回环上游计数器，不产生公网业务查询）。 |
 | **官方端点与公共 Tracker** | 回环验证 TikTok API、OpenAI CDN、Copilot Web PubSub、GitHub Actions / Packages、Microsoft 365、Bybit 区域 API、Epic 下载及 FCM 设备主机的首条匹配。覆盖共享 Azure 和相似域名的排除边界、`apzones.com` 的国内 DNS 开关，以及从 `public_tracker` 与 `tracker` 差集中抽取的实际成员。 |
-| **嗅探与测速** | 合成 QUIC v1/v2 Initial 与 HTTP/TLS 验证纯 IP 嗅探与目标改写。Siri 回环验证三个规则集的 UDP/443 拒绝，以及 Fastly TCP/443、UDP/8443 和 GitHub QUIC 的正常分流。本地 TLS 代理模拟 200/204/500/302/超时，验证 Apple HTTPS 200 测速期望状态。 |
+| **嗅探与测速** | 合成 QUIC v1/v2 Initial 与 HTTP/TLS 验证纯 IP 嗅探与目标改写。全局 QUIC 回环验证 Siri 与 GitHub 的 UDP/443 拒绝、国内和显式直连例外，以及 Fastly TCP/443 与 UDP/8443 的正常分流。本地 TLS 代理模拟 200/204/500/302/超时，验证 Apple HTTPS 200 测速期望状态。 |
 | **可选缓存压测** | `MYPROXY_CACHE_BENCH=1 ./tools/npmw run native:check` 对比 ARC/LRU 合成负载表现，仅作参考，不作门禁。 |
 
 ## 3. CI 与真机验收边界

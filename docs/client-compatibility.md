@@ -28,7 +28,7 @@ npm run build:targets -- --target all --check
 | **直连节点变体** | 5 种 IPv4/IPv6 偏好直连 | 合并为 `DIRECT` | 合并为 `DIRECT` | 合并为 `DIRECT` | 合并为 `DIRECT` |
 | **国内服务规则** | 13 组 `AND NOT @!cn` + `.cn` | 沿用 Mihomo | 保留 `.cn`；省略 `AND NOT` 厂商规则 | 同左 | 同左 |
 | **DNS 能力** | 完整 `nameserver-policy` + 启动 DoH + Fake-IP | 沿用 Mihomo DNS | DoH + 劫持 + 跟随出站规则（动态 rule-set 映射不完整） | 主/备 DoH（无 system fallback；按组动态解析不等价） | DoH + 静态精确/后缀条目（不继承服务组出口，无动态 MRS policy） |
-| **Siri 组 QUIC** | 默认拒绝组内目标的 UDP/443 | 同左 | 省略组合规则 | 同左 | 同左 |
+| **代理 QUIC** | 默认拒绝代理目标的 UDP/443，保留国内和显式直连例外 | 同左 | 省略组合规则 | 同左 | 同左 |
 | **脚本 / 重写 / 模块** | `mihomoScript.js` | 不生成 Stash 专属脚本 | 不生成 `.sgmodule`/JS | 不生成 `.module`/JS | 不生成重写/任务/资源解析脚本 |
 
 ## 3. 保守省略项（Surge / Shadowrocket / Quantumult X）

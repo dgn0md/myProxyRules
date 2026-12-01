@@ -18,7 +18,7 @@
 | 优先级 | `nameserver-policy` 区段 | 说明 |
 | --- | --- | --- |
 | 1 | `use-application-dns.net`、`rule-set:private` | 禁用浏览器 DoH 旁路并保护私网查询。 |
-| 2 | `apple_cn_regex` → `apple_siri_domains` / `apple_icloud_content` / `apple_siri_regex` → `apple_proxy_domains` / `apple_tv` / `apple_media_regex` → `apple_other_domains` → `apple_download_direct` → `apple_proxy` → `category-ads-all` / `httpdns` | 与 `rules` 保持一致的域名优先级。`拦截SiriQUIC` 只参与 UDP/443 连接匹配，三组 Siri 规则的 DNS policy 仍跟随 Siri 组。 |
+| 2 | `apple_cn_regex` → `apple_siri_domains` / `apple_icloud_content` / `apple_siri_regex` → `apple_proxy_domains` / `apple_tv` / `apple_media_regex` → `apple_other_domains` → `apple_download_direct` → `apple_proxy` → `category-ads-all` / `httpdns` | 与 `rules` 保持一致的域名优先级。`拦截代理QUIC` 只参与 UDP/443 连接匹配。三组 Siri 规则的 DNS policy 跟随 Siri 组。 |
 | 3 | 前置直连与明确服务集合（`synology`、`nvidia_cn`、`apple_cn`、`microsoft_cn`、`domestic_custom_domains`、`dns_microsoft_cdn`、各代理服务组及 `ai_custom`/`emby_custom`/`emby_keyword`、`game_platforms_download_cn` 等） | 保护下载 CDN 子集与海外服务专属解析出口。 |
 | 4 | `rule-set:dns_domestic_cdn` → `domestic_vendors`（汇总 13 组 `domestic AND NOT domestic_noncn`）→ `geolocation-cn` → `cn_tld`（`+.cn`） | `dns_domestic_cdn` 与 `geolocation-cn` 默认常驻；`domestic_vendors` 与 `cn_tld` 随 `国内服务优先直连` 启停，避免抢占上方服务/广告。 |
 | 5 | `rule-set:category-stun` → `rule-set:geolocation-!cn` → 默认 `nameserver` | 其余海外公共 STUN 与海外域名走默认代理出口解析。 |

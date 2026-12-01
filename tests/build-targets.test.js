@@ -199,8 +199,8 @@ test('inline domain rule-sets expand into native client rules and Quantumult X D
     assert.ok(text.includes('DOMAIN,api.spark-fintech.com,Crypto'));
   }
   for (const text of [surge, shadowrocket, qx]) {
-    assert.match(text, /COMPATIBILITY: omitted: block_siri_quic /);
-    assert.doesNotMatch(text, /^RULE-SET,block_siri_quic,/m);
+    assert.match(text, /COMPATIBILITY: omitted: block_foreign_quic /);
+    assert.doesNotMatch(text, /^RULE-SET,block_foreign_quic,/m);
   }
   assert.ok(qx.includes('host-suffix, issuer.apple.com, Siri Ai/Apple Intelligence'));
   assert.ok(qx.includes('host, openai-api.arkoselabs.com, AI'));

@@ -4,11 +4,11 @@
  * 来源：最初基于 AIsouler/MyClash（commit 4861619be366c7bacabfed6d581bb8c450de1ca1），现由本项目独立维护。
  * 许可：MIT License；Copyright (c) 2026 dgn0md、AIsouler。
  *
- * 最新 Raw SHA-256：e013b5e1c0eb5524e1d00097c7c53d97733b2599526d2eb361ec56408b279eb7
+ * 最新 Raw SHA-256：be97f790fef1476ccbe942748ddd205b262b876c682e4bf4aeb615100a73886f
  * Raw 脚本：https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Script/mihomoScript.js
  * CDN 脚本：https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Script/mihomoScript.cdn.js
  *
- * 缓存 CDN SHA-256：2eb353258462870ac48ca5561136ef5827948873de36358cf83b238e4471b0c5
+ * 缓存 CDN SHA-256：f2f9543b011e9c344fa333d54d7e67c425c5921f55a853b5a526686aaab3175c
  */
 
 // --- 静态配置区域 ---
@@ -58,7 +58,6 @@ const ruleOptionsEnable = {
 
   // Apple 精细分流组：AI/Siri 与产品地区服务各自共用一个出口选择器。
   Apple智能分流: true, // PCC、Apple Intelligence、Siri、地区检测及部分共享端点，默认美国；无允许地区候选时拒绝
-  拦截SiriQUIC: true, // 仅拒绝 Siri 组目标的 UDP/443，允许客户端回退到 TCP
   AppleProxy: true, // AppleProxy 动态集合、产品入口与 Apple IP，默认美国并可选直连
   Apple媒体代理: false, // iTunes/App Store/Arcade 共用购买与媒体接口；会增加 Music/商店代理流量
   Apple下载直连: true, // 模型/系统资源下载保持国内 CDN；关闭后交给 Apple 其他服务组
@@ -81,7 +80,7 @@ const ruleOptionsEnable = {
   过滤低倍率: false, // 是否过滤低倍率节点
   过滤高倍率: false, // 是否过滤高倍率节点
   过滤公告信息项: true, // 是否过滤公告、信息和无地区节点
-  拦截代理QUIC: false, // 是否屏蔽非国内目标的 QUIC 流量
+  拦截代理QUIC: true, // 默认拒绝代理目标的 UDP/443，保留国内和显式直连例外
   节点IPv4优先: false, // 是否将订阅节点统一为 IPv4 优先（与“节点IPv6优先”同时开启时不生效）
   节点IPv6优先: false, // 是否将订阅节点统一为 IPv6 优先（与“节点IPv4优先”同时开启时不生效）
   链式代理: false, // 是否启用链式代理（自定义节点作为落地节点，经“链式中转”策略组中转）
@@ -136,9 +135,6 @@ const announcementFilter =
 // 定义全局软排除节点的正则表达式，用于排除非地区信息节点。
 const excludeFilter =
   /群|返利|循环|官网|客服|网站|网址|获取|订阅|流量|到期|机场|下次|版本|官址|过期|已用|联系|邮箱|工单|贩卖|通知|倒卖|防止|国内|地址|频道|电报|无法|说明|提示|访问|支持|教程|关注|更新|作者|加入|超时|收藏|优惠|福利|邀请|好友|失联|选择|剩余|公益|发布|DIZTNA|通路|登录|禁止|定时|渠道|牢记|永久|余额|阁下|本站|刷新|导航|建议|重置|以下|过滤|⚠️|@|t\.me\/\+|\bexpire\b|\bhttps?:\/\/|\.com|\btraffic\b/iu;
-
-// 拦截代理QUIC
-const blockForeignQuic = ['RULE-SET,block_foreign_quic,REJECT'];
 
 // 直连节点
 const directProxies = [
@@ -450,9 +446,6 @@ const baseRuleProviders = {
 
   fakeip_filter: geositeProvider('fakeip-filter'),
   apple_siri_domains: inlineDomainProvider(appleRealIpEndpoints),
-  block_foreign_quic: inlineClassicalProvider([
-    'AND,((NETWORK,UDP),(DST-PORT,443),(NOT,((OR,((RULE-SET,cn),(RULE-SET,cn_ip,no-resolve))))))',
-  ]),
   cn: geositeProvider('cn'),
   douyin: geositeProvider('douyin'),
 };
@@ -1883,7 +1876,6 @@ function main(config) {
   newConfig['rules'] = [
     ...priorityRules,
     ...prefixRules,
-    ...(ruleOptionsEnable.拦截代理QUIC ? blockForeignQuic : []),
     ...functionalRules,
     ...domesticServiceRules,
     geolocationCnRule,
@@ -2001,15 +1993,7 @@ function applyAppleRouting(config, options) {
         apple_siri_regex: appleSiriRegexRuleProvider,
       };
       Object.assign(config['rule-providers'], siriProviders);
-      const providerNames = Object.keys(siriProviders);
-      if (options.拦截SiriQUIC) {
-        const domainMatches = providerNames.map((provider) => `(RULE-SET,${provider})`).join(',');
-        config['rule-providers'].block_siri_quic = inlineClassicalProvider([
-          `AND,((NETWORK,UDP),(DST-PORT,443),(OR,(${domainMatches})))`,
-        ]);
-        specialRules.push('RULE-SET,block_siri_quic,REJECT');
-      }
-      specialRules.push(...providerNames.map((provider) => `RULE-SET,${provider},${appleAiGroupName}`));
+      specialRules.push(...Object.keys(siriProviders).map((provider) => `RULE-SET,${provider},${appleAiGroupName}`));
       if (!config.dns['fake-ip-filter'].includes('rule-set:apple_siri_regex')) {
         config.dns['fake-ip-filter'].push('rule-set:apple_siri_regex');
       }
@@ -2168,6 +2152,21 @@ function applyDnsPolicies(config, options, { specialRules, specialIpRules }) {
     remainingRules.splice(insertIndex, 0, ...specialIpRules);
   }
   config.rules = [...safetyRules, ...specialRules, ...remainingRules];
+  if (options.拦截代理QUIC) {
+    // Refuse UDP/443 before proxy routes while keeping the generated direct rules usable.
+    const directTarget = /,直连(?=,no-resolve$|$)/;
+    const exceptions = [
+      'RULE-SET,cn',
+      ...config.rules.filter((rule) => directTarget.test(rule)).map((rule) => rule.replace(directTarget, '')),
+    ];
+    if (options.Apple其他默认直连 && config['rule-providers'].apple_other_domains)
+      exceptions.push('RULE-SET,apple_other_domains');
+    const directMatches = exceptions.map((rule) => `(${rule})`).join(',');
+    config['rule-providers'].block_foreign_quic = inlineClassicalProvider([
+      `AND,((NETWORK,UDP),(DST-PORT,443),(NOT,((OR,(${directMatches})))))`,
+    ]);
+    config.rules.splice(safetyRules.length, 0, 'RULE-SET,block_foreign_quic,REJECT');
+  }
 
   const domainRuleSetEgress = new Map();
   const literalDomainEgress = new Map();

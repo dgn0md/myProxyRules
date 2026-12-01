@@ -12,7 +12,13 @@ const { build } = require('./build');
 const { fixtures, freePort } = require('./runtime-routing');
 const { probeQuic } = require('./native-quic');
 const fastlyRelay = 'apple-relay.fastly-edge.com';
-const relayIp = '192.0.2.60';
+// QUIC's direct exemptions include documentation IP ranges, so use the existing overseas IP fixture.
+const relayIp = '20.205.243.166';
+const directQuicCases = [
+  ['apzones.com', '直连', 'apple_cn_regex'],
+  ['assets.cdn-apple.com', '直连', 'apple_download_direct'],
+  ['setup.icloud.com', 'Other Apple Service', 'apple_other_domains'],
+];
 async function probe({ port, api, host, protocol, expected, payload, ip = '20.205.243.166' }) {
   const socket = net.connect(port, '127.0.0.1');
   socket.on('error', () => {});
@@ -73,19 +79,27 @@ async function probe({ port, api, host, protocol, expected, payload, ip = '20.20
 }
 async function verifySniffing({ binary, rulesDir, temp }) {
   const evidence = [];
-  for (const enabled of [false, true]) {
+  for (const [enabled, blockQuic] of [
+    [false, false],
+    [true, false],
+    [true, true],
+  ]) {
     const local = await fixtures();
-    const dir = path.join(temp, `sniff-${enabled}`);
+    const dir = path.join(temp, `sniff-${enabled}-${blockQuic}`);
     fs.mkdirSync(dir);
     const port = await freePort();
     const controller = await freePort();
     // Exercise the actual generated sniffer settings, including the public off switch.
-    const config = build({ settings: { options: { 域名嗅探: enabled } } }).config;
+    const config = build({ settings: { options: { 域名嗅探: enabled, 拦截代理QUIC: blockQuic } } }).config;
     config.tun.enable = false;
     config.ntp.enable = false;
     config.dns.listen = '';
     config.dns['use-hosts'] = true;
-    config.hosts = { 'github.com': '20.205.243.166', [fastlyRelay]: relayIp };
+    config.hosts = {
+      'github.com': '20.205.243.166',
+      [fastlyRelay]: relayIp,
+      ...Object.fromEntries(directQuicCases.map(([host]) => [host, relayIp])),
+    };
     for (const key of ['nameserver', 'direct-nameserver', 'proxy-server-nameserver'])
       config.dns[key] = ['rcode://success'];
     for (const key of Object.keys(config.dns['nameserver-policy']))
@@ -152,6 +166,42 @@ async function verifySniffing({ binary, rulesDir, temp }) {
         await new Promise((resolve) => setTimeout(resolve, 100));
       }
       assert.ok(ready, logs);
+      if (blockQuic) {
+        const quicProbe = { port, api, enabled, version: 1, local, ip: relayIp };
+        for (const host of [fastlyRelay, 'cp4.cloudflare.com', 'quic-probe.icloud-content.com', 'github.com']) {
+          evidence.push(
+            await probeQuic({
+              ...quicProbe,
+              host,
+              expected: 'REJECT',
+              expectedRule: 'block_foreign_quic',
+              getLogs: () => logs,
+            }),
+          );
+        }
+        for (const [host, expected, expectedRule] of directQuicCases) {
+          evidence.push(await probeQuic({ ...quicProbe, host, expected, expectedRule }));
+        }
+        evidence.push(
+          await probeQuic({
+            ...quicProbe,
+            host: fastlyRelay,
+            destinationPort: 8443,
+            expected: 'Siri Ai/Apple Intelligence',
+            expectedRule: 'apple_siri_regex',
+          }),
+          await probe({
+            port,
+            api,
+            host: fastlyRelay,
+            protocol: 'TLS',
+            expected: 'Siri Ai/Apple Intelligence',
+            payload: 'apple_siri_regex',
+            ip: relayIp,
+          }),
+        );
+        continue;
+      }
       const cases = enabled
         ? [
             { host: 'github.com', protocol: 'TLS', expected: 'GitHub', payload: 'github' },
@@ -198,29 +248,6 @@ async function verifySniffing({ binary, rulesDir, temp }) {
         : [{ host: 'github.com', protocol: 'TLS', expected: 'Microsoft', payload: 'microsoft_ip' }];
       for (const entry of cases) evidence.push({ enabled, ...(await probe({ port, api, ...entry })) });
       for (const version of [1, 2]) evidence.push(await probeQuic({ port, api, enabled, version, local }));
-      if (enabled) {
-        const quicProbe = { port, api, enabled, version: 1, local, ip: relayIp };
-        for (const host of [fastlyRelay, 'cp4.cloudflare.com', 'quic-probe.icloud-content.com']) {
-          evidence.push(
-            await probeQuic({
-              ...quicProbe,
-              host,
-              expected: 'REJECT',
-              expectedRule: 'block_siri_quic',
-              getLogs: () => logs,
-            }),
-          );
-        }
-        evidence.push(
-          await probeQuic({
-            ...quicProbe,
-            host: fastlyRelay,
-            destinationPort: 8443,
-            expected: 'Siri Ai/Apple Intelligence',
-            expectedRule: 'apple_siri_regex',
-          }),
-        );
-      }
     } finally {
       fs.writeFileSync(path.join(dir, 'runtime.log'), logs);
       if (child.exitCode === null) {
