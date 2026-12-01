@@ -1,7 +1,7 @@
 # myProxyRules Mihomo 全量静态配置
 # 来源：最初基于 AIsouler/MyClash（commit 4861619be366c7bacabfed6d581bb8c450de1ca1），现由本项目独立维护。
 # 许可：MIT License；Copyright (c) 2026 dgn0md、AIsouler。
-# 最新 Raw SHA-256：6ba5dbcc1c0e9f8b0efeaa87f60a16ea603e5d38a522d11857a5db2c46e7dd81
+# 最新 Raw SHA-256：41d875718bacc4950bff5658e72f1163b9beee4f9db1024330e1ec7fac5bc43b
 # Raw 配置：https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Config/mihomoConfig.yaml
 # CDN 配置：https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Config/mihomoConfig.cdn.yaml
 # 仅适用于 Mihomo。关闭客户端 DNS 覆写。第一次使用请填 proxy-providers.订阅.url。
@@ -2609,7 +2609,7 @@ rule-providers:
     format: text
     behavior: classical
     payload:
-      - DOMAIN-REGEX,(^|\.)(apple\.com|icloud\.com|mzstatic\.com|cdn-apple\.com)\.(edgesuite|edgekey|akamaized|akadns)\.net$
+      - DOMAIN-REGEX,(^|\.)(apple\.(com|cn)|icloud\.com|mzstatic\.com|cdn-apple\.com)\.(edgesuite|edgekey|akamaized|akadns)\.net$
   telegram:
     type: http
     format: mrs
@@ -3150,7 +3150,7 @@ rule-providers:
     format: text
     behavior: classical
     payload:
-      - AND,((DOMAIN-REGEX,(^|\.)(apple\.com|icloud\.com|icloud-content\.com|cdn-apple\.com|aaplimg\.com|apple-dns\.(com|net)|ls-apple\.com\.akadns\.net)(\.cn)?(\.(edgesuite|edgekey|akamaized|akadns)\.net)?$),(DOMAIN-REGEX,(^|[.-])cn([.-]|$)))
+      - AND,((DOMAIN-REGEX,(^|\.)(apple\.(com|cn)|icloud\.com|icloud-content\.com|cdn-apple\.com|aaplimg\.com|apple-dns\.(com|net)|ls-apple\.com\.akadns\.net)(\.cn)?(\.(edgesuite|edgekey|akamaized|akadns)\.net)?$),(DOMAIN-REGEX,(^|[.-])cn([.-]|$)))
   apple_icloud_content:
     type: inline
     behavior: domain
@@ -3167,7 +3167,7 @@ rule-providers:
       - DOMAIN-REGEX,^mask(-[a-z0-9]+)?(\.[a-z0-9-]+)*\.(icloud\.com|apple-dns\.net)(\.(edgesuite|edgekey|akamaized|akadns)\.net)?$
       - DOMAIN-REGEX,(^|\.)apple-relay\.(apple\.com|cloudflare\.com|fastly-edge\.com|akamaized\.net|(mask\.)?apple-dns\.net)$
       - AND,((DOMAIN-REGEX,ssl\.ls\.apple\.com(\.(edgesuite|edgekey|akamaized|akadns)\.net|\.([a-z0-9-]+\.)*aaplimg\.com)?$|(^|\.)ls-apple\.com\.akadns\.net$),(NOT,((DOMAIN-REGEX,(^|[.-])cn([.-]|$)))))
-      - AND,((DOMAIN-REGEX,^(mesu|bag|configuration|gdmf|swallow|sequoia|dejavu|gs-loc)(-[a-z0-9]+)*(\.(itunes|ls))?\.(apple\.com\.(akadns|edgesuite|edgekey|akamaized)\.net|itunes-apple\.com\.akadns\.net|([a-z0-9-]+\.)*aaplimg\.com)$),(NOT,((DOMAIN-REGEX,(^|[.-])(cn|china)([.-]|$)))))
+      - AND,((DOMAIN-REGEX,^((mesu|bag|configuration|gdmf|swallow|sequoia|dejavu|gs-loc)(-[a-z0-9]+)*(\.(itunes|ls))?\.(apple\.com\.(akadns|edgesuite|edgekey|akamaized)\.net|itunes-apple\.com\.akadns\.net|([a-z0-9-]+\.)*aaplimg\.com)|mesu-cdn\.origin-apple\.com\.akadns\.net)$),(NOT,((DOMAIN-REGEX,(^|[.-])(cn|china)([.-]|$)))))
       - AND,((DOMAIN-REGEX,^(tis\.)?gateway\.icloud\.com\.(edgesuite|edgekey|akamaized|akadns)\.net$),(NOT,((DOMAIN-REGEX,(^|[.-])(cn|china)([.-]|$)))))
   apple_proxy_domains:
     type: inline

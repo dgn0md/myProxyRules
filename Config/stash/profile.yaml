@@ -1,7 +1,7 @@
 # myProxyRules Stash profile
 # Raw profile: https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Config/stash/profile.yaml
 # CDN profile: https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Config/stash/profile.cdn.yaml
-# Raw SHA-256: da0456f21846b3d075fbac9fd3cd3dbe3f4e0f03b5dd85c3c72f42efd00bc93d
+# Raw SHA-256: 2112bc45a4c29179ecb5c7ff68e426c98dd6bb9124a19e2bb4e8e4d17b558e84
 dns:
   enable: true
   ipv6: true
@@ -2543,7 +2543,7 @@ rule-providers:
     format: text
     behavior: classical
     payload:
-      - DOMAIN-REGEX,(^|\.)(apple\.com|icloud\.com|mzstatic\.com|cdn-apple\.com)\.(edgesuite|edgekey|akamaized|akadns)\.net$
+      - DOMAIN-REGEX,(^|\.)(apple\.(com|cn)|icloud\.com|mzstatic\.com|cdn-apple\.com)\.(edgesuite|edgekey|akamaized|akadns)\.net$
   telegram:
     type: http
     format: mrs
@@ -3084,7 +3084,7 @@ rule-providers:
     format: text
     behavior: classical
     payload:
-      - AND,((DOMAIN-REGEX,(^|\.)(apple\.com|icloud\.com|icloud-content\.com|cdn-apple\.com|aaplimg\.com|apple-dns\.(com|net)|ls-apple\.com\.akadns\.net)(\.cn)?(\.(edgesuite|edgekey|akamaized|akadns)\.net)?$),(DOMAIN-REGEX,(^|[.-])cn([.-]|$)))
+      - AND,((DOMAIN-REGEX,(^|\.)(apple\.(com|cn)|icloud\.com|icloud-content\.com|cdn-apple\.com|aaplimg\.com|apple-dns\.(com|net)|ls-apple\.com\.akadns\.net)(\.cn)?(\.(edgesuite|edgekey|akamaized|akadns)\.net)?$),(DOMAIN-REGEX,(^|[.-])cn([.-]|$)))
   apple_icloud_content:
     type: inline
     behavior: domain
@@ -3101,7 +3101,7 @@ rule-providers:
       - DOMAIN-REGEX,^mask(-[a-z0-9]+)?(\.[a-z0-9-]+)*\.(icloud\.com|apple-dns\.net)(\.(edgesuite|edgekey|akamaized|akadns)\.net)?$
       - DOMAIN-REGEX,(^|\.)apple-relay\.(apple\.com|cloudflare\.com|fastly-edge\.com|akamaized\.net|(mask\.)?apple-dns\.net)$
       - AND,((DOMAIN-REGEX,ssl\.ls\.apple\.com(\.(edgesuite|edgekey|akamaized|akadns)\.net|\.([a-z0-9-]+\.)*aaplimg\.com)?$|(^|\.)ls-apple\.com\.akadns\.net$),(NOT,((DOMAIN-REGEX,(^|[.-])cn([.-]|$)))))
-      - AND,((DOMAIN-REGEX,^(mesu|bag|configuration|gdmf|swallow|sequoia|dejavu|gs-loc)(-[a-z0-9]+)*(\.(itunes|ls))?\.(apple\.com\.(akadns|edgesuite|edgekey|akamaized)\.net|itunes-apple\.com\.akadns\.net|([a-z0-9-]+\.)*aaplimg\.com)$),(NOT,((DOMAIN-REGEX,(^|[.-])(cn|china)([.-]|$)))))
+      - AND,((DOMAIN-REGEX,^((mesu|bag|configuration|gdmf|swallow|sequoia|dejavu|gs-loc)(-[a-z0-9]+)*(\.(itunes|ls))?\.(apple\.com\.(akadns|edgesuite|edgekey|akamaized)\.net|itunes-apple\.com\.akadns\.net|([a-z0-9-]+\.)*aaplimg\.com)|mesu-cdn\.origin-apple\.com\.akadns\.net)$),(NOT,((DOMAIN-REGEX,(^|[.-])(cn|china)([.-]|$)))))
       - AND,((DOMAIN-REGEX,^(tis\.)?gateway\.icloud\.com\.(edgesuite|edgekey|akamaized|akadns)\.net$),(NOT,((DOMAIN-REGEX,(^|[.-])(cn|china)([.-]|$)))))
   apple_proxy_domains:
     type: inline

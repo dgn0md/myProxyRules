@@ -420,6 +420,8 @@ async function verifyDnsWhitelist({ binary, rulesDir, temp, snapshotReader }) {
               ['chatgpt.com', false],
               ['guzzoni.apple.com', false],
               ['mesu.apple.com', false],
+              ['mesu-cdn.origin-apple.com.akadns.net', false],
+              ['api.smoot.apple.cn', options.国内服务优先直连 !== false],
               ['updates.cdn-apple.com', true],
               ['gs-loc-cn.apple.com', options.国内服务优先直连 !== false],
             ];
