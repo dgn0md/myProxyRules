@@ -77,7 +77,19 @@ async function initial(host, version) {
   for (let i = 0; i < 4; i++) packet[prefix.length + i] ^= mask[i + 1];
   return packet;
 }
-async function probeQuic({ port, api, enabled, version, local }) {
+async function probeQuic({
+  port,
+  api,
+  enabled,
+  version,
+  local,
+  host = 'github.com',
+  ip = '20.205.243.166',
+  destinationPort = 443,
+  expected = enabled ? 'GitHub' : 'Microsoft',
+  expectedRule = enabled ? 'github' : 'microsoft_ip',
+  getLogs,
+}) {
   const control = net.connect(port, '127.0.0.1');
   control.on('error', () => {});
   const udp = dgram.createSocket('udp4');
@@ -93,28 +105,50 @@ async function probeQuic({ port, api, enabled, version, local }) {
     assert.equal(reply[1], 0);
     assert.equal(reply[3], 1);
     const relayPort = reply.readUInt16BE(8);
-    const payload = await initial('github.com', version);
-    const envelope = Buffer.concat([Buffer.from([0, 0, 0, 1, 20, 205, 243, 166, 1, 187]), payload]);
+    const payload = await initial(host, version);
+    const header = Buffer.from([0, 0, 0, 1, ...ip.split('.').map(Number), 0, 0]);
+    header.writeUInt16BE(destinationPort, 8);
+    const envelope = Buffer.concat([header, payload]);
     const before = local.udpDatagrams();
     udp.send(envelope, relayPort, '127.0.0.1');
+    const sourcePort = String(udp.address().port);
+    if (expected === 'REJECT') {
+      // The reject adapter closes UDP immediately, before /connections can reliably see it.
+      const match = `--> ${host}:${destinationPort} match RuleSet(${expectedRule}) using REJECT`;
+      const rejected = () =>
+        getLogs()
+          .split('\n')
+          .some((line) => line.includes(`:${sourcePort}`) && line.includes(match));
+      for (let i = 0; i < 50 && !rejected(); i++) await new Promise((resolve) => setTimeout(resolve, 50));
+      assert.ok(rejected(), `missing QUIC v${version} rejection for ${host}: ${getLogs()}`);
+      assert.equal(local.udpDatagrams(), before, 'rejected QUIC reached the loopback UDP sink');
+      return { enabled, version, host, destinationPort, rule: expectedRule, expected };
+    }
     let connection;
     for (let i = 0; i < 50; i++) {
       connection = (await api('/connections')).connections?.find(
-        (entry) => entry.metadata.network === 'udp' && String(entry.metadata.sourcePort) === String(udp.address().port),
+        (entry) => entry.metadata.network === 'udp' && String(entry.metadata.sourcePort) === sourcePort,
       );
       if (connection) break;
       await new Promise((resolve) => setTimeout(resolve, 50));
     }
     assert.ok(connection, `missing QUIC v${version} connection`);
-    if (enabled) assert.equal(connection.metadata.host, 'github.com');
-    else assert.equal(connection.metadata.destinationIP, '20.205.243.166');
-    assert.ok(connection.chains.includes(enabled ? 'GitHub' : 'Microsoft'), JSON.stringify(connection));
-    assert.equal(connection.rulePayload, enabled ? 'github' : 'microsoft_ip');
-    if (enabled) assert.equal(connection.metadata.sniffHost, 'github.com');
+    if (enabled) assert.equal(connection.metadata.host, host);
+    else assert.equal(connection.metadata.destinationIP, ip);
+    assert.ok(connection.chains.includes(expected), JSON.stringify(connection));
+    assert.equal(connection.rulePayload, expectedRule);
+    if (enabled) assert.equal(connection.metadata.sniffHost, host);
     for (let i = 0; i < 50 && local.udpDatagrams() === before; i++)
       await new Promise((resolve) => setTimeout(resolve, 50));
     assert.ok(local.udpDatagrams() > before, 'QUIC datagram did not reach the loopback UDP sink');
-    return { enabled, version, rule: connection.rulePayload, sniffHost: connection.metadata.sniffHost };
+    return {
+      enabled,
+      version,
+      host,
+      destinationPort,
+      rule: connection.rulePayload,
+      sniffHost: connection.metadata.sniffHost,
+    };
   } finally {
     control.destroy();
     udp.close();

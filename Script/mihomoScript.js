@@ -4,7 +4,7 @@
  * 来源：最初基于 AIsouler/MyClash（commit 4861619be366c7bacabfed6d581bb8c450de1ca1），现由本项目独立维护。
  * 许可：MIT License；Copyright (c) 2026 dgn0md、AIsouler。
  *
- * 最新 Raw SHA-256：b533dd3b21f04efc78972add0df4574b3ffcea0b9b12212c48ba504515a810a5
+ * 最新 Raw SHA-256：9ceb5ce3035891e4b2d6d5f90c7c4887e57cf7def12e3ceb81ecb92634af37c8
  * Raw 脚本：https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Script/mihomoScript.js
  * CDN 脚本：https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Script/mihomoScript.cdn.js
  */
@@ -56,6 +56,7 @@ const ruleOptionsEnable = {
 
   // Apple 精细分流组：AI/Siri 与产品地区服务各自共用一个出口选择器。
   Apple智能分流: true, // PCC、Apple Intelligence、Siri、地区检测及部分共享端点，默认美国；无允许地区候选时拒绝
+  拦截SiriQUIC: true, // 仅拒绝 Siri 组目标的 UDP/443，允许客户端回退到 TCP
   AppleProxy: true, // AppleProxy 动态集合、产品入口与 Apple IP，默认美国并可选直连
   Apple媒体代理: false, // iTunes/App Store/Arcade 共用购买与媒体接口；会增加 Music/商店代理流量
   Apple下载直连: true, // 模型/系统资源下载保持国内 CDN；关闭后交给 Apple 其他服务组
@@ -1992,14 +1993,21 @@ function applyAppleRouting(config, options) {
       // Keep Apple AI/Siri on eligible country groups; prefer the US when available.
       group.proxies = selectEligibleRegionProxies(groups);
       delete group['default-selected'];
-      config['rule-providers'].apple_siri_domains = appleSiriDomainsRuleProvider;
-      config['rule-providers'].apple_icloud_content = appleIcloudContentRuleProvider;
-      config['rule-providers'].apple_siri_regex = appleSiriRegexRuleProvider;
-      specialRules.push(
-        `RULE-SET,apple_siri_domains,${appleAiGroupName}`,
-        `RULE-SET,apple_icloud_content,${appleAiGroupName}`,
-        `RULE-SET,apple_siri_regex,${appleAiGroupName}`,
-      );
+      const siriProviders = {
+        apple_siri_domains: appleSiriDomainsRuleProvider,
+        apple_icloud_content: appleIcloudContentRuleProvider,
+        apple_siri_regex: appleSiriRegexRuleProvider,
+      };
+      Object.assign(config['rule-providers'], siriProviders);
+      const providerNames = Object.keys(siriProviders);
+      if (options.拦截SiriQUIC) {
+        const domainMatches = providerNames.map((provider) => `(RULE-SET,${provider})`).join(',');
+        config['rule-providers'].block_siri_quic = inlineClassicalProvider([
+          `AND,((NETWORK,UDP),(DST-PORT,443),(OR,(${domainMatches})))`,
+        ]);
+        specialRules.push('RULE-SET,block_siri_quic,REJECT');
+      }
+      specialRules.push(...providerNames.map((provider) => `RULE-SET,${provider},${appleAiGroupName}`));
       if (!config.dns['fake-ip-filter'].includes('rule-set:apple_siri_regex')) {
         config.dns['fake-ip-filter'].push('rule-set:apple_siri_regex');
       }

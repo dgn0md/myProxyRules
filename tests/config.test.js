@@ -921,24 +921,46 @@ test('dynamic IP rules keep service egress aligned with their domain DNS policy'
     }
   }
 });
-test('Siri AI domain routes use matching DNS policy and precede QUIC rejection in both output modes', () => {
+test('Siri QUIC rejection precedes only Siri traffic and leaves its DNS policy intact in both output modes', () => {
+  const rejectRule = 'RULE-SET,block_siri_quic,REJECT';
+  const providers = ['apple_siri_domains', 'apple_icloud_content', 'apple_siri_regex'];
   for (const subscription of [undefined, clean()]) {
     for (const minimal of [false, true]) {
-      const config = build({
-        subscription,
-        settings: { options: { 极简分流: minimal, 拦截代理QUIC: true } },
-      }).config;
-      const quic = config.rules.indexOf('RULE-SET,block_foreign_quic,REJECT');
-      assert.ok(quic >= 0, 'QUIC reject rule is enabled for this test');
-      for (const provider of ['apple_siri_domains', 'apple_icloud_content', 'apple_siri_regex']) {
+      const options = { 极简分流: minimal };
+      const config = build({ subscription, settings: { options } }).config;
+      const siriQuic = config.rules.indexOf(rejectRule);
+      assert.ok(siriQuic > config.rules.indexOf('RULE-SET,apple_cn_regex,直连'));
+      assert.ok(!config.rules.includes('RULE-SET,block_foreign_quic,REJECT'));
+      assert.deepEqual(providerPayload(config, 'block_siri_quic'), [
+        'AND,((NETWORK,UDP),(DST-PORT,443),(OR,((RULE-SET,apple_siri_domains),(RULE-SET,apple_icloud_content),(RULE-SET,apple_siri_regex))))',
+      ]);
+      assert.equal(policyForRuleSet(config, 'block_siri_quic'), undefined);
+      for (const provider of providers) {
         const index = config.rules.indexOf(`RULE-SET,${provider},${siriAiGroup}`);
-        assert.ok(index >= 0, `missing Siri AI rule-set ${provider}`);
-        assert.ok(index < quic, `${provider} must precede QUIC rejection`);
+        assert.ok(index > siriQuic, `${provider} must follow Siri QUIC rejection`);
         const resolvers = policyForRuleSet(config, provider);
         assert.ok(resolvers, `missing DNS policy for ${provider}`);
         for (const resolver of Array.isArray(resolvers) ? resolvers : [resolvers])
           assert.equal(dnsRouteFor(resolver), siriAiGroup, `${provider} DNS must use ${siriAiGroup}`);
       }
+      const off = build({ subscription, settings: { options: { ...options, 拦截SiriQUIC: false } } }).config;
+      assert.deepEqual(
+        off.rules,
+        config.rules.filter((rule) => rule !== rejectRule),
+      );
+      assert.ok(!Object.hasOwn(off['rule-providers'], 'block_siri_quic'));
+      assert.deepEqual(off.dns, config.dns);
+
+      const globalOnly = build({
+        subscription,
+        settings: { options: { ...options, 拦截SiriQUIC: false, 拦截代理QUIC: true } },
+      }).config;
+      const globalQuic = globalOnly.rules.indexOf('RULE-SET,block_foreign_quic,REJECT');
+      assert.ok(globalQuic > globalOnly.rules.indexOf(`RULE-SET,apple_siri_regex,${siriAiGroup}`));
+
+      const siriOff = build({ subscription, settings: { options: { ...options, [siriAiOption]: false } } }).config;
+      assert.ok(!siriOff.rules.includes(rejectRule));
+      assert.ok(!Object.hasOwn(siriOff['rule-providers'], 'block_siri_quic'));
     }
   }
 });

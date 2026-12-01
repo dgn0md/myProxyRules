@@ -1,8 +1,8 @@
 # myProxyRules Stash profile
 # Raw profile: https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Config/stash/profile.yaml
 # CDN profile: https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Config/stash/profile.cdn.yaml
-# Raw SHA-256: f63a168b6a8ca8ee4c54442efca4e81fc76b0eac0d6d9d6eda2ed9b9cf89771b
-# CDN SHA-256: be7bd5d44c12bcd0656987ac9e470692f5e7f5d581b8a3ff8b72555f56e3071c
+# Raw SHA-256: 99c9da2c937a8e3957e54f91e827af17e080c22c2495ec8a5a5d432e0419d737
+# CDN SHA-256: ed2a2f35efd3aa30c880385a7144a448a978b46ec5086d8052b465a3ed966fce
 dns:
   enable: true
   ipv6: true
@@ -3152,6 +3152,12 @@ rule-providers:
       - AND,((DOMAIN-REGEX,ssl\.ls\.apple\.com(\.(edgesuite|edgekey|akamaized|akadns)\.net|\.([a-z0-9-]+\.)*aaplimg\.com)?$|(^|\.)ls-apple\.com\.akadns\.net$),(NOT,((DOMAIN-REGEX,(^|[.-])cn([.-]|$)))))
       - AND,((DOMAIN-REGEX,^((mesu|bag|configuration|gdmf|swallow|sequoia|dejavu|gs-loc)(-[a-z0-9]+)*(\.(itunes|ls))?\.(apple\.com\.(akadns|edgesuite|edgekey|akamaized)\.net|itunes-apple\.com\.akadns\.net|([a-z0-9-]+\.)*aaplimg\.com)|mesu-cdn\.origin-apple\.com\.akadns\.net)$),(NOT,((DOMAIN-REGEX,(^|[.-])(cn|china)([.-]|$)))))
       - AND,((DOMAIN-REGEX,^(tis\.)?gateway\.icloud\.com\.(edgesuite|edgekey|akamaized|akadns)\.net$),(NOT,((DOMAIN-REGEX,(^|[.-])(cn|china)([.-]|$)))))
+  block_siri_quic:
+    type: inline
+    format: text
+    behavior: classical
+    payload:
+      - AND,((NETWORK,UDP),(DST-PORT,443),(OR,((RULE-SET,apple_siri_domains),(RULE-SET,apple_icloud_content),(RULE-SET,apple_siri_regex))))
   apple_proxy_domains:
     type: inline
     behavior: domain
@@ -3207,6 +3213,7 @@ rules:
   - DST-PORT,53,内置DNS
   - DST-PORT,853,REJECT
   - RULE-SET,apple_cn_regex,直连
+  - RULE-SET,block_siri_quic,REJECT
   - RULE-SET,apple_siri_domains,Siri Ai/Apple Intelligence
   - RULE-SET,apple_icloud_content,Siri Ai/Apple Intelligence
   - RULE-SET,apple_siri_regex,Siri Ai/Apple Intelligence

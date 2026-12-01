@@ -11,6 +11,8 @@ const YAML = require('yaml');
 const { build } = require('./build');
 const { fixtures, freePort } = require('./runtime-routing');
 const { probeQuic } = require('./native-quic');
+const fastlyRelay = 'apple-relay.fastly-edge.com';
+const relayIp = '192.0.2.60';
 async function probe({ port, api, host, protocol, expected, payload, ip = '20.205.243.166' }) {
   const socket = net.connect(port, '127.0.0.1');
   socket.on('error', () => {});
@@ -83,7 +85,7 @@ async function verifySniffing({ binary, rulesDir, temp }) {
     config.ntp.enable = false;
     config.dns.listen = '';
     config.dns['use-hosts'] = true;
-    config.hosts = { 'github.com': '20.205.243.166' };
+    config.hosts = { 'github.com': '20.205.243.166', [fastlyRelay]: relayIp };
     for (const key of ['nameserver', 'direct-nameserver', 'proxy-server-nameserver'])
       config.dns[key] = ['rcode://success'];
     for (const key of Object.keys(config.dns['nameserver-policy']))
@@ -162,10 +164,11 @@ async function verifySniffing({ binary, rulesDir, temp }) {
               payload: 'apple_siri_regex',
             },
             {
-              host: 'apple-relay.apple.com',
+              host: fastlyRelay,
               protocol: 'TLS',
               expected: 'Siri Ai/Apple Intelligence',
               payload: 'apple_siri_regex',
+              ip: relayIp,
             },
             {
               host: 'unlisted-route-check.net',
@@ -195,6 +198,29 @@ async function verifySniffing({ binary, rulesDir, temp }) {
         : [{ host: 'github.com', protocol: 'TLS', expected: 'Microsoft', payload: 'microsoft_ip' }];
       for (const entry of cases) evidence.push({ enabled, ...(await probe({ port, api, ...entry })) });
       for (const version of [1, 2]) evidence.push(await probeQuic({ port, api, enabled, version, local }));
+      if (enabled) {
+        const quicProbe = { port, api, enabled, version: 1, local, ip: relayIp };
+        for (const host of [fastlyRelay, 'cp4.cloudflare.com', 'quic-probe.icloud-content.com']) {
+          evidence.push(
+            await probeQuic({
+              ...quicProbe,
+              host,
+              expected: 'REJECT',
+              expectedRule: 'block_siri_quic',
+              getLogs: () => logs,
+            }),
+          );
+        }
+        evidence.push(
+          await probeQuic({
+            ...quicProbe,
+            host: fastlyRelay,
+            destinationPort: 8443,
+            expected: 'Siri Ai/Apple Intelligence',
+            expectedRule: 'apple_siri_regex',
+          }),
+        );
+      }
     } finally {
       fs.writeFileSync(path.join(dir, 'runtime.log'), logs);
       if (child.exitCode === null) {
