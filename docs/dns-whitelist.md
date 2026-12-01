@@ -8,8 +8,8 @@
 | --- | --- | --- |
 | **启动解析**（`default-nameserver`） | `https://223.5.5.5/dns-query#DIRECT&name-cert-verify=dns.alidns.com`<br>`https://1.12.12.12/dns-query#DIRECT&name-cert-verify=doh.pub` | 仅用于满足 Mihomo IP 字面量要求、解析加密 DoH 服务器域名；不作普通业务兜底。 |
 | **节点引导**（`proxy-server-nameserver`） | `https://dns.alidns.com/dns-query#DIRECT`<br>`https://doh.pub/dns-query#DIRECT` | 解析代理节点域名，避免代理启动前依赖境外 DNS。 |
-| **国内加密 DoH**（显式直连与白名单） | 同上（阿里 / 腾讯 DoH `#DIRECT`） | 显式目标为 `直连` 的域名/集合、`geolocation-cn`、13 组国内厂商 `AND NOT @!cn`、`+.cn`、`dns_domestic_cdn`、`dns_microsoft_cdn`、`game_platforms_download_cn`、`Microsoft`/`FCM` 本地解析、固定 `apple_cn`、5 个 Apple 下载 CDN、无合格 Siri 候选时的普通 Apple 直连回退。 |
-| **服务组专属 DoH** | `https://cloudflare-dns.com/dns-query#<组名>`<br>`https://dns.google/dns-query#<组名>` | 代理服务组的显式域名与动态 rule-set 使用 HTTPS/TCP DoH（`Other Apple Service` 跟随 `Siri Ai/Apple Intelligence`）。 |
+| **国内加密 DoH**（显式直连与白名单） | 同上（阿里 / 腾讯 DoH `#DIRECT`） | 常规的 `直连` 域名/集合、`geolocation-cn`、13 组国内厂商 `AND NOT @!cn`、`+.cn`、`dns_domestic_cdn`、`dns_microsoft_cdn`、`game_platforms_download_cn`、`Microsoft`/`FCM` 本地解析、无合格 Siri 候选时的 Apple 直连回退。 |
+| **服务组专属 DoH** | `https://cloudflare-dns.com/dns-query#<组名>`<br>`https://dns.google/dns-query#<组名>` | 代理服务组的显式域名与动态 rule-set 使用 HTTPS/TCP DoH。Apple 域名规则集统一使用 `Siri Ai/Apple Intelligence` 组。 |
 | **默认国外 DoH**（`nameserver`） | 同上，出口为 `#自动选择ex(大陆%26香港)`（极简或关闭该组时 `#默认代理`） | 未命中上述 policy 的全部普通查询，以及仅因 `cn_ip` 等 IP 兜底直连的未知域名。 |
 | **安全 RCODE** | `rcode://success` / `rcode://name_error` | `rule-set:private`（严格模式 `rcode://success`）、`use-application-dns.net`、广告/HTTPDNS 与无可用候选的拒绝组（`rcode://name_error`）。 |
 
@@ -18,7 +18,7 @@
 | 优先级 | `nameserver-policy` 区段 | 说明 |
 | --- | --- | --- |
 | 1 | `use-application-dns.net`、`rule-set:private` | 禁用浏览器 DoH 旁路并保护私网查询。 |
-| 2 | `apple_cn_regex` → `apple_siri_domains` / `apple_icloud_content` / `apple_siri_regex` → `apple_proxy_domains` / `apple_tv` / `apple_media_regex` → `apple_other_domains` → `apple_download_direct` → `apple_proxy` → `category-ads-all` / `httpdns` | 与 `rules` 保持一致的域名优先级。`拦截代理QUIC` 只参与 UDP/443 连接匹配。三组 Siri 规则的 DNS policy 跟随 Siri 组。 |
+| 2 | `apple_cn_regex` → `apple_siri_domains` / `apple_icloud_content` / `apple_siri_regex` → `apple_proxy_domains` / `apple_tv` / `apple_media_regex` → `apple_other_domains` → `apple_download_direct` → `apple_proxy` → `category-ads-all` / `httpdns` | 与 `rules` 保持一致的域名优先级。`拦截代理QUIC` 只参与 UDP/443 连接匹配。Apple 域名规则的 DNS policy 跟随 Siri 组。 |
 | 3 | 前置直连与明确服务集合（`synology`、`nvidia_cn`、`apple_cn`、`microsoft_cn`、`domestic_custom_domains`、`dns_microsoft_cdn`、各代理服务组及 `ai_custom`/`emby_custom`/`emby_keyword`、`game_platforms_download_cn` 等） | 保护下载 CDN 子集与海外服务专属解析出口。 |
 | 4 | `rule-set:dns_domestic_cdn` → `domestic_vendors`（汇总 13 组 `domestic AND NOT domestic_noncn`）→ `geolocation-cn` → `cn_tld`（`+.cn`） | `dns_domestic_cdn` 与 `geolocation-cn` 默认常驻；`domestic_vendors` 与 `cn_tld` 随 `国内服务优先直连` 启停，避免抢占上方服务/广告。 |
 | 5 | `rule-set:category-stun` → `rule-set:geolocation-!cn` → 默认 `nameserver` | 其余海外公共 STUN 与海外域名走默认代理出口解析。 |
@@ -31,9 +31,9 @@
 | `dns_microsoft_cdn` | Sukka `microsoft_cdn` 下载静态资源；前置直连路由（先于 `Microsoft` 短路命中）与国内 DoH。不扩大为整个 Microsoft/Azure。 |
 | `game_platforms_download_cn` | `category-game-platforms-download@cn`；随 `海外游戏` 组生效并置于 `overseas_games` 之前直接短路直连，保留游戏平台/社区走代理。 |
 | `googlefcm_device` / `microsoft_365` | 连接分别沿用 `FCM` 和 `Microsoft` 的策略选择，DNS 使用阿里/腾讯 DoH。它们先于通用海外规则，覆盖官方列出的 Android 推送配套主机及 Microsoft 365 专用命名空间。 [FCM 网络要求](https://firebase.google.com/docs/cloud-messaging/network-configuration) · [Microsoft 365 全球端点](https://learn.microsoft.com/en-us/microsoft-365/enterprise/urls-and-ip-address-ranges) |
-| `apple_cn_regex` | `apzones.com` 及其子域在 `国内服务优先直连` 开启时优先直连，并使用阿里/腾讯 DoH。 [Apple 企业网络清单](https://support.apple.com/en-us/101555) |
-| `apple_cn` + `apple_download_direct`（5 个 Apple 下载 CDN） | 固定版本 `apple_cn.conf` 与 `apple_download_direct` 内联域名集保留国内 DoH；不引入整份 `apple_cdn`。 |
-| 无合格 Siri 候选回退 | 仅当 Siri 组为 `REJECT` 且 `Apple其他默认直连` 开启时，`rule-set:apple` 与 `rule-set:apple_other_domains`（`setup.icloud.com`）回退国内 DoH。 |
+| `apple_cn_regex` | `apzones.com` 及其子域在 `国内服务优先直连` 开启时优先直连，DNS 跟随 Siri 组。 [Apple 企业网络清单](https://support.apple.com/en-us/101555) |
+| `apple_cn` + `apple_download_direct`（5 个 Apple 下载 CDN） | 固定版本 `apple_cn.conf`、`apple_download_direct` 及下载 CDN 伴生规则继续使用直连路由，DNS 跟随 Siri 组。 |
+| 无合格 Siri 候选回退 | Siri 组无合格候选时，Apple CN 及下载直连规则回退国内 DoH。`Apple其他默认直连` 开启时，`Other Apple Service` 的域名规则也回退国内 DoH。 |
 
 ## 4. 维护红线
 

@@ -15,6 +15,10 @@ const appleProxyGroup = 'AppleProxy';
 const otherAppleGroup = 'Other Apple Service';
 const otherAppleOption = 'Apple其他服务';
 const domesticDnsResolvers = ['https://dns.alidns.com/dns-query#DIRECT', 'https://doh.pub/dns-query#DIRECT'];
+const siriDnsResolvers = [
+  `https://cloudflare-dns.com/dns-query#${siriAiGroup}`,
+  `https://dns.google/dns-query#${siriAiGroup}`,
+];
 const dnsRouteFor = (resolver) => resolver.split('#')[1]?.split('&')[0];
 const autoSelectExMainlandHongKongGroup = '自动选择ex(大陆&香港)';
 const autoSelectExMainlandHongKongOption = '排除大陆香港自动选';
@@ -788,7 +792,7 @@ test('Apple DNS domain suffixes route to AppleProxy with matching DNS', () => {
       const policy = policyForRuleSet(config, 'apple_proxy_domains');
       assert.ok(policy, 'missing DNS policy for apple_proxy_domains');
       for (const resolver of Array.isArray(policy) ? policy : [policy])
-        assert.equal(dnsRouteFor(resolver), appleProxyGroup, `apple_proxy_domains DNS → ${resolver}`);
+        assert.equal(dnsRouteFor(resolver), siriAiGroup, `apple_proxy_domains DNS → ${resolver}`);
       const dynamicRule = `RULE-SET,apple_proxy,${appleProxyGroup}`;
       const dynamicIndex = config.rules.indexOf(dynamicRule);
       assert.ok(dynamicIndex >= 0, `missing ${dynamicRule}`);
@@ -802,8 +806,8 @@ test('Apple DNS domain suffixes route to AppleProxy with matching DNS', () => {
         if (laterIndex >= 0) assert.ok(dynamicIndex < laterIndex, `${dynamicRule} must precede ${laterRule}`);
       }
       assert.ok(
-        policyForRuleSet(config, 'apple_proxy')?.every((resolver) => dnsRouteFor(resolver) === appleProxyGroup),
-        'AppleProxy dynamic members must use AppleProxy DNS egress',
+        policyForRuleSet(config, 'apple_proxy')?.every((resolver) => dnsRouteFor(resolver) === siriAiGroup),
+        'AppleProxy dynamic members must use Siri DNS egress',
       );
       assert.ok(!providerPayload(config, 'apple_proxy_domains').includes('+.apple-dns.com.cn'));
     }
@@ -848,7 +852,7 @@ test('required proxy IP routes survive disabled service groups and minimal mode 
   }
 });
 
-test('dynamic IP rules keep service egress aligned with their domain DNS policy', () => {
+test('dynamic IP rules preserve traffic targets and domain companion DNS policies', () => {
   const expectedTargets = {
     apple_ip: appleProxyGroup,
     cn_ip: '直连',
@@ -916,11 +920,7 @@ test('dynamic IP rules keep service egress aligned with their domain DNS policy'
         assert.ok(dns, `missing DNS policy for ${domainProvider}`);
         for (const resolver of Array.isArray(dns) ? dns : [dns]) {
           const expectedDnsRoute =
-            domainProvider === 'microsoft'
-              ? 'DIRECT'
-              : domainProvider === 'apple' && target === otherAppleGroup
-                ? siriAiGroup
-                : target;
+            domainProvider === 'microsoft' ? 'DIRECT' : domainProvider === 'apple_tv' ? siriAiGroup : target;
           assert.ok(
             dnsRouteFor(resolver) === expectedDnsRoute,
             `${ipProvider} → ${target}, ${domainProvider} DNS → ${resolver}`,
@@ -1276,7 +1276,7 @@ test('AppleProxy and Apple product endpoints share one regional group; overseas 
   assert.equal(products.proxies[0], '美国');
   assert.ok(products.proxies.includes('直连'));
   assert.ok(defaults.rules.includes(`RULE-SET,apple_proxy_domains,${appleProxyGroup}`));
-  assert.ok(policyForRuleSet(defaults, 'apple_proxy_domains')?.every((dns) => dnsRouteFor(dns) === appleProxyGroup));
+  assert.ok(policyForRuleSet(defaults, 'apple_proxy_domains')?.every((dns) => dnsRouteFor(dns) === siriAiGroup));
   for (const domain of [
     'news-client-search.apple.com',
     '+.fitness.apple.com',
@@ -1314,7 +1314,7 @@ test('AppleProxy and Apple product endpoints share one regional group; overseas 
     defaults.rules.indexOf('RULE-SET,apple_cn_regex,直连') <
       defaults.rules.indexOf(`RULE-SET,apple_siri_regex,${siriAiGroup}`),
   );
-  assert.deepEqual(policyForRuleSet(defaults, 'apple_cn_regex'), domesticDnsResolvers);
+  assert.deepEqual(policyForRuleSet(defaults, 'apple_cn_regex'), siriDnsResolvers);
   assert.ok(defaults.rules.includes(`RULE-SET,apple_siri_regex,${siriAiGroup}`));
   assert.ok(!defaults.rules.some((rule) => /^DOMAIN,gspe\d+-ssl\.ls\.apple\.com,/.test(rule)));
   assert.ok(policyForRuleSet(defaults, 'apple_siri_regex')?.every((dns) => dnsRouteFor(dns) === siriAiGroup));
@@ -1328,12 +1328,12 @@ test('AppleProxy and Apple product endpoints share one regional group; overseas 
     defaults.rules.indexOf(`RULE-SET,apple_proxy,${appleProxyGroup}`) <
       defaults.rules.indexOf('RULE-SET,apple_cn,直连'),
   );
-  assert.ok(policyForRuleSet(defaults, 'apple_proxy')?.every((dns) => dnsRouteFor(dns) === appleProxyGroup));
+  assert.ok(policyForRuleSet(defaults, 'apple_proxy')?.every((dns) => dnsRouteFor(dns) === siriAiGroup));
   assert.ok(defaults['rule-providers'].apple_tv.url.endsWith('/apple-tvplus.mrs'));
   assert.ok(
     defaults.rules.indexOf(`RULE-SET,apple_tv,${appleProxyGroup}`) < defaults.rules.indexOf('RULE-SET,apple_cn,直连'),
   );
-  assert.ok(policyForRuleSet(defaults, 'apple_tv')?.every((dns) => dnsRouteFor(dns) === appleProxyGroup));
+  assert.ok(policyForRuleSet(defaults, 'apple_tv')?.every((dns) => dnsRouteFor(dns) === siriAiGroup));
   assert.ok(defaults.rules.includes(`RULE-SET,apple_ip,${appleProxyGroup},no-resolve`));
   assert.ok(defaults.rules.includes(`RULE-SET,apple_siri_regex,${siriAiGroup}`));
   for (const oldName of [
@@ -1361,7 +1361,7 @@ test('AppleProxy and Apple product endpoints share one regional group; overseas 
     payload: ['DOMAIN-REGEX,^(?:(?:p\\d+-)?buy|play|se\\d*)\\.itunes\\.apple\\.com$'],
   });
   assert.ok(media.rules.includes(`RULE-SET,apple_media_regex,${appleProxyGroup}`));
-  assert.ok(policyForRuleSet(media, 'apple_media_regex')?.every((dns) => dnsRouteFor(dns) === appleProxyGroup));
+  assert.ok(policyForRuleSet(media, 'apple_media_regex')?.every((dns) => dnsRouteFor(dns) === siriAiGroup));
 });
 test('inline domain rule-sets honor mainland DNS and service-specific egress policies', () => {
   for (const subscription of [undefined, clean()]) {
@@ -1377,12 +1377,12 @@ test('inline domain rule-sets honor mainland DNS and service-specific egress pol
         if (provider?.type !== 'inline' || provider.behavior !== 'domain') continue;
         const group = groups.get(target);
         if (target !== '直连' && !group) continue;
-        const dnsTarget = target === otherAppleGroup ? siriAiGroup : target;
+        const dnsTarget = /^apple(?:_|$)/.test(providerName) ? siriAiGroup : target;
         const dnsGroup = groups.get(dnsTarget);
         const policy = policyForRuleSet(config, providerName);
         assert.ok(policy, `missing nameserver-policy for ${rule}`);
         checked++;
-        if (['直连', 'Microsoft', 'FCM'].includes(target)) {
+        if (['直连', 'Microsoft', 'FCM'].includes(dnsTarget)) {
           assert.deepEqual(policy, domesticDnsResolvers, `${rule} must use mainland DNS`);
         } else if (
           dnsGroup?.proxies.length &&
@@ -1399,40 +1399,71 @@ test('inline domain rule-sets honor mainland DNS and service-specific egress pol
     }
   }
 });
-test('Other Apple Service traffic stays on its group while DNS follows the Siri selector', () => {
+test('Apple domain rule-sets share Siri DNS and retain their traffic targets', () => {
   for (const subscription of [undefined, clean()]) {
-    const config = build({ subscription }).config;
-    assert.ok(config.rules.includes(`RULE-SET,apple,${otherAppleGroup}`));
-    assert.ok(policyForRuleSet(config, 'apple').every((dns) => dnsRouteFor(dns) === siriAiGroup));
-    assert.ok(config.rules.includes(`RULE-SET,apple_other_domains,${otherAppleGroup}`));
-    assert.deepEqual(providerPayload(config, 'apple_other_domains'), ['setup.icloud.com']);
-    assert.ok(policyForRuleSet(config, 'apple_other_domains').every((dns) => dnsRouteFor(dns) === siriAiGroup));
-    const group = config['proxy-groups'].find((entry) => entry.name === otherAppleGroup);
-    assert.ok(group);
-    assert.equal(group.proxies[0], '直连');
-    assert.ok(config['proxy-groups'].some((entry) => entry.name === siriAiGroup));
+    for (const minimal of [false, true]) {
+      const config = build({ subscription, settings: { options: { 极简分流: minimal, Apple媒体代理: true } } }).config;
+      for (const [provider, target] of [
+        ['apple_cn_regex', '直连'],
+        ['apple_cn', '直连'],
+        ['apple_download_direct', '直连'],
+        ['apple_download_direct_cdn_regex', '直连'],
+        ['apple_siri_domains', siriAiGroup],
+        ['apple_icloud_content', siriAiGroup],
+        ['apple_siri_regex', siriAiGroup],
+        ['apple_proxy_domains', appleProxyGroup],
+        ['apple_proxy', appleProxyGroup],
+        ['apple_tv', appleProxyGroup],
+        ['apple_media_regex', appleProxyGroup],
+        ['apple_other_domains', otherAppleGroup],
+        ...(!minimal
+          ? [
+              ['apple', otherAppleGroup],
+              ['apple_cdn_regex', otherAppleGroup],
+            ]
+          : []),
+      ]) {
+        assert.ok(config.rules.includes(`RULE-SET,${provider},${target}`), provider);
+        assert.deepEqual(policyForRuleSet(config, provider), siriDnsResolvers, provider);
+      }
+      assert.deepEqual(providerPayload(config, 'apple_other_domains'), ['setup.icloud.com']);
+      assert.equal(config['proxy-groups'].find((entry) => entry.name === otherAppleGroup).proxies[0], '直连');
+      assert.equal(policyForRuleSet(config, 'apple_ip'), undefined);
+    }
   }
 });
-test('Other Apple DNS retains a Siri egress selector when Siri routing is disabled', () => {
-  const config = build({ settings: { options: { [siriAiOption]: false } } }).config;
+test('Active Apple DNS policies retain the Siri selector with Siri and Other Apple routing disabled', () => {
+  const config = build({ settings: { options: { [siriAiOption]: false, [otherAppleOption]: false } } }).config;
   const siriGroup = config['proxy-groups'].find((group) => group.name === siriAiGroup);
   assert.ok(siriGroup, 'Siri selector is required as the DNS egress group');
   assert.ok(
     !config.rules.some((rule) => rule.endsWith(`,${siriAiGroup}`)),
     'Siri service routes should remain disabled',
   );
-  assert.ok(policyForRuleSet(config, 'apple').every((dns) => dnsRouteFor(dns) === siriAiGroup));
+  assert.equal(policyForRuleSet(config, 'apple_siri_domains'), undefined);
+  assert.equal(policyForRuleSet(config, 'apple'), undefined);
+  assert.deepEqual(policyForRuleSet(config, 'apple_cn_regex'), siriDnsResolvers);
+  assert.deepEqual(policyForRuleSet(config, 'apple_proxy'), siriDnsResolvers);
   graph(config);
 });
-test('Other Apple direct route keeps encrypted DNS when no eligible Siri region exists', () => {
+test('Apple direct routes retain encrypted DNS when no eligible Siri region exists', () => {
   const config = build({ subscription: { proxies: [proxy('香港 测试')] } }).config;
   assert.deepEqual(config['proxy-groups'].find((group) => group.name === siriAiGroup).proxies, ['REJECT']);
   assert.equal(config['proxy-groups'].find((group) => group.name === otherAppleGroup).proxies[0], '直连');
-  assert.deepEqual(policyForRuleSet(config, 'apple'), domesticDnsResolvers);
-  assert.deepEqual(policyForRuleSet(config, 'apple_other_domains'), domesticDnsResolvers);
+  for (const provider of [
+    'apple',
+    'apple_other_domains',
+    'apple_cdn_regex',
+    'apple_cn',
+    'apple_cn_regex',
+    'apple_download_direct',
+    'apple_download_direct_cdn_regex',
+  ])
+    assert.deepEqual(policyForRuleSet(config, provider), domesticDnsResolvers, provider);
   assert.equal(policyForRuleSet(config, 'apple_siri_domains'), 'rcode://name_error');
   assert.equal(policyForRuleSet(config, 'apple_icloud_content'), 'rcode://name_error');
   assert.equal(policyForRuleSet(config, 'apple_siri_regex'), 'rcode://name_error');
+  assert.equal(policyForRuleSet(config, 'apple_proxy'), 'rcode://name_error');
 });
 test('strict DNS validates every generated upstream field', () => {
   const unsafe = loadScript('Script/mihomoScript.js', (source) =>
@@ -1676,15 +1707,13 @@ test('domestic DNS policy covers explicit direct routes, geolocation-cn and defa
     'domestic_vendors',
     'geolocation-cn',
     'cn_tld',
-    'apple_cn',
-    'apple_download_direct',
     'domestic_custom_domains',
   ])
     assert.deepEqual(policyForRuleSet(config, provider), domesticResolvers, `rule-set:${provider}`);
   const directDomainProviders = new Set();
   for (const rule of config.rules) {
     const match = /^RULE-SET,([^,]+),直连(?:,|$)/.exec(rule);
-    if (!match || match[1] === 'private') continue;
+    if (!match || match[1] === 'private' || /^apple(?:_|$)/.test(match[1])) continue;
     const provider = config['rule-providers'][match[1]];
     if (provider && ['domain', 'classical'].includes(provider.behavior)) directDomainProviders.add(match[1]);
   }
@@ -1709,14 +1738,14 @@ test('every routed domain rule-set uses its configured DNS egress group', () => 
   for (const [providerName, target] of expectedPolicies) {
     const dns = policyForRuleSet(config, providerName);
     assert.ok(dns, `missing DNS egress for rule-set:${providerName} → ${target}`);
-    const dnsTarget = target === otherAppleGroup ? siriAiGroup : target;
+    const dnsTarget = /^apple(?:_|$)/.test(providerName) ? siriAiGroup : target;
     const dnsTargetGroup = config['proxy-groups'].find((group) => group.name === dnsTarget);
     if (
       dnsTargetGroup?.proxies.length &&
       dnsTargetGroup.proxies.every((proxy) => ['REJECT', 'REJECT-DROP', 'PASS'].includes(proxy))
     ) {
       assert.equal(dns, 'rcode://name_error');
-    } else if (['直连', 'Microsoft', 'FCM'].includes(target)) {
+    } else if (['直连', 'Microsoft', 'FCM'].includes(dnsTarget)) {
       assert.deepEqual(dns, domesticDnsResolvers);
     } else {
       for (const resolver of Array.isArray(dns) ? dns : [dns]) assert.equal(dnsRouteFor(resolver), dnsTarget);
@@ -2013,9 +2042,9 @@ test('service CDN CNAME regex providers cover anchored variants with strict boun
     assert.ok(config.rules.includes(`RULE-SET,${provider},${group}`), `missing rule for ${provider}`);
     const resolvers = policyForRuleSet(config, provider);
     assert.ok(resolvers?.length > 0, `missing DNS policy for ${provider}`);
-    if (group === '直连') assert.deepEqual(resolvers, domesticDnsResolvers);
-    else if (group === otherAppleGroup) assert.ok(resolvers.every((dns) => dnsRouteFor(dns) === siriAiGroup));
-    else assert.ok(resolvers.every((dns) => dnsRouteFor(dns) === group));
+    if (provider === 'apple_download_direct_cdn_regex' || provider === 'apple_cdn_regex') {
+      assert.deepEqual(resolvers, siriDnsResolvers);
+    } else assert.ok(resolvers.every((dns) => dnsRouteFor(dns) === group));
   }
 
   for (const [provider, group] of [

@@ -334,7 +334,7 @@ async function verifyDnsWhitelist({ binary, rulesDir, temp, snapshotReader }) {
         };
       }
       // Synthetic direct rules verify mainland DNS selection and the direct dial path.
-      const directDns = policyForRuleSet(config, 'apple_download_direct') || [domestic.url, domestic.url];
+      const directDns = policyForRuleSet(config, 'dns_domestic_cdn') || [domestic.url, domestic.url];
       assert.deepEqual(directDns, [domestic.url, domestic.url]);
       const directHosts = ['unknown-direct.dns-whitelist-probe.net', 'cdn-direct.hdslb.com'];
       config.rules.unshift(...directHosts.map((host) => `DOMAIN,${host},直连`));
@@ -421,10 +421,13 @@ async function verifyDnsWhitelist({ binary, rulesDir, temp, snapshotReader }) {
               ['guzzoni.apple.com', false],
               ['mesu.apple.com', false],
               ['mesu-cdn.origin-apple.com.akadns.net', false],
-              ['api.smoot.apple.cn', options.国内服务优先直连 !== false],
-              ['updates.cdn-apple.com', true],
-              ['gs-loc-cn.apple.com', options.国内服务优先直连 !== false],
-              ['routing-probe.apzones.com', options.国内服务优先直连 !== false],
+              ['api.smoot.apple.cn', false],
+              ['updates.cdn-apple.com', false],
+              ['updates.cdn-apple.com.akamaized.net', false],
+              ['gs-loc-cn.apple.com', false],
+              ['gspe79-cn-ssl.ls.apple.com', false],
+              ['cl4-cn.apple.com', false],
+              ['routing-probe.apzones.com', false],
               ['routing-probe.notapzones.com', false],
               ['device-provisioning.googleapis.com', !options.极简分流],
               ['fcm.googleapis.com', false],

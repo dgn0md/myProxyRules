@@ -4,7 +4,7 @@
  * 来源：最初基于 AIsouler/MyClash（commit 4861619be366c7bacabfed6d581bb8c450de1ca1），现由本项目独立维护。
  * 许可：MIT License；Copyright (c) 2026 dgn0md、AIsouler。
  *
- * 最新 Raw SHA-256：e853264f0dedd05f9aa6a97211a63f614229b5d49af5780e48e89b7727d3b3b9
+ * 最新 Raw SHA-256：84951e3b1f644876687299cc99c76346b54c530dbccabc955a11671f4e9c54ee
  * Raw 脚本：https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Script/mihomoScript.js
  * CDN 脚本：https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Script/mihomoScript.cdn.js
  */
@@ -1531,8 +1531,6 @@ const bootstrapDNS = [
   'https://223.5.5.5/dns-query#DIRECT&name-cert-verify=dns.alidns.com',
   'https://1.12.12.12/dns-query#DIRECT&name-cert-verify=doh.pub',
 ];
-// Other Apple Service connections keep their own group, while Apple DNS uses the Siri selector.
-const appleOtherDnsEgressGroupName = appleAiGroupName;
 const defaultDNS = [...bootstrapDNS];
 const proxyServerDNS = [...chinaDNS];
 function dnsForGroup(groupName) {
@@ -2021,15 +2019,6 @@ function applyAppleRouting(config, options) {
       }
     }
   }
-  if (options.Apple其他服务 && !groups.some((group) => group.name === appleOtherDnsEgressGroupName)) {
-    groups.splice(1, 0, {
-      ...selectBaseOption,
-      name: appleOtherDnsEgressGroupName,
-      icon: `${iconBaseUrl}common/Apple.svg`,
-      proxies: selectEligibleRegionProxies(groups),
-    });
-    groups[0].proxies.push(appleOtherDnsEgressGroupName);
-  }
   // Exact shared Apple endpoints assigned to Other Apple Service. In minimal output the
   // regular service group may be omitted; DNS policy is derived from these same route targets.
   if (options.Apple其他服务) {
@@ -2069,7 +2058,6 @@ function applyAppleRouting(config, options) {
 
 function applyDnsPolicies(config, options, { specialRules, specialIpRules }) {
   const groups = config['proxy-groups'];
-  const groupByName = new Map(groups.map((group) => [group.name, group]));
   const dnsWhitelistProviders = {
     dns_domestic_cdn: {
       type: 'http',
@@ -2092,18 +2080,7 @@ function applyDnsPolicies(config, options, { specialRules, specialIpRules }) {
   // 默认加载直连 CDN 规则集（路由直连与国内 DNS 一体化）。
   Object.assign(config['rule-providers'], dnsWhitelistProviders);
 
-  // 直连目标使用国内 DNS；代理服务的 DNS 请求经对应路由组建立连接。
-  // Other Apple Service 的 DNS 例外明确使用 Siri 的选择器。
   const rejectTargets = new Set(['REJECT', 'REJECT-DROP', 'PASS']);
-  const dnsForRoute = (target, dnsEgressGroupName, dnsEgressGroup) => {
-    if (target === '直连') return [...chinaDNS];
-    if (dnsEgressGroup?.proxies.length && dnsEgressGroup.proxies.every((proxy) => rejectTargets.has(proxy))) {
-      // Ordinary Apple traffic remains directly usable when there is no eligible Siri region.
-      if (target === appleOtherGroupName && options.Apple其他默认直连) return [...chinaDNS];
-      return 'rcode://name_error';
-    }
-    return dnsForGroup(dnsEgressGroupName);
-  };
   if (!options.PCDN拦截) {
     for (const name of Object.keys(config.hosts))
       if (Array.isArray(config.hosts[name]) && config.hosts[name][0] === '0.0.0.0') delete config.hosts[name];
@@ -2192,6 +2169,40 @@ function applyDnsPolicies(config, options, { specialRules, specialIpRules }) {
     }
   }
 
+  // Apple 域名集合共享 Siri 的 DNS 选择器，各自保留连接规则。
+  const isAppleProvider = (name) => name === 'apple' || name.startsWith('apple_');
+  if (
+    [...domainRuleSetEgress.keys()].some(isAppleProvider) &&
+    !groups.some((group) => group.name === appleAiGroupName)
+  ) {
+    // 极简模式下保留临时补齐的 Other Apple Service 与 Siri 选择器的原有顺序。
+    const otherAppleFirst = groups[1]?.name === appleOtherGroupName;
+    const globalProxies = groups[0].proxies;
+    groups.splice(otherAppleFirst ? 2 : 1, 0, {
+      ...selectBaseOption,
+      name: appleAiGroupName,
+      icon: `${iconBaseUrl}common/Apple.svg`,
+      proxies: selectEligibleRegionProxies(groups),
+    });
+    globalProxies.splice(
+      otherAppleFirst ? globalProxies.indexOf(appleOtherGroupName) : globalProxies.length,
+      0,
+      appleAiGroupName,
+    );
+  }
+  const groupByName = new Map(groups.map((group) => [group.name, group]));
+  const dnsForRoute = (target, dnsEgressGroupName) => {
+    if (dnsEgressGroupName === '直连') return [...chinaDNS];
+    const proxies = groupByName.get(dnsEgressGroupName)?.proxies;
+    if (proxies?.length && proxies.every((proxy) => rejectTargets.has(proxy))) {
+      if (target === '直连' || (target === appleOtherGroupName && options.Apple其他默认直连)) {
+        return [...chinaDNS];
+      }
+      return 'rcode://name_error';
+    }
+    return dnsForGroup(dnsEgressGroupName);
+  };
+
   const orderedDnsPolicyEntries = [];
   const existingDnsPolicy = config.dns['nameserver-policy'] || {};
   const literalEntries = new Map();
@@ -2210,9 +2221,8 @@ function applyDnsPolicies(config, options, { specialRules, specialIpRules }) {
       continue;
     }
     if (!groupByName.has(target)) continue;
-    const dnsEgressGroupName = target === appleOtherGroupName ? appleOtherDnsEgressGroupName : target;
-    const dnsEgressGroup = groupByName.get(dnsEgressGroupName);
-    literalEntries.set(policyKey, dnsForRoute(target, dnsEgressGroupName, dnsEgressGroup));
+    const dnsEgressGroupName = target === appleOtherGroupName ? appleAiGroupName : target;
+    literalEntries.set(policyKey, dnsForRoute(target, dnsEgressGroupName));
   }
   // 禁用 Firefox 等浏览器的内置 DoH 旁路（返回 NXDOMAIN 迫使其回退到系统/TUN DNS）。
   literalEntries.set('use-application-dns.net', 'rcode://name_error');
@@ -2225,16 +2235,10 @@ function applyDnsPolicies(config, options, { specialRules, specialIpRules }) {
   }
   const resolveProviderDns = (providerName, target) => {
     // Microsoft 与 FCM 默认走代理（Fake-IP 透传远端解析），手动切换为直连时使用大陆 DoH。
-    if (
-      providerName === 'apple_cn' ||
-      providerName === 'geolocation-cn' ||
-      target === 'Microsoft' ||
-      target === 'FCM'
-    ) {
+    if (providerName === 'geolocation-cn' || target === 'Microsoft' || target === 'FCM') {
       return [...chinaDNS];
     }
-    const dnsEgressGroupName = target === appleOtherGroupName ? appleOtherDnsEgressGroupName : target;
-    return dnsForRoute(target, dnsEgressGroupName, groupByName.get(dnsEgressGroupName));
+    return dnsForRoute(target, isAppleProvider(providerName) ? appleAiGroupName : target);
   };
   const addedRuleSetKeys = new Set(['rule-set:private']);
   const pushRuleSetPolicy = (key, value) => {

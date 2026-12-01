@@ -1,8 +1,8 @@
 # myProxyRules Stash profile
 # Raw profile: https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Config/stash/profile.yaml
 # CDN profile: https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Config/stash/profile.cdn.yaml
-# Raw SHA-256: 33265d6c873a0ce6da27d12b84d20a27ac2d541addc6f58879942b24e8bc1b82
-# CDN SHA-256: 7c8b32f9a7105f3d0c09b0da6d695be2cbe6a308574e7074d44056eb6f7a36e4
+# Raw SHA-256: 36227a3749ec14c5f09d91f745aa6c741209d31a70bc2ffe96a1906de25bfd49
+# CDN SHA-256: be0ebfeafe283c361aa64f5481f223121cd01e0c08ef897ff9cb9a820f88d1d9
 dns:
   enable: true
   ipv6: true
@@ -31,26 +31,17 @@ dns:
   nameserver-policy:
     use-application-dns.net: rcode://name_error
     rule-set:private: rcode://success
-    rule-set:apple_cn_regex:
-      - https://dns.alidns.com/dns-query#DIRECT
-      - https://doh.pub/dns-query#DIRECT
-    rule-set:apple_siri_domains,apple_icloud_content,apple_siri_regex:
+    rule-set:apple_cn_regex,apple_siri_domains,apple_icloud_content,apple_siri_regex,apple_proxy_domains,apple_tv,apple_other_domains,apple_download_direct,apple_download_direct_cdn_regex,apple_proxy:
       - https://cloudflare-dns.com/dns-query#Siri Ai/Apple Intelligence
       - https://dns.google/dns-query#Siri Ai/Apple Intelligence
-    rule-set:apple_proxy_domains,apple_tv:
-      - https://cloudflare-dns.com/dns-query#AppleProxy
-      - https://dns.google/dns-query#AppleProxy
-    rule-set:apple_other_domains:
-      - https://cloudflare-dns.com/dns-query#Siri Ai/Apple Intelligence
-      - https://dns.google/dns-query#Siri Ai/Apple Intelligence
-    rule-set:apple_download_direct,apple_download_direct_cdn_regex:
-      - https://dns.alidns.com/dns-query#DIRECT
-      - https://doh.pub/dns-query#DIRECT
-    rule-set:apple_proxy:
-      - https://cloudflare-dns.com/dns-query#AppleProxy
-      - https://dns.google/dns-query#AppleProxy
     rule-set:category-ads-all,httpdns: rcode://name_error
-    rule-set:synology,nvidia_cn,apple_cn,microsoft_cn,domestic_custom_domains,dns_microsoft_cdn,googlefcm,googlefcm_device:
+    rule-set:synology,nvidia_cn:
+      - https://dns.alidns.com/dns-query#DIRECT
+      - https://doh.pub/dns-query#DIRECT
+    rule-set:apple_cn:
+      - https://cloudflare-dns.com/dns-query#Siri Ai/Apple Intelligence
+      - https://dns.google/dns-query#Siri Ai/Apple Intelligence
+    rule-set:microsoft_cn,domestic_custom_domains,dns_microsoft_cdn,googlefcm,googlefcm_device:
       - https://dns.alidns.com/dns-query#DIRECT
       - https://doh.pub/dns-query#DIRECT
     rule-set:youtube:
