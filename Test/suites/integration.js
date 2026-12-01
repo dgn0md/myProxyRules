@@ -100,7 +100,7 @@ function runIntegrationTests(h, api, fx, loadScript, scriptFile) {
     h.assertEqual(out.dns.enable, true);
     h.assertEqual(out.dns['enhanced-mode'], 'fake-ip');
     h.assertDeep(out.dns.nameserver, [
-      'https://cloudflare-dns.com/dns-query#自动选择ex(大陆%26香港)&h3=true',
+      'https://cloudflare-dns.com/dns-query#自动选择ex(大陆%26香港)',
       'https://dns.google/dns-query#自动选择ex(大陆%26香港)',
     ]);
     h.assertDeep(out.dns['proxy-server-nameserver'], [
@@ -126,7 +126,7 @@ function runIntegrationTests(h, api, fx, loadScript, scriptFile) {
       cfg.dns['proxy-server-nameserver-policy'] = { 'hk1.example.com': resolver };
       const out = api.main(cfg);
       h.assertDeep(out.dns.nameserver, [
-        'https://cloudflare-dns.com/dns-query#自动选择ex(大陆%26香港)&h3=true',
+        'https://cloudflare-dns.com/dns-query#自动选择ex(大陆%26香港)',
         'https://dns.google/dns-query#自动选择ex(大陆%26香港)',
       ]);
       h.assertDeep(out.dns['proxy-server-nameserver'], [

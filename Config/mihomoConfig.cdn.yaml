@@ -1,10 +1,10 @@
 # myProxyRules Mihomo 全量静态配置
 # 来源：最初基于 AIsouler/MyClash（commit 4861619be366c7bacabfed6d581bb8c450de1ca1），现由本项目独立维护。
 # 许可：MIT License；Copyright (c) 2026 dgn0md、AIsouler。
-# 最新 Raw SHA-256：db77422cb83cfa2b5b021ead3fe417f27c9f3c608c727fd8bad4d5d1be13a123
+# 最新 Raw SHA-256：331538bcb313e263b7f9e1a0a733c0ad3f078b174faef77d39eb463d4a8bba7d
 # Raw 配置：https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Config/mihomoConfig.yaml
 # CDN 配置：https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Config/mihomoConfig.cdn.yaml
-# 缓存 CDN SHA-256：2957ce3e1c5487f82a5e5ab0c3eec0930c3e2e79f75778ba01611b431b1face2
+# 缓存 CDN SHA-256：ee071dd5511218d9f28df2cef1b21f4ea7dc81868e410b0bb20e0ed386914b58
 # 仅适用于 Mihomo。关闭客户端 DNS 覆写。第一次使用请填 proxy-providers.订阅.url。
 # 此 YAML 的开关由生成器读取，Mihomo 不执行 x-myProxyRules。修改开关并推送后由 GitHub Actions 重新生成。
 # 机场非节点设置不会继承；需处理实际节点与节点 hosts 映射时使用 --subscription .local/subscription.yaml。
@@ -66,7 +66,7 @@ x-myProxyRules:
     链式代理: false # 是否启用链式代理（自定义节点作为落地节点，经“链式中转”策略组中转）
   customProxies: []
 dns:
-  # DNS：显式直连域名规则、geolocation-cn、国内服务 AND NOT 海外子集、.cn 后缀直连规则、白名单、代理节点域名引导和 Apple 国内例外使用阿里/腾讯 DoH；服务组目标的 DNS 请求经对应组选择出口；普通默认查询使用 Cloudflare 强制 DoH-H3 和 Google DoH。厂商与 .cn DNS policy 随国内服务优先直连开关启停。default-nameserver 使用阿里/腾讯 IP DoH 仅作域名端点启动解析。
+  # DNS：显式直连域名规则、geolocation-cn、国内服务 AND NOT 海外子集、.cn 后缀直连规则、白名单、代理节点域名引导和 Apple 国内例外使用阿里/腾讯 DoH；服务组目标的 DNS 请求经对应组选择出口；普通默认查询使用 Cloudflare 和 Google 的 HTTPS/TCP DoH。厂商与 .cn DNS policy 随国内服务优先直连开关启停。default-nameserver 使用阿里/腾讯 IP DoH 仅作域名端点启动解析。
   enable: true
   ipv6: true
   use-hosts: true
@@ -89,7 +89,7 @@ dns:
     - https://doh.pub/dns-query#DIRECT
   proxy-server-nameserver-policy: {}
   nameserver:
-    - https://cloudflare-dns.com/dns-query#自动选择ex(大陆%26香港)&h3=true
+    - https://cloudflare-dns.com/dns-query#自动选择ex(大陆%26香港)
     - https://dns.google/dns-query#自动选择ex(大陆%26香港)
   nameserver-policy:
     use-application-dns.net: rcode://name_error
@@ -98,95 +98,95 @@ dns:
       - https://dns.alidns.com/dns-query#DIRECT
       - https://doh.pub/dns-query#DIRECT
     rule-set:apple_siri_domains,apple_icloud_content,apple_siri_regex:
-      - https://cloudflare-dns.com/dns-query#Siri Ai/Apple Intelligence&h3=true
+      - https://cloudflare-dns.com/dns-query#Siri Ai/Apple Intelligence
       - https://dns.google/dns-query#Siri Ai/Apple Intelligence
     rule-set:apple_proxy_domains,apple_tv:
-      - https://cloudflare-dns.com/dns-query#AppleProxy&h3=true
+      - https://cloudflare-dns.com/dns-query#AppleProxy
       - https://dns.google/dns-query#AppleProxy
     rule-set:apple_other_domains:
-      - https://cloudflare-dns.com/dns-query#Siri Ai/Apple Intelligence&h3=true
+      - https://cloudflare-dns.com/dns-query#Siri Ai/Apple Intelligence
       - https://dns.google/dns-query#Siri Ai/Apple Intelligence
     rule-set:apple_download_direct,apple_download_direct_cdn_regex:
       - https://dns.alidns.com/dns-query#DIRECT
       - https://doh.pub/dns-query#DIRECT
     rule-set:apple_proxy:
-      - https://cloudflare-dns.com/dns-query#AppleProxy&h3=true
+      - https://cloudflare-dns.com/dns-query#AppleProxy
       - https://dns.google/dns-query#AppleProxy
     rule-set:category-ads-all,httpdns: rcode://name_error
     rule-set:synology,nvidia_cn,apple_cn,microsoft_cn,domestic_custom_domains,dns_microsoft_cdn,googlefcm,googlefcm_device:
       - https://dns.alidns.com/dns-query#DIRECT
       - https://doh.pub/dns-query#DIRECT
     rule-set:youtube:
-      - https://cloudflare-dns.com/dns-query#YouTube&h3=true
+      - https://cloudflare-dns.com/dns-query#YouTube
       - https://dns.google/dns-query#YouTube
     rule-set:ai,ai_custom,ai_cdn_regex:
-      - https://cloudflare-dns.com/dns-query#AI&h3=true
+      - https://cloudflare-dns.com/dns-query#AI
       - https://dns.google/dns-query#AI
     rule-set:google:
-      - https://cloudflare-dns.com/dns-query#Google&h3=true
+      - https://cloudflare-dns.com/dns-query#Google
       - https://dns.google/dns-query#Google
     rule-set:github,github_cdn_regex:
-      - https://cloudflare-dns.com/dns-query#GitHub&h3=true
+      - https://cloudflare-dns.com/dns-query#GitHub
       - https://dns.google/dns-query#GitHub
     rule-set:microsoft,microsoft_365:
       - https://dns.alidns.com/dns-query#DIRECT
       - https://doh.pub/dns-query#DIRECT
     rule-set:apple,apple_cdn_regex:
-      - https://cloudflare-dns.com/dns-query#Siri Ai/Apple Intelligence&h3=true
+      - https://cloudflare-dns.com/dns-query#Siri Ai/Apple Intelligence
       - https://dns.google/dns-query#Siri Ai/Apple Intelligence
     rule-set:telegram,telegram_cdn_regex:
-      - https://cloudflare-dns.com/dns-query#Telegram&h3=true
+      - https://cloudflare-dns.com/dns-query#Telegram
       - https://dns.google/dns-query#Telegram
     rule-set:game_platforms_download_cn:
       - https://dns.alidns.com/dns-query#DIRECT
       - https://doh.pub/dns-query#DIRECT
     rule-set:overseas_games,overseas_games_cdn_regex:
-      - https://cloudflare-dns.com/dns-query#海外游戏&h3=true
+      - https://cloudflare-dns.com/dns-query#海外游戏
       - https://dns.google/dns-query#海外游戏
     rule-set:tiktok,tiktok_custom,tiktok_cdn_regex:
-      - https://cloudflare-dns.com/dns-query#TikTok&h3=true
+      - https://cloudflare-dns.com/dns-query#TikTok
       - https://dns.google/dns-query#TikTok
     rule-set:twitter,twitter_cdn_regex:
-      - https://cloudflare-dns.com/dns-query#Twitter&h3=true
+      - https://cloudflare-dns.com/dns-query#Twitter
       - https://dns.google/dns-query#Twitter
     rule-set:meta,meta_cdn_regex:
-      - https://cloudflare-dns.com/dns-query#Meta&h3=true
+      - https://cloudflare-dns.com/dns-query#Meta
       - https://dns.google/dns-query#Meta
     rule-set:line,line_cdn_regex:
-      - https://cloudflare-dns.com/dns-query#Line&h3=true
+      - https://cloudflare-dns.com/dns-query#Line
       - https://dns.google/dns-query#Line
     rule-set:netflix,netflix_cdn_regex:
-      - https://cloudflare-dns.com/dns-query#Netflix&h3=true
+      - https://cloudflare-dns.com/dns-query#Netflix
       - https://dns.google/dns-query#Netflix
     rule-set:emby,emby_custom,emby_keyword:
-      - https://cloudflare-dns.com/dns-query#Emby&h3=true
+      - https://cloudflare-dns.com/dns-query#Emby
       - https://dns.google/dns-query#Emby
     rule-set:pikpak,pikpak_cdn_regex:
-      - https://cloudflare-dns.com/dns-query#PikPak&h3=true
+      - https://cloudflare-dns.com/dns-query#PikPak
       - https://dns.google/dns-query#PikPak
     rule-set:tracker,public_tracker:
-      - https://cloudflare-dns.com/dns-query#BT/PT&h3=true
+      - https://cloudflare-dns.com/dns-query#BT/PT
       - https://dns.google/dns-query#BT/PT
     rule-set:spotify,spotify_cdn_regex:
-      - https://cloudflare-dns.com/dns-query#Spotify&h3=true
+      - https://cloudflare-dns.com/dns-query#Spotify
       - https://dns.google/dns-query#Spotify
     rule-set:cryptocurrency,crypto_region_api,crypto_cdn_regex:
-      - https://cloudflare-dns.com/dns-query#Crypto&h3=true
+      - https://cloudflare-dns.com/dns-query#Crypto
       - https://dns.google/dns-query#Crypto
     rule-set:paypal,paypal_cdn_regex:
-      - https://cloudflare-dns.com/dns-query#PayPal&h3=true
+      - https://cloudflare-dns.com/dns-query#PayPal
       - https://dns.google/dns-query#PayPal
     rule-set:patreon,patreon_cdn_regex:
-      - https://cloudflare-dns.com/dns-query#Patreon&h3=true
+      - https://cloudflare-dns.com/dns-query#Patreon
       - https://dns.google/dns-query#Patreon
     rule-set:ehentai,ehentai_cdn_regex:
-      - https://cloudflare-dns.com/dns-query#EHentai&h3=true
+      - https://cloudflare-dns.com/dns-query#EHentai
       - https://dns.google/dns-query#EHentai
     rule-set:dns_domestic_cdn,domestic_vendors,geolocation-cn,cn_tld:
       - https://dns.alidns.com/dns-query#DIRECT
       - https://doh.pub/dns-query#DIRECT
     rule-set:category-stun,geolocation-!cn:
-      - https://cloudflare-dns.com/dns-query#默认代理&h3=true
+      - https://cloudflare-dns.com/dns-query#默认代理
       - https://dns.google/dns-query#默认代理
   listen: 127.0.0.1:1053
   prefer-h3: false

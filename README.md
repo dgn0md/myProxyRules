@@ -7,7 +7,7 @@ myProxyRules 以 **Mihomo** 为唯一功能源和主支持客户端，提供全�
 ## 项目重点
 
 - **Apple 精细分流**：按功能拆分为 `Siri Ai/Apple Intelligence`（Siri、Apple Intelligence、PCC 与中继/配置端点，默认美国，无合格地区候选时拒绝）、`AppleProxy`（产品入口、动态集合与 `apple_ip`，默认美国且可选直连）和 `Other Apple Service`（常规 Apple 服务默认直连，DNS 跟随 Siri 组）。详见 [Apple 路由说明](docs/apple-routing.md)。
-- **DNS 与分流出口联动**：明确直连的域名、国内白名单与国内厂商集合走阿里/腾讯 DoH；代理服务的 DNS 查询经对应策略组出口解析；其余默认走 Cloudflare DoH-H3 与 Google DoH。不配置通用 `direct-nameserver`，严格模式下拒绝明文 DNS 与静默降级。详见 [国内 DNS 白名单原则](docs/dns-whitelist.md)。
+- **DNS 与分流出口联动**：明确直连的域名、国内白名单与国内厂商集合走阿里/腾讯 DoH；代理服务的 DNS 查询经对应策略组出口解析；其余默认走 Cloudflare 与 Google 的 HTTPS/TCP DoH。不配置通用 `direct-nameserver`，严格模式下拒绝明文 DNS 与静默降级。详见 [国内 DNS 白名单原则](docs/dns-whitelist.md)。
 - **机场配置只接管节点**：覆写或本地展开订阅时只读取并标准化节点信息（含按条件改写节点 hosts），机场的 DNS、路由、策略组与控制面设置全部丢弃并由脚本重建。
 - **单一功能源，多客户端自动同步**：`Script/mihomoScript.js` 是唯一功能源；GitHub Actions 自动验证并生成 Mihomo 静态 YAML、CDN 副本与四种客户端原生配置。差异见 [多客户端兼容性](docs/client-compatibility.md)。
 - **默认最小暴露面**：发布配置默认不开启外部控制 API、不自动下载 Web 面板，目标配置仅含示例订阅占位符。

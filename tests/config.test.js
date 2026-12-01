@@ -102,6 +102,7 @@ function encryptedDns(config) {
   for (const value of values) {
     assert.match(value, /^(https|tls|quic|rcode):\/\//);
     assert.doesNotMatch(value, /skip-cert-verify=true|^system|^dhcp/);
+    assert.doesNotMatch(value, /^https:\/\/cloudflare-dns\.com\/dns-query#.*&h3=true(?:&|$)/i);
   }
   assert.deepEqual(dns['default-nameserver'], [
     'https://223.5.5.5/dns-query#DIRECT&name-cert-verify=dns.alidns.com',
@@ -113,7 +114,7 @@ function encryptedDns(config) {
       ? '自动选择ex(大陆%26香港)'
       : '默认代理';
   assert.deepEqual(dns.nameserver, [
-    `https://cloudflare-dns.com/dns-query#${expectedDefaultNameserverGroup}&h3=true`,
+    `https://cloudflare-dns.com/dns-query#${expectedDefaultNameserverGroup}`,
     `https://dns.google/dns-query#${expectedDefaultNameserverGroup}`,
   ]);
   assert.deepEqual(dns['proxy-server-nameserver'], [
@@ -1051,7 +1052,7 @@ test('proxy node hostname bootstrap uses mainland encrypted DNS before proxies a
     'https://doh.pub/dns-query#DIRECT',
   ]);
   assert.deepEqual(dns.nameserver, [
-    'https://cloudflare-dns.com/dns-query#自动选择ex(大陆%26香港)&h3=true',
+    'https://cloudflare-dns.com/dns-query#自动选择ex(大陆%26香港)',
     'https://dns.google/dns-query#自动选择ex(大陆%26香港)',
   ]);
 });
@@ -1079,7 +1080,7 @@ test('strict script output discards unsafe airport DNS settings instead of block
     const config = build({ subscription }).config;
     encryptedDns(config);
     assert.deepEqual(config.dns.nameserver, [
-      'https://cloudflare-dns.com/dns-query#自动选择ex(大陆%26香港)&h3=true',
+      'https://cloudflare-dns.com/dns-query#自动选择ex(大陆%26香港)',
       'https://dns.google/dns-query#自动选择ex(大陆%26香港)',
     ]);
     assert.deepEqual(config.dns['proxy-server-nameserver'], [

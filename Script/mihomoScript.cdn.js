@@ -4,11 +4,11 @@
  * 来源：最初基于 AIsouler/MyClash（commit 4861619be366c7bacabfed6d581bb8c450de1ca1），现由本项目独立维护。
  * 许可：MIT License；Copyright (c) 2026 dgn0md、AIsouler。
  *
- * 最新 Raw SHA-256：9ceb5ce3035891e4b2d6d5f90c7c4887e57cf7def12e3ceb81ecb92634af37c8
+ * 最新 Raw SHA-256：e013b5e1c0eb5524e1d00097c7c53d97733b2599526d2eb361ec56408b279eb7
  * Raw 脚本：https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Script/mihomoScript.js
  * CDN 脚本：https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Script/mihomoScript.cdn.js
  *
- * 缓存 CDN SHA-256：b6af6bc29d83a5ea84cad6f976bdc565e3a140eaaf8682c3566e539b721646b6
+ * 缓存 CDN SHA-256：2eb353258462870ac48ca5561136ef5827948873de36358cf83b238e4471b0c5
  */
 
 // --- 静态配置区域 ---
@@ -1528,10 +1528,10 @@ function buildFunctionalGroups(filteredProxies, generatedRegionGroups, customize
 // ---dns和hosts相关处理---
 
 // 国内外 DNS 定义
-// 国内 DNS 白名单与代理节点引导：阿里与腾讯 DoH；普通默认查询使用 Cloudflare DoH-H3 与 Google DoH。
+// 国内 DNS 白名单与代理节点引导使用阿里和腾讯 DoH。普通默认查询使用 Cloudflare 和 Google 的 HTTPS/TCP DoH。
 // 节点域名必须在代理可用前解析，因此使用可直连的国内 DoH；不可达时失败，不降级为明文。
 const chinaDNS = ['https://dns.alidns.com/dns-query#DIRECT', 'https://doh.pub/dns-query#DIRECT'];
-const foreignDNS = ['https://cloudflare-dns.com/dns-query#默认代理&h3=true', 'https://dns.google/dns-query#默认代理'];
+const foreignDNS = ['https://cloudflare-dns.com/dns-query#默认代理', 'https://dns.google/dns-query#默认代理'];
 // Mihomo 的 default-nameserver 要求 IP 字面量；以阿里和腾讯 IP DoH 端点启动解析并校验证书域名。
 const bootstrapDNS = [
   'https://223.5.5.5/dns-query#DIRECT&name-cert-verify=dns.alidns.com',
@@ -2328,7 +2328,7 @@ function validateStrictDnsSettings(config, options) {
           !/^(https|tls|quic):\/\/[^\s#@]+$/i.test(parts[0]) ||
           /skip-cert-verify|@/i.test(server) ||
           (parts.length === 2 && !validOutbounds.has(outbound)) ||
-          parameters.some((parameter) => !/^(?:name-cert-verify=[a-z0-9.-]+|h3=true)$/i.test(parameter))
+          parameters.some((parameter) => !/^name-cert-verify=[a-z0-9.-]+$/i.test(parameter))
         )
           throw new Error(`严格DNS校验：脚本生成的 ${field} 含不受支持或明文 DNS；严格模式不会降级。`);
       }

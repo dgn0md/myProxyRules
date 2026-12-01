@@ -1,8 +1,8 @@
 # myProxyRules Stash profile
 # Raw profile: https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Config/stash/profile.yaml
 # CDN profile: https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Config/stash/profile.cdn.yaml
-# Raw SHA-256: 99c9da2c937a8e3957e54f91e827af17e080c22c2495ec8a5a5d432e0419d737
-# CDN SHA-256: ed2a2f35efd3aa30c880385a7144a448a978b46ec5086d8052b465a3ed966fce
+# Raw SHA-256: d26d0733838f251f243eedd5330043daf4f5b6adc17368db0feb69fc47edaa48
+# CDN SHA-256: 85a753b1cb4a3465e49b355d9a09a464ceaeafaf8d0441fc44ed894d74c2d7c7
 dns:
   enable: true
   ipv6: true
@@ -26,7 +26,7 @@ dns:
     - https://doh.pub/dns-query#DIRECT
   proxy-server-nameserver-policy: {}
   nameserver:
-    - https://cloudflare-dns.com/dns-query#自动选择ex(大陆%26香港)&h3=true
+    - https://cloudflare-dns.com/dns-query#自动选择ex(大陆%26香港)
     - https://dns.google/dns-query#自动选择ex(大陆%26香港)
   nameserver-policy:
     use-application-dns.net: rcode://name_error
@@ -35,95 +35,95 @@ dns:
       - https://dns.alidns.com/dns-query#DIRECT
       - https://doh.pub/dns-query#DIRECT
     rule-set:apple_siri_domains,apple_icloud_content,apple_siri_regex:
-      - https://cloudflare-dns.com/dns-query#Siri Ai/Apple Intelligence&h3=true
+      - https://cloudflare-dns.com/dns-query#Siri Ai/Apple Intelligence
       - https://dns.google/dns-query#Siri Ai/Apple Intelligence
     rule-set:apple_proxy_domains,apple_tv:
-      - https://cloudflare-dns.com/dns-query#AppleProxy&h3=true
+      - https://cloudflare-dns.com/dns-query#AppleProxy
       - https://dns.google/dns-query#AppleProxy
     rule-set:apple_other_domains:
-      - https://cloudflare-dns.com/dns-query#Siri Ai/Apple Intelligence&h3=true
+      - https://cloudflare-dns.com/dns-query#Siri Ai/Apple Intelligence
       - https://dns.google/dns-query#Siri Ai/Apple Intelligence
     rule-set:apple_download_direct,apple_download_direct_cdn_regex:
       - https://dns.alidns.com/dns-query#DIRECT
       - https://doh.pub/dns-query#DIRECT
     rule-set:apple_proxy:
-      - https://cloudflare-dns.com/dns-query#AppleProxy&h3=true
+      - https://cloudflare-dns.com/dns-query#AppleProxy
       - https://dns.google/dns-query#AppleProxy
     rule-set:category-ads-all,httpdns: rcode://name_error
     rule-set:synology,nvidia_cn,apple_cn,microsoft_cn,domestic_custom_domains,dns_microsoft_cdn,googlefcm,googlefcm_device:
       - https://dns.alidns.com/dns-query#DIRECT
       - https://doh.pub/dns-query#DIRECT
     rule-set:youtube:
-      - https://cloudflare-dns.com/dns-query#YouTube&h3=true
+      - https://cloudflare-dns.com/dns-query#YouTube
       - https://dns.google/dns-query#YouTube
     rule-set:ai,ai_custom,ai_cdn_regex:
-      - https://cloudflare-dns.com/dns-query#AI&h3=true
+      - https://cloudflare-dns.com/dns-query#AI
       - https://dns.google/dns-query#AI
     rule-set:google:
-      - https://cloudflare-dns.com/dns-query#Google&h3=true
+      - https://cloudflare-dns.com/dns-query#Google
       - https://dns.google/dns-query#Google
     rule-set:github,github_cdn_regex:
-      - https://cloudflare-dns.com/dns-query#GitHub&h3=true
+      - https://cloudflare-dns.com/dns-query#GitHub
       - https://dns.google/dns-query#GitHub
     rule-set:microsoft,microsoft_365:
       - https://dns.alidns.com/dns-query#DIRECT
       - https://doh.pub/dns-query#DIRECT
     rule-set:apple,apple_cdn_regex:
-      - https://cloudflare-dns.com/dns-query#Siri Ai/Apple Intelligence&h3=true
+      - https://cloudflare-dns.com/dns-query#Siri Ai/Apple Intelligence
       - https://dns.google/dns-query#Siri Ai/Apple Intelligence
     rule-set:telegram,telegram_cdn_regex:
-      - https://cloudflare-dns.com/dns-query#Telegram&h3=true
+      - https://cloudflare-dns.com/dns-query#Telegram
       - https://dns.google/dns-query#Telegram
     rule-set:game_platforms_download_cn:
       - https://dns.alidns.com/dns-query#DIRECT
       - https://doh.pub/dns-query#DIRECT
     rule-set:overseas_games,overseas_games_cdn_regex:
-      - https://cloudflare-dns.com/dns-query#海外游戏&h3=true
+      - https://cloudflare-dns.com/dns-query#海外游戏
       - https://dns.google/dns-query#海外游戏
     rule-set:tiktok,tiktok_custom,tiktok_cdn_regex:
-      - https://cloudflare-dns.com/dns-query#TikTok&h3=true
+      - https://cloudflare-dns.com/dns-query#TikTok
       - https://dns.google/dns-query#TikTok
     rule-set:twitter,twitter_cdn_regex:
-      - https://cloudflare-dns.com/dns-query#Twitter&h3=true
+      - https://cloudflare-dns.com/dns-query#Twitter
       - https://dns.google/dns-query#Twitter
     rule-set:meta,meta_cdn_regex:
-      - https://cloudflare-dns.com/dns-query#Meta&h3=true
+      - https://cloudflare-dns.com/dns-query#Meta
       - https://dns.google/dns-query#Meta
     rule-set:line,line_cdn_regex:
-      - https://cloudflare-dns.com/dns-query#Line&h3=true
+      - https://cloudflare-dns.com/dns-query#Line
       - https://dns.google/dns-query#Line
     rule-set:netflix,netflix_cdn_regex:
-      - https://cloudflare-dns.com/dns-query#Netflix&h3=true
+      - https://cloudflare-dns.com/dns-query#Netflix
       - https://dns.google/dns-query#Netflix
     rule-set:emby,emby_custom,emby_keyword:
-      - https://cloudflare-dns.com/dns-query#Emby&h3=true
+      - https://cloudflare-dns.com/dns-query#Emby
       - https://dns.google/dns-query#Emby
     rule-set:pikpak,pikpak_cdn_regex:
-      - https://cloudflare-dns.com/dns-query#PikPak&h3=true
+      - https://cloudflare-dns.com/dns-query#PikPak
       - https://dns.google/dns-query#PikPak
     rule-set:tracker,public_tracker:
-      - https://cloudflare-dns.com/dns-query#BT/PT&h3=true
+      - https://cloudflare-dns.com/dns-query#BT/PT
       - https://dns.google/dns-query#BT/PT
     rule-set:spotify,spotify_cdn_regex:
-      - https://cloudflare-dns.com/dns-query#Spotify&h3=true
+      - https://cloudflare-dns.com/dns-query#Spotify
       - https://dns.google/dns-query#Spotify
     rule-set:cryptocurrency,crypto_region_api,crypto_cdn_regex:
-      - https://cloudflare-dns.com/dns-query#Crypto&h3=true
+      - https://cloudflare-dns.com/dns-query#Crypto
       - https://dns.google/dns-query#Crypto
     rule-set:paypal,paypal_cdn_regex:
-      - https://cloudflare-dns.com/dns-query#PayPal&h3=true
+      - https://cloudflare-dns.com/dns-query#PayPal
       - https://dns.google/dns-query#PayPal
     rule-set:patreon,patreon_cdn_regex:
-      - https://cloudflare-dns.com/dns-query#Patreon&h3=true
+      - https://cloudflare-dns.com/dns-query#Patreon
       - https://dns.google/dns-query#Patreon
     rule-set:ehentai,ehentai_cdn_regex:
-      - https://cloudflare-dns.com/dns-query#EHentai&h3=true
+      - https://cloudflare-dns.com/dns-query#EHentai
       - https://dns.google/dns-query#EHentai
     rule-set:dns_domestic_cdn,domestic_vendors,geolocation-cn,cn_tld:
       - https://dns.alidns.com/dns-query#DIRECT
       - https://doh.pub/dns-query#DIRECT
     rule-set:category-stun,geolocation-!cn:
-      - https://cloudflare-dns.com/dns-query#默认代理&h3=true
+      - https://cloudflare-dns.com/dns-query#默认代理
       - https://dns.google/dns-query#默认代理
   listen: 127.0.0.1:1053
   prefer-h3: false
