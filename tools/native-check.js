@@ -10,7 +10,7 @@ const { promisify } = require('node:util');
 const assert = require('node:assert/strict');
 const YAML = require('yaml');
 const { build, load } = require('./build');
-const { fixtures, verifyRouting, verifyICloudContentDnsPolicy, CASES, freePort } = require('./runtime-routing');
+const { fixtures, verifyRouting, verifyAppleDnsPolicy, CASES, freePort } = require('./runtime-routing');
 const { verifySniffing } = require('./native-sniffing');
 const { verifyHealth } = require('./native-health');
 const { cacheBench } = require('./native-cache-bench');
@@ -153,18 +153,20 @@ async function run() {
     const proxyPort = await freePort();
     config.tun.enable = false;
     // Keep the production policy keys/matchers, but replace upstreams with in-process responses.
-    // NXDOMAIN identifies the international content policy; no DNS query leaves this isolated test.
+    // NXDOMAIN identifies Siri and international iCloud content policies.
     config.dns.enable = true;
     config.dns.listen = '';
     config.dns['use-hosts'] = false;
     for (const key of ['nameserver', 'direct-nameserver', 'proxy-server-nameserver'])
       config.dns[key] = ['rcode://success'];
     const isolatedDnsPolicy = {};
+    const markedDnsProviders = new Set(['apple_siri_domains', 'apple_icloud_content', 'apple_siri_regex']);
     for (const key of Object.keys(config.dns['nameserver-policy'])) {
-      if (key.startsWith('rule-set:') && key.slice(9).split(',').includes('apple_icloud_content')) {
-        for (const name of key.slice(9).split(',')) {
+      const providers = key.startsWith('rule-set:') ? key.slice(9).split(',') : [];
+      if (providers.some((name) => markedDnsProviders.has(name))) {
+        for (const name of providers) {
           isolatedDnsPolicy[`rule-set:${name}`] = [
-            name === 'apple_icloud_content' ? 'rcode://name_error' : 'rcode://success',
+            markedDnsProviders.has(name) ? 'rcode://name_error' : 'rcode://success',
           ];
         }
       } else {
@@ -394,7 +396,7 @@ async function run() {
         api,
         cases: appleTrialCases,
       });
-      const dnsPolicies = await verifyICloudContentDnsPolicy(api);
+      const dnsPolicies = await verifyAppleDnsPolicy(api);
       fs.writeFileSync(path.join(temp, 'routes.json'), JSON.stringify(routes, null, 2));
       fs.writeFileSync(path.join(temp, 'public-tracker.json'), JSON.stringify(publicTrackerRoutes, null, 2));
       fs.writeFileSync(path.join(temp, 'apple-tv.json'), JSON.stringify(appleTvRoute, null, 2));

@@ -36,6 +36,7 @@
 
 - **CI 门禁**：`Verify full overrides` 与 `Sync script and generate config` 均须通过行为与 Mihomo 原生校验后才会提交生成产物；远程状态以 GitHub Actions 页面为准。
 - **不等于真机实测**：本地与 CI 通过仅证明当前工具链、公开快照与合成节点下的配置行为，**不证明**真实订阅出口、Apple 账号资格、设备 TUN 覆盖、运营商 DNS 路径或“零 DNS 泄漏”。
+- `gateway.icloud.com` 的两个已观测 CNAME 目标与合成的 `gateway.fe3.apple-dns.net` 通过原生回环验证 Siri 路由及 A/AAAA 的 DNS policy。相邻主机验证 `AppleProxy` 后缀回退，伪后缀验证精确匹配边界。
 - **真机检查项**：在 macOS / Windows / Linux / iOS 实机验证 TUN（`mips` 栈）、TCP/UDP/QUIC/IPv6 分流、切网与休眠恢复、退出后系统 DNS 恢复，以及 Siri / News / TV 实际表现。设备日志与真实订阅严禁写入仓库跟踪文件。
 
 关联文档：[国内 DNS 白名单原则](dns-whitelist.md) · [Apple 路由说明](apple-routing.md) · [规则来源说明](rule-sources.md)

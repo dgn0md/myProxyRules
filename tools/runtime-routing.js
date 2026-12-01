@@ -136,6 +136,9 @@ const CASES = [
   ['configuration.apple.com.akadns.net', APPLE_AI_GROUP],
   ['configuration.g.aaplimg.com', APPLE_AI_GROUP, 'apple_siri_regex'],
   ['gateway.icloud.com', APPLE_AI_GROUP],
+  ['gateway.fe.apple-dns.net', APPLE_AI_GROUP, 'apple_siri_domains'],
+  ['gateway.fe2.apple-dns.net', APPLE_AI_GROUP, 'apple_siri_domains'],
+  ['gateway.fe3.apple-dns.net', APPLE_AI_GROUP, 'apple_siri_regex'],
   ['gateway.icloud.com.edgesuite.net', APPLE_AI_GROUP, 'apple_siri_regex'],
   ['tis.gateway.icloud.com', APPLE_AI_GROUP],
   ['guzzoni.apple.com', APPLE_AI_GROUP, 'apple_siri_regex'],
@@ -163,12 +166,16 @@ const CASES = [
   ['ls-apple.com.akadns.net', APPLE_AI_GROUP, 'apple_siri_regex'],
   ['gspe79-cn-ssl.ls.apple.com', '直连', 'apple_cn_regex'],
   ['gspe79-cn-ssl.ls.apple.com.edgesuite.net', '直连', 'apple_cn_regex'],
-  // icloud-content.com 后缀及伪后缀边界（同时供 verifyICloudContentDnsPolicy 复用）
+  // icloud-content.com 后缀及伪后缀边界（同时供 verifyAppleDnsPolicy 复用）
   ['icloud-content.com', APPLE_AI_GROUP],
   ['edge-013.hkhkg2.icloud-content.com', APPLE_AI_GROUP],
   ['edge-013.hkhkg2.icloud-content.com.example.test', '直连'],
   // Apple 共享 iCloud 精确主机与子域边界
   ['attester.gateway.icloud.com', '直连'],
+  ['routing-probe.fe2.apple-dns.net', APPLE_PROXY_GROUP, 'apple_proxy'],
+  ['gateway.fea.apple-dns.net', APPLE_PROXY_GROUP, 'apple_proxy'],
+  ['gateway.fe2.apple-dns.net.invalid', '直连', undefined, APPLE_AI_GROUP],
+  ['gateway.fe3.apple-dns.net.invalid', '直连', undefined, APPLE_AI_GROUP],
   ['setup.icloud.com', OTHER_APPLE_GROUP],
   // AppleProxy 精确例外（未收录于 apple_proxy.yaml）
   ['default.fe2.apple-dns.com', APPLE_PROXY_GROUP],
@@ -310,14 +317,22 @@ async function verifyRouting({ port, sinkPort, track, api, cases = CASES, skipMi
   }
   return evidence;
 }
-async function verifyICloudContentDnsPolicy(api) {
-  // native-check substitutes local RCODE clients: NXDOMAIN marks the content policy, NOERROR the rest.
+async function verifyAppleDnsPolicy(api) {
+  // native-check marks Siri and international iCloud content DNS policies with NXDOMAIN.
   const evidence = [];
   const cases = CASES.filter(([host]) => /(^|\.)icloud-content\.com$/.test(host)).map(([host, expected]) => [
     host,
     expected === APPLE_AI_GROUP ? 3 : 0,
   ]);
-  cases.push(['edge-013.hkhkg2.icloud-content.com.example.test', 0]);
+  cases.push(
+    ['edge-013.hkhkg2.icloud-content.com.example.test', 0],
+    ['gateway.fe.apple-dns.net', 3],
+    ['gateway.fe2.apple-dns.net', 3],
+    ['gateway.fe3.apple-dns.net', 3],
+    ['routing-probe.fe2.apple-dns.net', 0],
+    ['gateway.fea.apple-dns.net', 0],
+    ['gateway.fe3.apple-dns.net.invalid', 0],
+  );
   for (const [host, status] of cases) {
     for (const type of ['A', 'AAAA']) {
       const response = await api(`/dns/query?name=${encodeURIComponent(host)}&type=${type}`);
@@ -327,4 +342,4 @@ async function verifyICloudContentDnsPolicy(api) {
   }
   return evidence;
 }
-module.exports = { fixtures, verifyRouting, verifyICloudContentDnsPolicy, CASES, freePort };
+module.exports = { fixtures, verifyRouting, verifyAppleDnsPolicy, CASES, freePort };

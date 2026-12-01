@@ -665,6 +665,9 @@ test('Apple AI/Siri and product endpoints precede Apple CN and advertising after
   );
   const lsRule = providerPayload(config, 'apple_siri_regex').find((rule) => rule.includes('ssl\\.ls\\.apple\\.com'));
   const cdnRule = providerPayload(config, 'apple_siri_regex').find((rule) => rule.includes('gs-loc'));
+  const gatewayRule = providerPayload(config, 'apple_siri_regex').find((rule) =>
+    rule.includes('gateway\\.icloud\\.com'),
+  );
   const cnRule = providerPayload(config, 'apple_cn_regex')[0];
   const extractAndNotRegexes = (rule) => {
     const match = rule.match(/^AND,\(\(DOMAIN-REGEX,(.+)\),\(NOT,\(\(DOMAIN-REGEX,(.+)\)\)\)\)$/);
@@ -678,6 +681,7 @@ test('Apple AI/Siri and product endpoints precede Apple CN and advertising after
   };
   const [lsMatch, lsNotCn] = extractAndNotRegexes(lsRule);
   const [cdnMatch, cdnNotCn] = extractAndNotRegexes(cdnRule);
+  const [gatewayMatch, gatewayNotCn] = extractAndNotRegexes(gatewayRule);
   const [cnDomainMatch, cnSegmentMatch] = extractAndRegexes(cnRule);
   for (const host of [
     'gspe1-ssl.ls.apple.com',
@@ -692,6 +696,23 @@ test('Apple AI/Siri and product endpoints precede Apple CN and advertising after
     'mesu-cdn.origin-apple.com.akadns.net',
   ]) {
     assert.ok(cdnMatch.test(host) && !cdnNotCn.test(host), `expected apple_siri_regex CDN rule to match ${host}`);
+  }
+  for (const host of [
+    'gateway.icloud.com.edgesuite.net',
+    'tis.gateway.icloud.com.akadns.net',
+    'gateway.fe.apple-dns.net',
+    'gateway.fe2.apple-dns.net',
+    'gateway.fe12.apple-dns.net',
+  ]) {
+    assert.ok(gatewayMatch.test(host) && !gatewayNotCn.test(host), `expected Siri gateway match for ${host}`);
+  }
+  for (const host of [
+    'gateway.fea.apple-dns.net',
+    'probe.gateway.fe3.apple-dns.net',
+    'gateway.fe3.apple-dns.net.invalid',
+    'gateway.fe3.apple-dns.net.cn',
+  ]) {
+    assert.ok(!gatewayMatch.test(host), `unexpected Siri gateway match for ${host}`);
   }
   assert.ok(
     cnDomainMatch.test('gspe79-cn-ssl.ls.apple.com.edgesuite.net') &&
@@ -1276,7 +1297,7 @@ test('AppleProxy and Apple product endpoints share one regional group; overseas 
       'DOMAIN-REGEX,(^|\\.)apple-relay\\.(apple\\.com|cloudflare\\.com|fastly-edge\\.com|akamaized\\.net|(mask\\.)?apple-dns\\.net)$',
       'AND,((DOMAIN-REGEX,ssl\\.ls\\.apple\\.com(\\.(edgesuite|edgekey|akamaized|akadns)\\.net|\\.([a-z0-9-]+\\.)*aaplimg\\.com)?$|(^|\\.)ls-apple\\.com\\.akadns\\.net$),(NOT,((DOMAIN-REGEX,(^|[.-])cn([.-]|$)))))',
       'AND,((DOMAIN-REGEX,^((mesu|bag|configuration|gdmf|swallow|sequoia|dejavu|gs-loc)(-[a-z0-9]+)*(\\.(itunes|ls))?\\.(apple\\.com\\.(akadns|edgesuite|edgekey|akamaized)\\.net|itunes-apple\\.com\\.akadns\\.net|([a-z0-9-]+\\.)*aaplimg\\.com)|mesu-cdn\\.origin-apple\\.com\\.akadns\\.net)$),(NOT,((DOMAIN-REGEX,(^|[.-])(cn|china)([.-]|$)))))',
-      'AND,((DOMAIN-REGEX,^(tis\\.)?gateway\\.icloud\\.com\\.(edgesuite|edgekey|akamaized|akadns)\\.net$),(NOT,((DOMAIN-REGEX,(^|[.-])(cn|china)([.-]|$)))))',
+      'AND,((DOMAIN-REGEX,^((tis\\.)?gateway\\.icloud\\.com\\.(edgesuite|edgekey|akamaized|akadns)|gateway\\.fe[0-9]*\\.apple-dns)\\.net$),(NOT,((DOMAIN-REGEX,(^|[.-])(cn|china)([.-]|$)))))',
     ],
   });
   assert.deepEqual(defaults['rule-providers'].apple_cn_regex, {
@@ -1725,6 +1746,8 @@ test('Apple real-IP DNS exceptions preserve encrypted route-specific resolvers a
     '+.app.apple.com',
     'cp4.cloudflare.com',
     'gateway.icloud.com',
+    'gateway.fe.apple-dns.net',
+    'gateway.fe2.apple-dns.net',
     'tis.gateway.icloud.com',
     'bag.itunes.apple.com',
     'bag-cdn.itunes-apple.com.akadns.net',
@@ -1736,6 +1759,8 @@ test('Apple real-IP DNS exceptions preserve encrypted route-specific resolvers a
     assert.ok(siriDomains.includes(domain), `missing real-IP domain ${domain}`);
   assert.ok(!siriDomains.includes('+.smoot.apple.com'));
   assert.ok(!siriDomains.includes('+.icloud-content.com'));
+  assert.ok(!siriDomains.includes('+.apple-dns.net'));
+  assert.ok(policyForRuleSet(config, 'apple_siri_domains').every((dns) => dnsRouteFor(dns) === siriAiGroup));
   assert.ok(!filters.includes('rule-set:apple_icloud_content'));
   for (const provider of ['apple_siri_domains', 'apple_icloud_content', 'apple_siri_regex']) {
     const resolvers = policyForRuleSet(config, provider);
