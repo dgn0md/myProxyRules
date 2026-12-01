@@ -38,7 +38,8 @@ npm run build:targets -- --target all --check
 | --- | --- | --- |
 | **复合逻辑直连** | 13 组 `domestic AND NOT domestic_noncn`、`海外游戏` 组合排除、`dns_domestic_cdn`、`dns_microsoft_cdn` | 省略，不扩大国内直连；静态 `.cn` 后缀保留。 |
 | **广域地理位置集合** | `geolocation-cn`、`geolocation-!cn`、`cn_ip` MRS | 省略，不以客户端 GeoIP 数据库替代。 |
-| **无等价原生源的 MRS** | 所有 IP-CIDR MRS、`apple_tv`、`emby`、`ai`、`tracker`、`httpdns`、`category-stun`、`private`/`private_ip`、端口 53 `dns` 出站规则 | 省略；DNS 流量交由目标应用自身 DNS 引擎处理。 |
+| **无等价原生源的 MRS** | 所有 IP-CIDR MRS、`apple_tv`、`emby`、`ai`、`tracker`、`public_tracker`、`httpdns`、`category-stun`、`private`/`private_ip`、端口 53 `dns` 出站规则 | 省略，DNS 流量交由目标应用自身 DNS 引擎处理。 |
+| **内联 classical 规则集** | Copilot Web PubSub、GitHub 存储和 Epic 下载正则，含 `apzones.com` 的 `apple_cn_regex` | 仅导出到 Mihomo / Stash。FCM、Microsoft 365、TikTok 和 Bybit 的内联域名例外可导出为静态路由规则。 |
 | **QX 专属差异** | `apple_cn`（无已验证 QX 同源版） | QX 省略；Surge / Shadowrocket 沿用固定提交 SukkaW `apple_cn.conf`。 |
 
 ## 4. 客户端官方文档参考

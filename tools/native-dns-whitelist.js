@@ -424,6 +424,13 @@ async function verifyDnsWhitelist({ binary, rulesDir, temp, snapshotReader }) {
               ['api.smoot.apple.cn', options.国内服务优先直连 !== false],
               ['updates.cdn-apple.com', true],
               ['gs-loc-cn.apple.com', options.国内服务优先直连 !== false],
+              ['routing-probe.apzones.com', options.国内服务优先直连 !== false],
+              ['routing-probe.notapzones.com', false],
+              ['device-provisioning.googleapis.com', !options.极简分流],
+              ['fcm.googleapis.com', false],
+              ['routing-probe.msftidentity.com', !options.极简分流],
+              ['production-copilot-host-centralus-02.webpubsub.azure.com', false],
+              ['productionresultssa30.blob.core.windows.net', false],
             ];
         for (const [host, allowed] of cases) {
           const domesticVendorPolicy =

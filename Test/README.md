@@ -22,7 +22,7 @@ node Test/run-tests.js
 
 | 约束 | 要求 |
 | --- | --- |
-| **动态抽样，不维护业务名单** | 国内厂商、`geolocation-cn`、`apple_proxy`、`apple_tv` 样本均从实际公开快照自动提取，集合外用合成 `.invalid` 域名；快照与解码证据仅保存在忽略目录。 |
+| **动态抽样** | 国内厂商、`geolocation-cn`、`apple_proxy`、`apple_tv`、`public_tracker` 样本均从公开快照自动提取。Tracker 样本检验原 `tracker` 范围之外的补充命中。集合外用合成 `.invalid` 域名，快照与解码证据保存在忽略目录。 |
 | **路由与 DNS 分别断言** | 显式直连域名与动态集合使用阿里/腾讯 DoH；代理服务组跟随对应出口；`default-nameserver` 保持 IP DoH；不得因可用性问题放宽国内 DNS 或引入 `direct-nameserver`。 |
 | **边界表述一致** | 配置测试、离线原生回环与真实设备/运营商网络属于不同验证层级；只改文档时核对链接与原则一致性即可。 |
 

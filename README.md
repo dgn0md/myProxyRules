@@ -18,7 +18,7 @@ myProxyRules 以 **Mihomo** 为唯一功能源和主支持客户端，提供全�
 | --- | --- |
 | **节点整理与分类** | 自动清理公告/信息行、处理零宽字符、补全地区国旗、去重并修复 `dialer-proxy`；按名称归类为 **26 个地区组**、**低/高倍率组** 与 **家宽节点组**。 |
 | **自动选路与默认出口** | 提供 `自动选择ex(大陆&香港)`（排除大陆/香港，保留台湾）作为 `默认代理` 优选；`GLOBAL`、`Google`、`AI`、`TikTok`、`Meta`、`AppleProxy` 与 Siri 组默认优先选 `美国`；`Microsoft`、`FCM` 默认走 `默认代理`。 |
-| **常见服务分流** | 内置 Google、AI、YouTube、GitHub、Microsoft、Telegram、海外游戏、TikTok、Twitter、Meta、Line、Netflix、Emby、PikPak、BT/PT、Spotify、Crypto、PayPal、Patreon、EHentai 等独立策略组。 |
+| **常见服务分流** | 内置 Google、AI、YouTube、GitHub、Microsoft、Telegram、海外游戏、TikTok、Twitter、Meta、Line、Netflix、Emby、PikPak、BT/PT、Spotify、Crypto、PayPal、Patreon、EHentai 等独立策略组。基于动态规则集分流，另补充官方公布的专用端点。[规则来源](docs/rule-sources.md) |
 | **国内直连与下载优化** | 13 组国内核心厂商通过 `AND NOT @!cn` 排除海外子集后直连；配合 `geolocation-cn`、`.cn` 后缀以及国内 CDN、Microsoft CDN、游戏平台国内下载和 Apple 下载直连规则兼顾速度与分流边界。 |
 | **广告与安全拦截** | `AdBlock` 拦截 `category-ads-all` 与 `httpdns`；默认接管 DNS 53、拦截外部 DoT/DoQ（853 端口）并禁用浏览器内置 DoH 旁路；默认开启 B 站 PCDN 屏蔽。 |
 | **协议与 IP 规则** | TUN 默认 `mips` 栈并开启 HTTP/TLS/QUIC 域名嗅探；STUN 通过 `category-stun` 动态分流；`apple_ip`、私网 IP、常用代理服务 IP 与末端 `cn_ip` 均带 `no-resolve`，避免 Fake-IP 下额外本地解析。 |

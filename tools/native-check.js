@@ -139,6 +139,12 @@ async function run() {
     const appleTvSample = appleTv.hosts[0];
     const appleProxy = snapshotReader.read('apple_proxy');
     assert.ok(appleProxy.hosts.length, 'AppleProxy provider has no usable snapshot sample');
+    const tracker = snapshotReader.read('tracker');
+    const publicTrackerCandidates = snapshotReader
+      .read('public_tracker')
+      .candidates.filter((host) => !tracker.matches(host))
+      .slice(0, 12);
+    assert.ok(publicTrackerCandidates.length, 'public_tracker has no sample beyond tracker');
     const outside = `routing-probe-${randomBytes(8).toString('hex')}.invalid`;
     const domesticSamples = { modules, outside };
     const local = await fixtures();
@@ -176,6 +182,7 @@ async function run() {
     for (const [host] of [...CASES, ...appleTrialCases]) config.hosts[host] = '127.0.0.1';
     config.hosts[appleTvSample] = '127.0.0.1';
     for (const host of appleProxy.hosts) config.hosts[host] = '127.0.0.1';
+    for (const host of publicTrackerCandidates) config.hosts[host] = '127.0.0.1';
     for (const { candidates, excluded } of domesticSamples.modules)
       for (const host of [...candidates, ...(excluded ? [excluded] : [])]) config.hosts[host] = '127.0.0.1';
     config.hosts[domesticSamples.outside] = '127.0.0.1';
@@ -287,6 +294,18 @@ async function run() {
       assert.equal(proxies.TikTok.now, '美国');
       assert.equal(proxies.Meta.now, '美国');
       const routes = await verifyRouting({ port: proxyPort, sinkPort: local.sinkPort, track: local.track, api });
+      const publicTrackerRoutes = await verifyRouting({
+        port: proxyPort,
+        sinkPort: local.sinkPort,
+        track: local.track,
+        api,
+        cases: publicTrackerCandidates.map((host) => [host]),
+        skipMissingConnection: true,
+      });
+      assert.ok(
+        publicTrackerRoutes.some((route) => route.payload === 'public_tracker' && route.chains.includes('BT/PT')),
+        'no supplemental public tracker snapshot member reached BT/PT',
+      );
       const appleTvRoute = await verifyRouting({
         port: proxyPort,
         sinkPort: local.sinkPort,
@@ -377,6 +396,7 @@ async function run() {
       });
       const dnsPolicies = await verifyICloudContentDnsPolicy(api);
       fs.writeFileSync(path.join(temp, 'routes.json'), JSON.stringify(routes, null, 2));
+      fs.writeFileSync(path.join(temp, 'public-tracker.json'), JSON.stringify(publicTrackerRoutes, null, 2));
       fs.writeFileSync(path.join(temp, 'apple-tv.json'), JSON.stringify(appleTvRoute, null, 2));
       fs.writeFileSync(path.join(temp, 'apple-proxy.json'), JSON.stringify(appleProxyRoute, null, 2));
       fs.writeFileSync(path.join(temp, 'apple-trial.json'), JSON.stringify(appleTrial, null, 2));
@@ -386,6 +406,7 @@ async function run() {
         `Offline runtime: ${Object.keys(providers).length} rule providers loaded; region/rate/home filters and Apple defaults verified`,
       );
       console.log(`Loopback routing: ${routes.length} actual CONNECT decisions verified`);
+      console.log('Public tracker routing: supplemental snapshot verified');
       console.log(`Apple TV+ routing: ${appleTvRoute.length} provider-derived CONNECT decision verified`);
       console.log(`AppleProxy routing: ${appleProxyRoute.length} provider-derived CONNECT decision verified`);
       console.log(`Apple download toggle: AppleProxy fallback verified when direct mode is disabled`);

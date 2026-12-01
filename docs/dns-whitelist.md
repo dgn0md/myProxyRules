@@ -30,6 +30,8 @@
 | `dns_domestic_cdn` | Sukka `domestic_cdn` 小集合；前置直连路由（先于 `geolocation-!cn` 短路命中）与国内 DoH。不替换为通用 `cdn`/`domestic`。 |
 | `dns_microsoft_cdn` | Sukka `microsoft_cdn` 下载静态资源；前置直连路由（先于 `Microsoft` 短路命中）与国内 DoH。不扩大为整个 Microsoft/Azure。 |
 | `game_platforms_download_cn` | `category-game-platforms-download@cn`；随 `海外游戏` 组生效并置于 `overseas_games` 之前直接短路直连，保留游戏平台/社区走代理。 |
+| `googlefcm_device` / `microsoft_365` | 连接分别沿用 `FCM` 和 `Microsoft` 的策略选择，DNS 使用阿里/腾讯 DoH。它们先于通用海外规则，覆盖官方列出的 Android 推送配套主机及 Microsoft 365 专用命名空间。 [FCM 网络要求](https://firebase.google.com/docs/cloud-messaging/network-configuration) · [Microsoft 365 全球端点](https://learn.microsoft.com/en-us/microsoft-365/enterprise/urls-and-ip-address-ranges) |
+| `apple_cn_regex` | `apzones.com` 及其子域在 `国内服务优先直连` 开启时优先直连，并使用阿里/腾讯 DoH。 [Apple 企业网络清单](https://support.apple.com/en-us/101555) |
 | `apple_cn` + `apple_download_direct`（5 个 Apple 下载 CDN） | 固定版本 `apple_cn.conf` 与 `apple_download_direct` 内联域名集保留国内 DoH；不引入整份 `apple_cdn`。 |
 | 无合格 Siri 候选回退 | 仅当 Siri 组为 `REJECT` 且 `Apple其他默认直连` 开启时，`rule-set:apple` 与 `rule-set:apple_other_domains`（`setup.icloud.com`）回退国内 DoH。 |
 

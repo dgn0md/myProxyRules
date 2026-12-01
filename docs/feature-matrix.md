@@ -12,7 +12,7 @@
 | **机场覆写隔离** | 展开/覆写订阅时仅处理节点（清理、补旗、零宽字符、去重、`dialer-proxy` 修复、条件 hosts 改写 `server`），丢弃机场 DNS/规则/策略组/控制面设置。 | [Test/README.md](../Test/README.md) |
 | **纯 IP 域名嗅探** | `sniffer` 默认启用（`parse-pure-ip`、`force-dns-mapping`、`override-destination: true`），覆盖 HTTP/TLS/QUIC 端口，不解密 HTTPS。 | [验证说明](validation.md) |
 | **自动选择排除组** | `排除大陆香港自动选` 控制 `自动选择ex(大陆&香港)`，按名称排除大陆/香港候选并保留台湾；作为 `默认代理` 首项。 | [AGENTS.md](../AGENTS.md) |
-| **广告与 STUN / 游戏** | `AdBlock` 拦截 `category-ads-all` + `httpdns`；`海外游戏` 排除直连下载集；`BT/PT` 使用 `tracker`；STUN 由 `category-stun` 动态分流（Google STUN 归 `Google` 组）。 | [规则来源说明](rule-sources.md) |
+| **广告、STUN、游戏与 Tracker** | `AdBlock` 拦截 `category-ads-all` + `httpdns`。`海外游戏` 排除国内直连下载集，Epic 专用 Akamai 下载主机归 `海外游戏`。`BT/PT` 同时读取 `tracker` 与 `category-public-tracker`。STUN 由 `category-stun` 动态分流，Google STUN 归 `Google`。 | [规则来源说明](rule-sources.md) |
 | **控制面与本地诊断** | 发布配置默认不开启外部控制 API 或自动下载 Web UI；提供本地回环 `diagnose` 命令探查规则与策略链。 | [验证说明](validation.md) |
 
 ## 2. 内核与常规默认参数

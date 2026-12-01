@@ -193,9 +193,17 @@ test('inline domain rule-sets expand into native client rules and Quantumult X D
     assert.ok(text.includes('DOMAIN,updates.cdn-apple.com,直连'));
     assert.ok(text.includes('DOMAIN,openai-api.arkoselabs.com,AI'));
     assert.ok(text.includes('DOMAIN-SUFFIX,cn,直连'));
+    assert.ok(text.includes('DOMAIN,android.apis.google.com,FCM'));
+    assert.ok(text.includes('DOMAIN-SUFFIX,msftidentity.com,Microsoft'));
+    assert.ok(text.includes('DOMAIN-SUFFIX,tiktokapis.com,TikTok'));
+    assert.ok(text.includes('DOMAIN,api.spark-fintech.com,Crypto'));
   }
   assert.ok(qx.includes('host-suffix, issuer.apple.com, Siri Ai/Apple Intelligence'));
   assert.ok(qx.includes('host, openai-api.arkoselabs.com, AI'));
+  assert.ok(qx.includes('host, android.apis.google.com, FCM'));
+  assert.ok(qx.includes('host-suffix, msftidentity.com, Microsoft'));
+  assert.ok(qx.includes('host-suffix, tiktokapis.com, TikTok'));
+  assert.ok(qx.includes('host, api.spark-fintech.com, Crypto'));
   assert.ok(
     qx.includes('doh-server = /*.issuer.apple.com/https://cloudflare-dns.com/dns-query,https://dns.google/dns-query'),
   );

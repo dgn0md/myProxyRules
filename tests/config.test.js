@@ -1253,6 +1253,7 @@ test('AppleProxy and Apple product endpoints share one regional group; overseas 
     behavior: 'classical',
     payload: [
       'AND,((DOMAIN-REGEX,(^|\\.)(apple\\.(com|cn)|icloud\\.com|icloud-content\\.com|cdn-apple\\.com|aaplimg\\.com|apple-dns\\.(com|net)|ls-apple\\.com\\.akadns\\.net)(\\.cn)?(\\.(edgesuite|edgekey|akamaized|akadns)\\.net)?$),(DOMAIN-REGEX,(^|[.-])cn([.-]|$)))',
+      'DOMAIN-SUFFIX,apzones.com',
     ],
   });
   assert.ok(defaults.rules.includes('RULE-SET,apple_cn_regex,直连'));
@@ -1309,7 +1310,7 @@ test('AppleProxy and Apple product endpoints share one regional group; overseas 
   assert.ok(media.rules.includes(`RULE-SET,apple_media_regex,${appleProxyGroup}`));
   assert.ok(policyForRuleSet(media, 'apple_media_regex')?.every((dns) => dnsRouteFor(dns) === appleProxyGroup));
 });
-test('inline domain rule-sets use mainland DNS when direct and service DNS follows the target group', () => {
+test('inline domain rule-sets honor mainland DNS and service-specific egress policies', () => {
   for (const subscription of [undefined, clean()]) {
     for (const minimal of [false, true]) {
       const config = build({ subscription, settings: { options: { 极简分流: minimal } } }).config;
@@ -1328,7 +1329,7 @@ test('inline domain rule-sets use mainland DNS when direct and service DNS follo
         const policy = policyForRuleSet(config, providerName);
         assert.ok(policy, `missing nameserver-policy for ${rule}`);
         checked++;
-        if (target === '直连') {
+        if (['直连', 'Microsoft', 'FCM'].includes(target)) {
           assert.deepEqual(policy, domesticDnsResolvers, `${rule} must use mainland DNS`);
         } else if (
           dnsGroup?.proxies.length &&
@@ -1662,7 +1663,7 @@ test('every routed domain rule-set uses its configured DNS egress group', () => 
       dnsTargetGroup.proxies.every((proxy) => ['REJECT', 'REJECT-DROP', 'PASS'].includes(proxy))
     ) {
       assert.equal(dns, 'rcode://name_error');
-    } else if (target === '直连' || providerName === 'microsoft' || providerName === 'googlefcm') {
+    } else if (['直连', 'Microsoft', 'FCM'].includes(target)) {
       assert.deepEqual(dns, domesticDnsResolvers);
     } else {
       for (const resolver of Array.isArray(dns) ? dns : [dns]) assert.equal(dnsRouteFor(resolver), dnsTarget);
@@ -1733,6 +1734,7 @@ test('dynamic AI provider and DNS policy share the AI egress group and precede G
   );
   for (const domain of [
     'openai-api.arkoselabs.com',
+    'cdn.openaimerge.com',
     'daily-cloudcode-pa.sandbox.googleapis.com',
     '+.ai.com',
     '+.g.ai',
@@ -1784,6 +1786,9 @@ test('service CDN CNAME regex providers cover anchored variants with strict boun
     'openaicomproductionae4b.blob.core.windows.net',
     'oaidalleapiprodscus.blob.core.windows.net',
     'chatgpt-async-webps-prod-eastus-1.webpubsub.azure.com',
+    'production-copilot-host.webpubsub.azure.com',
+    'production-copilot-host-centralus-02.webpubsub.azure.com',
+    'production-copilot-host-westus3.webpubsub.azure.com',
     'autopush-cloudcode-pa.sandbox.googleapis.com',
     'daily-antigravity-pa.sandbox.googleapis.com',
     'autopush-generativelanguage.sandbox.googleapis.com',
@@ -1800,6 +1805,8 @@ test('service CDN CNAME regex providers cover anchored variants with strict boun
     'api.x.com.cdn.cloudflare.net',
     'contoso.blob.core.windows.net',
     'evil.webpubsub.azure.com',
+    'production-copilot-host-unrelated.webpubsub.azure.com',
+    'production-copilot-host-westus3.webpubsub.azure.com.invalid',
     'openai.azure.com',
     'maps.googleapis.com',
     'storage.googleapis.com',
@@ -1837,7 +1844,7 @@ test('service CDN CNAME regex providers cover anchored variants with strict boun
   for (const host of ['douyin.com.akamaized.net', 'douyin.com.c.worldfcdn.com', 'example.com.edgesuite.net']) {
     assert.equal(matchesAny(tiktokRegexes, host), false, `tiktok_cdn_regex must not match ${host}`);
   }
-  for (const domain of ['+.byteoversea.com', '+.ibytedtos.com', '+.ibyteimg.com']) {
+  for (const domain of ['+.byteoversea.com', '+.ibytedtos.com', '+.ibyteimg.com', '+.tiktokapis.com']) {
     assert.ok(providerPayload(config, 'tiktok_custom').includes(domain), `missing tiktok_custom ${domain}`);
   }
 
@@ -1859,8 +1866,19 @@ test('service CDN CNAME regex providers cover anchored variants with strict boun
     [
       'github_cdn_regex',
       'GitHub',
-      ['github.map.fastly.net', 'github.global.ssl.fastly.net', 'githubassets.com.edgekey.net'],
-      ['notgithub.com.edgekey.net'],
+      [
+        'github.map.fastly.net',
+        'github.global.ssl.fastly.net',
+        'githubassets.com.edgekey.net',
+        'productionresultssa30.blob.core.windows.net',
+        'npmregistryv2prod.blob.core.windows.net',
+      ],
+      [
+        'notgithub.com.edgekey.net',
+        'contoso.blob.core.windows.net',
+        'productionresultssa-other.blob.core.windows.net',
+        'productionresultssa30.blob.core.windows.net.invalid',
+      ],
     ],
     [
       'apple_cdn_regex',
@@ -1886,10 +1904,11 @@ test('service CDN CNAME regex providers cover anchored variants with strict boun
       [
         'store.steampowered.com.edgesuite.net',
         'store.epicgames.com.edgesuite.net',
+        'epicgames-download1.akamaized.net',
         'gst.prod.dl.playstation.net.edgesuite.net',
         'eshop.nintendo.net.edgekey.net',
       ],
-      ['notsteampowered.com.edgesuite.net'],
+      ['notsteampowered.com.edgesuite.net', 'notepicgames-download1.akamaized.net'],
     ],
     [
       'meta_cdn_regex',
@@ -1954,6 +1973,41 @@ test('service CDN CNAME regex providers cover anchored variants with strict boun
     assert.ok(resolvers?.length > 0, `missing DNS policy for ${provider}`);
     assert.ok(resolvers.every((dns) => dnsRouteFor(dns) === group));
   }
+});
+
+test('public service endpoints and supplemental Tracker provider preserve scoped routing and DNS', () => {
+  const additions = [
+    ['googlefcm_device', 'FCM', 'android.apis.google.com', 'google'],
+    ['microsoft_365', 'Microsoft', '+.msftidentity.com', 'geolocation-!cn'],
+    ['crypto_region_api', 'Crypto', 'api.spark-fintech.com', 'geolocation-!cn'],
+    ['public_tracker', 'BT/PT', null, 'geolocation-!cn'],
+  ];
+  for (const subscription of [undefined, clean()]) {
+    const { config } = build({ subscription });
+    for (const [provider, group, entry, fallback] of additions) {
+      if (entry) assert.ok(providerPayload(config, provider).includes(entry));
+      const specific = config.rules.indexOf(`RULE-SET,${provider},${group}`);
+      const general = config.rules.findIndex((rule) => rule.startsWith(`RULE-SET,${fallback},`));
+      assert.ok(specific >= 0 && specific < general, `${provider} must precede ${fallback}`);
+      assert.ok(policyForRuleSet(config, provider));
+    }
+    assert.equal(config['rule-providers'].public_tracker.type, 'http');
+    assert.equal(config['rule-providers'].public_tracker.interval, 86400);
+    assert.match(config['rule-providers'].public_tracker.url, /\/category-public-tracker\.mrs$/);
+    assert.ok(config.rules.includes('RULE-SET,tracker,BT/PT'));
+    assert.ok(!providerPayload(config, 'microsoft_365').some((entry) => /azure-apim|globalsign/.test(entry)));
+    assert.ok(!providerPayload(config, 'crypto_region_api').some((entry) => entry.startsWith('+.')));
+  }
+  for (const options of [{ 极简分流: true }, { FCM: false, Microsoft: false, Crypto: false, 'BT/PT': false }]) {
+    const { config } = build({ settings: { options } });
+    for (const [provider] of additions) {
+      assert.equal(config['rule-providers'][provider], undefined);
+      assert.equal(policyForRuleSet(config, provider), undefined);
+    }
+  }
+  const { config } = build({ settings: { options: { 国内服务优先直连: false } } });
+  assert.equal(config['rule-providers'].apple_cn_regex, undefined);
+  assert.equal(policyForRuleSet(config, 'apple_cn_regex'), undefined);
 });
 
 test('node UDP declarations pass through unchanged and QUIC blocking stays opt-in', () => {

@@ -1,10 +1,10 @@
 # myProxyRules Mihomo 全量静态配置
 # 来源：最初基于 AIsouler/MyClash（commit 4861619be366c7bacabfed6d581bb8c450de1ca1），现由本项目独立维护。
 # 许可：MIT License；Copyright (c) 2026 dgn0md、AIsouler。
-# 最新 Raw SHA-256：41d875718bacc4950bff5658e72f1163b9beee4f9db1024330e1ec7fac5bc43b
+# 最新 Raw SHA-256：941a76cf59467de55c52d4e9271330f61637d568e55443a73cca2b805472d910
 # Raw 配置：https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Config/mihomoConfig.yaml
 # CDN 配置：https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Config/mihomoConfig.cdn.yaml
-# 缓存 CDN SHA-256：24dcd001e68c12d6ecd6744da2d6ffbc3f697371e0bf3521f8b96200a3b80a31
+# 缓存 CDN SHA-256：7f40fdfdee5406e296fd1e9dbbbfda9951505e0146b96cee07e2cf31a893a236
 # 仅适用于 Mihomo。关闭客户端 DNS 覆写。第一次使用请填 proxy-providers.订阅.url。
 # 此 YAML 的开关由生成器读取，Mihomo 不执行 x-myProxyRules。修改开关并推送后由 GitHub Actions 重新生成。
 # 机场非节点设置不会继承；需处理实际节点与节点 hosts 映射时使用 --subscription .local/subscription.yaml。
@@ -112,7 +112,7 @@ dns:
       - https://cloudflare-dns.com/dns-query#AppleProxy&h3=true
       - https://dns.google/dns-query#AppleProxy
     rule-set:category-ads-all,httpdns: rcode://name_error
-    rule-set:synology,nvidia_cn,apple_cn,microsoft_cn,domestic_custom_domains,dns_microsoft_cdn,googlefcm:
+    rule-set:synology,nvidia_cn,apple_cn,microsoft_cn,domestic_custom_domains,dns_microsoft_cdn,googlefcm,googlefcm_device:
       - https://dns.alidns.com/dns-query#DIRECT
       - https://doh.pub/dns-query#DIRECT
     rule-set:youtube:
@@ -127,7 +127,7 @@ dns:
     rule-set:github,github_cdn_regex:
       - https://cloudflare-dns.com/dns-query#GitHub&h3=true
       - https://dns.google/dns-query#GitHub
-    rule-set:microsoft:
+    rule-set:microsoft,microsoft_365:
       - https://dns.alidns.com/dns-query#DIRECT
       - https://doh.pub/dns-query#DIRECT
     rule-set:apple,apple_cdn_regex:
@@ -163,13 +163,13 @@ dns:
     rule-set:pikpak,pikpak_cdn_regex:
       - https://cloudflare-dns.com/dns-query#PikPak&h3=true
       - https://dns.google/dns-query#PikPak
-    rule-set:tracker:
+    rule-set:tracker,public_tracker:
       - https://cloudflare-dns.com/dns-query#BT/PT&h3=true
       - https://dns.google/dns-query#BT/PT
     rule-set:spotify,spotify_cdn_regex:
       - https://cloudflare-dns.com/dns-query#Spotify&h3=true
       - https://dns.google/dns-query#Spotify
-    rule-set:cryptocurrency,crypto_cdn_regex:
+    rule-set:cryptocurrency,crypto_region_api,crypto_cdn_regex:
       - https://cloudflare-dns.com/dns-query#Crypto&h3=true
       - https://dns.google/dns-query#Crypto
     rule-set:paypal,paypal_cdn_regex:
@@ -2479,6 +2479,13 @@ rule-providers:
     url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geosite/googlefcm.mrs
     path: ./ruleset/googlefcm.mrs
     path-in-bundle: geo/geosite/googlefcm.mrs
+  googlefcm_device:
+    type: inline
+    behavior: domain
+    payload:
+      - android.apis.google.com
+      - device-provisioning.googleapis.com
+      - firebaseinstallations.googleapis.com
   youtube:
     type: http
     format: mrs
@@ -2500,6 +2507,7 @@ rule-providers:
     behavior: domain
     payload:
       - openai-api.arkoselabs.com
+      - cdn.openaimerge.com
       - daily-cloudcode-pa.sandbox.googleapis.com
       - copilot.github.com
       - +.ai.com
@@ -2541,6 +2549,7 @@ rule-providers:
       - DOMAIN-REGEX,(^|\.)(openai\.(com|org)|chatgpt\.(com|site)|oaistatic\.com|oaiusercontent\.com|sora\.com|anthropic\.(com|team)|claude\.(ai|com|app|dev|site|new)|claudeusercontent\.com|clau\.de|grok\.com|grok\.x\.com|x\.ai|meta\.ai|metaaiusercontent\.com|muse\.ai|perplexity\.ai|pplx\.ai|cursor\.(sh|com)|cursorapi\.com|openrouter\.ai|groq\.com|mistral\.ai|cohere\.com|windsurf\.com|codeium\.com)\.cdn\.cloudflare\.net$
       - DOMAIN-REGEX,^([a-z0-9-]+-)?(openai(com|api|assets|static|storage)|oai(dalle|api|assets|static|storage))[a-z0-9-]*\.(azureedge\.net|([a-z0-9-]+\.)?azurefd\.net|blob\.core\.windows\.net)$
       - DOMAIN-REGEX,^chatgpt-[a-z0-9-]+\.webpubsub\.azure\.com$
+      - DOMAIN-REGEX,^production-copilot-host(-(austriaeast|centralus(-02)?|eastasia|westus3?))?\.webpubsub\.azure\.com$
       - DOMAIN-REGEX,^([a-z0-9-]+-)?(antigravity(-pa)?|cloudcode-pa|cloudaicompanion|generativelanguage|geminiweb-pa|alkalicore-pa|alkalimakersuite-pa|appsgenaiserver-pa|notebooklm(-pa)?|aisandbox-pa|robinfrontend-pa|geller-pa|proactivebackend-pa|aiplatform|vertexai)\.(sandbox\.googleapis\.com|googleapis\.com|clients6?\.google\.com)$
   openai_ip:
     type: http
@@ -2581,6 +2590,7 @@ rule-providers:
     payload:
       - DOMAIN-REGEX,(^|\.)(github\.com|githubassets\.com|githubusercontent\.com)\.(edgekey|edgesuite|akamaized|akadns)\.net$
       - DOMAIN-REGEX,(^|\.)github\.(map\.fastly(lb)?|global\.ssl\.fastly)\.net$
+      - DOMAIN-REGEX,^(productionresultssa[0-9]+|(maven|npm|nuget|rubygems)registryv2prod)\.blob\.core\.windows\.net$
   microsoft:
     type: http
     format: mrs
@@ -2589,6 +2599,19 @@ rule-providers:
     url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geosite/microsoft.mrs
     path: ./ruleset/microsoft.mrs
     path-in-bundle: geo/geosite/microsoft.mrs
+  microsoft_365:
+    type: inline
+    behavior: domain
+    payload:
+      - +.onmicrosoft.com
+      - +.lync.com
+      - +.msftidentity.com
+      - clientconfig.microsoftonline-p.net
+      - +.msauthimages.net
+      - +.phonefactor.net
+      - +.azurerms.com
+      - +.powerapps.com
+      - +.cortana.ai
   microsoft_ip:
     type: http
     format: mrs
@@ -2647,6 +2670,7 @@ rule-providers:
     behavior: classical
     payload:
       - DOMAIN-REGEX,(^|\.)(steampowered\.com|steamcommunity\.com|steamstatic\.com|epicgames\.com|playstation\.(com|net)|nintendo\.(com|net)|battle\.net|riotgames\.com)\.(edgesuite|edgekey|akamaized|akadns)\.net$
+      - DOMAIN-REGEX,^epicgames-download[0-9]+\.akamaized\.net$
   game_platforms_download_cn:
     type: http
     format: mrs
@@ -2670,6 +2694,7 @@ rule-providers:
       - +.byteoversea.com
       - +.ibytedtos.com
       - +.ibyteimg.com
+      - +.tiktokapis.com
   tiktok_cdn_regex:
     type: inline
     format: text
@@ -2808,6 +2833,14 @@ rule-providers:
     url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geosite/tracker.mrs
     path: ./ruleset/tracker.mrs
     path-in-bundle: geo/geosite/tracker.mrs
+  public_tracker:
+    type: http
+    format: mrs
+    interval: 86400
+    behavior: domain
+    url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geosite/category-public-tracker.mrs
+    path: ./ruleset/public_tracker.mrs
+    path-in-bundle: geo/geosite/category-public-tracker.mrs
   spotify:
     type: http
     format: mrs
@@ -2840,6 +2873,20 @@ rule-providers:
     url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geosite/category-cryptocurrency.mrs
     path: ./ruleset/cryptocurrency.mrs
     path-in-bundle: geo/geosite/category-cryptocurrency.mrs
+  crypto_region_api:
+    type: inline
+    behavior: domain
+    payload:
+      - api.bybit.tr
+      - api.bybit.kz
+      - api.bybitgeorgia.ge
+      - api.bybit.ae
+      - api.bybit.eu
+      - api.bybit.id
+      - api.manepa.jp
+      - api-testnet.manepa.jp
+      - api.spark-fintech.com
+      - api-testnet.spark-fintech.com
   crypto_cdn_regex:
     type: inline
     format: text
@@ -3152,6 +3199,7 @@ rule-providers:
     behavior: classical
     payload:
       - AND,((DOMAIN-REGEX,(^|\.)(apple\.(com|cn)|icloud\.com|icloud-content\.com|cdn-apple\.com|aaplimg\.com|apple-dns\.(com|net)|ls-apple\.com\.akadns\.net)(\.cn)?(\.(edgesuite|edgekey|akamaized|akadns)\.net)?$),(DOMAIN-REGEX,(^|[.-])cn([.-]|$)))
+      - DOMAIN-SUFFIX,apzones.com
   apple_icloud_content:
     type: inline
     behavior: domain
@@ -3245,6 +3293,7 @@ rules:
   - RULE-SET,domestic_custom_domains,直连
   - RULE-SET,dns_microsoft_cdn,直连
   - RULE-SET,googlefcm,FCM
+  - RULE-SET,googlefcm_device,FCM
   - RULE-SET,youtube,YouTube
   - RULE-SET,ai,AI
   - RULE-SET,ai_custom,AI
@@ -3253,6 +3302,7 @@ rules:
   - RULE-SET,github,GitHub
   - RULE-SET,github_cdn_regex,GitHub
   - RULE-SET,microsoft,Microsoft
+  - RULE-SET,microsoft_365,Microsoft
   - RULE-SET,apple,Other Apple Service
   - RULE-SET,apple_cdn_regex,Other Apple Service
   - RULE-SET,telegram,Telegram
@@ -3277,9 +3327,11 @@ rules:
   - RULE-SET,pikpak,PikPak
   - RULE-SET,pikpak_cdn_regex,PikPak
   - RULE-SET,tracker,BT/PT
+  - RULE-SET,public_tracker,BT/PT
   - RULE-SET,spotify,Spotify
   - RULE-SET,spotify_cdn_regex,Spotify
   - RULE-SET,cryptocurrency,Crypto
+  - RULE-SET,crypto_region_api,Crypto
   - RULE-SET,crypto_cdn_regex,Crypto
   - RULE-SET,paypal,PayPal
   - RULE-SET,paypal_cdn_regex,PayPal

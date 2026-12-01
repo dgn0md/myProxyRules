@@ -4,11 +4,11 @@
  * 来源：最初基于 AIsouler/MyClash（commit 4861619be366c7bacabfed6d581bb8c450de1ca1），现由本项目独立维护。
  * 许可：MIT License；Copyright (c) 2026 dgn0md、AIsouler。
  *
- * 最新 Raw SHA-256：3d58a955ed28de9beb175a8bed5b4d9e51fb264197bb184e3d553cb0ef0f645d
+ * 最新 Raw SHA-256：b533dd3b21f04efc78972add0df4574b3ffcea0b9b12212c48ba504515a810a5
  * Raw 脚本：https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Script/mihomoScript.js
  * CDN 脚本：https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Script/mihomoScript.cdn.js
  *
- * 缓存 CDN SHA-256：6259e955e344be5a01cb45614f61012c547d6e2e8d46c39544757915e1e44e1d
+ * 缓存 CDN SHA-256：2023e882503c66141604a7f66e068ed5be5a8ffc22b998ad81e9a793fe9fb38e
  */
 
 // --- 静态配置区域 ---
@@ -511,9 +511,17 @@ const serviceConfigs = [
     name: 'FCM',
     baseOption: selectBaseOption,
     direct: true,
-    providers: { googlefcm: geositeProvider('googlefcm') },
+    providers: {
+      googlefcm: geositeProvider('googlefcm'),
+      // Firebase lists these exact Android device endpoints alongside mtalk.
+      googlefcm_device: inlineDomainProvider([
+        'android.apis.google.com',
+        'device-provisioning.googleapis.com',
+        'firebaseinstallations.googleapis.com',
+      ]),
+    },
     icon: `${iconBaseUrl}common/FCM.svg`,
-    rules: ['RULE-SET,googlefcm,FCM'],
+    rules: ['RULE-SET,googlefcm,FCM', 'RULE-SET,googlefcm_device,FCM'],
   },
   {
     name: 'YouTube',
@@ -531,6 +539,7 @@ const serviceConfigs = [
       // 补充 category-ai-!cn 尚未收录的高关联校验、伴生接口与主流海外 AI 服务
       ai_custom: inlineDomainProvider([
         'openai-api.arkoselabs.com',
+        'cdn.openaimerge.com',
         'daily-cloudcode-pa.sandbox.googleapis.com',
         'copilot.github.com',
         '+.ai.com',
@@ -570,6 +579,8 @@ const serviceConfigs = [
         'DOMAIN-REGEX,(^|\\.)(openai\\.(com|org)|chatgpt\\.(com|site)|oaistatic\\.com|oaiusercontent\\.com|sora\\.com|anthropic\\.(com|team)|claude\\.(ai|com|app|dev|site|new)|claudeusercontent\\.com|clau\\.de|grok\\.com|grok\\.x\\.com|x\\.ai|meta\\.ai|metaaiusercontent\\.com|muse\\.ai|perplexity\\.ai|pplx\\.ai|cursor\\.(sh|com)|cursorapi\\.com|openrouter\\.ai|groq\\.com|mistral\\.ai|cohere\\.com|windsurf\\.com|codeium\\.com)\\.cdn\\.cloudflare\\.net$',
         'DOMAIN-REGEX,^([a-z0-9-]+-)?(openai(com|api|assets|static|storage)|oai(dalle|api|assets|static|storage))[a-z0-9-]*\\.(azureedge\\.net|([a-z0-9-]+\\.)?azurefd\\.net|blob\\.core\\.windows\\.net)$',
         'DOMAIN-REGEX,^chatgpt-[a-z0-9-]+\\.webpubsub\\.azure\\.com$',
+        // GitHub /meta lists a dedicated Copilot Web PubSub resource family.
+        'DOMAIN-REGEX,^production-copilot-host(-(austriaeast|centralus(-02)?|eastasia|westus3?))?\\.webpubsub\\.azure\\.com$',
         'DOMAIN-REGEX,^([a-z0-9-]+-)?(antigravity(-pa)?|cloudcode-pa|cloudaicompanion|generativelanguage|geminiweb-pa|alkalicore-pa|alkalimakersuite-pa|appsgenaiserver-pa|notebooklm(-pa)?|aisandbox-pa|robinfrontend-pa|geller-pa|proactivebackend-pa|aiplatform|vertexai)\\.(sandbox\\.googleapis\\.com|googleapis\\.com|clients6?\\.google\\.com)$',
       ]),
       openai_ip: geoipProvider('openai'),
@@ -600,6 +611,8 @@ const serviceConfigs = [
       github_cdn_regex: inlineClassicalProvider([
         'DOMAIN-REGEX,(^|\\.)(github\\.com|githubassets\\.com|githubusercontent\\.com)\\.(edgekey|edgesuite|akamaized|akadns)\\.net$',
         'DOMAIN-REGEX,(^|\\.)github\\.(map\\.fastly(lb)?|global\\.ssl\\.fastly)\\.net$',
+        // GitHub /meta publishes these dedicated Actions and Packages storage account families.
+        'DOMAIN-REGEX,^(productionresultssa[0-9]+|(maven|npm|nuget|rubygems)registryv2prod)\\.blob\\.core\\.windows\\.net$',
       ]),
     },
     icon: `${iconBaseUrl}common/GitHub.svg`,
@@ -611,10 +624,22 @@ const serviceConfigs = [
     direct: true,
     providers: {
       microsoft: geositeProvider('microsoft'),
+      // Microsoft 365 Worldwide endpoints absent from the general Microsoft provider.
+      microsoft_365: inlineDomainProvider([
+        '+.onmicrosoft.com',
+        '+.lync.com',
+        '+.msftidentity.com',
+        'clientconfig.microsoftonline-p.net',
+        '+.msauthimages.net',
+        '+.phonefactor.net',
+        '+.azurerms.com',
+        '+.powerapps.com',
+        '+.cortana.ai',
+      ]),
       microsoft_ip: geoipProvider('microsoft'),
     },
     icon: `${iconBaseUrl}common/Microsoft.svg`,
-    rules: ['RULE-SET,microsoft,Microsoft'],
+    rules: ['RULE-SET,microsoft,Microsoft', 'RULE-SET,microsoft_365,Microsoft'],
     ipRules: ['RULE-SET,microsoft_ip,Microsoft,no-resolve'],
   },
   {
@@ -654,6 +679,7 @@ const serviceConfigs = [
       overseas_games: geositeProvider('category-games-!cn', 'overseas_games'),
       overseas_games_cdn_regex: inlineClassicalProvider([
         'DOMAIN-REGEX,(^|\\.)(steampowered\\.com|steamcommunity\\.com|steamstatic\\.com|epicgames\\.com|playstation\\.(com|net)|nintendo\\.(com|net)|battle\\.net|riotgames\\.com)\\.(edgesuite|edgekey|akamaized|akadns)\\.net$',
+        'DOMAIN-REGEX,^epicgames-download[0-9]+\\.akamaized\\.net$',
       ]),
       game_platforms_download_cn: geositeProvider('category-game-platforms-download@cn', 'game_platforms_download_cn'),
     },
@@ -670,7 +696,12 @@ const serviceConfigs = [
     defaultSelected: '美国',
     providers: {
       tiktok: geositeProvider('tiktok'),
-      tiktok_custom: inlineDomainProvider(['+.byteoversea.com', '+.ibytedtos.com', '+.ibyteimg.com']),
+      tiktok_custom: inlineDomainProvider([
+        '+.byteoversea.com',
+        '+.ibytedtos.com',
+        '+.ibyteimg.com',
+        '+.tiktokapis.com',
+      ]),
       tiktok_cdn_regex: inlineClassicalProvider([
         'DOMAIN-REGEX,(^|\\.)(tiktok(cdn(-us|-eu)?|v|w)?\\.(com|us|eu)|ttlivecdn\\.com|ttwstatic\\.com|byteoversea\\.com|ibytedtos\\.com|ibyteimg\\.com)\\.(akamaized\\.net|edgekey\\.net|edgesuite\\.net|akadns\\.net|cdn\\.cloudflare\\.net|([a-z0-9-]+\\.)?worldfcdn2?\\.com)$',
         'DOMAIN-REGEX,^[a-z0-9-]+-tiktok(cdn|v)[a-z0-9-]*\\.(akamaized\\.net|edgekey\\.net|edgesuite\\.net|akadns\\.net)$',
@@ -769,9 +800,12 @@ const serviceConfigs = [
     name: 'BT/PT',
     baseOption: selectBaseOption,
     direct: true,
-    providers: { tracker: geositeProvider('tracker') },
+    providers: {
+      tracker: geositeProvider('tracker'),
+      public_tracker: geositeProvider('category-public-tracker', 'public_tracker'),
+    },
     icon: `${iconBaseUrl}common/QBittorrent.svg`,
-    rules: ['RULE-SET,tracker,BT/PT'],
+    rules: ['RULE-SET,tracker,BT/PT', 'RULE-SET,public_tracker,BT/PT'],
   },
   {
     name: 'Spotify',
@@ -796,12 +830,25 @@ const serviceConfigs = [
     defaultSelected: '日本',
     providers: {
       cryptocurrency: geositeProvider('category-cryptocurrency', 'cryptocurrency'),
+      // Only the regional API hosts published by Bybit, including its regional brands.
+      crypto_region_api: inlineDomainProvider([
+        'api.bybit.tr',
+        'api.bybit.kz',
+        'api.bybitgeorgia.ge',
+        'api.bybit.ae',
+        'api.bybit.eu',
+        'api.bybit.id',
+        'api.manepa.jp',
+        'api-testnet.manepa.jp',
+        'api.spark-fintech.com',
+        'api-testnet.spark-fintech.com',
+      ]),
       crypto_cdn_regex: inlineClassicalProvider([
         'DOMAIN-REGEX,(^|\\.)(binance\\.(com|us|org)|bnbstatic\\.com|coinbase\\.com|okx\\.com|bybit\\.com|kraken\\.com|bitget\\.com|gate\\.io|kucoin\\.com)\\.(cdn\\.cloudflare\\.net|akamaized\\.net|edgekey\\.net|edgesuite\\.net|akadns\\.net)$',
       ]),
     },
     icon: `${iconBaseUrl}common/Bitcoin.svg`,
-    rules: ['RULE-SET,cryptocurrency,Crypto', 'RULE-SET,crypto_cdn_regex,Crypto'],
+    rules: ['RULE-SET,cryptocurrency,Crypto', 'RULE-SET,crypto_region_api,Crypto', 'RULE-SET,crypto_cdn_regex,Crypto'],
   },
   {
     name: 'PayPal',
@@ -908,6 +955,7 @@ const appleSiriRegexRuleProvider = inlineClassicalProvider([
 ]);
 const appleCnRegexRuleProvider = inlineClassicalProvider([
   'AND,((DOMAIN-REGEX,(^|\\.)(apple\\.(com|cn)|icloud\\.com|icloud-content\\.com|cdn-apple\\.com|aaplimg\\.com|apple-dns\\.(com|net)|ls-apple\\.com\\.akadns\\.net)(\\.cn)?(\\.(edgesuite|edgekey|akamaized|akadns)\\.net)?$),(DOMAIN-REGEX,(^|[.-])cn([.-]|$)))',
+  'DOMAIN-SUFFIX,apzones.com',
 ]);
 const appleMediaRegexRuleProvider = inlineClassicalProvider([
   'DOMAIN-REGEX,^(?:(?:p\\d+-)?buy|play|se\\d*)\\.itunes\\.apple\\.com$',
@@ -2172,8 +2220,8 @@ function applyDnsPolicies(config, options, { specialRules, specialIpRules }) {
     if (
       providerName === 'apple_cn' ||
       providerName === 'geolocation-cn' ||
-      providerName === 'microsoft' ||
-      providerName === 'googlefcm'
+      target === 'Microsoft' ||
+      target === 'FCM'
     ) {
       return [...chinaDNS];
     }
