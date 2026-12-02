@@ -1,10 +1,10 @@
 # myProxyRules Mihomo 全量静态配置
 # 来源：最初基于 AIsouler/MyClash（commit 4861619be366c7bacabfed6d581bb8c450de1ca1），现由本项目独立维护。
 # 许可：MIT License；Copyright (c) 2026 dgn0md、AIsouler。
-# 最新 Raw SHA-256：78f2888e665d51b3e6c185032c72dcb11cfbe6094d65ba40fdff590839eb950c
+# 最新 Raw SHA-256：fe63887ea2c5ed7dc4c00d0775f1553bbda59d6febe85592857641f9e2c4ae39
 # Raw 配置：https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Config/mihomoConfig.yaml
 # CDN 配置：https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Config/mihomoConfig.cdn.yaml
-# 缓存 CDN SHA-256：476bda838776f30fc748f7816077bc08b44e244ced50f808347671e32dec60b1
+# 缓存 CDN SHA-256：46e5392388de1f50bb857f355ff5b85f398819c8ed6c31a9ca7e0d2748b66a2d
 # 仅适用于 Mihomo。关闭客户端 DNS 覆写。第一次使用请填 proxy-providers.订阅.url。
 # 此 YAML 的开关由生成器读取，Mihomo 不执行 x-myProxyRules。修改开关并推送后由 GitHub Actions 重新生成。
 # 机场非节点设置不会继承；需处理实际节点与节点 hosts 映射时使用 --subscription .local/subscription.yaml。
@@ -93,7 +93,7 @@ dns:
   nameserver-policy:
     use-application-dns.net: rcode://name_error
     rule-set:private: rcode://success
-    rule-set:apple_cn_regex,apple_siri_domains,apple_icloud_content,apple_siri_regex,apple_proxy_domains,apple_tv,apple_download_direct,apple_download_direct_cdn_regex,apple_proxy:
+    rule-set:apple_cn_regex,apple_siri_domains,apple_icloud_content,apple_siri_regex,apple_proxy_domains,apple_proxy_regex,apple_tv,apple_download_direct,apple_download_direct_cdn_regex,apple_proxy:
       - https://cloudflare-dns.com/dns-query#Siri Ai/Apple Intelligence
       - https://dns.google/dns-query#Siri Ai/Apple Intelligence
     rule-set:category-ads-all,httpdns: rcode://name_error
@@ -3234,6 +3234,26 @@ rule-providers:
       - +.fitness.apple.com
       - +.sports.apple.com
       - +.books.apple.com
+      - sf-api-token-service.itunes.apple.com
+      - fpinit.itunes.apple.com
+      - amd-infra.itunes.apple.com
+      - apps.mzstatic.com
+      - xp.apple.com
+      - amp-api.media.apple.com
+  apple_proxy_regex:
+    type: inline
+    format: text
+    behavior: classical
+    payload:
+      - DOMAIN-REGEX,^(?:sf-api-token-service|fpinit|amd-infra)(?:-[a-z0-9]+)*\.(?:itunes\.(?:apple\.com(?:\.(?:edgesuite|edgekey|akamaized|akadns)\.net|\.(?:[a-z0-9-]+\.)*aaplimg\.com)?|(?:[a-z0-9-]+\.)*aaplimg\.com)|itunes-apple\.com\.akadns\.net)$
+      - DOMAIN-REGEX,^(?:sf-api-token-service|fpinit|amd-infra)-itunes-apple-com\.(?:[a-z0-9-]+\.)*aaplimg\.com$
+      - DOMAIN-REGEX,^(?:is[0-9]+(?:-ssl)?|apps)(?:(?:-cdn)?\.mzstatic-com\.akadns\.net|\.(?:mzstatic\.com(?:\.(?:edgesuite|edgekey|akamaized|akadns)\.net|\.(?:[a-z0-9-]+\.)*aaplimg\.com)?|(?:[a-z0-9-]+\.)*aaplimg\.com))$
+      - DOMAIN-REGEX,^(?:is[0-9]+(?:-ssl)?|apps)-mzstatic-com\.(?:[a-z0-9-]+\.)*aaplimg\.com$
+      - DOMAIN-REGEX,^xp(?:\.apple\.com(?:\.(?:edgesuite|edgekey|akamaized|akadns)\.net|\.(?:[a-z0-9-]+\.)*aaplimg\.com)?|(?:-cdn)?\.(?:apple\.com\.(?:edgesuite|edgekey|akamaized|akadns)\.net|(?:origin-)?apple\.com\.akadns\.net|(?:[a-z0-9-]+\.)*aaplimg\.com)|-apple-com\.(?:[a-z0-9-]+\.)*aaplimg\.com)$
+      - DOMAIN-REGEX,^(?:p[0-9]+-)?acsegateway\.(?:icloud\.com(?:\.(?:edgesuite|edgekey|akamaized|akadns)\.net|\.(?:[a-z0-9-]+\.)*aaplimg\.com)?|fe[0-9]*\.apple-dns\.net(?:\.(?:edgesuite|edgekey|akamaized|akadns)\.net|\.(?:[a-z0-9-]+\.)*aaplimg\.com)?|(?:[a-z0-9-]+\.)*aaplimg\.com)$
+      - DOMAIN-REGEX,^(?:p[0-9]+-)?acsegateway-(?:icloud-com|apple-dns-net)\.(?:[a-z0-9-]+\.)*aaplimg\.com$
+      - DOMAIN-REGEX,^amp-api(?:-[a-z0-9]+)*\.(?:media\.apple\.com(?:\.(?:edgesuite|edgekey|akamaized|akadns)\.net|\.(?:[a-z0-9-]+\.)*aaplimg\.com)?|apple\.com\.(?:edgesuite|edgekey|akamaized|akadns)\.net|media\.(?:[a-z0-9-]+\.)*aaplimg\.com|(?:[a-z0-9-]+\.)*aaplimg\.com)$
+      - DOMAIN-REGEX,^amp-api(?:-[a-z0-9]+)*-media-apple-com\.(?:[a-z0-9-]+\.)*aaplimg\.com$
   apple_tv:
     type: http
     format: mrs
@@ -3291,6 +3311,8 @@ rules:
   - AND,((RULE-SET,apple_siri_regex),(NETWORK,UDP),(DST-PORT,443)),REJECT
   - RULE-SET,apple_proxy_domains,AppleProxy
   - AND,((RULE-SET,apple_proxy_domains),(NETWORK,UDP),(DST-PORT,443)),REJECT
+  - RULE-SET,apple_proxy_regex,AppleProxy
+  - AND,((RULE-SET,apple_proxy_regex),(NETWORK,UDP),(DST-PORT,443)),REJECT
   - RULE-SET,apple_tv,AppleProxy
   - AND,((RULE-SET,apple_tv),(NETWORK,UDP),(DST-PORT,443)),REJECT
   - RULE-SET,apple_download_direct,直连

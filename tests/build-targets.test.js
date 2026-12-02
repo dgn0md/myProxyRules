@@ -196,9 +196,22 @@ test('inline domain rule-sets expand into native client rules and Quantumult X D
     'setup.icloud.com',
   ];
 
+  const appleProxyHosts = [
+    'sf-api-token-service.itunes.apple.com',
+    'fpinit.itunes.apple.com',
+    'amd-infra.itunes.apple.com',
+    'apps.mzstatic.com',
+    'xp.apple.com',
+    'amp-api.media.apple.com',
+  ];
+
   for (const text of [surge, shadowrocket]) {
     for (const host of siriApiHosts)
       assert.ok(text.includes(`DOMAIN,${host},Siri Ai/Apple Intelligence`), `${host} missing from native rules`);
+    for (const host of appleProxyHosts)
+      assert.ok(text.includes(`DOMAIN,${host},AppleProxy`), `${host} missing from native AppleProxy rules`);
+    assert.ok(!text.includes('DOMAIN,is1-ssl.mzstatic.com,'));
+    assert.ok(!text.includes('DOMAIN,p156-acsegateway.icloud.com,'));
     assert.ok(text.includes('DOMAIN-SUFFIX,issuer.apple.com,Siri Ai/Apple Intelligence'));
     assert.ok(text.includes('DOMAIN-SUFFIX,icloud-content.com,Siri Ai/Apple Intelligence'));
     assert.ok(text.includes('DOMAIN,updates.cdn-apple.com,直连'));
@@ -215,6 +228,10 @@ test('inline domain rule-sets expand into native client rules and Quantumult X D
   }
   for (const host of siriApiHosts)
     assert.ok(qx.includes(`host, ${host}, Siri Ai/Apple Intelligence`), `${host} missing from QX rules`);
+  for (const host of appleProxyHosts)
+    assert.ok(qx.includes(`host, ${host}, AppleProxy`), `${host} missing from QX AppleProxy rules`);
+  assert.ok(!qx.includes('host, is1-ssl.mzstatic.com,'));
+  assert.ok(!qx.includes('host, p156-acsegateway.icloud.com,'));
   assert.ok(qx.includes('host-suffix, issuer.apple.com, Siri Ai/Apple Intelligence'));
   assert.ok(qx.includes('host, openai-api.arkoselabs.com, AI'));
   assert.ok(qx.includes('host, android.apis.google.com, FCM'));

@@ -1,8 +1,8 @@
 # myProxyRules Stash profile
 # Raw profile: https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Config/stash/profile.yaml
 # CDN profile: https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Config/stash/profile.cdn.yaml
-# Raw SHA-256: 7a68c4560cb78fb20dcca685a43f92241b432d48ac6a7e5c7daebb3cf7bed1b0
-# CDN SHA-256: 8e3cd7bad4f5912e080a0a6ad4b028da1003bcc5f5aba5b05c7e743521965bee
+# Raw SHA-256: 17e087d779c63ae8248ae702982d8d3c3e4d9b17c5742de7617653cc646d1e05
+# CDN SHA-256: 30764f9a4a0536094474b1b2a928c803b3916be2c4d92258cc7b109bdaa0901f
 dns:
   enable: true
   ipv6: true
@@ -31,7 +31,7 @@ dns:
   nameserver-policy:
     use-application-dns.net: rcode://name_error
     rule-set:private: rcode://success
-    rule-set:apple_cn_regex,apple_siri_domains,apple_icloud_content,apple_siri_regex,apple_proxy_domains,apple_tv,apple_download_direct,apple_download_direct_cdn_regex,apple_proxy:
+    rule-set:apple_cn_regex,apple_siri_domains,apple_icloud_content,apple_siri_regex,apple_proxy_domains,apple_proxy_regex,apple_tv,apple_download_direct,apple_download_direct_cdn_regex,apple_proxy:
       - https://cloudflare-dns.com/dns-query#Siri Ai/Apple Intelligence
       - https://dns.google/dns-query#Siri Ai/Apple Intelligence
     rule-set:category-ads-all,httpdns: rcode://name_error
@@ -3168,6 +3168,26 @@ rule-providers:
       - +.fitness.apple.com
       - +.sports.apple.com
       - +.books.apple.com
+      - sf-api-token-service.itunes.apple.com
+      - fpinit.itunes.apple.com
+      - amd-infra.itunes.apple.com
+      - apps.mzstatic.com
+      - xp.apple.com
+      - amp-api.media.apple.com
+  apple_proxy_regex:
+    type: inline
+    format: text
+    behavior: classical
+    payload:
+      - DOMAIN-REGEX,^(?:sf-api-token-service|fpinit|amd-infra)(?:-[a-z0-9]+)*\.(?:itunes\.(?:apple\.com(?:\.(?:edgesuite|edgekey|akamaized|akadns)\.net|\.(?:[a-z0-9-]+\.)*aaplimg\.com)?|(?:[a-z0-9-]+\.)*aaplimg\.com)|itunes-apple\.com\.akadns\.net)$
+      - DOMAIN-REGEX,^(?:sf-api-token-service|fpinit|amd-infra)-itunes-apple-com\.(?:[a-z0-9-]+\.)*aaplimg\.com$
+      - DOMAIN-REGEX,^(?:is[0-9]+(?:-ssl)?|apps)(?:(?:-cdn)?\.mzstatic-com\.akadns\.net|\.(?:mzstatic\.com(?:\.(?:edgesuite|edgekey|akamaized|akadns)\.net|\.(?:[a-z0-9-]+\.)*aaplimg\.com)?|(?:[a-z0-9-]+\.)*aaplimg\.com))$
+      - DOMAIN-REGEX,^(?:is[0-9]+(?:-ssl)?|apps)-mzstatic-com\.(?:[a-z0-9-]+\.)*aaplimg\.com$
+      - DOMAIN-REGEX,^xp(?:\.apple\.com(?:\.(?:edgesuite|edgekey|akamaized|akadns)\.net|\.(?:[a-z0-9-]+\.)*aaplimg\.com)?|(?:-cdn)?\.(?:apple\.com\.(?:edgesuite|edgekey|akamaized|akadns)\.net|(?:origin-)?apple\.com\.akadns\.net|(?:[a-z0-9-]+\.)*aaplimg\.com)|-apple-com\.(?:[a-z0-9-]+\.)*aaplimg\.com)$
+      - DOMAIN-REGEX,^(?:p[0-9]+-)?acsegateway\.(?:icloud\.com(?:\.(?:edgesuite|edgekey|akamaized|akadns)\.net|\.(?:[a-z0-9-]+\.)*aaplimg\.com)?|fe[0-9]*\.apple-dns\.net(?:\.(?:edgesuite|edgekey|akamaized|akadns)\.net|\.(?:[a-z0-9-]+\.)*aaplimg\.com)?|(?:[a-z0-9-]+\.)*aaplimg\.com)$
+      - DOMAIN-REGEX,^(?:p[0-9]+-)?acsegateway-(?:icloud-com|apple-dns-net)\.(?:[a-z0-9-]+\.)*aaplimg\.com$
+      - DOMAIN-REGEX,^amp-api(?:-[a-z0-9]+)*\.(?:media\.apple\.com(?:\.(?:edgesuite|edgekey|akamaized|akadns)\.net|\.(?:[a-z0-9-]+\.)*aaplimg\.com)?|apple\.com\.(?:edgesuite|edgekey|akamaized|akadns)\.net|media\.(?:[a-z0-9-]+\.)*aaplimg\.com|(?:[a-z0-9-]+\.)*aaplimg\.com)$
+      - DOMAIN-REGEX,^amp-api(?:-[a-z0-9]+)*-media-apple-com\.(?:[a-z0-9-]+\.)*aaplimg\.com$
   apple_tv:
     type: http
     format: mrs
@@ -3224,6 +3244,8 @@ rules:
   - AND,((RULE-SET,apple_siri_regex),(NETWORK,UDP),(DST-PORT,443)),REJECT
   - RULE-SET,apple_proxy_domains,AppleProxy
   - AND,((RULE-SET,apple_proxy_domains),(NETWORK,UDP),(DST-PORT,443)),REJECT
+  - RULE-SET,apple_proxy_regex,AppleProxy
+  - AND,((RULE-SET,apple_proxy_regex),(NETWORK,UDP),(DST-PORT,443)),REJECT
   - RULE-SET,apple_tv,AppleProxy
   - AND,((RULE-SET,apple_tv),(NETWORK,UDP),(DST-PORT,443)),REJECT
   - RULE-SET,apple_download_direct,直连

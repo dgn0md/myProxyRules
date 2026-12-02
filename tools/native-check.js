@@ -179,7 +179,7 @@ async function run() {
     config['mixed-port'] = proxyPort;
     config['external-controller'] = `127.0.0.1:${port}`;
     const appleTrialCases = [
-      ['fpinit.itunes.apple.com', '美国', 'apple'],
+      ['swcdn.apple.com', '美国', 'apple'],
       ['smp-device-content.apple.com', '美国', 'apple'],
     ];
     for (const [host] of [...CASES, ...appleTrialCases]) config.hosts[host] = '127.0.0.1';

@@ -1346,9 +1346,28 @@ test('AppleProxy and Apple product endpoints share one regional group; overseas 
     '+.fitness.apple.com',
     '+.sports.apple.com',
     '+.books.apple.com',
+    'sf-api-token-service.itunes.apple.com',
+    'fpinit.itunes.apple.com',
+    'amd-infra.itunes.apple.com',
+    'apps.mzstatic.com',
+    'xp.apple.com',
+    'amp-api.media.apple.com',
   ]) {
     assert.ok(providerPayload(defaults, 'apple_proxy_domains').includes(domain));
   }
+  for (const literalPrefixHost of ['is1-ssl.mzstatic.com', 'p156-acsegateway.icloud.com']) {
+    assert.ok(!providerPayload(defaults, 'apple_proxy_domains').includes(literalPrefixHost));
+  }
+  assert.ok(defaults.rules.includes(`RULE-SET,apple_proxy_regex,${appleProxyGroup}`));
+  assert.ok(policyForRuleSet(defaults, 'apple_proxy_regex')?.every((dns) => dnsRouteFor(dns) === siriAiGroup));
+  assert.ok(
+    defaults.rules.indexOf(`RULE-SET,apple_proxy_regex,${appleProxyGroup}`) <
+      defaults.rules.indexOf('RULE-SET,category-ads-all,AdBlock'),
+  );
+  assert.ok(
+    defaults.rules.indexOf(`RULE-SET,apple_proxy_regex,${appleProxyGroup}`) <
+      defaults.rules.indexOf(`RULE-SET,apple_cdn_regex,${otherAppleGroup}`),
+  );
   assert.deepEqual(defaults['rule-providers'].apple_siri_regex, {
     type: 'inline',
     format: 'text',
@@ -1414,6 +1433,8 @@ test('AppleProxy and Apple product endpoints share one regional group; overseas 
   assert.ok(!off['proxy-groups'].some((group) => group.name === appleProxyGroup));
   assert.ok(!off['rule-providers'].apple_ip);
   assert.ok(!off['rule-providers'].apple_proxy);
+  assert.ok(!off['rule-providers'].apple_proxy_domains);
+  assert.ok(!off['rule-providers'].apple_proxy_regex);
   assert.ok(!off['rule-providers'].apple_tv);
   assert.ok(!off['rule-providers'].apple_media_regex);
   assert.ok(!off.rules.some((rule) => rule.endsWith(`,${appleProxyGroup}`)));
@@ -1476,6 +1497,7 @@ test('Apple domain rule-sets share Siri DNS and retain their traffic targets', (
         ['apple_icloud_content', siriAiGroup],
         ['apple_siri_regex', siriAiGroup],
         ['apple_proxy_domains', appleProxyGroup],
+        ['apple_proxy_regex', appleProxyGroup],
         ['apple_proxy', appleProxyGroup],
         ['apple_tv', appleProxyGroup],
         ['apple_media_regex', appleProxyGroup],
@@ -1526,6 +1548,8 @@ test('Apple direct routes retain encrypted DNS when no eligible Siri region exis
   assert.equal(policyForRuleSet(config, 'apple_siri_domains'), 'rcode://name_error');
   assert.equal(policyForRuleSet(config, 'apple_icloud_content'), 'rcode://name_error');
   assert.equal(policyForRuleSet(config, 'apple_siri_regex'), 'rcode://name_error');
+  assert.equal(policyForRuleSet(config, 'apple_proxy_domains'), 'rcode://name_error');
+  assert.equal(policyForRuleSet(config, 'apple_proxy_regex'), 'rcode://name_error');
   assert.equal(policyForRuleSet(config, 'apple_proxy'), 'rcode://name_error');
 });
 test('strict DNS validates every generated upstream field', () => {
@@ -2043,10 +2067,71 @@ test('service CDN CNAME regex providers cover anchored variants with strict boun
       ],
     ],
     [
+      'apple_proxy_regex',
+      appleProxyGroup,
+      [
+        'sf-api-token-service.itunes.apple.com',
+        'sf-api-token-service.itunes.apple.com.edgekey.net',
+        'sf-api-token-service-cdn.itunes-apple.com.akadns.net',
+        'sf-api-token-service-itunes-apple-com.v.aaplimg.com',
+        'fpinit.itunes.apple.com',
+        'fpinit.itunes.apple.com.edgesuite.net',
+        'fpinit.itunes.g.aaplimg.com',
+        'amd-infra.itunes.apple.com',
+        'amd-infra.itunes.apple.com.akamaized.net',
+        'amd-infra-itunes-apple-com.v.aaplimg.com',
+        'is1-ssl.mzstatic.com',
+        'is2-ssl.mzstatic.com',
+        'is42-ssl.mzstatic.com',
+        'is3.mzstatic.com',
+        'is1-ssl.mzstatic.com.edgesuite.net',
+        'is9-ssl.mzstatic.com.akamaized.net',
+        'is1-ssl.g.aaplimg.com',
+        'is1-ssl-mzstatic-com.v.aaplimg.com',
+        'apps.mzstatic.com',
+        'apps.mzstatic.com.edgekey.net',
+        'apps-cdn.mzstatic-com.akadns.net',
+        'apps-mzstatic-com.v.aaplimg.com',
+        'xp.apple.com',
+        'xp.apple.com.edgesuite.net',
+        'xp-cdn.origin-apple.com.akadns.net',
+        'xp.g.aaplimg.com',
+        'xp-apple-com.v.aaplimg.com',
+        'p156-acsegateway.icloud.com',
+        'p42-acsegateway.icloud.com',
+        'acsegateway.icloud.com',
+        'p156-acsegateway.icloud.com.edgesuite.net',
+        'p156-acsegateway.g.aaplimg.com',
+        'p156-acsegateway-icloud-com.v.aaplimg.com',
+        'acsegateway.fe2.apple-dns.net.edgesuite.net',
+        'amp-api.media.apple.com',
+        'amp-api-edge.media.apple.com',
+        'amp-api.media.apple.com.edgekey.net',
+        'amp-api-media-lb.apple.com.akadns.net',
+        'amp-api.media.g.aaplimg.com',
+        'amp-api-media-apple-com.v.aaplimg.com',
+      ],
+      [
+        'bag.itunes.apple.com',
+        'buy.itunes.apple.com',
+        'is-ssl.mzstatic.com',
+        's.mzstatic.com.edgesuite.net',
+        'xp-other.apple.com',
+        'notxp.apple.com',
+        'p156-ckdatabasews.icloud.com',
+        'gateway.icloud.com',
+        'amp.media.apple.com',
+        'notamp-api.media.apple.com',
+        'xp.apple.com.invalid',
+        'p156-acsegateway.icloud.com.invalid',
+        'amp-api.media.apple.com.invalid',
+      ],
+    ],
+    [
       'apple_cdn_regex',
       otherAppleGroup,
       [
-        'is1-ssl.mzstatic.com.edgesuite.net',
+        's.mzstatic.com.edgesuite.net',
         'swcdn.apple.com.edgesuite.net',
         'metrics.icloud.com.edgesuite.net',
         'gsa.apple.com.akadns.net',
@@ -2118,7 +2203,11 @@ test('service CDN CNAME regex providers cover anchored variants with strict boun
     assert.ok(config.rules.includes(`RULE-SET,${provider},${group}`), `missing rule for ${provider}`);
     const resolvers = policyForRuleSet(config, provider);
     assert.ok(resolvers?.length > 0, `missing DNS policy for ${provider}`);
-    if (provider === 'apple_download_direct_cdn_regex' || provider === 'apple_cdn_regex') {
+    if (
+      provider === 'apple_proxy_regex' ||
+      provider === 'apple_download_direct_cdn_regex' ||
+      provider === 'apple_cdn_regex'
+    ) {
       assert.deepEqual(resolvers, siriDnsResolvers);
     } else assert.ok(resolvers.every((dns) => dnsRouteFor(dns) === group));
   }
