@@ -27,8 +27,8 @@ Apple 域名规则集使用 Cloudflare 与 Google 的 HTTPS/TCP DoH，请求经 
 | 2 | `拦截代理QUIC`（默认开启） | 在规则模式下拒绝代理目标的 UDP/443，覆盖 Siri 与 `Other Apple Service`。`cn`、`cn_ip` 和显式直连规则适用豁免。DNS 查询按各自策略解析。 |
 | 3 | `apple_cn_regex`（大陆 Apple 段直连） | 优先于 `apple_siri_regex`，DNS 跟随 Siri 组。 |
 | 4 | `apple_siri_domains` + `apple_icloud_content` + `apple_siri_regex` | `apple_siri_domains` 与 `apple_siri_regex` 进入 `fake-ip-filter`（`apple_icloud_content` 保持 Fake-IP）；DNS 跟随 Siri 组。 |
-| 5 | `AppleProxy` 精确入口（`apple_proxy_domains`）+ `apple_proxy_regex` + `apple_tv` + 可选 `apple_media_regex` | DNS 跟随 Siri 组。 |
-| 6 | `Apple下载直连`（5 个 CDN 域名）→ `apple_proxy` 动态集合 | 保护 5 个下载 CDN 不被宽泛 `apple_proxy` 抢占。 |
+| 5 | `AppleProxy` 精确入口（`apple_proxy_domains`）+ `apple_proxy_regex` + `apple_tv` + 可选 `apple_media_regex` | 全部进入 `fake-ip-filter`（`apple_media_regex` 随 `Apple媒体代理` 启用）；DNS 跟随 Siri 组。 |
+| 6 | `Apple下载直连`（5 个 CDN 域名）→ `apple_proxy` 动态集合 | 保护 5 个下载 CDN 不被宽泛 `apple_proxy` 抢占；`apple_proxy` 进入 `fake-ip-filter`（`apple_ip` 不进入），DNS 跟随 Siri 组。 |
 | 7 | `AdBlock`（`category-ads-all`、`httpdns`）→ `apple_cn` → `rule-set:apple`（`Other Apple Service`） | Apple 精确规则先于广告与普通 Apple CN 规则。 |
 | 8 | IP 规则段：`apple_ip` → `private_ip` → 其他服务 IP → `cn_ip`（均带 `no-resolve`） | 防止 `apple_ip` 被通用 `cn_ip` 先匹配；IP 集合无域名 DNS policy。 |
 

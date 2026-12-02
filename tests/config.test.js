@@ -1927,6 +1927,22 @@ test('Apple real-IP DNS exceptions preserve encrypted route-specific resolvers a
   assert.ok(!siriDomains.includes('+.apple-dns.net'));
   assert.ok(policyForRuleSet(config, 'apple_siri_domains').every((dns) => dnsRouteFor(dns) === siriAiGroup));
   assert.ok(!filters.includes('rule-set:apple_icloud_content'));
+  assert.ok(!filters.includes('rule-set:apple_ip'));
+  assert.ok(!filters.includes('rule-set:apple_media_regex'));
+  for (const provider of ['apple_proxy_domains', 'apple_proxy_regex', 'apple_tv', 'apple_proxy']) {
+    assert.ok(filters.includes(`rule-set:${provider}`), `missing Fake-IP filter rule-set:${provider}`);
+  }
+  const minimalFilters = build({ settings: { options: { 极简分流: true } } }).config.dns['fake-ip-filter'];
+  for (const provider of ['apple_proxy_domains', 'apple_proxy_regex', 'apple_tv', 'apple_proxy']) {
+    assert.ok(minimalFilters.includes(`rule-set:${provider}`), `missing minimal Fake-IP filter rule-set:${provider}`);
+  }
+  const mediaEnabled = build({ settings: { options: { Apple媒体代理: true } } }).config;
+  assert.ok(mediaEnabled.dns['fake-ip-filter'].includes('rule-set:apple_media_regex'));
+  const proxyDisabled = build({ settings: { options: { AppleProxy: false, Apple媒体代理: true } } }).config;
+  for (const provider of ['apple_proxy_domains', 'apple_proxy_regex', 'apple_tv', 'apple_media_regex', 'apple_proxy']) {
+    assert.ok(!proxyDisabled.dns['fake-ip-filter'].includes(`rule-set:${provider}`));
+    assert.equal(proxyDisabled['rule-providers'][provider], undefined);
+  }
   for (const provider of ['apple_siri_domains', 'apple_icloud_content', 'apple_siri_regex']) {
     const resolvers = policyForRuleSet(config, provider);
     assert.ok(resolvers, `missing DNS policy for ${provider}`);

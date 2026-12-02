@@ -1,10 +1,10 @@
 # myProxyRules Mihomo 全量静态配置
 # 来源：最初基于 AIsouler/MyClash（commit 4861619be366c7bacabfed6d581bb8c450de1ca1），现由本项目独立维护。
 # 许可：MIT License；Copyright (c) 2026 dgn0md、AIsouler。
-# 最新 Raw SHA-256：4a3d9ef651d60e3b442127557c99e88f4356695bbfb38b424e29c2897403817f
+# 最新 Raw SHA-256：7c603fc44a41973e489cf513225170e97e682093882e91270151404774e40d83
 # Raw 配置：https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Config/mihomoConfig.yaml
 # CDN 配置：https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Config/mihomoConfig.cdn.yaml
-# 缓存 CDN SHA-256：3ea0fe2aea87017b66a925d21d6e55458243d16ef17ad272e1624f828f59423a
+# 缓存 CDN SHA-256：d813171281c0ccc7860b62c5fb6a7fe6f77fdcf88c685835e560638af28ec77c
 # 仅适用于 Mihomo。关闭客户端 DNS 覆写。第一次使用请填 proxy-providers.订阅.url。
 # 此 YAML 的开关由生成器读取，Mihomo 不执行 x-myProxyRules。修改开关并推送后由 GitHub Actions 重新生成。
 # 机场非节点设置不会继承；需处理实际节点与节点 hosts 映射时使用 --subscription .local/subscription.yaml。
@@ -80,6 +80,10 @@ dns:
     - rule-set:fakeip_filter
     - rule-set:apple_siri_domains
     - rule-set:apple_siri_regex
+    - rule-set:apple_proxy_domains
+    - rule-set:apple_proxy_regex
+    - rule-set:apple_tv
+    - rule-set:apple_proxy
   default-nameserver:
     - https://223.5.5.5/dns-query#DIRECT&name-cert-verify=dns.alidns.com
     - https://1.12.12.12/dns-query#DIRECT&name-cert-verify=doh.pub

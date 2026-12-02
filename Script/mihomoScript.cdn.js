@@ -4,11 +4,11 @@
  * 来源：最初基于 AIsouler/MyClash（commit 4861619be366c7bacabfed6d581bb8c450de1ca1），现由本项目独立维护。
  * 许可：MIT License；Copyright (c) 2026 dgn0md、AIsouler。
  *
- * 最新 Raw SHA-256：538186e97995d2500a32ced63988f6f764eb454cfb5c2c691c7a6c4cb5da8f13
+ * 最新 Raw SHA-256：2ede98b7b36d1c1edacbe74278025919e7693264aabe97682c05aa0a5a0f6553
  * Raw 脚本：https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Script/mihomoScript.js
  * CDN 脚本：https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Script/mihomoScript.cdn.js
  *
- * 缓存 CDN SHA-256：7956b29f9347c422cb1fcefd97be61daa54273ee82a4fbdf88ccd3bac89b249d
+ * 缓存 CDN SHA-256：bc7e383ba1824b8d32e809a56dae48fc5abd0b3dda0bbbda5f5f8cb719e700a8
  */
 
 // --- 静态配置区域 ---
@@ -2047,6 +2047,14 @@ function applyAppleRouting(config, options) {
     config['rule-providers'].apple_cn_regex = appleCnRegexRuleProvider;
     specialRules.push('RULE-SET,apple_cn_regex,直连');
   }
+  const appendFakeIpFilters = (providers) => {
+    for (const provider of providers) {
+      const entry = `rule-set:${provider}`;
+      if (!config.dns['fake-ip-filter'].includes(entry)) {
+        config.dns['fake-ip-filter'].push(entry);
+      }
+    }
+  };
   // 极简模式仅关闭常规服务组；安全与 Apple 精细例外仍由各自开关控制。
   for (const { name, option } of appleEndpointDefinitions) {
     if (!options[option]) continue;
@@ -2077,9 +2085,7 @@ function applyAppleRouting(config, options) {
       };
       Object.assign(config['rule-providers'], siriProviders);
       specialRules.push(...Object.keys(siriProviders).map((provider) => `RULE-SET,${provider},${appleAiGroupName}`));
-      if (!config.dns['fake-ip-filter'].includes('rule-set:apple_siri_regex')) {
-        config.dns['fake-ip-filter'].push('rule-set:apple_siri_regex');
-      }
+      appendFakeIpFilters(['apple_siri_regex']);
     } else {
       // Default first item is the US candidate group; do not rely on default-selected support.
       const selected = group.proxies.includes(unitedStatesRegion.name) ? unitedStatesRegion.name : '默认代理';
@@ -2099,10 +2105,14 @@ function applyAppleRouting(config, options) {
         `RULE-SET,apple_proxy_regex,${appleProxyGroupName}`,
         `RULE-SET,apple_tv,${appleProxyGroupName}`,
       );
+      const proxyFakeIpProviders = ['apple_proxy_domains', 'apple_proxy_regex', 'apple_tv'];
       if (options.Apple媒体代理) {
         config['rule-providers'].apple_media_regex = appleMediaRegexRuleProvider;
         specialRules.push(`RULE-SET,apple_media_regex,${appleProxyGroupName}`);
+        proxyFakeIpProviders.push('apple_media_regex');
       }
+      proxyFakeIpProviders.push('apple_proxy');
+      appendFakeIpFilters(proxyFakeIpProviders);
     }
   }
   for (const [name, enabled] of [[appleOtherGroupName, options.Apple其他默认直连]]) {
