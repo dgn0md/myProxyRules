@@ -16,7 +16,7 @@ node Test/run-tests.js
 | --- | --- |
 | `Test/run-tests.js` | 域名匹配、rule-set 引用收集、地区/倍率/家宽识别、零宽字符剥离、补旗、去重、`dialer-proxy` 修复、hosts 链式改写与机场配置隔离；同时校验 ES2026 语法与 QuickJS 运行时兼容。 |
 | `tests/*.test.js` | 生成配置图无环校验、Apple/Siri/PCC 与服务路由、13 组国内厂商 `AND NOT` 与 `+.cn` 开关、DNS 白名单与严格加密 DNS、IP provider 顺序、多客户端选源注册表及静态生成一致性。 |
-| `tools/native-check.js`（`native:check`） | 锁定版 Mihomo 内核语法校验、公开快照抽样回环 CONNECT 路由、隔离 DNS 上游计数器（`tools/native-dns-whitelist.js`）、纯 IP HTTP/TLS/QUIC 嗅探、合成 `udp: false` 节点的全局 UDP/443 拒绝回退、启用开关时的代理 UDP/443 拦截（`tools/native-sniffing.js`）及健康检查。 |
+| `tools/native-check.js`（`native:check`） | 锁定版 Mihomo 内核语法校验、公开快照抽样回环 CONNECT 路由、隔离 DNS 上游计数器（`tools/native-dns-whitelist.js`）、纯 IP HTTP/TLS/QUIC 嗅探、合成 `udp: false` 节点的全局 UDP/443 拒绝回退以及默认代理 UDP/443 拦截（`tools/native-sniffing.js`）及健康检查。 |
 
 ## 3. 新增测试须遵守的约束
 
