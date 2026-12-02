@@ -79,13 +79,14 @@ async function probe({ port, api, host, protocol, expected, payload, ip = '20.20
 }
 async function verifySniffing({ binary, rulesDir, temp }) {
   const evidence = [];
-  for (const [enabled, blockQuic] of [
-    [false, false],
-    [true, false],
-    [true, true],
+  for (const [enabled, blockQuic, proxyUdp] of [
+    [false, false, true],
+    [true, false, true],
+    [true, true, true],
+    [true, false, false],
   ]) {
     const local = await fixtures();
-    const dir = path.join(temp, `sniff-${enabled}-${blockQuic}`);
+    const dir = path.join(temp, `sniff-${enabled}-${blockQuic}-${proxyUdp}`);
     fs.mkdirSync(dir);
     const port = await freePort();
     const controller = await freePort();
@@ -98,6 +99,9 @@ async function verifySniffing({ binary, rulesDir, temp }) {
     config.dns['use-hosts'] = true;
     config.hosts = {
       'github.com': '20.205.243.166',
+      'api-siri-prod.apple.com': relayIp,
+      'gateway.fe2.apple-dns.net': relayIp,
+      'gateway.fe2.apple-dns.net.edgesuite.net': relayIp,
       [fastlyRelay]: relayIp,
       ...Object.fromEntries(directQuicCases.map(([host]) => [host, relayIp])),
     };
@@ -113,7 +117,7 @@ async function verifySniffing({ binary, rulesDir, temp }) {
     // Replace even direct exits: a failed sniff must never dial the real destination.
     config.proxies = config.proxies
       .filter((entry) => entry.type === 'dns')
-      .concat([{ name: 'loopback-sink', type: 'socks5', server: '127.0.0.1', port: local.socksPort, udp: true }]);
+      .concat([{ name: 'loopback-sink', type: 'socks5', server: '127.0.0.1', port: local.socksPort, udp: proxyUdp }]);
     delete config['proxy-providers'];
     for (const group of config['proxy-groups']) {
       group.proxies = ['loopback-sink'];
@@ -203,6 +207,28 @@ async function verifySniffing({ binary, rulesDir, temp }) {
         );
         continue;
       }
+      if (enabled && !proxyUdp) {
+        const quicProbe = { port, api, enabled, version: 1, local, ip: relayIp };
+        for (const [host, ip] of [
+          ['api-siri-prod.apple.com', relayIp],
+          ['gateway.fe2.apple-dns.net', relayIp],
+          ['gateway.fe2.apple-dns.net.edgesuite.net', relayIp],
+          ['github.com', relayIp],
+          ['unlisted-route-check.net', '17.0.0.1'],
+        ]) {
+          evidence.push(
+            await probeQuic({
+              ...quicProbe,
+              host,
+              ip,
+              expected: 'REJECT',
+              expectedRule: 'AND',
+              getLogs: () => logs,
+            }),
+          );
+        }
+        continue;
+      }
       const cases = enabled
         ? [
             { host: 'github.com', protocol: 'TLS', expected: 'GitHub', payload: 'github' },
@@ -249,6 +275,27 @@ async function verifySniffing({ binary, rulesDir, temp }) {
         : [{ host: 'github.com', protocol: 'TLS', expected: 'Microsoft', payload: 'microsoft_ip' }];
       for (const entry of cases) evidence.push({ enabled, ...(await probe({ port, api, ...entry })) });
       for (const version of [1, 2]) evidence.push(await probeQuic({ port, api, enabled, version, local }));
+      if (enabled && proxyUdp) {
+        for (const [host, expectedRule] of [
+          ['api-siri-prod.apple.com', 'apple_siri_domains'],
+          ['gateway.fe2.apple-dns.net', 'apple_siri_domains'],
+          ['gateway.fe2.apple-dns.net.edgesuite.net', 'apple_siri_regex'],
+        ]) {
+          evidence.push(
+            await probeQuic({
+              port,
+              api,
+              enabled,
+              version: 1,
+              local,
+              ip: relayIp,
+              host,
+              expected: 'Siri Ai/Apple Intelligence',
+              expectedRule,
+            }),
+          );
+        }
+      }
     } finally {
       fs.writeFileSync(path.join(dir, 'runtime.log'), logs);
       if (child.exitCode === null) {

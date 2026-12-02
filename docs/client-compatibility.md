@@ -28,7 +28,7 @@ npm run build:targets -- --target all --check
 | **直连节点变体** | 5 种 IPv4/IPv6 偏好直连 | 合并为 `DIRECT` | 合并为 `DIRECT` | 合并为 `DIRECT` | 合并为 `DIRECT` |
 | **国内服务规则** | 13 组 `AND NOT @!cn` + `.cn` | 沿用 Mihomo | 保留 `.cn`；省略 `AND NOT` 厂商规则 | 同左 | 同左 |
 | **DNS 能力** | 完整 `nameserver-policy` + 启动 DoH + Fake-IP，Apple 域名规则集跟随 Siri 组 | 沿用 Mihomo DNS | DoH + 劫持 + 跟随出站规则（动态 rule-set 映射不完整） | 主/备 DoH（无 system fallback；按组动态解析不等价） | DoH + 静态精确/后缀条目（不继承服务组出口，无动态 MRS policy） |
-| **代理 QUIC** | 默认关闭；可选拒绝代理目标的 UDP/443，并保留国内和显式直连例外 | 同左 | 省略组合规则 | 同左 | 同左 |
+| **代理 QUIC** | 默认关闭全局拦截开关；所有代理出口另有同匹配条件 UDP/443 拒绝回退，避免不支持 UDP 时下落到后续直连规则 | 同左 | 省略组合规则 | 同左 | 同左 |
 | **脚本 / 重写 / 模块** | `mihomoScript.js` | 不生成 Stash 专属脚本 | 不生成 `.sgmodule`/JS | 不生成 `.module`/JS | 不生成重写/任务/资源解析脚本 |
 
 ## 3. 保守省略项（Surge / Shadowrocket / Quantumult X）
@@ -41,6 +41,7 @@ npm run build:targets -- --target all --check
 | **广域地理位置集合** | `geolocation-cn`、`geolocation-!cn`、`cn_ip` MRS | 省略，不以客户端 GeoIP 数据库替代。 |
 | **无等价原生源的 MRS** | 所有 IP-CIDR MRS、`apple_tv`、`emby`、`ai`、`tracker`、`public_tracker`、`httpdns`、`category-stun`、`private`/`private_ip`、端口 53 `dns` 出站规则 | 省略，DNS 流量交由目标应用自身 DNS 引擎处理。 |
 | **内联 classical 规则集** | Copilot Web PubSub、GitHub 存储和 Epic 下载正则，含 `apzones.com` 的 `apple_cn_regex` | 仅导出到 Mihomo / Stash。FCM、Microsoft 365、TikTok 和 Bybit 的内联域名例外可导出为静态路由规则。 |
+| **代理 UDP/443 回退** | 同匹配条件的复合 `AND` 拒绝回退 | 仅 Mihomo / Stash 原生规则支持；Surge、Shadowrocket 与 Quantumult X profile 保守省略，不改写成宽泛 UDP 拦截。 |
 | **QX 专属差异** | `apple_cn`（无已验证 QX 同源版） | QX 省略；Surge / Shadowrocket 沿用固定提交 SukkaW `apple_cn.conf`。 |
 
 `api-siri-prod.apple.com` 及其四种配置的 CDN CNAME 后缀主机显式列入 `apple_siri_domains`，由原生精确域名规则导出到 Surge、Shadowrocket 和 Quantumult X，保证这些客户端省略通用 `apple_siri_regex` 时仍走 Siri 组。

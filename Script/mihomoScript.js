@@ -4,7 +4,7 @@
  * 来源：最初基于 AIsouler/MyClash（commit 4861619be366c7bacabfed6d581bb8c450de1ca1），现由本项目独立维护。
  * 许可：MIT License；Copyright (c) 2026 dgn0md、AIsouler。
  *
- * 最新 Raw SHA-256：2aca0b1423b5206d37a91ad4b7af485266adeab7ff5ac8d8494a9ac7c0dba58e
+ * 最新 Raw SHA-256：dc7ee6a79f68eb3c870da6b8d5aa1609b6a191065ce5f1e67b3f65487ef352c5
  * Raw 脚本：https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Script/mihomoScript.js
  * CDN 脚本：https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Script/mihomoScript.cdn.js
  */
@@ -2139,6 +2139,43 @@ function applyDnsPolicies(config, options, { specialRules, specialIpRules }) {
     remainingRules.splice(insertIndex, 0, ...specialIpRules);
   }
   config.rules = [...safetyRules, ...specialRules, ...remainingRules];
+
+  // Mihomo continues to lower-priority rules when a selected proxy cannot carry UDP.
+  // Place a fail-closed UDP/443 rule after each proxy route, scoped to the same matcher,
+  // so later rules cannot silently turn an unsupported proxy request into DIRECT.
+  const proxyTargets = new Set([
+    ...groups.map(({ name }) => name),
+    ...config.proxies.filter(({ type }) => type !== 'dns' && type !== 'direct').map(({ name }) => name),
+  ]);
+  const udp443RejectFallback = (rule, target, noResolve) => {
+    const suffix = `,${target}${noResolve ? ',no-resolve' : ''}`;
+    const matcher = rule.slice(0, rule.lastIndexOf(suffix));
+    const udpConditions = ',(NETWORK,UDP),(DST-PORT,443)';
+    const condition =
+      matcher.startsWith('AND,(') && matcher.endsWith(')')
+        ? `${matcher.slice(0, -1)}${udpConditions})`
+        : `AND,((${matcher})${udpConditions})`;
+    return `${condition},REJECT`;
+  };
+  const withUdp443Fallback = [];
+  for (const rule of config.rules) {
+    const parts = rule.split(',');
+    const noResolve = parts.at(-1) === 'no-resolve';
+    const target = noResolve ? parts.at(-2) : parts.at(-1);
+    if (rule.startsWith('MATCH,')) {
+      // Preserve the normal final policy when it supports UDP, then reject if it does not.
+      const matchTarget = rule.split(',')[1];
+      withUdp443Fallback.push(
+        `AND,((NETWORK,UDP),(DST-PORT,443)),${matchTarget}`,
+        'AND,((NETWORK,UDP),(DST-PORT,443)),REJECT',
+      );
+    }
+    withUdp443Fallback.push(rule);
+    if (proxyTargets.has(target) && target !== '直连' && !rule.startsWith('MATCH,'))
+      withUdp443Fallback.push(udp443RejectFallback(rule, target, noResolve));
+  }
+  config.rules = withUdp443Fallback;
+
   if (options.拦截代理QUIC) {
     // Refuse UDP/443 before proxy routes while keeping the generated direct rules usable.
     const directTarget = /,直连(?=,no-resolve$|$)/;

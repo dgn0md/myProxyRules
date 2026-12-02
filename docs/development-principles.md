@@ -37,7 +37,7 @@
 
 | 验收维度 | 必须覆盖的内容 |
 | --- | --- |
-| **规则顺序** | DNS 接管与端口拒绝 →（启用 `拦截代理QUIC` 时）排除国内和显式直连的代理 QUIC 拒绝 → 专用服务与 Apple 精确例外 → 广告/HTTPDNS → 前置直连与服务组 → `dns_domestic_cdn` → 13 组国内厂商（`AND NOT @!cn`）→ `geolocation-cn` → `.cn` → `category-stun` → `geolocation-!cn` → IP 兜底。该开关默认关闭。 |
+| **规则顺序** | DNS 接管与端口拒绝 →（启用 `拦截代理QUIC` 时）排除国内和显式直连的代理 QUIC 拒绝 → 专用服务与 Apple 精确例外 → 每条代理出口规则后按同一匹配条件放置 UDP/443 `REJECT` 回退 → 广告/HTTPDNS → 前置直连与服务组 → `dns_domestic_cdn` → 13 组国内厂商（`AND NOT @!cn`）→ `geolocation-cn` → `.cn` → `category-stun` → `geolocation-!cn` → IP 兜底。该开关默认关闭；显式直连仍由前序规则处理。 |
 | **DNS 一致性** | 常规直连域名/集合使用同谓词国内 DoH。代理服务组跟随对应组出口。Apple 域名规则集统一跟随 Siri 组。`geolocation-cn` 独立生效；关闭 `国内服务优先直连` 后同步清理厂商与 `+.cn` 的路由及 DNS policy，并保留仍被引用的 provider。 |
 | **原生抽样** | 从实际公开快照自动提取命中与排除样本，集合外使用合成 `.invalid` 域名，不维护独立业务域名清单。 |
 | **门禁范围** | 行为变更覆盖全量/极简、静态/展开与开关组合；只改文档时核对链接与原则一致性，不声称已完成网络实测。 |

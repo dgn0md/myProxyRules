@@ -1,10 +1,10 @@
 # myProxyRules Mihomo 全量静态配置
 # 来源：最初基于 AIsouler/MyClash（commit 4861619be366c7bacabfed6d581bb8c450de1ca1），现由本项目独立维护。
 # 许可：MIT License；Copyright (c) 2026 dgn0md、AIsouler。
-# 最新 Raw SHA-256：3f398f6384791ebab3f0b6e40c3ee3a287278706cc7f5d48afd4c28140668a3d
+# 最新 Raw SHA-256：be08b8ff802f9d0579aeb2c2062b570857b263914e88e084f8cdd492e508848c
 # Raw 配置：https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Config/mihomoConfig.yaml
 # CDN 配置：https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Config/mihomoConfig.cdn.yaml
-# 缓存 CDN SHA-256：066b651a67fb8edbd92996c77cdc822e4ccd76c15430cacc7a2a829bd1981af3
+# 缓存 CDN SHA-256：f83b47f233f8905e84a7f9376c2e940bd1ed615a84f1999050e0d452b84d00b0
 # 仅适用于 Mihomo。关闭客户端 DNS 覆写。第一次使用请填 proxy-providers.订阅.url。
 # 此 YAML 的开关由生成器读取，Mihomo 不执行 x-myProxyRules。修改开关并推送后由 GitHub Actions 重新生成。
 # 机场非节点设置不会继承；需处理实际节点与节点 hosts 映射时使用 --subscription .local/subscription.yaml。
@@ -3274,16 +3274,25 @@ rules:
   - DST-PORT,853,REJECT
   - RULE-SET,apple_cn_regex,直连
   - RULE-SET,apple_siri_domains,Siri Ai/Apple Intelligence
+  - AND,((RULE-SET,apple_siri_domains),(NETWORK,UDP),(DST-PORT,443)),REJECT
   - RULE-SET,apple_icloud_content,Siri Ai/Apple Intelligence
+  - AND,((RULE-SET,apple_icloud_content),(NETWORK,UDP),(DST-PORT,443)),REJECT
   - RULE-SET,apple_siri_regex,Siri Ai/Apple Intelligence
+  - AND,((RULE-SET,apple_siri_regex),(NETWORK,UDP),(DST-PORT,443)),REJECT
   - RULE-SET,apple_proxy_domains,AppleProxy
+  - AND,((RULE-SET,apple_proxy_domains),(NETWORK,UDP),(DST-PORT,443)),REJECT
   - RULE-SET,apple_tv,AppleProxy
+  - AND,((RULE-SET,apple_tv),(NETWORK,UDP),(DST-PORT,443)),REJECT
   - RULE-SET,apple_other_domains,Other Apple Service
+  - AND,((RULE-SET,apple_other_domains),(NETWORK,UDP),(DST-PORT,443)),REJECT
   - RULE-SET,apple_download_direct,直连
   - RULE-SET,apple_download_direct_cdn_regex,直连
   - RULE-SET,apple_proxy,AppleProxy
+  - AND,((RULE-SET,apple_proxy),(NETWORK,UDP),(DST-PORT,443)),REJECT
   - RULE-SET,category-ads-all,AdBlock
+  - AND,((RULE-SET,category-ads-all),(NETWORK,UDP),(DST-PORT,443)),REJECT
   - RULE-SET,httpdns,AdBlock
+  - AND,((RULE-SET,httpdns),(NETWORK,UDP),(DST-PORT,443)),REJECT
   - RULE-SET,private,直连
   - RULE-SET,synology,直连
   - RULE-SET,nvidia_cn,直连
@@ -3292,70 +3301,130 @@ rules:
   - RULE-SET,domestic_custom_domains,直连
   - RULE-SET,dns_microsoft_cdn,直连
   - RULE-SET,googlefcm,FCM
+  - AND,((RULE-SET,googlefcm),(NETWORK,UDP),(DST-PORT,443)),REJECT
   - RULE-SET,googlefcm_device,FCM
+  - AND,((RULE-SET,googlefcm_device),(NETWORK,UDP),(DST-PORT,443)),REJECT
   - RULE-SET,youtube,YouTube
+  - AND,((RULE-SET,youtube),(NETWORK,UDP),(DST-PORT,443)),REJECT
   - RULE-SET,ai,AI
+  - AND,((RULE-SET,ai),(NETWORK,UDP),(DST-PORT,443)),REJECT
   - RULE-SET,ai_custom,AI
+  - AND,((RULE-SET,ai_custom),(NETWORK,UDP),(DST-PORT,443)),REJECT
   - RULE-SET,ai_cdn_regex,AI
+  - AND,((RULE-SET,ai_cdn_regex),(NETWORK,UDP),(DST-PORT,443)),REJECT
   - RULE-SET,google,Google
+  - AND,((RULE-SET,google),(NETWORK,UDP),(DST-PORT,443)),REJECT
   - RULE-SET,github,GitHub
+  - AND,((RULE-SET,github),(NETWORK,UDP),(DST-PORT,443)),REJECT
   - RULE-SET,github_cdn_regex,GitHub
+  - AND,((RULE-SET,github_cdn_regex),(NETWORK,UDP),(DST-PORT,443)),REJECT
   - RULE-SET,microsoft,Microsoft
+  - AND,((RULE-SET,microsoft),(NETWORK,UDP),(DST-PORT,443)),REJECT
   - RULE-SET,microsoft_365,Microsoft
+  - AND,((RULE-SET,microsoft_365),(NETWORK,UDP),(DST-PORT,443)),REJECT
   - RULE-SET,apple,Other Apple Service
+  - AND,((RULE-SET,apple),(NETWORK,UDP),(DST-PORT,443)),REJECT
   - RULE-SET,apple_cdn_regex,Other Apple Service
+  - AND,((RULE-SET,apple_cdn_regex),(NETWORK,UDP),(DST-PORT,443)),REJECT
   - RULE-SET,telegram,Telegram
+  - AND,((RULE-SET,telegram),(NETWORK,UDP),(DST-PORT,443)),REJECT
   - RULE-SET,telegram_cdn_regex,Telegram
+  - AND,((RULE-SET,telegram_cdn_regex),(NETWORK,UDP),(DST-PORT,443)),REJECT
   - RULE-SET,game_platforms_download_cn,直连
   - RULE-SET,overseas_games,海外游戏
+  - AND,((RULE-SET,overseas_games),(NETWORK,UDP),(DST-PORT,443)),REJECT
   - RULE-SET,overseas_games_cdn_regex,海外游戏
+  - AND,((RULE-SET,overseas_games_cdn_regex),(NETWORK,UDP),(DST-PORT,443)),REJECT
   - RULE-SET,tiktok,TikTok
+  - AND,((RULE-SET,tiktok),(NETWORK,UDP),(DST-PORT,443)),REJECT
   - RULE-SET,tiktok_custom,TikTok
+  - AND,((RULE-SET,tiktok_custom),(NETWORK,UDP),(DST-PORT,443)),REJECT
   - RULE-SET,tiktok_cdn_regex,TikTok
+  - AND,((RULE-SET,tiktok_cdn_regex),(NETWORK,UDP),(DST-PORT,443)),REJECT
   - RULE-SET,twitter,Twitter
+  - AND,((RULE-SET,twitter),(NETWORK,UDP),(DST-PORT,443)),REJECT
   - RULE-SET,twitter_cdn_regex,Twitter
+  - AND,((RULE-SET,twitter_cdn_regex),(NETWORK,UDP),(DST-PORT,443)),REJECT
   - RULE-SET,meta,Meta
+  - AND,((RULE-SET,meta),(NETWORK,UDP),(DST-PORT,443)),REJECT
   - RULE-SET,meta_cdn_regex,Meta
+  - AND,((RULE-SET,meta_cdn_regex),(NETWORK,UDP),(DST-PORT,443)),REJECT
   - RULE-SET,line,Line
+  - AND,((RULE-SET,line),(NETWORK,UDP),(DST-PORT,443)),REJECT
   - RULE-SET,line_cdn_regex,Line
+  - AND,((RULE-SET,line_cdn_regex),(NETWORK,UDP),(DST-PORT,443)),REJECT
   - RULE-SET,netflix,Netflix
+  - AND,((RULE-SET,netflix),(NETWORK,UDP),(DST-PORT,443)),REJECT
   - RULE-SET,netflix_cdn_regex,Netflix
+  - AND,((RULE-SET,netflix_cdn_regex),(NETWORK,UDP),(DST-PORT,443)),REJECT
   - RULE-SET,emby,Emby
+  - AND,((RULE-SET,emby),(NETWORK,UDP),(DST-PORT,443)),REJECT
   - RULE-SET,emby_custom,Emby
+  - AND,((RULE-SET,emby_custom),(NETWORK,UDP),(DST-PORT,443)),REJECT
   - RULE-SET,emby_keyword,Emby
+  - AND,((RULE-SET,emby_keyword),(NETWORK,UDP),(DST-PORT,443)),REJECT
   - RULE-SET,pikpak,PikPak
+  - AND,((RULE-SET,pikpak),(NETWORK,UDP),(DST-PORT,443)),REJECT
   - RULE-SET,pikpak_cdn_regex,PikPak
+  - AND,((RULE-SET,pikpak_cdn_regex),(NETWORK,UDP),(DST-PORT,443)),REJECT
   - RULE-SET,tracker,BT/PT
+  - AND,((RULE-SET,tracker),(NETWORK,UDP),(DST-PORT,443)),REJECT
   - RULE-SET,public_tracker,BT/PT
+  - AND,((RULE-SET,public_tracker),(NETWORK,UDP),(DST-PORT,443)),REJECT
   - RULE-SET,spotify,Spotify
+  - AND,((RULE-SET,spotify),(NETWORK,UDP),(DST-PORT,443)),REJECT
   - RULE-SET,spotify_cdn_regex,Spotify
+  - AND,((RULE-SET,spotify_cdn_regex),(NETWORK,UDP),(DST-PORT,443)),REJECT
   - RULE-SET,cryptocurrency,Crypto
+  - AND,((RULE-SET,cryptocurrency),(NETWORK,UDP),(DST-PORT,443)),REJECT
   - RULE-SET,crypto_region_api,Crypto
+  - AND,((RULE-SET,crypto_region_api),(NETWORK,UDP),(DST-PORT,443)),REJECT
   - RULE-SET,crypto_cdn_regex,Crypto
+  - AND,((RULE-SET,crypto_cdn_regex),(NETWORK,UDP),(DST-PORT,443)),REJECT
   - RULE-SET,paypal,PayPal
+  - AND,((RULE-SET,paypal),(NETWORK,UDP),(DST-PORT,443)),REJECT
   - RULE-SET,paypal_cdn_regex,PayPal
+  - AND,((RULE-SET,paypal_cdn_regex),(NETWORK,UDP),(DST-PORT,443)),REJECT
   - RULE-SET,patreon,Patreon
+  - AND,((RULE-SET,patreon),(NETWORK,UDP),(DST-PORT,443)),REJECT
   - RULE-SET,patreon_cdn_regex,Patreon
+  - AND,((RULE-SET,patreon_cdn_regex),(NETWORK,UDP),(DST-PORT,443)),REJECT
   - RULE-SET,ehentai,EHentai
+  - AND,((RULE-SET,ehentai),(NETWORK,UDP),(DST-PORT,443)),REJECT
   - RULE-SET,ehentai_cdn_regex,EHentai
+  - AND,((RULE-SET,ehentai_cdn_regex),(NETWORK,UDP),(DST-PORT,443)),REJECT
   - RULE-SET,dns_domestic_cdn,直连
   - RULE-SET,domestic_vendors,直连
   - RULE-SET,geolocation-cn,直连
   - RULE-SET,cn_tld,直连
   - RULE-SET,category-stun,默认代理
+  - AND,((RULE-SET,category-stun),(NETWORK,UDP),(DST-PORT,443)),REJECT
   - RULE-SET,geolocation-!cn,默认代理
+  - AND,((RULE-SET,geolocation-!cn),(NETWORK,UDP),(DST-PORT,443)),REJECT
   - RULE-SET,apple_ip,AppleProxy,no-resolve
+  - AND,((RULE-SET,apple_ip),(NETWORK,UDP),(DST-PORT,443)),REJECT
   - RULE-SET,private_ip,直连,no-resolve
   - RULE-SET,openai_ip,AI,no-resolve
+  - AND,((RULE-SET,openai_ip),(NETWORK,UDP),(DST-PORT,443)),REJECT
   - RULE-SET,google_ip,Google,no-resolve
+  - AND,((RULE-SET,google_ip),(NETWORK,UDP),(DST-PORT,443)),REJECT
   - RULE-SET,microsoft_ip,Microsoft,no-resolve
+  - AND,((RULE-SET,microsoft_ip),(NETWORK,UDP),(DST-PORT,443)),REJECT
   - RULE-SET,telegram_ip,Telegram,no-resolve
+  - AND,((RULE-SET,telegram_ip),(NETWORK,UDP),(DST-PORT,443)),REJECT
   - RULE-SET,tiktok_ip,TikTok,no-resolve
+  - AND,((RULE-SET,tiktok_ip),(NETWORK,UDP),(DST-PORT,443)),REJECT
   - RULE-SET,twitter_ip,Twitter,no-resolve
+  - AND,((RULE-SET,twitter_ip),(NETWORK,UDP),(DST-PORT,443)),REJECT
   - RULE-SET,facebook_ip,Meta,no-resolve
+  - AND,((RULE-SET,facebook_ip),(NETWORK,UDP),(DST-PORT,443)),REJECT
   - RULE-SET,netflix_ip,Netflix,no-resolve
+  - AND,((RULE-SET,netflix_ip),(NETWORK,UDP),(DST-PORT,443)),REJECT
   - RULE-SET,spotify_ip,Spotify,no-resolve
+  - AND,((RULE-SET,spotify_ip),(NETWORK,UDP),(DST-PORT,443)),REJECT
   - RULE-SET,cn_ip,直连,no-resolve
+  - AND,((NETWORK,UDP),(DST-PORT,443)),漏网之鱼
+  - AND,((NETWORK,UDP),(DST-PORT,443)),REJECT
   - MATCH,漏网之鱼
 sniffer:
   enable: true

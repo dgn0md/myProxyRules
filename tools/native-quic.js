@@ -114,11 +114,19 @@ async function probeQuic({
     const sourcePort = String(udp.address().port);
     if (expected === 'REJECT') {
       // The reject adapter closes UDP immediately, before /connections can reliably see it.
-      const match = `--> ${host}:${destinationPort} match RuleSet(${expectedRule}) using REJECT`;
+      const match =
+        expectedRule === 'AND'
+          ? `--> ${host}:${destinationPort} match AND`
+          : `--> ${host}:${destinationPort} match RuleSet(${expectedRule}) using REJECT`;
       const rejected = () =>
         getLogs()
           .split('\n')
-          .some((line) => line.includes(`:${sourcePort}`) && line.includes(match));
+          .some(
+            (line) =>
+              line.includes(`:${sourcePort}`) &&
+              line.includes(match) &&
+              (expectedRule !== 'AND' || line.includes('using REJECT')),
+          );
       for (let i = 0; i < 50 && !rejected(); i++) await new Promise((resolve) => setTimeout(resolve, 50));
       assert.ok(rejected(), `missing QUIC v${version} rejection for ${host}: ${getLogs()}`);
       assert.equal(local.udpDatagrams(), before, 'rejected QUIC reached the loopback UDP sink');

@@ -32,6 +32,8 @@ Apple 域名规则集使用 Cloudflare 与 Google 的 HTTPS/TCP DoH，请求经 
 | 7 | `AdBlock`（`category-ads-all`、`httpdns`）→ `apple_cn` → `rule-set:apple`（`Other Apple Service`） | Apple 精确规则先于广告与普通 Apple CN 规则。 |
 | 8 | IP 规则段：`apple_ip` → `private_ip` → 其他服务 IP → `cn_ip`（均带 `no-resolve`） | 防止 `apple_ip` 被通用 `cn_ip` 先匹配；IP 集合无域名 DNS policy。 |
 
+Mihomo / Stash 在每条代理出口规则后加入同匹配条件的 UDP/443 `REJECT` 回退。出口支持 UDP 时连接仍按原规则代理；不支持时请求不会继续命中低优先级直连规则。显式直连目标照常处理。此回退覆盖 Siri、AppleProxy、其他 Apple 服务及其他代理组；独立的 `拦截代理QUIC` 开关仍默认关闭，启用后会在分流前拒绝代理 UDP/443。
+
 ## 3. 已知边界与维护红线
 
 | 边界项 | 说明 |

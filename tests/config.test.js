@@ -621,6 +621,7 @@ test('Apple AI/Siri and product endpoints precede Apple CN and advertising after
   const apple = rules.indexOf(`RULE-SET,apple_siri_regex,${siriAiGroup}`);
   const appleProxyDynamic = rules.indexOf(`RULE-SET,apple_proxy,${appleProxyGroup}`);
   assert.ok(apple >= 0);
+  assert.equal(rules[apple + 1], `AND,((RULE-SET,apple_siri_regex),(NETWORK,UDP),(DST-PORT,443)),REJECT`);
   assert.ok(appleProxyDynamic >= 0);
   for (const ref of ['RULE-SET,apple_cn,直连', 'RULE-SET,category-ads-all,AdBlock', 'RULE-SET,httpdns,AdBlock'])
     assert.ok(apple < rules.indexOf(ref));
@@ -958,6 +959,50 @@ test('dynamic IP rules preserve traffic targets and domain companion DNS policie
     }
   }
 });
+test('unsupported UDP/443 proxy routes reject globally before lower-priority direct fallthrough', () => {
+  const groupRoutes = [
+    `RULE-SET,apple_siri_domains,${siriAiGroup}`,
+    'RULE-SET,ai,AI',
+    'RULE-SET,google,Google',
+    'RULE-SET,github,GitHub',
+    `RULE-SET,apple_proxy,${appleProxyGroup}`,
+  ];
+  for (const subscription of [undefined, clean()]) {
+    for (const minimal of [false, true]) {
+      const config = build({
+        subscription,
+        settings: { options: { 极简分流: minimal, 拦截代理QUIC: false } },
+      }).config;
+      const routesToCheck = minimal ? groupRoutes.filter((route) => config.rules.includes(route)) : groupRoutes;
+      assert.ok(routesToCheck.includes(groupRoutes[0]), 'Siri routes must remain in minimal mode');
+      for (const route of routesToCheck) {
+        const index = config.rules.indexOf(route);
+        assert.ok(index >= 0, `missing proxy route ${route}`);
+        const providerOrDomain = route.slice(0, route.lastIndexOf(','));
+        assert.equal(
+          config.rules[index + 1],
+          `AND,((${providerOrDomain}),(NETWORK,UDP),(DST-PORT,443)),REJECT`,
+          `${route} must fail closed before lower rules`,
+        );
+      }
+      const direct = config.rules.indexOf('RULE-SET,domestic_custom_domains,直连');
+      assert.ok(direct >= 0);
+      assert.notEqual(
+        config.rules[direct + 1],
+        'AND,((RULE-SET,domestic_custom_domains),(NETWORK,UDP),(DST-PORT,443)),REJECT',
+        'explicit direct routes must not be shadowed',
+      );
+      const catchAllMatch = config.rules.find((rule) => rule.startsWith('MATCH,'));
+      const catchAllTarget = catchAllMatch.split(',')[1];
+      const catchAllIndex = config.rules.indexOf(catchAllMatch);
+      assert.ok(catchAllIndex >= 2);
+      assert.equal(config.rules[catchAllIndex - 2], `AND,((NETWORK,UDP),(DST-PORT,443)),${catchAllTarget}`);
+      assert.equal(config.rules[catchAllIndex - 1], 'AND,((NETWORK,UDP),(DST-PORT,443)),REJECT');
+      assert.ok(!config['rule-providers'].apple_siri_quic_fallback);
+    }
+  }
+});
+
 test('enabled global QUIC rejection covers Siri and preserves direct exceptions and DNS in both output modes', () => {
   const rejectRule = 'RULE-SET,block_foreign_quic,REJECT';
   const providers = ['apple_siri_domains', 'apple_icloud_content', 'apple_siri_regex'];

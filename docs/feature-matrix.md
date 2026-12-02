@@ -6,7 +6,7 @@
 
 | 功能模块 | 实现与默认行为 | 关联文档 |
 | --- | --- | --- |
-| **Apple 精细分流** | 拆分为 `Siri Ai/Apple Intelligence`（默认美国，无合格候选时拒绝）、`AppleProxy`（默认美国，可选直连）、`Other Apple Service`（默认直连），前置 `apple_cn_regex` 与 5 个下载直连 CDN。Apple 域名规则集统一使用 Siri 组解析。`拦截代理QUIC` 默认关闭；启用后覆盖 Siri 等代理流量。 | [Apple 路由说明](apple-routing.md) |
+| **Apple 精细分流** | 拆分为 `Siri Ai/Apple Intelligence`（默认美国，无合格候选时拒绝）、`AppleProxy`（默认美国，可选直连）、`Other Apple Service`（默认直连），前置 `apple_cn_regex` 与 5 个下载直连 CDN。Apple 域名规则集统一使用 Siri 组解析。代理出口不支持 UDP 时，UDP/443 按相同 Apple 规则拒绝回退，避免落入低优先级直连；`拦截代理QUIC` 默认关闭，启用后会在分流前拒绝代理目标的 UDP/443。 | [Apple 路由说明](apple-routing.md) |
 | **国内服务模块** | 13 组国内厂商（`domestic AND NOT domestic_noncn`）与 `DOMAIN-SUFFIX,cn,直连` 统一由 `国内服务优先直连` 控制；百度/银行/美团/拼多多/知乎已由 `geolocation-cn` 覆盖。 | [规则来源说明](rule-sources.md) |
 | **DNS 控制与防泄漏** | 显式直连、`geolocation-cn`、国内厂商、常驻 CDN 白名单与节点引导走阿里/腾讯 DoH；代理服务跟随对应组出口；默认查询走 Cloudflare 与 Google 的 HTTPS/TCP DoH（经 `自动选择ex(大陆&香港)`）；接管 53、拒绝 853 DoT/DoQ、拦截 `use-application-dns.net`；`lru` + `cache-max-size: 1`；关闭全局 TCP Keep-Alive。 | [国内 DNS 白名单原则](dns-whitelist.md) |
 | **机场覆写隔离** | 展开/覆写订阅时仅处理节点（清理、补旗、零宽字符、去重、`dialer-proxy` 修复、条件 hosts 改写 `server`），丢弃机场 DNS/规则/策略组/控制面设置。 | [Test/README.md](../Test/README.md) |
