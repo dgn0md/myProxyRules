@@ -154,14 +154,19 @@ async function run() {
     const proxyPort = await freePort();
     config.tun.enable = false;
     // Keep the production policy keys/matchers, but replace upstreams with in-process responses.
-    // NXDOMAIN identifies Siri and international iCloud content policies.
+    // NXDOMAIN identifies Apple-domain policies that use the Siri DNS selector.
     config.dns.enable = true;
     config.dns.listen = '';
     config.dns['use-hosts'] = false;
     for (const key of ['nameserver', 'direct-nameserver', 'proxy-server-nameserver'])
       config.dns[key] = ['rcode://success'];
     const isolatedDnsPolicy = {};
-    const markedDnsProviders = new Set(['apple_siri_domains', 'apple_icloud_content', 'apple_siri_regex']);
+    const markedDnsProviders = new Set([
+      'apple_siri_domains',
+      'apple_icloud_content',
+      'apple_siri_regex',
+      'apple_other_domains',
+    ]);
     for (const key of Object.keys(config.dns['nameserver-policy'])) {
       const providers = key.startsWith('rule-set:') ? key.slice(9).split(',') : [];
       if (providers.some((name) => markedDnsProviders.has(name))) {

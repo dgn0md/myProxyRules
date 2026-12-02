@@ -135,9 +135,9 @@ const CASES = [
   ['gdmf-ados.v.aaplimg.com', APPLE_AI_GROUP, 'apple_siri_regex'],
   ['configuration.apple.com.akadns.net', APPLE_AI_GROUP],
   ['configuration.g.aaplimg.com', APPLE_AI_GROUP, 'apple_siri_regex'],
-  ['gateway.icloud.com', APPLE_AI_GROUP],
+  ['gateway.icloud.com', OTHER_APPLE_GROUP, 'apple_other_domains'],
   ['gateway.fe.apple-dns.net', APPLE_AI_GROUP, 'apple_siri_domains'],
-  ['gateway.fe2.apple-dns.net', APPLE_AI_GROUP, 'apple_siri_domains'],
+  ['gateway.fe2.apple-dns.net', OTHER_APPLE_GROUP, 'apple_other_domains'],
   ['gateway.fe3.apple-dns.net', APPLE_AI_GROUP, 'apple_siri_regex'],
   ['gateway.icloud.com.edgesuite.net', APPLE_AI_GROUP, 'apple_siri_regex'],
   ['tis.gateway.icloud.com', APPLE_AI_GROUP],
@@ -326,6 +326,7 @@ async function verifyAppleDnsPolicy(api) {
   ]);
   cases.push(
     ['edge-013.hkhkg2.icloud-content.com.example.test', 0],
+    ['gateway.icloud.com', 3],
     ['gateway.fe.apple-dns.net', 3],
     ['gateway.fe2.apple-dns.net', 3],
     ['gateway.fe3.apple-dns.net', 3],

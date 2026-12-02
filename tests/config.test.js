@@ -705,13 +705,13 @@ test('Apple AI/Siri and product endpoints precede Apple CN and advertising after
     'gateway.icloud.com.edgesuite.net',
     'tis.gateway.icloud.com.akadns.net',
     'gateway.fe.apple-dns.net',
-    'gateway.fe2.apple-dns.net',
     'gateway.fe12.apple-dns.net',
   ]) {
     assert.ok(gatewayMatch.test(host) && !gatewayNotCn.test(host), `expected Siri gateway match for ${host}`);
   }
   for (const host of [
     'gateway.fea.apple-dns.net',
+    'gateway.fe2.apple-dns.net',
     'probe.gateway.fe3.apple-dns.net',
     'gateway.fe3.apple-dns.net.invalid',
     'gateway.fe3.apple-dns.net.cn',
@@ -996,7 +996,7 @@ test('enabled global QUIC rejection covers Siri and preserves direct exceptions 
   assert.ok(!Object.hasOwn(YAML.parse(legacy.text)['x-myProxyRules'].options, '拦截SiriQUIC'));
 });
 test('shared iCloud endpoints use Other Apple Service and matching DNS in both output modes', () => {
-  const hosts = ['setup.icloud.com'];
+  const hosts = ['setup.icloud.com', 'gateway.icloud.com', 'gateway.fe2.apple-dns.net'];
   for (const subscription of [undefined, clean()]) {
     for (const minimal of [false, true]) {
       const config = build({
@@ -1017,7 +1017,7 @@ test('shared iCloud endpoints use Other Apple Service and matching DNS in both o
       for (const host of hosts) {
         assert.ok(providerPayload(config, 'apple_other_domains').includes(host));
         assert.ok(!providerPayload(config, 'apple_siri_domains').includes(host));
-        assert.ok(!config.dns['fake-ip-filter'].includes(host));
+        assert.equal(config.dns['fake-ip-filter'].includes(host), host !== 'setup.icloud.com');
       }
       const group = config['proxy-groups'].find((entry) => entry.name === otherAppleGroup);
       assert.ok(group, `missing ${otherAppleGroup} group in minimal=${minimal}`);
@@ -1297,7 +1297,7 @@ test('AppleProxy and Apple product endpoints share one regional group; overseas 
       'DOMAIN-REGEX,(^|\\.)apple-relay\\.(apple\\.com|cloudflare\\.com|fastly-edge\\.com|akamaized\\.net|(mask\\.)?apple-dns\\.net)$',
       'AND,((DOMAIN-REGEX,ssl\\.ls\\.apple\\.com(\\.(edgesuite|edgekey|akamaized|akadns)\\.net|\\.([a-z0-9-]+\\.)*aaplimg\\.com)?$|(^|\\.)ls-apple\\.com\\.akadns\\.net$),(NOT,((DOMAIN-REGEX,(^|[.-])cn([.-]|$)))))',
       'AND,((DOMAIN-REGEX,^((mesu|bag|configuration|gdmf|swallow|sequoia|dejavu|gs-loc)(-[a-z0-9]+)*(\\.(itunes|ls))?\\.(apple\\.com\\.(akadns|edgesuite|edgekey|akamaized)\\.net|itunes-apple\\.com\\.akadns\\.net|([a-z0-9-]+\\.)*aaplimg\\.com)|mesu-cdn\\.origin-apple\\.com\\.akadns\\.net)$),(NOT,((DOMAIN-REGEX,(^|[.-])(cn|china)([.-]|$)))))',
-      'AND,((DOMAIN-REGEX,^((tis\\.)?gateway\\.icloud\\.com\\.(edgesuite|edgekey|akamaized|akadns)|gateway\\.fe[0-9]*\\.apple-dns)\\.net$),(NOT,((DOMAIN-REGEX,(^|[.-])(cn|china)([.-]|$)))))',
+      'AND,((DOMAIN-REGEX,^((tis\\.)?gateway\\.icloud\\.com\\.(edgesuite|edgekey|akamaized|akadns)|gateway\\.fe([0-9]{2,}|[0-1]|[3-9])?\\.apple-dns)\\.net$),(NOT,((DOMAIN-REGEX,(^|[.-])(cn|china)([.-]|$)))))',
     ],
   });
   assert.deepEqual(defaults['rule-providers'].apple_cn_regex, {
@@ -1426,7 +1426,11 @@ test('Apple domain rule-sets share Siri DNS and retain their traffic targets', (
         assert.ok(config.rules.includes(`RULE-SET,${provider},${target}`), provider);
         assert.deepEqual(policyForRuleSet(config, provider), siriDnsResolvers, provider);
       }
-      assert.deepEqual(providerPayload(config, 'apple_other_domains'), ['setup.icloud.com']);
+      assert.deepEqual(providerPayload(config, 'apple_other_domains'), [
+        'setup.icloud.com',
+        'gateway.icloud.com',
+        'gateway.fe2.apple-dns.net',
+      ]);
       assert.equal(config['proxy-groups'].find((entry) => entry.name === otherAppleGroup).proxies[0], '直连');
       assert.equal(policyForRuleSet(config, 'apple_ip'), undefined);
     }
@@ -1558,7 +1562,6 @@ test('AppleFlow PCC and Siri endpoints use the eligible selector with US default
     '+.ropes.apple.com',
     '+.app.apple.com',
     'cp4.cloudflare.com',
-    'gateway.icloud.com',
     'tis.gateway.icloud.com',
     'dejavu.apple.com',
     'sequoia.apple.com',
@@ -1774,9 +1777,7 @@ test('Apple real-IP DNS exceptions preserve encrypted route-specific resolvers a
     '+.ropes.apple.com',
     '+.app.apple.com',
     'cp4.cloudflare.com',
-    'gateway.icloud.com',
     'gateway.fe.apple-dns.net',
-    'gateway.fe2.apple-dns.net',
     'tis.gateway.icloud.com',
     'bag.itunes.apple.com',
     'bag-cdn.itunes-apple.com.akadns.net',

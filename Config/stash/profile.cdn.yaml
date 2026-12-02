@@ -1,8 +1,8 @@
 # myProxyRules Stash profile
 # Raw profile: https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Config/stash/profile.yaml
 # CDN profile: https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Config/stash/profile.cdn.yaml
-# Raw SHA-256: 2ac91fe508731f852b485c0c9ed06c978a6a1f952cd08c6c9fee3d10bef1bcb1
-# CDN SHA-256: c54f812737578cb90cfe2c7a23c1aab1ebcb51b8673db0c8df6de625d022738d
+# Raw SHA-256: a40cefebe63b5848700e1209c8211ea30095072b2e8b75a89566221eaf6d2391
+# CDN SHA-256: e558163c4dc1965a2baa362495d666dd2ef0fbaa6f0aff46da07a126d21368f4
 dns:
   enable: true
   ipv6: true
@@ -18,6 +18,8 @@ dns:
     - rule-set:fakeip_filter
     - rule-set:apple_siri_domains
     - rule-set:apple_siri_regex
+    - gateway.icloud.com
+    - gateway.fe2.apple-dns.net
   default-nameserver:
     - https://223.5.5.5/dns-query#DIRECT&name-cert-verify=dns.alidns.com
     - https://1.12.12.12/dns-query#DIRECT&name-cert-verify=doh.pub
@@ -2387,9 +2389,7 @@ rule-providers:
       - mesu.apple.com
       - mesu-cdn.apple.com.akadns.net
       - mesu.g.aaplimg.com
-      - gateway.icloud.com
       - gateway.fe.apple-dns.net
-      - gateway.fe2.apple-dns.net
       - tis.gateway.icloud.com
       - bag.itunes.apple.com
       - bag-cdn.itunes-apple.com.akadns.net
@@ -3144,7 +3144,7 @@ rule-providers:
       - DOMAIN-REGEX,(^|\.)apple-relay\.(apple\.com|cloudflare\.com|fastly-edge\.com|akamaized\.net|(mask\.)?apple-dns\.net)$
       - AND,((DOMAIN-REGEX,ssl\.ls\.apple\.com(\.(edgesuite|edgekey|akamaized|akadns)\.net|\.([a-z0-9-]+\.)*aaplimg\.com)?$|(^|\.)ls-apple\.com\.akadns\.net$),(NOT,((DOMAIN-REGEX,(^|[.-])cn([.-]|$)))))
       - AND,((DOMAIN-REGEX,^((mesu|bag|configuration|gdmf|swallow|sequoia|dejavu|gs-loc)(-[a-z0-9]+)*(\.(itunes|ls))?\.(apple\.com\.(akadns|edgesuite|edgekey|akamaized)\.net|itunes-apple\.com\.akadns\.net|([a-z0-9-]+\.)*aaplimg\.com)|mesu-cdn\.origin-apple\.com\.akadns\.net)$),(NOT,((DOMAIN-REGEX,(^|[.-])(cn|china)([.-]|$)))))
-      - AND,((DOMAIN-REGEX,^((tis\.)?gateway\.icloud\.com\.(edgesuite|edgekey|akamaized|akadns)|gateway\.fe[0-9]*\.apple-dns)\.net$),(NOT,((DOMAIN-REGEX,(^|[.-])(cn|china)([.-]|$)))))
+      - AND,((DOMAIN-REGEX,^((tis\.)?gateway\.icloud\.com\.(edgesuite|edgekey|akamaized|akadns)|gateway\.fe([0-9]{2,}|[0-1]|[3-9])?\.apple-dns)\.net$),(NOT,((DOMAIN-REGEX,(^|[.-])(cn|china)([.-]|$)))))
   apple_proxy_domains:
     type: inline
     behavior: domain
@@ -3167,6 +3167,8 @@ rule-providers:
     behavior: domain
     payload:
       - setup.icloud.com
+      - gateway.icloud.com
+      - gateway.fe2.apple-dns.net
   apple_download_direct:
     type: inline
     behavior: domain

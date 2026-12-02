@@ -4,7 +4,7 @@
  * 来源：最初基于 AIsouler/MyClash（commit 4861619be366c7bacabfed6d581bb8c450de1ca1），现由本项目独立维护。
  * 许可：MIT License；Copyright (c) 2026 dgn0md、AIsouler。
  *
- * 最新 Raw SHA-256：79eef37d739178c228752492739ca1787e2ad7175c8359727a1f2c4f43ddd3b9
+ * 最新 Raw SHA-256：194ceb27e064da5df0410cc89042ebe94a8e8330eb4f44f5c9d338b25c785ad1
  * Raw 脚本：https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Script/mihomoScript.js
  * CDN 脚本：https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Script/mihomoScript.cdn.js
  */
@@ -311,10 +311,8 @@ const appleRealIpEndpoints = [
   'mesu.apple.com',
   'mesu-cdn.apple.com.akadns.net',
   'mesu.g.aaplimg.com',
-  'gateway.icloud.com',
-  // Keep observed gateway.icloud.com CNAME targets on the same route and DNS policy.
+  // The fe target remains Siri; gateway.icloud.com and fe2 use Other Apple below.
   'gateway.fe.apple-dns.net',
-  'gateway.fe2.apple-dns.net',
   'tis.gateway.icloud.com',
   'bag.itunes.apple.com',
   'bag-cdn.itunes-apple.com.akadns.net',
@@ -916,7 +914,8 @@ const appleProxyDomainsRuleProvider = inlineDomainProvider([
   '+.sports.apple.com',
   '+.books.apple.com',
 ]);
-const appleOtherDomainsRuleProvider = inlineDomainProvider(['setup.icloud.com']);
+const appleOtherRealIpDomains = ['gateway.icloud.com', 'gateway.fe2.apple-dns.net'];
+const appleOtherDomainsRuleProvider = inlineDomainProvider(['setup.icloud.com', ...appleOtherRealIpDomains]);
 // Apple 官方软件/资源 CDN；这些域名是共享资源端点，不能只按 AI 模型识别。
 const appleDownloadDirectRuleProvider = inlineDomainProvider([
   'updates.cdn-apple.com',
@@ -946,7 +945,7 @@ const appleSiriRegexRuleProvider = inlineClassicalProvider([
   'DOMAIN-REGEX,(^|\\.)apple-relay\\.(apple\\.com|cloudflare\\.com|fastly-edge\\.com|akamaized\\.net|(mask\\.)?apple-dns\\.net)$',
   'AND,((DOMAIN-REGEX,ssl\\.ls\\.apple\\.com(\\.(edgesuite|edgekey|akamaized|akadns)\\.net|\\.([a-z0-9-]+\\.)*aaplimg\\.com)?$|(^|\\.)ls-apple\\.com\\.akadns\\.net$),(NOT,((DOMAIN-REGEX,(^|[.-])cn([.-]|$)))))',
   'AND,((DOMAIN-REGEX,^((mesu|bag|configuration|gdmf|swallow|sequoia|dejavu|gs-loc)(-[a-z0-9]+)*(\\.(itunes|ls))?\\.(apple\\.com\\.(akadns|edgesuite|edgekey|akamaized)\\.net|itunes-apple\\.com\\.akadns\\.net|([a-z0-9-]+\\.)*aaplimg\\.com)|mesu-cdn\\.origin-apple\\.com\\.akadns\\.net)$),(NOT,((DOMAIN-REGEX,(^|[.-])(cn|china)([.-]|$)))))',
-  'AND,((DOMAIN-REGEX,^((tis\\.)?gateway\\.icloud\\.com\\.(edgesuite|edgekey|akamaized|akadns)|gateway\\.fe[0-9]*\\.apple-dns)\\.net$),(NOT,((DOMAIN-REGEX,(^|[.-])(cn|china)([.-]|$)))))',
+  'AND,((DOMAIN-REGEX,^((tis\\.)?gateway\\.icloud\\.com\\.(edgesuite|edgekey|akamaized|akadns)|gateway\\.fe([0-9]{2,}|[0-1]|[3-9])?\\.apple-dns)\\.net$),(NOT,((DOMAIN-REGEX,(^|[.-])(cn|china)([.-]|$)))))',
 ]);
 const appleCnRegexRuleProvider = inlineClassicalProvider([
   'AND,((DOMAIN-REGEX,(^|\\.)(apple\\.(com|cn)|icloud\\.com|icloud-content\\.com|cdn-apple\\.com|aaplimg\\.com|apple-dns\\.(com|net)|ls-apple\\.com\\.akadns\\.net)(\\.cn)?(\\.(edgesuite|edgekey|akamaized|akadns)\\.net)?$),(DOMAIN-REGEX,(^|[.-])cn([.-]|$)))',
@@ -2032,6 +2031,9 @@ function applyAppleRouting(config, options) {
       };
       groups.splice(1, 0, group);
       groups[0].proxies.push(appleOtherGroupName);
+    }
+    for (const domain of appleOtherRealIpDomains) {
+      if (!config.dns['fake-ip-filter'].includes(domain)) config.dns['fake-ip-filter'].push(domain);
     }
     config['rule-providers'].apple_other_domains = appleOtherDomainsRuleProvider;
     specialRules.push(`RULE-SET,apple_other_domains,${appleOtherGroupName}`);
