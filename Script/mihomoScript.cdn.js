@@ -4,11 +4,11 @@
  * 来源：最初基于 AIsouler/MyClash（commit 4861619be366c7bacabfed6d581bb8c450de1ca1），现由本项目独立维护。
  * 许可：MIT License；Copyright (c) 2026 dgn0md、AIsouler。
  *
- * 最新 Raw SHA-256：4fa567e50d354de2f13b0d3feb854b9075c38dfbab570c6477be4c93b598ab01
+ * 最新 Raw SHA-256：66bd8053d745acca6bc7ff7d729def8a923b70de417d34bc377fc0c5cea1ba38
  * Raw 脚本：https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Script/mihomoScript.js
  * CDN 脚本：https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Script/mihomoScript.cdn.js
  *
- * 缓存 CDN SHA-256：2f1ad50f291f30ea272ffce96be6ae4f92bafb77d3a7df7802346e84eede8822
+ * 缓存 CDN SHA-256：39c2f25ecdb8d857f0db0fe136505148dfd3546404b7d243cc3814b5ffbb1647
  */
 
 // --- 静态配置区域 ---
@@ -319,10 +319,12 @@ const appleRealIpEndpoints = [
   'mesu.apple.com',
   'mesu-cdn.apple.com.akadns.net',
   'mesu.g.aaplimg.com',
-  // Keep the observed fe and fe2 gateway targets on the Siri route.
+  // Keep the observed fe, fe2, gateway, and setup endpoints on the Siri route.
+  'gateway.icloud.com',
   'gateway.fe.apple-dns.net',
   'gateway.fe2.apple-dns.net',
   'tis.gateway.icloud.com',
+  'setup.icloud.com',
   'bag.itunes.apple.com',
   'bag-cdn.itunes-apple.com.akadns.net',
   'bag.itunes.g.aaplimg.com',
@@ -923,8 +925,6 @@ const appleProxyDomainsRuleProvider = inlineDomainProvider([
   '+.sports.apple.com',
   '+.books.apple.com',
 ]);
-const appleOtherRealIpDomains = ['gateway.icloud.com'];
-const appleOtherDomainsRuleProvider = inlineDomainProvider(['setup.icloud.com', ...appleOtherRealIpDomains]);
 // Apple 官方软件/资源 CDN；这些域名是共享资源端点，不能只按 AI 模型识别。
 const appleDownloadDirectRuleProvider = inlineDomainProvider([
   'updates.cdn-apple.com',
@@ -954,7 +954,7 @@ const appleSiriRegexRuleProvider = inlineClassicalProvider([
   'DOMAIN-REGEX,(^|\\.)apple-relay\\.(apple\\.com|cloudflare\\.com|fastly-edge\\.com|akamaized\\.net|(mask\\.)?apple-dns\\.net)$',
   'AND,((DOMAIN-REGEX,ssl\\.ls\\.apple\\.com(\\.(edgesuite|edgekey|akamaized|akadns)\\.net|\\.([a-z0-9-]+\\.)*aaplimg\\.com)?$|(^|\\.)ls-apple\\.com\\.akadns\\.net$),(NOT,((DOMAIN-REGEX,(^|[.-])cn([.-]|$)))))',
   'AND,((DOMAIN-REGEX,^((mesu|bag|configuration|gdmf|swallow|sequoia|dejavu|gs-loc)(-[a-z0-9]+)*(\\.(itunes|ls))?\\.(apple\\.com\\.(akadns|edgesuite|edgekey|akamaized)\\.net|itunes-apple\\.com\\.akadns\\.net|([a-z0-9-]+\\.)*aaplimg\\.com)|mesu-cdn\\.origin-apple\\.com\\.akadns\\.net)$),(NOT,((DOMAIN-REGEX,(^|[.-])(cn|china)([.-]|$)))))',
-  'AND,((DOMAIN-REGEX,^((tis\\.)?gateway\\.icloud\\.com\\.(edgesuite|edgekey|akamaized|akadns)\\.net|gateway\\.fe[0-9]*\\.apple-dns\\.net(\\.(edgesuite|edgekey|akamaized|akadns)\\.net)?|api-siri-prod\\.apple\\.com(\\.(edgesuite|edgekey|akamaized|akadns)\\.net)?)$),(NOT,((DOMAIN-REGEX,(^|[.-])(cn|china)([.-]|$)))))',
+  'AND,((DOMAIN-REGEX,^(((tis\\.)?gateway|setup)\\.icloud\\.com\\.(edgesuite|edgekey|akamaized|akadns)\\.net|gateway\\.fe[0-9]*\\.apple-dns\\.net(\\.(edgesuite|edgekey|akamaized|akadns)\\.net)?|api-siri-prod\\.apple\\.com(\\.(edgesuite|edgekey|akamaized|akadns)\\.net)?)$),(NOT,((DOMAIN-REGEX,(^|[.-])(cn|china)([.-]|$)))))',
 ]);
 const appleCnRegexRuleProvider = inlineClassicalProvider([
   'AND,((DOMAIN-REGEX,(^|\\.)(apple\\.(com|cn)|icloud\\.com|icloud-content\\.com|cdn-apple\\.com|aaplimg\\.com|apple-dns\\.(com|net)|ls-apple\\.com\\.akadns\\.net)(\\.cn)?(\\.(edgesuite|edgekey|akamaized|akadns)\\.net)?$),(DOMAIN-REGEX,(^|[.-])cn([.-]|$)))',
@@ -2027,26 +2027,6 @@ function applyAppleRouting(config, options) {
       }
     }
   }
-  // Exact shared Apple endpoints assigned to Other Apple Service. In minimal output the
-  // regular service group may be omitted; DNS policy is derived from these same route targets.
-  if (options.Apple其他服务) {
-    let group = groups.find((entry) => entry.name === appleOtherGroupName);
-    if (!group) {
-      group = {
-        ...selectBaseOption,
-        name: appleOtherGroupName,
-        icon: `${iconBaseUrl}common/Apple.svg`,
-        proxies: ['默认代理', '直连'],
-      };
-      groups.splice(1, 0, group);
-      groups[0].proxies.push(appleOtherGroupName);
-    }
-    for (const domain of appleOtherRealIpDomains) {
-      if (!config.dns['fake-ip-filter'].includes(domain)) config.dns['fake-ip-filter'].push(domain);
-    }
-    config['rule-providers'].apple_other_domains = appleOtherDomainsRuleProvider;
-    specialRules.push(`RULE-SET,apple_other_domains,${appleOtherGroupName}`);
-  }
   for (const [name, enabled] of [[appleOtherGroupName, options.Apple其他默认直连]]) {
     const group = groups.find((g) => g.name === name);
     if (group && enabled) {
@@ -2221,20 +2201,13 @@ function applyDnsPolicies(config, options, { specialRules, specialIpRules }) {
     [...domainRuleSetEgress.keys()].some(isAppleProvider) &&
     !groups.some((group) => group.name === appleAiGroupName)
   ) {
-    // 极简模式下保留临时补齐的 Other Apple Service 与 Siri 选择器的原有顺序。
-    const otherAppleFirst = groups[1]?.name === appleOtherGroupName;
-    const globalProxies = groups[0].proxies;
-    groups.splice(otherAppleFirst ? 2 : 1, 0, {
+    groups.splice(1, 0, {
       ...selectBaseOption,
       name: appleAiGroupName,
       icon: `${iconBaseUrl}common/Apple.svg`,
       proxies: selectEligibleRegionProxies(groups),
     });
-    globalProxies.splice(
-      otherAppleFirst ? globalProxies.indexOf(appleOtherGroupName) : globalProxies.length,
-      0,
-      appleAiGroupName,
-    );
+    groups[0].proxies.push(appleAiGroupName);
   }
   const groupByName = new Map(groups.map((group) => [group.name, group]));
   const dnsForRoute = (target, dnsEgressGroupName) => {

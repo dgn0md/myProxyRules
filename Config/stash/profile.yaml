@@ -1,7 +1,7 @@
 # myProxyRules Stash profile
 # Raw profile: https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Config/stash/profile.yaml
 # CDN profile: https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Config/stash/profile.cdn.yaml
-# Raw SHA-256: c9ae08e953881407a0494b2068ae27c23a2afc564596ce657b4bbac1e42bc0ed
+# Raw SHA-256: 7a68c4560cb78fb20dcca685a43f92241b432d48ac6a7e5c7daebb3cf7bed1b0
 dns:
   enable: true
   ipv6: true
@@ -17,7 +17,6 @@ dns:
     - rule-set:fakeip_filter
     - rule-set:apple_siri_domains
     - rule-set:apple_siri_regex
-    - gateway.icloud.com
   default-nameserver:
     - https://223.5.5.5/dns-query#DIRECT&name-cert-verify=dns.alidns.com
     - https://1.12.12.12/dns-query#DIRECT&name-cert-verify=doh.pub
@@ -31,7 +30,7 @@ dns:
   nameserver-policy:
     use-application-dns.net: rcode://name_error
     rule-set:private: rcode://success
-    rule-set:apple_cn_regex,apple_siri_domains,apple_icloud_content,apple_siri_regex,apple_proxy_domains,apple_tv,apple_other_domains,apple_download_direct,apple_download_direct_cdn_regex,apple_proxy:
+    rule-set:apple_cn_regex,apple_siri_domains,apple_icloud_content,apple_siri_regex,apple_proxy_domains,apple_tv,apple_download_direct,apple_download_direct_cdn_regex,apple_proxy:
       - https://cloudflare-dns.com/dns-query#Siri Ai/Apple Intelligence
       - https://dns.google/dns-query#Siri Ai/Apple Intelligence
     rule-set:category-ads-all,httpdns: rcode://name_error
@@ -2392,9 +2391,11 @@ rule-providers:
       - mesu.apple.com
       - mesu-cdn.apple.com.akadns.net
       - mesu.g.aaplimg.com
+      - gateway.icloud.com
       - gateway.fe.apple-dns.net
       - gateway.fe2.apple-dns.net
       - tis.gateway.icloud.com
+      - setup.icloud.com
       - bag.itunes.apple.com
       - bag-cdn.itunes-apple.com.akadns.net
       - bag.itunes.g.aaplimg.com
@@ -3156,7 +3157,7 @@ rule-providers:
       - DOMAIN-REGEX,(^|\.)apple-relay\.(apple\.com|cloudflare\.com|fastly-edge\.com|akamaized\.net|(mask\.)?apple-dns\.net)$
       - AND,((DOMAIN-REGEX,ssl\.ls\.apple\.com(\.(edgesuite|edgekey|akamaized|akadns)\.net|\.([a-z0-9-]+\.)*aaplimg\.com)?$|(^|\.)ls-apple\.com\.akadns\.net$),(NOT,((DOMAIN-REGEX,(^|[.-])cn([.-]|$)))))
       - AND,((DOMAIN-REGEX,^((mesu|bag|configuration|gdmf|swallow|sequoia|dejavu|gs-loc)(-[a-z0-9]+)*(\.(itunes|ls))?\.(apple\.com\.(akadns|edgesuite|edgekey|akamaized)\.net|itunes-apple\.com\.akadns\.net|([a-z0-9-]+\.)*aaplimg\.com)|mesu-cdn\.origin-apple\.com\.akadns\.net)$),(NOT,((DOMAIN-REGEX,(^|[.-])(cn|china)([.-]|$)))))
-      - AND,((DOMAIN-REGEX,^((tis\.)?gateway\.icloud\.com\.(edgesuite|edgekey|akamaized|akadns)\.net|gateway\.fe[0-9]*\.apple-dns\.net(\.(edgesuite|edgekey|akamaized|akadns)\.net)?|api-siri-prod\.apple\.com(\.(edgesuite|edgekey|akamaized|akadns)\.net)?)$),(NOT,((DOMAIN-REGEX,(^|[.-])(cn|china)([.-]|$)))))
+      - AND,((DOMAIN-REGEX,^(((tis\.)?gateway|setup)\.icloud\.com\.(edgesuite|edgekey|akamaized|akadns)\.net|gateway\.fe[0-9]*\.apple-dns\.net(\.(edgesuite|edgekey|akamaized|akadns)\.net)?|api-siri-prod\.apple\.com(\.(edgesuite|edgekey|akamaized|akadns)\.net)?)$),(NOT,((DOMAIN-REGEX,(^|[.-])(cn|china)([.-]|$)))))
   apple_proxy_domains:
     type: inline
     behavior: domain
@@ -3174,12 +3175,6 @@ rule-providers:
     url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geosite/apple-tvplus.mrs
     path: ./ruleset/apple_tv.mrs
     path-in-bundle: geo/geosite/apple-tvplus.mrs
-  apple_other_domains:
-    type: inline
-    behavior: domain
-    payload:
-      - setup.icloud.com
-      - gateway.icloud.com
   apple_download_direct:
     type: inline
     behavior: domain
@@ -3230,8 +3225,6 @@ rules:
   - AND,((RULE-SET,apple_proxy_domains),(NETWORK,UDP),(DST-PORT,443)),REJECT
   - RULE-SET,apple_tv,AppleProxy
   - AND,((RULE-SET,apple_tv),(NETWORK,UDP),(DST-PORT,443)),REJECT
-  - RULE-SET,apple_other_domains,Other Apple Service
-  - AND,((RULE-SET,apple_other_domains),(NETWORK,UDP),(DST-PORT,443)),REJECT
   - RULE-SET,apple_download_direct,直连
   - RULE-SET,apple_download_direct_cdn_regex,直连
   - RULE-SET,apple_proxy,AppleProxy

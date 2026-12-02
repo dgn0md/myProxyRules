@@ -1,10 +1,10 @@
 # myProxyRules Mihomo 全量静态配置
 # 来源：最初基于 AIsouler/MyClash（commit 4861619be366c7bacabfed6d581bb8c450de1ca1），现由本项目独立维护。
 # 许可：MIT License；Copyright (c) 2026 dgn0md、AIsouler。
-# 最新 Raw SHA-256：cb09d2e9f912deea483a6b5d09550df413f45d72c305de0107a52bc00435d15a
+# 最新 Raw SHA-256：78f2888e665d51b3e6c185032c72dcb11cfbe6094d65ba40fdff590839eb950c
 # Raw 配置：https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Config/mihomoConfig.yaml
 # CDN 配置：https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Config/mihomoConfig.cdn.yaml
-# 缓存 CDN SHA-256：f119e2d143e1b0cc571b6c1067fb7dc5dbcaba7ffdee53324b4b017b502be254
+# 缓存 CDN SHA-256：476bda838776f30fc748f7816077bc08b44e244ced50f808347671e32dec60b1
 # 仅适用于 Mihomo。关闭客户端 DNS 覆写。第一次使用请填 proxy-providers.订阅.url。
 # 此 YAML 的开关由生成器读取，Mihomo 不执行 x-myProxyRules。修改开关并推送后由 GitHub Actions 重新生成。
 # 机场非节点设置不会继承；需处理实际节点与节点 hosts 映射时使用 --subscription .local/subscription.yaml。
@@ -80,7 +80,6 @@ dns:
     - rule-set:fakeip_filter
     - rule-set:apple_siri_domains
     - rule-set:apple_siri_regex
-    - gateway.icloud.com
   default-nameserver:
     - https://223.5.5.5/dns-query#DIRECT&name-cert-verify=dns.alidns.com
     - https://1.12.12.12/dns-query#DIRECT&name-cert-verify=doh.pub
@@ -94,7 +93,7 @@ dns:
   nameserver-policy:
     use-application-dns.net: rcode://name_error
     rule-set:private: rcode://success
-    rule-set:apple_cn_regex,apple_siri_domains,apple_icloud_content,apple_siri_regex,apple_proxy_domains,apple_tv,apple_other_domains,apple_download_direct,apple_download_direct_cdn_regex,apple_proxy:
+    rule-set:apple_cn_regex,apple_siri_domains,apple_icloud_content,apple_siri_regex,apple_proxy_domains,apple_tv,apple_download_direct,apple_download_direct_cdn_regex,apple_proxy:
       - https://cloudflare-dns.com/dns-query#Siri Ai/Apple Intelligence
       - https://dns.google/dns-query#Siri Ai/Apple Intelligence
     rule-set:category-ads-all,httpdns: rcode://name_error
@@ -2459,9 +2458,11 @@ rule-providers:
       - mesu.apple.com
       - mesu-cdn.apple.com.akadns.net
       - mesu.g.aaplimg.com
+      - gateway.icloud.com
       - gateway.fe.apple-dns.net
       - gateway.fe2.apple-dns.net
       - tis.gateway.icloud.com
+      - setup.icloud.com
       - bag.itunes.apple.com
       - bag-cdn.itunes-apple.com.akadns.net
       - bag.itunes.g.aaplimg.com
@@ -3223,7 +3224,7 @@ rule-providers:
       - DOMAIN-REGEX,(^|\.)apple-relay\.(apple\.com|cloudflare\.com|fastly-edge\.com|akamaized\.net|(mask\.)?apple-dns\.net)$
       - AND,((DOMAIN-REGEX,ssl\.ls\.apple\.com(\.(edgesuite|edgekey|akamaized|akadns)\.net|\.([a-z0-9-]+\.)*aaplimg\.com)?$|(^|\.)ls-apple\.com\.akadns\.net$),(NOT,((DOMAIN-REGEX,(^|[.-])cn([.-]|$)))))
       - AND,((DOMAIN-REGEX,^((mesu|bag|configuration|gdmf|swallow|sequoia|dejavu|gs-loc)(-[a-z0-9]+)*(\.(itunes|ls))?\.(apple\.com\.(akadns|edgesuite|edgekey|akamaized)\.net|itunes-apple\.com\.akadns\.net|([a-z0-9-]+\.)*aaplimg\.com)|mesu-cdn\.origin-apple\.com\.akadns\.net)$),(NOT,((DOMAIN-REGEX,(^|[.-])(cn|china)([.-]|$)))))
-      - AND,((DOMAIN-REGEX,^((tis\.)?gateway\.icloud\.com\.(edgesuite|edgekey|akamaized|akadns)\.net|gateway\.fe[0-9]*\.apple-dns\.net(\.(edgesuite|edgekey|akamaized|akadns)\.net)?|api-siri-prod\.apple\.com(\.(edgesuite|edgekey|akamaized|akadns)\.net)?)$),(NOT,((DOMAIN-REGEX,(^|[.-])(cn|china)([.-]|$)))))
+      - AND,((DOMAIN-REGEX,^(((tis\.)?gateway|setup)\.icloud\.com\.(edgesuite|edgekey|akamaized|akadns)\.net|gateway\.fe[0-9]*\.apple-dns\.net(\.(edgesuite|edgekey|akamaized|akadns)\.net)?|api-siri-prod\.apple\.com(\.(edgesuite|edgekey|akamaized|akadns)\.net)?)$),(NOT,((DOMAIN-REGEX,(^|[.-])(cn|china)([.-]|$)))))
   apple_proxy_domains:
     type: inline
     behavior: domain
@@ -3241,12 +3242,6 @@ rule-providers:
     url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geosite/apple-tvplus.mrs
     path: ./ruleset/apple_tv.mrs
     path-in-bundle: geo/geosite/apple-tvplus.mrs
-  apple_other_domains:
-    type: inline
-    behavior: domain
-    payload:
-      - setup.icloud.com
-      - gateway.icloud.com
   apple_download_direct:
     type: inline
     behavior: domain
@@ -3298,8 +3293,6 @@ rules:
   - AND,((RULE-SET,apple_proxy_domains),(NETWORK,UDP),(DST-PORT,443)),REJECT
   - RULE-SET,apple_tv,AppleProxy
   - AND,((RULE-SET,apple_tv),(NETWORK,UDP),(DST-PORT,443)),REJECT
-  - RULE-SET,apple_other_domains,Other Apple Service
-  - AND,((RULE-SET,apple_other_domains),(NETWORK,UDP),(DST-PORT,443)),REJECT
   - RULE-SET,apple_download_direct,直连
   - RULE-SET,apple_download_direct_cdn_regex,直连
   - RULE-SET,apple_proxy,AppleProxy
