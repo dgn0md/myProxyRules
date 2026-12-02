@@ -658,6 +658,8 @@ test('Apple AI/Siri and product endpoints precede Apple CN and advertising after
     'mesu.g.aaplimg.com',
     'swallow.apple.com',
     'swallow-apple-com.v.aaplimg.com',
+    'gateway.icloud.com',
+    'setup.icloud.com',
     'bag-cdn.itunes-apple.com.akadns.net',
     'bag.itunes.g.aaplimg.com',
     'configuration.apple.com.akadns.net',
@@ -675,9 +677,7 @@ test('Apple AI/Siri and product endpoints precede Apple CN and advertising after
   );
   const lsRule = providerPayload(config, 'apple_siri_regex').find((rule) => rule.includes('ssl\\.ls\\.apple\\.com'));
   const cdnRule = providerPayload(config, 'apple_siri_regex').find((rule) => rule.includes('gs-loc'));
-  const gatewayRule = providerPayload(config, 'apple_siri_regex').find((rule) =>
-    rule.includes('gateway\\.icloud\\.com'),
-  );
+  const gatewayRule = providerPayload(config, 'apple_siri_regex').find((rule) => rule.includes('gateway|setup'));
   const cnRule = providerPayload(config, 'apple_cn_regex')[0];
   const extractAndNotRegexes = (rule) => {
     const match = rule.match(/^AND,\(\(DOMAIN-REGEX,(.+)\),\(NOT,\(\(DOMAIN-REGEX,(.+)\)\)\)\)$/);
@@ -710,6 +710,10 @@ test('Apple AI/Siri and product endpoints precede Apple CN and advertising after
   for (const host of [
     'gateway.icloud.com.edgesuite.net',
     'tis.gateway.icloud.com.akadns.net',
+    'setup.icloud.com.edgesuite.net',
+    'setup.icloud.com.edgekey.net',
+    'setup.icloud.com.akamaized.net',
+    'setup.icloud.com.akadns.net',
     'gateway.fe.apple-dns.net',
     'gateway.fe2.apple-dns.net',
     'gateway.fe2.apple-dns.net.edgesuite.net',
@@ -728,6 +732,9 @@ test('Apple AI/Siri and product endpoints precede Apple CN and advertising after
     'gateway.fe2.apple-dns.net.cn',
     'gateway.fe3.apple-dns.net.invalid',
     'gateway.fe3.apple-dns.net.cn',
+    'setup.icloud.com.edgesuite.net.invalid',
+    'setup.icloud.com.edgekey.net.cn',
+    'notsetup.icloud.com.edgesuite.net',
     'api-siri-prod.apple.com.invalid',
     'api-siri-prod.apple.com.edgesuite.net.invalid',
     'api-siri-prod.apple.com.edgekey.net.cn',
@@ -1019,7 +1026,7 @@ test('global QUIC rejection covers Siri and preserves direct exceptions and DNS 
       assert.ok(payload.includes('(RULE-SET,cn)'));
       for (const rule of config.rules.filter((rule) => /,直连(?:,no-resolve)?$/.test(rule)))
         assert.ok(payload.includes(`(${rule.replace(/,直连(?=,no-resolve$|$)/, '')})`), rule);
-      assert.ok(!payload.includes('(RULE-SET,apple_other_domains)'));
+      assert.equal(config['rule-providers'].apple_other_domains, undefined);
       assert.equal(policyForRuleSet(config, 'block_foreign_quic'), undefined);
       for (const provider of providers) {
         const index = config.rules.indexOf(`RULE-SET,${provider},${siriAiGroup}`);
@@ -1044,7 +1051,7 @@ test('global QUIC rejection covers Siri and preserves direct exceptions and DNS 
       }).config;
       assert.doesNotMatch(
         providerPayload(noAppleDirect, 'block_foreign_quic')[0],
-        /apple_other_domains|apple_download_direct|apple_cn_regex/,
+        /apple_download_direct|apple_cn_regex/,
       );
 
       const siriOff = build({ subscription, settings: { options: { ...options, [siriAiOption]: false } } }).config;
@@ -1055,7 +1062,7 @@ test('global QUIC rejection covers Siri and preserves direct exceptions and DNS 
   assert.ok(legacy.config.rules.includes(rejectRule));
   assert.ok(!Object.hasOwn(YAML.parse(legacy.text)['x-myProxyRules'].options, '拦截SiriQUIC'));
 });
-test('shared iCloud endpoints use Other Apple Service and matching DNS in both output modes', () => {
+test('shared iCloud endpoints use Siri Ai/Apple Intelligence and matching DNS in both output modes', () => {
   const hosts = ['setup.icloud.com', 'gateway.icloud.com'];
   for (const subscription of [undefined, clean()]) {
     for (const minimal of [false, true]) {
@@ -1063,35 +1070,32 @@ test('shared iCloud endpoints use Other Apple Service and matching DNS in both o
         subscription,
         settings: { options: { 极简分流: minimal, 拦截代理QUIC: true } },
       }).config;
-      const rule = `RULE-SET,apple_other_domains,${otherAppleGroup}`;
+      const rule = `RULE-SET,apple_siri_domains,${siriAiGroup}`;
       const routeIndex = config.rules.indexOf(rule);
       assert.ok(routeIndex >= 0, `missing ${rule} in minimal=${minimal}`);
       assert.ok(routeIndex < config.rules.indexOf('RULE-SET,apple_cn,直连'));
-      const dns = policyForRuleSet(config, 'apple_other_domains');
-      assert.ok(dns, 'missing DNS policy for apple_other_domains');
+      const dns = policyForRuleSet(config, 'apple_siri_domains');
+      assert.ok(dns, 'missing DNS policy for apple_siri_domains');
       for (const resolver of Array.isArray(dns) ? dns : [dns])
-        assert.ok(
-          dnsRouteFor(resolver) === siriAiGroup,
-          `Other Apple Service DNS must use ${siriAiGroup}: ${resolver}`,
-        );
+        assert.ok(dnsRouteFor(resolver) === siriAiGroup, `Siri DNS must use ${siriAiGroup}: ${resolver}`);
       for (const host of hosts) {
-        assert.ok(providerPayload(config, 'apple_other_domains').includes(host));
-        assert.ok(!providerPayload(config, 'apple_siri_domains').includes(host));
-        assert.equal(config.dns['fake-ip-filter'].includes(host), host !== 'setup.icloud.com');
+        assert.ok(providerPayload(config, 'apple_siri_domains').includes(host));
       }
-      const group = config['proxy-groups'].find((entry) => entry.name === otherAppleGroup);
-      assert.ok(group, `missing ${otherAppleGroup} group in minimal=${minimal}`);
-      assert.equal(group.proxies[0], '直连');
+      assert.equal(config['rule-providers'].apple_other_domains, undefined);
+      assert.ok(!config.rules.some((entry) => entry.includes('apple_other_domains')));
+      assert.ok(config.dns['fake-ip-filter'].includes('rule-set:apple_siri_domains'));
+      const otherGroup = config['proxy-groups'].find((entry) => entry.name === otherAppleGroup);
+      if (minimal) assert.equal(otherGroup, undefined);
+      else assert.equal(otherGroup.proxies[0], '直连');
       graph(config);
       encryptedDns(config);
     }
     const disabled = build({
       subscription,
-      settings: { options: { [otherAppleOption]: false } },
+      settings: { options: { [siriAiOption]: false } },
     }).config;
-    assert.ok(!disabled.rules.includes(`RULE-SET,apple_other_domains,${otherAppleGroup}`));
-    assert.equal(disabled['rule-providers'].apple_other_domains, undefined);
-    assert.equal(policyForRuleSet(disabled, 'apple_other_domains'), undefined);
+    assert.ok(!disabled.rules.includes(`RULE-SET,apple_siri_domains,${siriAiGroup}`));
+    assert.equal(policyForRuleSet(disabled, 'apple_siri_domains'), undefined);
   }
 });
 test('international iCloud content suffix shares priority routing and DNS while excluding China sites', () => {
@@ -1357,7 +1361,7 @@ test('AppleProxy and Apple product endpoints share one regional group; overseas 
       'DOMAIN-REGEX,(^|\\.)apple-relay\\.(apple\\.com|cloudflare\\.com|fastly-edge\\.com|akamaized\\.net|(mask\\.)?apple-dns\\.net)$',
       'AND,((DOMAIN-REGEX,ssl\\.ls\\.apple\\.com(\\.(edgesuite|edgekey|akamaized|akadns)\\.net|\\.([a-z0-9-]+\\.)*aaplimg\\.com)?$|(^|\\.)ls-apple\\.com\\.akadns\\.net$),(NOT,((DOMAIN-REGEX,(^|[.-])cn([.-]|$)))))',
       'AND,((DOMAIN-REGEX,^((mesu|bag|configuration|gdmf|swallow|sequoia|dejavu|gs-loc)(-[a-z0-9]+)*(\\.(itunes|ls))?\\.(apple\\.com\\.(akadns|edgesuite|edgekey|akamaized)\\.net|itunes-apple\\.com\\.akadns\\.net|([a-z0-9-]+\\.)*aaplimg\\.com)|mesu-cdn\\.origin-apple\\.com\\.akadns\\.net)$),(NOT,((DOMAIN-REGEX,(^|[.-])(cn|china)([.-]|$)))))',
-      'AND,((DOMAIN-REGEX,^((tis\\.)?gateway\\.icloud\\.com\\.(edgesuite|edgekey|akamaized|akadns)\\.net|gateway\\.fe[0-9]*\\.apple-dns\\.net(\\.(edgesuite|edgekey|akamaized|akadns)\\.net)?|api-siri-prod\\.apple\\.com(\\.(edgesuite|edgekey|akamaized|akadns)\\.net)?)$),(NOT,((DOMAIN-REGEX,(^|[.-])(cn|china)([.-]|$)))))',
+      'AND,((DOMAIN-REGEX,^(((tis\\.)?gateway|setup)\\.icloud\\.com\\.(edgesuite|edgekey|akamaized|akadns)\\.net|gateway\\.fe[0-9]*\\.apple-dns\\.net(\\.(edgesuite|edgekey|akamaized|akadns)\\.net)?|api-siri-prod\\.apple\\.com(\\.(edgesuite|edgekey|akamaized|akadns)\\.net)?)$),(NOT,((DOMAIN-REGEX,(^|[.-])(cn|china)([.-]|$)))))',
     ],
   });
   assert.deepEqual(defaults['rule-providers'].apple_cn_regex, {
@@ -1448,10 +1452,9 @@ test('inline domain rule-sets honor mainland DNS and service-specific egress pol
           dnsGroup?.proxies.length &&
           dnsGroup.proxies.every((proxy) => ['REJECT', 'REJECT-DROP', 'PASS'].includes(proxy))
         ) {
-          assert.equal(policy, 'rcode://name_error', `${rule} must fail closed with its DNS egress group`);
+          assert.equal(policy, 'rcode://name_error');
         } else {
-          for (const resolver of Array.isArray(policy) ? policy : [policy])
-            assert.equal(dnsRouteFor(resolver), dnsTarget, `${rule} uses ${providerName} → ${resolver}`);
+          for (const resolver of policy) assert.equal(dnsRouteFor(resolver), dnsTarget);
         }
       }
       assert.ok(checked > 0);
@@ -1475,7 +1478,6 @@ test('Apple domain rule-sets share Siri DNS and retain their traffic targets', (
         ['apple_proxy', appleProxyGroup],
         ['apple_tv', appleProxyGroup],
         ['apple_media_regex', appleProxyGroup],
-        ['apple_other_domains', otherAppleGroup],
         ...(!minimal
           ? [
               ['apple', otherAppleGroup],
@@ -1486,8 +1488,8 @@ test('Apple domain rule-sets share Siri DNS and retain their traffic targets', (
         assert.ok(config.rules.includes(`RULE-SET,${provider},${target}`), provider);
         assert.deepEqual(policyForRuleSet(config, provider), siriDnsResolvers, provider);
       }
-      assert.deepEqual(providerPayload(config, 'apple_other_domains'), ['setup.icloud.com', 'gateway.icloud.com']);
-      assert.equal(config['proxy-groups'].find((entry) => entry.name === otherAppleGroup).proxies[0], '直连');
+      assert.equal(config['rule-providers'].apple_other_domains, undefined);
+      if (!minimal) assert.equal(config['proxy-groups'].find((entry) => entry.name === otherAppleGroup).proxies[0], '直连');
       assert.equal(policyForRuleSet(config, 'apple_ip'), undefined);
     }
   }
@@ -1512,7 +1514,6 @@ test('Apple direct routes retain encrypted DNS when no eligible Siri region exis
   assert.equal(config['proxy-groups'].find((group) => group.name === otherAppleGroup).proxies[0], '直连');
   for (const provider of [
     'apple',
-    'apple_other_domains',
     'apple_cdn_regex',
     'apple_cn',
     'apple_cn_regex',
@@ -1628,6 +1629,8 @@ test('AppleFlow PCC and Siri endpoints use the eligible selector with US default
     'dejavu.apple.com',
     'sequoia.apple.com',
     'bag.itunes.apple.com',
+    'gateway.icloud.com',
+    'setup.icloud.com',
     'bag-cdn.itunes-apple.com.akadns.net',
     'bag.itunes.g.aaplimg.com',
     'configuration.ls.apple.com',
@@ -1848,6 +1851,8 @@ test('Apple real-IP DNS exceptions preserve encrypted route-specific resolvers a
     'gateway.fe2.apple-dns.net',
     'tis.gateway.icloud.com',
     'bag.itunes.apple.com',
+    'gateway.icloud.com',
+    'setup.icloud.com',
     'bag-cdn.itunes-apple.com.akadns.net',
     'bag.itunes.g.aaplimg.com',
     'configuration.ls.apple.com',
@@ -2022,9 +2027,11 @@ test('service CDN CNAME regex providers cover anchored variants with strict boun
       'github_cdn_regex',
       'GitHub',
       [
+        'github.com.edgekey.net',
+        'github.githubassets.com.edgesuite.net',
+        'raw.githubusercontent.com.akamaized.net',
         'github.map.fastly.net',
         'github.global.ssl.fastly.net',
-        'githubassets.com.edgekey.net',
         'productionresultssa30.blob.core.windows.net',
         'npmregistryv2prod.blob.core.windows.net',
       ],
@@ -2041,7 +2048,7 @@ test('service CDN CNAME regex providers cover anchored variants with strict boun
       [
         'is1-ssl.mzstatic.com.edgesuite.net',
         'swcdn.apple.com.edgesuite.net',
-        'setup.icloud.com.edgesuite.net',
+        'metrics.icloud.com.edgesuite.net',
         'gsa.apple.com.akadns.net',
       ],
       ['notapple.com.edgesuite.net'],
