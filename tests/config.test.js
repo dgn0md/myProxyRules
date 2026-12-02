@@ -754,6 +754,20 @@ test('Apple AI/Siri and product endpoints precede Apple CN and advertising after
     'expected apple_siri_regex to exclude CN Akamai CNAME host',
   );
   assert.ok(cnDomainMatch.test('api.smoot.apple.cn') && cnSegmentMatch.test('api.smoot.apple.cn'));
+  for (const host of [
+    'gsp4-cn.ls.apple.com.edgekey.net.globalredir.akadns.net',
+    'cdn-cn.apple-mapkit.com',
+    'cdn-cn1.apple-mapkit.com',
+    'cdn-cn4.apple-mapkit.com',
+    'amp-api-edge-lb-cn.itunes-apple.com.akadns.net',
+    'inappcheck-cn.itunes-apple.com.akadns.net',
+    'is-ssl.mzstatic.com-cn-lb.itunes-apple.com.akadns.net',
+    'cl2-cn.apple.com',
+    'cl4-cn.apple.com',
+  ]) {
+    assert.ok(cnDomainMatch.test(host) && cnSegmentMatch.test(host), `expected apple_cn_regex to match ${host}`);
+  }
+  assert.ok(!cnSegmentMatch.test('cdn.apple-mapkit.com'));
   assert.ok(!cnDomainMatch.test('api.smoot.apple.cn.invalid'));
   assert.ok(!cdnMatch.test('mesu-cdn.origin-apple.com.akadns.net.invalid'));
   assert.ok(!cdnMatch.test('bag-cdn.origin-apple.com.akadns.net'));
@@ -1350,12 +1364,30 @@ test('AppleProxy and Apple product endpoints share one regional group; overseas 
     'fpinit.itunes.apple.com',
     'amd-infra.itunes.apple.com',
     'silverbullet-external.itunes.apple.com',
+    'init.itunes.apple.com',
+    'client-api.itunes.apple.com',
+    'entitlements-edge.itunes.apple.com',
+    'inappcheck.itunes.apple.com',
+    'mzstorekit.itunes.apple.com',
+    'bookkeeper.itunes.apple.com',
+    'search.itunes.apple.com',
+    'se-edge.itunes.apple.com',
     'apps.mzstatic.com',
     'xp.apple.com',
     'ocsp2.apple.com',
+    'experiments.apple.com',
+    'cl1.apple.com',
+    'cl2.apple.com',
+    'cl3.apple.com',
+    'cl4.apple.com',
+    'cl5.apple.com',
+    'iphone-ld.apple.com',
     'init.gc.apple.com',
     'ontology.health.apple.com',
     'amp-api.media.apple.com',
+    'amp-api.music.apple.com',
+    'amp-api-edge.music.apple.com',
+    'amp-api.podcasts.apple.com',
   ]) {
     assert.ok(providerPayload(defaults, 'apple_proxy_domains').includes(domain));
   }
@@ -1380,11 +1412,11 @@ test('AppleProxy and Apple product endpoints share one regional group; overseas 
       'DOMAIN-KEYWORD,siri',
       'DOMAIN-KEYWORD,guzzoni',
       'DOMAIN-KEYWORD,smoot',
-      'DOMAIN-REGEX,^mask(-[a-z0-9]+)?(\\.[a-z0-9-]+)*\\.(icloud\\.com|apple-dns\\.net)(\\.(edgesuite|edgekey|akamaized|akadns)\\.net)?$',
+      'DOMAIN-REGEX,^mask(-[a-z0-9]+)?(\\.[a-z0-9-]+)*\\.(icloud\\.com|apple-dns\\.net)(\\.(?:(?:edgesuite|edgekey|akamaized)\\.net(?:\\.globalredir\\.akadns\\.net)?|akadns\\.net))?$',
       'DOMAIN-REGEX,(^|\\.)apple-relay\\.(apple\\.com|cloudflare\\.com|fastly-edge\\.com|akamaized\\.net|(mask\\.)?apple-dns\\.net)$',
-      'AND,((DOMAIN-REGEX,ssl\\.ls\\.apple\\.com(\\.(edgesuite|edgekey|akamaized|akadns)\\.net|\\.([a-z0-9-]+\\.)*aaplimg\\.com)?$|(^|\\.)ls-apple\\.com\\.akadns\\.net$),(NOT,((DOMAIN-REGEX,(^|[.-])cn([.-]|$)))))',
-      'AND,((DOMAIN-REGEX,^((mesu|bag|configuration|gdmf|swallow|sequoia|dejavu|gs-loc)(-[a-z0-9]+)*(\\.(itunes|ls))?\\.(apple\\.com\\.(akadns|edgesuite|edgekey|akamaized)\\.net|itunes-apple\\.com\\.akadns\\.net|([a-z0-9-]+\\.)*aaplimg\\.com)|mesu-cdn\\.origin-apple\\.com\\.akadns\\.net)$),(NOT,((DOMAIN-REGEX,(^|[.-])(cn|china)([.-]|$)))))',
-      'AND,((DOMAIN-REGEX,^(((tis\\.)?gateway|setup)\\.icloud\\.com\\.(edgesuite|edgekey|akamaized|akadns)\\.net|gateway\\.fe[0-9]*\\.apple-dns\\.net(\\.(edgesuite|edgekey|akamaized|akadns)\\.net)?|api-siri-prod\\.apple\\.com(\\.(edgesuite|edgekey|akamaized|akadns)\\.net)?)$),(NOT,((DOMAIN-REGEX,(^|[.-])(cn|china)([.-]|$)))))',
+      'AND,((DOMAIN-REGEX,ssl\\.ls\\.apple\\.com(\\.(?:(?:edgesuite|edgekey|akamaized)\\.net(?:\\.globalredir\\.akadns\\.net)?|akadns\\.net)|\\.(?:[a-z0-9-]+\\.)*aaplimg\\.com)?$|(^|\\.)ls-apple\\.com\\.akadns\\.net$),(NOT,((DOMAIN-REGEX,(^|[.-])cn[0-9]*(?:[.-]|$)))))',
+      'AND,((DOMAIN-REGEX,^((mesu|bag|configuration|gdmf|swallow|sequoia|dejavu|gs-loc)(-[a-z0-9]+)*(\\.(itunes|ls))?\\.(apple\\.com\\.(?:(?:edgesuite|edgekey|akamaized)\\.net(?:\\.globalredir\\.akadns\\.net)?|akadns\\.net)|itunes-apple\\.com\\.akadns\\.net|(?:[a-z0-9-]+\\.)*aaplimg\\.com)|mesu-cdn\\.origin-apple\\.com\\.akadns\\.net)$),(NOT,((DOMAIN-REGEX,(^|[.-])(?:cn|china)[0-9]*(?:[.-]|$)))))',
+      'AND,((DOMAIN-REGEX,^(((tis\\.)?gateway|setup)\\.icloud\\.com\\.(?:(?:edgesuite|edgekey|akamaized)\\.net(?:\\.globalredir\\.akadns\\.net)?|akadns\\.net)|gateway\\.fe[0-9]*\\.apple-dns\\.net(\\.(?:(?:edgesuite|edgekey|akamaized)\\.net(?:\\.globalredir\\.akadns\\.net)?|akadns\\.net))?|api-siri-prod\\.apple\\.com(\\.(?:(?:edgesuite|edgekey|akamaized)\\.net(?:\\.globalredir\\.akadns\\.net)?|akadns\\.net))?)$),(NOT,((DOMAIN-REGEX,(^|[.-])(?:cn|china)[0-9]*(?:[.-]|$)))))',
     ],
   });
   assert.deepEqual(defaults['rule-providers'].apple_cn_regex, {
@@ -1392,7 +1424,7 @@ test('AppleProxy and Apple product endpoints share one regional group; overseas 
     format: 'text',
     behavior: 'classical',
     payload: [
-      'AND,((DOMAIN-REGEX,(^|\\.)(apple\\.(com|cn)|icloud\\.com|icloud-content\\.com|cdn-apple\\.com|aaplimg\\.com|apple-dns\\.(com|net)|ls-apple\\.com\\.akadns\\.net)(\\.cn)?(\\.(edgesuite|edgekey|akamaized|akadns)\\.net)?$),(DOMAIN-REGEX,(^|[.-])cn([.-]|$)))',
+      'AND,((DOMAIN-REGEX,(^|\\.)(apple\\.(com|cn)|icloud\\.com|icloud-content\\.com|cdn-apple\\.com|aaplimg\\.com|mzstatic\\.com|apple-mapkit\\.com|apple-cloudkit\\.com|apple-dns\\.(com|net)|(ls|itunes)-apple\\.com\\.akadns\\.net)(\\.cn)?(\\.(?:(?:edgesuite|edgekey|akamaized)\\.net(?:\\.globalredir\\.akadns\\.net)?|akadns\\.net))?$),(DOMAIN-REGEX,(^|[.-])cn[0-9]*(?:[.-]|$)))',
       'DOMAIN-SUFFIX,apzones.com',
     ],
   });
@@ -1948,6 +1980,12 @@ test('service CDN CNAME regex providers cover anchored variants with strict boun
     const provider = config['rule-providers'][providerName];
     assert.ok(provider && provider.type === 'inline' && provider.behavior === 'classical', `missing ${providerName}`);
     return provider.payload.map((entry) => {
+      const andNot = entry.match(/^AND,\(\(DOMAIN-REGEX,(.+)\),\(NOT,\(\(DOMAIN-REGEX,(.+)\)\)\)\)$/);
+      if (andNot) {
+        const allow = new RegExp(andNot[1], 'i');
+        const deny = new RegExp(andNot[2], 'i');
+        return { test: (host) => allow.test(host) && !deny.test(host) };
+      }
       assert.ok(entry.startsWith('DOMAIN-REGEX,'), `expected DOMAIN-REGEX in ${providerName}: ${entry}`);
       return new RegExp(entry.slice('DOMAIN-REGEX,'.length), 'i');
     });
@@ -2089,6 +2127,16 @@ test('service CDN CNAME regex providers cover anchored variants with strict boun
         'silverbullet-external-lb.itunes-apple.com.akadns.net',
         'silverbullet-external.itunes.g.aaplimg.com',
         'silverbullet-external-itunes-apple-com.v.aaplimg.com',
+        'init.itunes.apple.com',
+        'init.itunes.g.aaplimg.com',
+        'client-api.itunes.apple.com',
+        'entitlements-edge.itunes.apple.com',
+        'inappcheck.itunes.apple.com',
+        'inappcheck-lb.itunes-apple.com.akadns.net',
+        'mzstorekit.itunes.apple.com',
+        'bookkeeper.itunes.apple.com',
+        'search.itunes.apple.com',
+        'se-edge.itunes.apple.com',
         'is1-ssl.mzstatic.com',
         'is2-ssl.mzstatic.com',
         'is42-ssl.mzstatic.com',
@@ -2112,6 +2160,14 @@ test('service CDN CNAME regex providers cover anchored variants with strict boun
         'ocsp2.apple.com.edgekey.net.globalredir.akadns.net',
         'ocsp2.g.aaplimg.com',
         'ocsp2-apple-com.v.aaplimg.com',
+        'experiments.apple.com',
+        'experiments.g.aaplimg.com',
+        'cl1.apple.com',
+        'cl1-cdn.origin-apple.com.akadns.net',
+        'cl2.apple.com.edgekey.net.globalredir.akadns.net',
+        'cl5-cdn.origin-apple.com.akadns.net',
+        'iphone-ld.apple.com',
+        'iphone-ld.origin-apple.com.akadns.net',
         'init.gc.apple.com',
         'init.gc-lb.apple.com.akadns.net',
         'init.gc.apple.com.akamaized.net',
@@ -2138,10 +2194,23 @@ test('service CDN CNAME regex providers cover anchored variants with strict boun
         'amp-api-media-lb.apple.com.akadns.net',
         'amp-api.media.g.aaplimg.com',
         'amp-api-media-apple-com.v.aaplimg.com',
+        'amp-api.music.apple.com',
+        'amp-api-edge.music.apple.com',
+        'amp-api.podcasts.apple.com',
+        'amp-api-edge-lb.itunes-apple.com.akadns.net',
       ],
       [
         'bag.itunes.apple.com',
         'buy.itunes.apple.com',
+        'se2.itunes.apple.com',
+        'inappcheck-cn.itunes-apple.com.akadns.net',
+        'amp-api-edge-lb-cn.itunes-apple.com.akadns.net',
+        'is-ssl.mzstatic.com-cn-lb.itunes-apple.com.akadns.net',
+        'cl2-cn.apple.com',
+        'cl4-cn.apple.com',
+        'cl2-cn.apple.com.edgekey.net.globalredir.akadns.net',
+        'cloud.apple.com',
+        'clientflow.apple.com',
         'is-ssl.mzstatic.com',
         's.mzstatic.com.edgesuite.net',
         'xp-other.apple.com',
@@ -2171,6 +2240,7 @@ test('service CDN CNAME regex providers cover anchored variants with strict boun
         'swcdn.apple.com.edgesuite.net',
         'metrics.icloud.com.edgesuite.net',
         'gsa.apple.com.akadns.net',
+        'store.apple.com.edgekey.net.globalredir.akadns.net',
       ],
       ['notapple.com.edgesuite.net'],
     ],
