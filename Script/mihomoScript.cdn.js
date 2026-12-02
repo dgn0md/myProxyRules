@@ -4,11 +4,11 @@
  * 来源：最初基于 AIsouler/MyClash（commit 4861619be366c7bacabfed6d581bb8c450de1ca1），现由本项目独立维护。
  * 许可：MIT License；Copyright (c) 2026 dgn0md、AIsouler。
  *
- * 最新 Raw SHA-256：194ceb27e064da5df0410cc89042ebe94a8e8330eb4f44f5c9d338b25c785ad1
+ * 最新 Raw SHA-256：72bab5cfc4d8bd91ac3bc479dcf3abdd8f4336fb55a8bcfc3a07f5b222a9b7b1
  * Raw 脚本：https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Script/mihomoScript.js
  * CDN 脚本：https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Script/mihomoScript.cdn.js
  *
- * 缓存 CDN SHA-256：6f24fbbcf2b0d0c362002f9e0f5846f667e68d9026daad4db0a3bbe9f757a36f
+ * 缓存 CDN SHA-256：9a07d82538c71370fdea61f056415c949486c6edb6c9804a8a828ef8fb081833
  */
 
 // --- 静态配置区域 ---
@@ -313,8 +313,9 @@ const appleRealIpEndpoints = [
   'mesu.apple.com',
   'mesu-cdn.apple.com.akadns.net',
   'mesu.g.aaplimg.com',
-  // The fe target remains Siri; gateway.icloud.com and fe2 use Other Apple below.
+  // Keep the observed fe and fe2 gateway targets on the Siri route.
   'gateway.fe.apple-dns.net',
+  'gateway.fe2.apple-dns.net',
   'tis.gateway.icloud.com',
   'bag.itunes.apple.com',
   'bag-cdn.itunes-apple.com.akadns.net',
@@ -916,7 +917,7 @@ const appleProxyDomainsRuleProvider = inlineDomainProvider([
   '+.sports.apple.com',
   '+.books.apple.com',
 ]);
-const appleOtherRealIpDomains = ['gateway.icloud.com', 'gateway.fe2.apple-dns.net'];
+const appleOtherRealIpDomains = ['gateway.icloud.com'];
 const appleOtherDomainsRuleProvider = inlineDomainProvider(['setup.icloud.com', ...appleOtherRealIpDomains]);
 // Apple 官方软件/资源 CDN；这些域名是共享资源端点，不能只按 AI 模型识别。
 const appleDownloadDirectRuleProvider = inlineDomainProvider([
@@ -947,7 +948,7 @@ const appleSiriRegexRuleProvider = inlineClassicalProvider([
   'DOMAIN-REGEX,(^|\\.)apple-relay\\.(apple\\.com|cloudflare\\.com|fastly-edge\\.com|akamaized\\.net|(mask\\.)?apple-dns\\.net)$',
   'AND,((DOMAIN-REGEX,ssl\\.ls\\.apple\\.com(\\.(edgesuite|edgekey|akamaized|akadns)\\.net|\\.([a-z0-9-]+\\.)*aaplimg\\.com)?$|(^|\\.)ls-apple\\.com\\.akadns\\.net$),(NOT,((DOMAIN-REGEX,(^|[.-])cn([.-]|$)))))',
   'AND,((DOMAIN-REGEX,^((mesu|bag|configuration|gdmf|swallow|sequoia|dejavu|gs-loc)(-[a-z0-9]+)*(\\.(itunes|ls))?\\.(apple\\.com\\.(akadns|edgesuite|edgekey|akamaized)\\.net|itunes-apple\\.com\\.akadns\\.net|([a-z0-9-]+\\.)*aaplimg\\.com)|mesu-cdn\\.origin-apple\\.com\\.akadns\\.net)$),(NOT,((DOMAIN-REGEX,(^|[.-])(cn|china)([.-]|$)))))',
-  'AND,((DOMAIN-REGEX,^((tis\\.)?gateway\\.icloud\\.com\\.(edgesuite|edgekey|akamaized|akadns)|gateway\\.fe([0-9]{2,}|[0-1]|[3-9])?\\.apple-dns)\\.net$),(NOT,((DOMAIN-REGEX,(^|[.-])(cn|china)([.-]|$)))))',
+  'AND,((DOMAIN-REGEX,^((tis\\.)?gateway\\.icloud\\.com\\.(edgesuite|edgekey|akamaized|akadns)\\.net|gateway\\.fe[0-9]*\\.apple-dns\\.net(\\.(edgesuite|edgekey|akamaized|akadns)\\.net)?)$),(NOT,((DOMAIN-REGEX,(^|[.-])(cn|china)([.-]|$)))))',
 ]);
 const appleCnRegexRuleProvider = inlineClassicalProvider([
   'AND,((DOMAIN-REGEX,(^|\\.)(apple\\.(com|cn)|icloud\\.com|icloud-content\\.com|cdn-apple\\.com|aaplimg\\.com|apple-dns\\.(com|net)|ls-apple\\.com\\.akadns\\.net)(\\.cn)?(\\.(edgesuite|edgekey|akamaized|akadns)\\.net)?$),(DOMAIN-REGEX,(^|[.-])cn([.-]|$)))',
