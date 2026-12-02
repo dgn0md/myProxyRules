@@ -1,7 +1,7 @@
 # myProxyRules Mihomo 全量静态配置
 # 来源：最初基于 AIsouler/MyClash（commit 4861619be366c7bacabfed6d581bb8c450de1ca1），现由本项目独立维护。
 # 许可：MIT License；Copyright (c) 2026 dgn0md、AIsouler。
-# 最新 Raw SHA-256：fe63887ea2c5ed7dc4c00d0775f1553bbda59d6febe85592857641f9e2c4ae39
+# 最新 Raw SHA-256：9085e03ed901bf3bea6447f819a73dd839b1f542e64eada71de04b40dae01100
 # Raw 配置：https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Config/mihomoConfig.yaml
 # CDN 配置：https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Config/mihomoConfig.cdn.yaml
 # 仅适用于 Mihomo。关闭客户端 DNS 覆写。第一次使用请填 proxy-providers.订阅.url。
@@ -3236,22 +3236,29 @@ rule-providers:
       - sf-api-token-service.itunes.apple.com
       - fpinit.itunes.apple.com
       - amd-infra.itunes.apple.com
+      - silverbullet-external.itunes.apple.com
       - apps.mzstatic.com
       - xp.apple.com
+      - ocsp2.apple.com
+      - init.gc.apple.com
+      - ontology.health.apple.com
       - amp-api.media.apple.com
   apple_proxy_regex:
     type: inline
     format: text
     behavior: classical
     payload:
-      - DOMAIN-REGEX,^(?:sf-api-token-service|fpinit|amd-infra)(?:-[a-z0-9]+)*\.(?:itunes\.(?:apple\.com(?:\.(?:edgesuite|edgekey|akamaized|akadns)\.net|\.(?:[a-z0-9-]+\.)*aaplimg\.com)?|(?:[a-z0-9-]+\.)*aaplimg\.com)|itunes-apple\.com\.akadns\.net)$
-      - DOMAIN-REGEX,^(?:sf-api-token-service|fpinit|amd-infra)-itunes-apple-com\.(?:[a-z0-9-]+\.)*aaplimg\.com$
-      - DOMAIN-REGEX,^(?:is[0-9]+(?:-ssl)?|apps)(?:(?:-cdn)?\.mzstatic-com\.akadns\.net|\.(?:mzstatic\.com(?:\.(?:edgesuite|edgekey|akamaized|akadns)\.net|\.(?:[a-z0-9-]+\.)*aaplimg\.com)?|(?:[a-z0-9-]+\.)*aaplimg\.com))$
+      - DOMAIN-REGEX,^(?:sf-api-token-service|fpinit|amd-infra|silverbullet-external)(?:-[a-z0-9]+)*\.(?:itunes\.(?:apple\.com(?:\.(?:(?:edgesuite|edgekey|akamaized)\.net(?:\.globalredir\.akadns\.net)?|akadns\.net)|\.(?:[a-z0-9-]+\.)*aaplimg\.com)?|(?:[a-z0-9-]+\.)*aaplimg\.com)|itunes-apple\.com\.akadns\.net)$
+      - DOMAIN-REGEX,^(?:sf-api-token-service|fpinit|amd-infra|silverbullet-external)(?:-[a-z0-9]+)*-itunes-apple-com\.(?:[a-z0-9-]+\.)*aaplimg\.com$
+      - DOMAIN-REGEX,^(?:is[0-9]+(?:-ssl)?|apps)(?:(?:-cdn)?\.mzstatic-com\.akadns\.net|\.(?:mzstatic\.com(?:\.(?:(?:edgesuite|edgekey|akamaized)\.net(?:\.globalredir\.akadns\.net)?|akadns\.net)|\.(?:[a-z0-9-]+\.)*aaplimg\.com)?|(?:[a-z0-9-]+\.)*aaplimg\.com))$
       - DOMAIN-REGEX,^(?:is[0-9]+(?:-ssl)?|apps)-mzstatic-com\.(?:[a-z0-9-]+\.)*aaplimg\.com$
-      - DOMAIN-REGEX,^xp(?:\.apple\.com(?:\.(?:edgesuite|edgekey|akamaized|akadns)\.net|\.(?:[a-z0-9-]+\.)*aaplimg\.com)?|(?:-cdn)?\.(?:apple\.com\.(?:edgesuite|edgekey|akamaized|akadns)\.net|(?:origin-)?apple\.com\.akadns\.net|(?:[a-z0-9-]+\.)*aaplimg\.com)|-apple-com\.(?:[a-z0-9-]+\.)*aaplimg\.com)$
-      - DOMAIN-REGEX,^(?:p[0-9]+-)?acsegateway\.(?:icloud\.com(?:\.(?:edgesuite|edgekey|akamaized|akadns)\.net|\.(?:[a-z0-9-]+\.)*aaplimg\.com)?|fe[0-9]*\.apple-dns\.net(?:\.(?:edgesuite|edgekey|akamaized|akadns)\.net|\.(?:[a-z0-9-]+\.)*aaplimg\.com)?|(?:[a-z0-9-]+\.)*aaplimg\.com)$
+      - DOMAIN-REGEX,^xp(?:\.apple\.com(?:\.(?:(?:edgesuite|edgekey|akamaized)\.net(?:\.globalredir\.akadns\.net)?|akadns\.net)|\.(?:[a-z0-9-]+\.)*aaplimg\.com)?|(?:-cdn)?\.(?:apple\.com\.(?:(?:edgesuite|edgekey|akamaized)\.net(?:\.globalredir\.akadns\.net)?|akadns\.net)|(?:origin-)?apple\.com\.akadns\.net|(?:[a-z0-9-]+\.)*aaplimg\.com)|-apple-com\.(?:[a-z0-9-]+\.)*aaplimg\.com)$
+      - DOMAIN-REGEX,^ocsp2(?:-[a-z0-9]+)*\.(?:(?:origin-)?apple\.com(?:\.(?:(?:edgesuite|edgekey|akamaized)\.net(?:\.globalredir\.akadns\.net)?|akadns\.net)|\.(?:[a-z0-9-]+\.)*aaplimg\.com)?|(?:[a-z0-9-]+\.)*aaplimg\.com)$
+      - DOMAIN-REGEX,^ocsp2(?:-[a-z0-9]+)*-apple-com\.(?:[a-z0-9-]+\.)*aaplimg\.com$
+      - DOMAIN-REGEX,^(?:init(?:-[a-z0-9]+)*[.-]gc|ontology(?:-[a-z0-9]+)*[.-]health)(?:-[a-z0-9]+)*(?:\.(?:(?:origin-)?apple\.com(?:\.(?:(?:edgesuite|edgekey|akamaized)\.net(?:\.globalredir\.akadns\.net)?|akadns\.net)|\.(?:[a-z0-9-]+\.)*aaplimg\.com)?|(?:[a-z0-9-]+\.)*aaplimg\.com)|-apple(?:-com\.(?:[a-z0-9-]+\.)*aaplimg\.com|\.com\.akadns\.net))$
+      - DOMAIN-REGEX,^(?:p[0-9]+-)?acsegateway\.(?:icloud\.com(?:\.(?:(?:edgesuite|edgekey|akamaized)\.net(?:\.globalredir\.akadns\.net)?|akadns\.net)|\.(?:[a-z0-9-]+\.)*aaplimg\.com)?|fe[0-9]*\.apple-dns\.net(?:\.(?:(?:edgesuite|edgekey|akamaized)\.net(?:\.globalredir\.akadns\.net)?|akadns\.net)|\.(?:[a-z0-9-]+\.)*aaplimg\.com)?|(?:[a-z0-9-]+\.)*aaplimg\.com)$
       - DOMAIN-REGEX,^(?:p[0-9]+-)?acsegateway-(?:icloud-com|apple-dns-net)\.(?:[a-z0-9-]+\.)*aaplimg\.com$
-      - DOMAIN-REGEX,^amp-api(?:-[a-z0-9]+)*\.(?:media\.apple\.com(?:\.(?:edgesuite|edgekey|akamaized|akadns)\.net|\.(?:[a-z0-9-]+\.)*aaplimg\.com)?|apple\.com\.(?:edgesuite|edgekey|akamaized|akadns)\.net|media\.(?:[a-z0-9-]+\.)*aaplimg\.com|(?:[a-z0-9-]+\.)*aaplimg\.com)$
+      - DOMAIN-REGEX,^amp-api(?:-[a-z0-9]+)*\.(?:media\.apple\.com(?:\.(?:(?:edgesuite|edgekey|akamaized)\.net(?:\.globalredir\.akadns\.net)?|akadns\.net)|\.(?:[a-z0-9-]+\.)*aaplimg\.com)?|apple\.com\.(?:(?:edgesuite|edgekey|akamaized)\.net(?:\.globalredir\.akadns\.net)?|akadns\.net)|media\.(?:[a-z0-9-]+\.)*aaplimg\.com|(?:[a-z0-9-]+\.)*aaplimg\.com)$
       - DOMAIN-REGEX,^amp-api(?:-[a-z0-9]+)*-media-apple-com\.(?:[a-z0-9-]+\.)*aaplimg\.com$
   apple_tv:
     type: http

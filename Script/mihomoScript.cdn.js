@@ -4,11 +4,11 @@
  * 来源：最初基于 AIsouler/MyClash（commit 4861619be366c7bacabfed6d581bb8c450de1ca1），现由本项目独立维护。
  * 许可：MIT License；Copyright (c) 2026 dgn0md、AIsouler。
  *
- * 最新 Raw SHA-256：b9be0cbe8b786feea3e953f358874d86c2449d67d87ab2d81d44d7c303a5e4e1
+ * 最新 Raw SHA-256：1c5f77de1a944ce3613057e89f6d434fee434bd22a400a403d3488a7f31cc9d6
  * Raw 脚本：https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Script/mihomoScript.js
  * CDN 脚本：https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Script/mihomoScript.cdn.js
  *
- * 缓存 CDN SHA-256：ce586921c32c2a3afc6d0de4eb262686dea8267f0833744b3668420bca576a8f
+ * 缓存 CDN SHA-256：72806992e0605c6556753ce218bcf11b5ece7b01ffce4efcddf9f19aa89e6e74
  */
 
 // --- 静态配置区域 ---
@@ -927,8 +927,12 @@ const appleProxyDomainsRuleProvider = inlineDomainProvider([
   'sf-api-token-service.itunes.apple.com',
   'fpinit.itunes.apple.com',
   'amd-infra.itunes.apple.com',
+  'silverbullet-external.itunes.apple.com',
   'apps.mzstatic.com',
   'xp.apple.com',
+  'ocsp2.apple.com',
+  'init.gc.apple.com',
+  'ontology.health.apple.com',
   'amp-api.media.apple.com',
 ]);
 // Apple 官方软件/资源 CDN；这些域名是共享资源端点，不能只按 AI 模型识别。
@@ -969,16 +973,23 @@ const appleCnRegexRuleProvider = inlineClassicalProvider([
 const appleMediaRegexRuleProvider = inlineClassicalProvider([
   'DOMAIN-REGEX,^(?:(?:p\\d+-)?buy|play|se\\d*)\\.itunes\\.apple\\.com$',
 ]);
+const appleAkamaiCdnSuffix = '(?:(?:edgesuite|edgekey|akamaized)\\.net(?:\\.globalredir\\.akadns\\.net)?|akadns\\.net)';
+const appleAaplimgCdnSuffix = '(?:[a-z0-9-]+\\.)*aaplimg\\.com';
+const appleProxyItunesHosts = '(?:sf-api-token-service|fpinit|amd-infra|silverbullet-external)';
+const appleProxyTwoLabelHosts = '(?:init(?:-[a-z0-9]+)*[.-]gc|ontology(?:-[a-z0-9]+)*[.-]health)';
 const appleProxyRegexRuleProvider = inlineClassicalProvider([
-  'DOMAIN-REGEX,^(?:sf-api-token-service|fpinit|amd-infra)(?:-[a-z0-9]+)*\\.(?:itunes\\.(?:apple\\.com(?:\\.(?:edgesuite|edgekey|akamaized|akadns)\\.net|\\.(?:[a-z0-9-]+\\.)*aaplimg\\.com)?|(?:[a-z0-9-]+\\.)*aaplimg\\.com)|itunes-apple\\.com\\.akadns\\.net)$',
-  'DOMAIN-REGEX,^(?:sf-api-token-service|fpinit|amd-infra)-itunes-apple-com\\.(?:[a-z0-9-]+\\.)*aaplimg\\.com$',
-  'DOMAIN-REGEX,^(?:is[0-9]+(?:-ssl)?|apps)(?:(?:-cdn)?\\.mzstatic-com\\.akadns\\.net|\\.(?:mzstatic\\.com(?:\\.(?:edgesuite|edgekey|akamaized|akadns)\\.net|\\.(?:[a-z0-9-]+\\.)*aaplimg\\.com)?|(?:[a-z0-9-]+\\.)*aaplimg\\.com))$',
-  'DOMAIN-REGEX,^(?:is[0-9]+(?:-ssl)?|apps)-mzstatic-com\\.(?:[a-z0-9-]+\\.)*aaplimg\\.com$',
-  'DOMAIN-REGEX,^xp(?:\\.apple\\.com(?:\\.(?:edgesuite|edgekey|akamaized|akadns)\\.net|\\.(?:[a-z0-9-]+\\.)*aaplimg\\.com)?|(?:-cdn)?\\.(?:apple\\.com\\.(?:edgesuite|edgekey|akamaized|akadns)\\.net|(?:origin-)?apple\\.com\\.akadns\\.net|(?:[a-z0-9-]+\\.)*aaplimg\\.com)|-apple-com\\.(?:[a-z0-9-]+\\.)*aaplimg\\.com)$',
-  'DOMAIN-REGEX,^(?:p[0-9]+-)?acsegateway\\.(?:icloud\\.com(?:\\.(?:edgesuite|edgekey|akamaized|akadns)\\.net|\\.(?:[a-z0-9-]+\\.)*aaplimg\\.com)?|fe[0-9]*\\.apple-dns\\.net(?:\\.(?:edgesuite|edgekey|akamaized|akadns)\\.net|\\.(?:[a-z0-9-]+\\.)*aaplimg\\.com)?|(?:[a-z0-9-]+\\.)*aaplimg\\.com)$',
-  'DOMAIN-REGEX,^(?:p[0-9]+-)?acsegateway-(?:icloud-com|apple-dns-net)\\.(?:[a-z0-9-]+\\.)*aaplimg\\.com$',
-  'DOMAIN-REGEX,^amp-api(?:-[a-z0-9]+)*\\.(?:media\\.apple\\.com(?:\\.(?:edgesuite|edgekey|akamaized|akadns)\\.net|\\.(?:[a-z0-9-]+\\.)*aaplimg\\.com)?|apple\\.com\\.(?:edgesuite|edgekey|akamaized|akadns)\\.net|media\\.(?:[a-z0-9-]+\\.)*aaplimg\\.com|(?:[a-z0-9-]+\\.)*aaplimg\\.com)$',
-  'DOMAIN-REGEX,^amp-api(?:-[a-z0-9]+)*-media-apple-com\\.(?:[a-z0-9-]+\\.)*aaplimg\\.com$',
+  `DOMAIN-REGEX,^${appleProxyItunesHosts}(?:-[a-z0-9]+)*\\.(?:itunes\\.(?:apple\\.com(?:\\.${appleAkamaiCdnSuffix}|\\.${appleAaplimgCdnSuffix})?|${appleAaplimgCdnSuffix})|itunes-apple\\.com\\.akadns\\.net)$`,
+  `DOMAIN-REGEX,^${appleProxyItunesHosts}(?:-[a-z0-9]+)*-itunes-apple-com\\.${appleAaplimgCdnSuffix}$`,
+  `DOMAIN-REGEX,^(?:is[0-9]+(?:-ssl)?|apps)(?:(?:-cdn)?\\.mzstatic-com\\.akadns\\.net|\\.(?:mzstatic\\.com(?:\\.${appleAkamaiCdnSuffix}|\\.${appleAaplimgCdnSuffix})?|${appleAaplimgCdnSuffix}))$`,
+  `DOMAIN-REGEX,^(?:is[0-9]+(?:-ssl)?|apps)-mzstatic-com\\.${appleAaplimgCdnSuffix}$`,
+  `DOMAIN-REGEX,^xp(?:\\.apple\\.com(?:\\.${appleAkamaiCdnSuffix}|\\.${appleAaplimgCdnSuffix})?|(?:-cdn)?\\.(?:apple\\.com\\.${appleAkamaiCdnSuffix}|(?:origin-)?apple\\.com\\.akadns\\.net|${appleAaplimgCdnSuffix})|-apple-com\\.${appleAaplimgCdnSuffix})$`,
+  `DOMAIN-REGEX,^ocsp2(?:-[a-z0-9]+)*\\.(?:(?:origin-)?apple\\.com(?:\\.${appleAkamaiCdnSuffix}|\\.${appleAaplimgCdnSuffix})?|${appleAaplimgCdnSuffix})$`,
+  `DOMAIN-REGEX,^ocsp2(?:-[a-z0-9]+)*-apple-com\\.${appleAaplimgCdnSuffix}$`,
+  `DOMAIN-REGEX,^${appleProxyTwoLabelHosts}(?:-[a-z0-9]+)*(?:\\.(?:(?:origin-)?apple\\.com(?:\\.${appleAkamaiCdnSuffix}|\\.${appleAaplimgCdnSuffix})?|${appleAaplimgCdnSuffix})|-apple(?:-com\\.${appleAaplimgCdnSuffix}|\\.com\\.akadns\\.net))$`,
+  `DOMAIN-REGEX,^(?:p[0-9]+-)?acsegateway\\.(?:icloud\\.com(?:\\.${appleAkamaiCdnSuffix}|\\.${appleAaplimgCdnSuffix})?|fe[0-9]*\\.apple-dns\\.net(?:\\.${appleAkamaiCdnSuffix}|\\.${appleAaplimgCdnSuffix})?|${appleAaplimgCdnSuffix})$`,
+  `DOMAIN-REGEX,^(?:p[0-9]+-)?acsegateway-(?:icloud-com|apple-dns-net)\\.${appleAaplimgCdnSuffix}$`,
+  `DOMAIN-REGEX,^amp-api(?:-[a-z0-9]+)*\\.(?:media\\.apple\\.com(?:\\.${appleAkamaiCdnSuffix}|\\.${appleAaplimgCdnSuffix})?|apple\\.com\\.${appleAkamaiCdnSuffix}|media\\.${appleAaplimgCdnSuffix}|${appleAaplimgCdnSuffix})$`,
+  `DOMAIN-REGEX,^amp-api(?:-[a-z0-9]+)*-media-apple-com\\.${appleAaplimgCdnSuffix}$`,
 ]);
 const appleProxyRuleProvider = {
   type: 'http',
