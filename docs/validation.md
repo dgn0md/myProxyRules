@@ -4,7 +4,7 @@
 
 ## 1. 推送前必过门禁
 
-每次向远端推送前，须在最终提交上依次通过以下三项（验证后若有新改动须重跑；`.githooks/pre-push` 自动执行同一门禁；通过 GitHub API 推送前也须手动完成）：
+每次向远端推送前，须在最终提交上依次通过以下三项（验证后若有新改动须重跑；`.githooks/pre-push` 自动执行同一门禁）：
 
 ```sh
 ./tools/npmw test
@@ -19,7 +19,7 @@
 | `./tools/npmw run native:check` | 使用锁定版 Mihomo 内核与公开规则快照，在隔离回环环境校验多选项语法、实际 CONNECT 路由、DNS policy、纯 IP 嗅探、HTTP 200 测速与节点引导解析。 | 刷新快照运行 `./tools/npmw run native:refresh-rules`。 |
 | `./tools/npmw run diagnose -- --probe-domain setup.icloud.com` | 在隔离回环 Mihomo 中探查单个域名或 `--probe-ip` 的命中规则与策略链（支持 `--select 'Siri Ai/Apple Intelligence=日本'`）。 | 仅用于隔离策略诊断。 |
 
-> 推送方式约束：门禁通过后优先使用命令行 `git push` 更新目标远端分支（禁止 `--force`），不查找、读取或配置命令行凭证；若本地命令行无推送权限或环境受限，可回退到已授权的 GitHub 接口。
+> 推送方式约束：门禁通过后使用命令行 `git push` 更新目标远端分支（禁止 `--force`），不查找、读取或配置命令行凭证；未配置本机鉴权时可安装 GitHub CLI 并执行 `gh auth login` 托管 HTTPS 凭证。
 
 ## 2. 自动化回归覆盖范围
 
