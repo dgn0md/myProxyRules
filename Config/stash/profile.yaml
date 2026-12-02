@@ -1,7 +1,7 @@
 # myProxyRules Stash profile
 # Raw profile: https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Config/stash/profile.yaml
 # CDN profile: https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Config/stash/profile.cdn.yaml
-# Raw SHA-256: 7a1d0d87e9d0b10fb8c6fd084d28e99e3f10ebe873c168e39a8e2fa92e5efca8
+# Raw SHA-256: c9ae08e953881407a0494b2068ae27c23a2afc564596ce657b4bbac1e42bc0ed
 dns:
   enable: true
   ipv6: true
@@ -3214,7 +3214,7 @@ rule-providers:
     format: text
     behavior: classical
     payload:
-      - AND,((NETWORK,UDP),(DST-PORT,443),(NOT,((OR,((RULE-SET,cn),(RULE-SET,apple_cn_regex),(RULE-SET,apple_download_direct),(RULE-SET,apple_download_direct_cdn_regex),(RULE-SET,private),(RULE-SET,synology),(RULE-SET,nvidia_cn),(RULE-SET,apple_cn),(RULE-SET,microsoft_cn),(RULE-SET,domestic_custom_domains),(RULE-SET,dns_microsoft_cdn),(RULE-SET,game_platforms_download_cn),(RULE-SET,dns_domestic_cdn),(RULE-SET,domestic_vendors),(RULE-SET,geolocation-cn),(RULE-SET,cn_tld),(RULE-SET,private_ip,no-resolve),(RULE-SET,cn_ip,no-resolve),(RULE-SET,apple_other_domains))))))
+      - AND,((NETWORK,UDP),(DST-PORT,443),(NOT,((OR,((RULE-SET,cn),(RULE-SET,apple_cn_regex),(RULE-SET,apple_download_direct),(RULE-SET,apple_download_direct_cdn_regex),(RULE-SET,private),(RULE-SET,synology),(RULE-SET,nvidia_cn),(RULE-SET,apple_cn),(RULE-SET,microsoft_cn),(RULE-SET,domestic_custom_domains),(RULE-SET,dns_microsoft_cdn),(RULE-SET,game_platforms_download_cn),(RULE-SET,dns_domestic_cdn),(RULE-SET,domestic_vendors),(RULE-SET,geolocation-cn),(RULE-SET,cn_tld),(RULE-SET,private_ip,no-resolve),(RULE-SET,cn_ip,no-resolve))))))
 rules:
   - DST-PORT,53,内置DNS
   - DST-PORT,853,REJECT

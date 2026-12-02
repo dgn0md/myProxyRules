@@ -4,11 +4,11 @@
  * 来源：最初基于 AIsouler/MyClash（commit 4861619be366c7bacabfed6d581bb8c450de1ca1），现由本项目独立维护。
  * 许可：MIT License；Copyright (c) 2026 dgn0md、AIsouler。
  *
- * 最新 Raw SHA-256：03b6bd175db1025537bbd9e86386534f45f6d792ff36c11c179b2cee414061fc
+ * 最新 Raw SHA-256：4fa567e50d354de2f13b0d3feb854b9075c38dfbab570c6477be4c93b598ab01
  * Raw 脚本：https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Script/mihomoScript.js
  * CDN 脚本：https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Script/mihomoScript.cdn.js
  *
- * 缓存 CDN SHA-256：ff9aeabd4f4c7bc6312cc974ce161db0a21f18db43a5b3fe2a5cf48c01586c7a
+ * 缓存 CDN SHA-256：2f1ad50f291f30ea272ffce96be6ae4f92bafb77d3a7df7802346e84eede8822
  */
 
 // --- 静态配置区域 ---
@@ -2185,8 +2185,6 @@ function applyDnsPolicies(config, options, { specialRules, specialIpRules }) {
       'RULE-SET,cn',
       ...config.rules.filter((rule) => directTarget.test(rule)).map((rule) => rule.replace(directTarget, '')),
     ];
-    if (options.Apple其他默认直连 && config['rule-providers'].apple_other_domains)
-      exceptions.push('RULE-SET,apple_other_domains');
     const directMatches = exceptions.map((rule) => `(${rule})`).join(',');
     config['rule-providers'].block_foreign_quic = inlineClassicalProvider([
       `AND,((NETWORK,UDP),(DST-PORT,443),(NOT,((OR,(${directMatches})))))`,
