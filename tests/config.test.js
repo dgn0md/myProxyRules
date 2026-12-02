@@ -1019,7 +1019,7 @@ test('global QUIC rejection covers Siri and preserves direct exceptions and DNS 
       assert.ok(payload.includes('(RULE-SET,cn)'));
       for (const rule of config.rules.filter((rule) => /,直连(?:,no-resolve)?$/.test(rule)))
         assert.ok(payload.includes(`(${rule.replace(/,直连(?=,no-resolve$|$)/, '')})`), rule);
-      assert.ok(payload.includes('(RULE-SET,apple_other_domains)'));
+      assert.ok(!payload.includes('(RULE-SET,apple_other_domains)'));
       assert.equal(policyForRuleSet(config, 'block_foreign_quic'), undefined);
       for (const provider of providers) {
         const index = config.rules.indexOf(`RULE-SET,${provider},${siriAiGroup}`);
