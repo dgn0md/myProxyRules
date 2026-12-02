@@ -5,7 +5,7 @@ const path = require('node:path');
 const { createHash } = require('node:crypto');
 const { gunzipSync } = require('node:zlib');
 const { spawnSync } = require('node:child_process');
-const { build } = require('./build');
+const { nativeRuleProviders } = require('./native-rule-providers');
 
 const ROOT = path.resolve(__dirname, '..');
 const NODE_VERSION = fs.readFileSync(path.join(ROOT, '.node-version'), 'utf8').trim();
@@ -104,8 +104,8 @@ async function ensureBinary() {
 }
 
 function expectedRuleFiles() {
-  const providers = build().config['rule-providers'];
-  return Object.entries(providers)
+  const providers = nativeRuleProviders();
+  return [...providers]
     .filter((entry) => entry[1].type !== 'inline')
     .map(([name, spec]) => ({
       name,

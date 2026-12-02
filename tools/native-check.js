@@ -10,6 +10,7 @@ const { promisify } = require('node:util');
 const assert = require('node:assert/strict');
 const YAML = require('yaml');
 const { build, load } = require('./build');
+const { nativeRuleProviders } = require('./native-rule-providers');
 const { fixtures, verifyRouting, verifyAppleDnsPolicy, CASES, freePort } = require('./runtime-routing');
 const { verifySniffing } = require('./native-sniffing');
 const { verifyHealth } = require('./native-health');
@@ -217,14 +218,20 @@ async function run() {
     };
     const copiedRulesDir = path.join(temp, 'rules-copy');
     fs.mkdirSync(copiedRulesDir, { recursive: true });
-    for (const [name, spec] of Object.entries(config['rule-providers'])) {
+    for (const [name, spec] of nativeRuleProviders()) {
       if (spec.type === 'inline') continue;
       const filename = `${name}${path.extname(spec.path)}`;
       const file = path.resolve(rulesDir, filename);
       assert.ok(fs.existsSync(file) && fs.statSync(file).size > 16, `missing rule ${name}`);
       const localFile = path.join(copiedRulesDir, filename);
       fs.copyFileSync(file, localFile);
-      config['rule-providers'][name] = { type: 'file', path: localFile, format: spec.format, behavior: spec.behavior };
+      if (Object.hasOwn(config['rule-providers'], name))
+        config['rule-providers'][name] = {
+          type: 'file',
+          path: localFile,
+          format: spec.format,
+          behavior: spec.behavior,
+        };
     }
     fs.writeFileSync(path.join(temp, 'runtime.yaml'), YAML.stringify(config));
     const child = spawn(binary, ['-d', temp, '-f', path.join(temp, 'runtime.yaml')], {

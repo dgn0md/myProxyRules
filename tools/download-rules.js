@@ -3,7 +3,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const { createHash } = require('node:crypto');
-const { build } = require('./build');
+const { nativeRuleProviders } = require('./native-rule-providers');
 const YAML = require('yaml');
 const RETRYABLE_STATUSES = new Set([403, 408, 425, 429, 500, 502, 503, 504]);
 const JSDELIVR_RULES_PREFIX = 'https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/';
@@ -63,7 +63,7 @@ async function fetchRule(name, url, { sleep = (ms) => new Promise((resolve) => s
 async function run() {
   const dir = path.resolve(process.argv[2] || '.local/rules');
   fs.mkdirSync(dir, { recursive: true });
-  const entries = Object.entries(build().config['rule-providers']).filter(([, spec]) => spec.type !== 'inline');
+  const entries = [...nativeRuleProviders()].filter(([, spec]) => spec.type !== 'inline');
   const manifest = [];
   let cursor = 0;
   async function worker() {

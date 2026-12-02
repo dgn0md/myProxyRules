@@ -943,12 +943,12 @@ test('dynamic IP rules preserve traffic targets and domain companion DNS policie
     }
   }
 });
-test('global QUIC rejection covers Siri and preserves direct exceptions and DNS in both output modes', () => {
+test('enabled global QUIC rejection covers Siri and preserves direct exceptions and DNS in both output modes', () => {
   const rejectRule = 'RULE-SET,block_foreign_quic,REJECT';
   const providers = ['apple_siri_domains', 'apple_icloud_content', 'apple_siri_regex'];
   for (const subscription of [undefined, clean()]) {
     for (const minimal of [false, true]) {
-      const options = { 极简分流: minimal };
+      const options = { 极简分流: minimal, 拦截代理QUIC: true };
       const config = build({ subscription, settings: { options } }).config;
       const quic = config.rules.indexOf(rejectRule);
       assert.equal(quic, 2);
@@ -992,7 +992,7 @@ test('global QUIC rejection covers Siri and preserves direct exceptions and DNS 
     }
   }
   const legacy = build({ settings: { options: { 拦截SiriQUIC: false } } });
-  assert.ok(legacy.config.rules.includes(rejectRule));
+  assert.ok(!legacy.config.rules.includes(rejectRule));
   assert.ok(!Object.hasOwn(YAML.parse(legacy.text)['x-myProxyRules'].options, '拦截SiriQUIC'));
 });
 test('shared iCloud endpoints use Other Apple Service and matching DNS in both output modes', () => {
@@ -2096,7 +2096,7 @@ test('public service endpoints and supplemental Tracker provider preserve scoped
   assert.equal(policyForRuleSet(config, 'apple_cn_regex'), undefined);
 });
 
-test('node UDP declarations pass through unchanged with global QUIC blocking enabled', () => {
+test('node UDP declarations pass through unchanged with global QUIC blocking disabled by default', () => {
   for (const udp of [true, false, undefined]) {
     const node = { ...clean().proxies[0], name: '美国 UDP fixture' };
     if (udp !== undefined) node.udp = udp;
@@ -2104,7 +2104,7 @@ test('node UDP declarations pass through unchanged with global QUIC blocking ena
     const actual = config.proxies.find((proxy) => proxy.name.includes('UDP fixture'));
     assert.equal(actual.udp, udp);
   }
-  assert.equal(load().ruleOptionsEnable['拦截代理QUIC'], true);
+  assert.equal(load().ruleOptionsEnable['拦截代理QUIC'], false);
 });
 test('provider IP preference and both rate filters preserve ordinary region groups', () => {
   const config = build({

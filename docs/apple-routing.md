@@ -22,7 +22,7 @@ Apple 域名规则集使用 Cloudflare 与 Google 的 HTTPS/TCP DoH，请求经 
 | 顺序 | 路由规则 | DNS / Fake-IP 说明 |
 | --- | --- | --- |
 | 1 | `DST-PORT,53,内置DNS`、`DST-PORT,853,REJECT` | 接管 TUN DNS 53，拦截外部 DoT/DoQ。 |
-| 2 | `拦截代理QUIC`（默认开启） | 规则模式下拒绝代理目标的 UDP/443，覆盖 Siri。`cn`、`cn_ip` 和显式直连规则适用豁免。DNS 查询按各自策略解析。 |
+| 2 | `拦截代理QUIC`（默认关闭） | 启用后在规则模式下拒绝代理目标的 UDP/443，覆盖 Siri。`cn`、`cn_ip` 和显式直连规则适用豁免。DNS 查询按各自策略解析。 |
 | 3 | `apple_cn_regex`（大陆 Apple 段直连） | 优先于 `apple_siri_regex`，DNS 跟随 Siri 组。 |
 | 4 | `apple_siri_domains` + `apple_icloud_content` + `apple_siri_regex` | `apple_siri_domains` 与 `apple_siri_regex` 进入 `fake-ip-filter`（`apple_icloud_content` 保持 Fake-IP）；DNS 跟随 Siri 组。 |
 | 5 | `AppleProxy` 精确入口 + `apple_tv` + 可选 `apple_media_regex` | DNS 跟随 Siri 组。 |
@@ -38,7 +38,7 @@ Apple 域名规则集使用 Cloudflare 与 Google 的 HTTPS/TCP DoH，请求经 
 | **不扩大整域/整网段** | 禁止以整个 `apple.com`、`cloudflare.com`、`icloud.com`、`apple_cdn` 或 `17/8` 代替精细分流或国内 DNS 例外。 |
 | **无合格 Siri 候选回退** | `Siri Ai/Apple Intelligence` 无允许地区候选时，Apple CN 及下载直连规则回退阿里/腾讯 DoH。`Apple其他默认直连` 开启时，`Other Apple Service` 的域名规则集也适用该回退。其余 Apple 域名规则集返回 `rcode://name_error`。 |
 | **受限地区排除** | `AI`、`Google`、`TikTok`、`Meta` 与 Siri 组均按完整地区名排除香港、澳门、大陆、俄罗斯、白俄罗斯、古巴、伊朗、朝鲜及受制裁地区，保留台湾。 |
-| **客户端运行前提** | 部分 Apple 后台服务依赖 TUN / Network Extension 接管。`拦截代理QUIC` 在规则模式下生效。Apple 的 PCC 中继支持从 HTTP/3 回退到 HTTP/2。 [Apple 的中继协议说明](https://security.apple.com/documentation/private-cloud-compute/requestflow#Network-transport) |
+| **客户端运行前提** | 部分 Apple 后台服务依赖 TUN / Network Extension 接管。启用 `拦截代理QUIC` 后，该开关在规则模式下生效。Apple 的 PCC 中继支持从 HTTP/3 回退到 HTTP/2。 [Apple 的中继协议说明](https://security.apple.com/documentation/private-cloud-compute/requestflow#Network-transport) |
 
 ## 4. 参考来源
 

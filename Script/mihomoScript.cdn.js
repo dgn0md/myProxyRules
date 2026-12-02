@@ -4,11 +4,11 @@
  * 来源：最初基于 AIsouler/MyClash（commit 4861619be366c7bacabfed6d581bb8c450de1ca1），现由本项目独立维护。
  * 许可：MIT License；Copyright (c) 2026 dgn0md、AIsouler。
  *
- * 最新 Raw SHA-256：84951e3b1f644876687299cc99c76346b54c530dbccabc955a11671f4e9c54ee
+ * 最新 Raw SHA-256：79eef37d739178c228752492739ca1787e2ad7175c8359727a1f2c4f43ddd3b9
  * Raw 脚本：https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Script/mihomoScript.js
  * CDN 脚本：https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Script/mihomoScript.cdn.js
  *
- * 缓存 CDN SHA-256：c64bb961e2615877dc987d37c4f6560a0c3e36e808331d8d39b5c50b01a9da3e
+ * 缓存 CDN SHA-256：854b2c4cca79c7ecc8b41f10f3983424888013a5fb23d30e0cd137cfb1ea08b9
  */
 
 // --- 静态配置区域 ---
@@ -80,7 +80,7 @@ const ruleOptionsEnable = {
   过滤低倍率: false, // 是否过滤低倍率节点
   过滤高倍率: false, // 是否过滤高倍率节点
   过滤公告信息项: true, // 是否过滤公告、信息和无地区节点
-  拦截代理QUIC: true, // 默认拒绝代理目标的 UDP/443，保留国内和显式直连例外
+  拦截代理QUIC: false, // 默认允许代理目标的 UDP/443；启用后保留国内和显式直连例外
   节点IPv4优先: false, // 是否将订阅节点统一为 IPv4 优先（与“节点IPv6优先”同时开启时不生效）
   节点IPv6优先: false, // 是否将订阅节点统一为 IPv6 优先（与“节点IPv4优先”同时开启时不生效）
   链式代理: false, // 是否启用链式代理（自定义节点作为落地节点，经“链式中转”策略组中转）
