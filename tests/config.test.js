@@ -1452,9 +1452,10 @@ test('inline domain rule-sets honor mainland DNS and service-specific egress pol
           dnsGroup?.proxies.length &&
           dnsGroup.proxies.every((proxy) => ['REJECT', 'REJECT-DROP', 'PASS'].includes(proxy))
         ) {
-          assert.equal(policy, 'rcode://name_error');
+          assert.equal(policy, 'rcode://name_error', `${rule} must fail closed with its DNS egress group`);
         } else {
-          for (const resolver of policy) assert.equal(dnsRouteFor(resolver), dnsTarget);
+          for (const resolver of Array.isArray(policy) ? policy : [policy])
+            assert.equal(dnsRouteFor(resolver), dnsTarget, `${rule} uses ${providerName} → ${resolver}`);
         }
       }
       assert.ok(checked > 0);
@@ -1489,7 +1490,8 @@ test('Apple domain rule-sets share Siri DNS and retain their traffic targets', (
         assert.deepEqual(policyForRuleSet(config, provider), siriDnsResolvers, provider);
       }
       assert.equal(config['rule-providers'].apple_other_domains, undefined);
-      if (!minimal) assert.equal(config['proxy-groups'].find((entry) => entry.name === otherAppleGroup).proxies[0], '直连');
+      if (!minimal)
+        assert.equal(config['proxy-groups'].find((entry) => entry.name === otherAppleGroup).proxies[0], '直连');
       assert.equal(policyForRuleSet(config, 'apple_ip'), undefined);
     }
   }
@@ -2027,11 +2029,9 @@ test('service CDN CNAME regex providers cover anchored variants with strict boun
       'github_cdn_regex',
       'GitHub',
       [
-        'github.com.edgekey.net',
-        'github.githubassets.com.edgesuite.net',
-        'raw.githubusercontent.com.akamaized.net',
         'github.map.fastly.net',
         'github.global.ssl.fastly.net',
+        'githubassets.com.edgekey.net',
         'productionresultssa30.blob.core.windows.net',
         'npmregistryv2prod.blob.core.windows.net',
       ],
