@@ -212,7 +212,7 @@ async function verifySniffing({ binary, rulesDir, temp }) {
               host: 'api-siri-prod.apple.com',
               protocol: 'TLS',
               expected: 'Siri Ai/Apple Intelligence',
-              payload: 'apple_siri_regex',
+              payload: 'apple_siri_domains',
             },
             {
               host: fastlyRelay,

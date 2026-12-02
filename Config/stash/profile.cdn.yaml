@@ -1,8 +1,8 @@
 # myProxyRules Stash profile
 # Raw profile: https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Config/stash/profile.yaml
 # CDN profile: https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Config/stash/profile.cdn.yaml
-# Raw SHA-256: 110ac00621b3e9d5c3a011dc8b10680d902af4d27c41cd4deb99ea4c9c437c0a
-# CDN SHA-256: 9c6c5fe5ca4fab8fc6a045c7b9f46a92ddb32e7d87b0ee368ddbeea1e9b4af70
+# Raw SHA-256: 80c681f593e20df2c2d6ba638fa447d1893b4564e5897e1f930185be6d1b5a3b
+# CDN SHA-256: b1a1638222b4ab05c366d6b83d8dad16342bee550631b99d8c1e9922edcff122
 dns:
   enable: true
   ipv6: true
@@ -2383,6 +2383,11 @@ rule-providers:
       - +.app.apple.com
       - cp4.cloudflare.com
       - apple-native-relay.apple.com
+      - api-siri-prod.apple.com
+      - api-siri-prod.apple.com.edgesuite.net
+      - api-siri-prod.apple.com.edgekey.net
+      - api-siri-prod.apple.com.akamaized.net
+      - api-siri-prod.apple.com.akadns.net
       - gdmf.apple.com
       - gdmf-ados.apple.com
       - mesu.apple.com
@@ -3144,7 +3149,7 @@ rule-providers:
       - DOMAIN-REGEX,(^|\.)apple-relay\.(apple\.com|cloudflare\.com|fastly-edge\.com|akamaized\.net|(mask\.)?apple-dns\.net)$
       - AND,((DOMAIN-REGEX,ssl\.ls\.apple\.com(\.(edgesuite|edgekey|akamaized|akadns)\.net|\.([a-z0-9-]+\.)*aaplimg\.com)?$|(^|\.)ls-apple\.com\.akadns\.net$),(NOT,((DOMAIN-REGEX,(^|[.-])cn([.-]|$)))))
       - AND,((DOMAIN-REGEX,^((mesu|bag|configuration|gdmf|swallow|sequoia|dejavu|gs-loc)(-[a-z0-9]+)*(\.(itunes|ls))?\.(apple\.com\.(akadns|edgesuite|edgekey|akamaized)\.net|itunes-apple\.com\.akadns\.net|([a-z0-9-]+\.)*aaplimg\.com)|mesu-cdn\.origin-apple\.com\.akadns\.net)$),(NOT,((DOMAIN-REGEX,(^|[.-])(cn|china)([.-]|$)))))
-      - AND,((DOMAIN-REGEX,^((tis\.)?gateway\.icloud\.com\.(edgesuite|edgekey|akamaized|akadns)\.net|gateway\.fe[0-9]*\.apple-dns\.net(\.(edgesuite|edgekey|akamaized|akadns)\.net)?)$),(NOT,((DOMAIN-REGEX,(^|[.-])(cn|china)([.-]|$)))))
+      - AND,((DOMAIN-REGEX,^((tis\.)?gateway\.icloud\.com\.(edgesuite|edgekey|akamaized|akadns)\.net|gateway\.fe[0-9]*\.apple-dns\.net(\.(edgesuite|edgekey|akamaized|akadns)\.net)?|api-siri-prod\.apple\.com(\.(edgesuite|edgekey|akamaized|akadns)\.net)?)$),(NOT,((DOMAIN-REGEX,(^|[.-])(cn|china)([.-]|$)))))
   apple_proxy_domains:
     type: inline
     behavior: domain

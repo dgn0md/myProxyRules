@@ -186,8 +186,17 @@ test('inline domain rule-sets expand into native client rules and Quantumult X D
   const surge = renderTarget('surge', defaultConfig).text;
   const shadowrocket = renderTarget('shadowrocket', defaultConfig).text;
   const qx = renderTarget('quantumultx', defaultConfig).text;
+  const siriApiHosts = [
+    'api-siri-prod.apple.com',
+    'api-siri-prod.apple.com.edgesuite.net',
+    'api-siri-prod.apple.com.edgekey.net',
+    'api-siri-prod.apple.com.akamaized.net',
+    'api-siri-prod.apple.com.akadns.net',
+  ];
 
   for (const text of [surge, shadowrocket]) {
+    for (const host of siriApiHosts)
+      assert.ok(text.includes(`DOMAIN,${host},Siri Ai/Apple Intelligence`), `${host} missing from native rules`);
     assert.ok(text.includes('DOMAIN-SUFFIX,issuer.apple.com,Siri Ai/Apple Intelligence'));
     assert.ok(text.includes('DOMAIN-SUFFIX,icloud-content.com,Siri Ai/Apple Intelligence'));
     assert.ok(text.includes('DOMAIN,updates.cdn-apple.com,直连'));
@@ -202,6 +211,8 @@ test('inline domain rule-sets expand into native client rules and Quantumult X D
     assert.doesNotMatch(text, /COMPATIBILITY: omitted: block_foreign_quic /);
     assert.doesNotMatch(text, /^RULE-SET,block_foreign_quic,/m);
   }
+  for (const host of siriApiHosts)
+    assert.ok(qx.includes(`host, ${host}, Siri Ai/Apple Intelligence`), `${host} missing from QX rules`);
   assert.ok(qx.includes('host-suffix, issuer.apple.com, Siri Ai/Apple Intelligence'));
   assert.ok(qx.includes('host, openai-api.arkoselabs.com, AI'));
   assert.ok(qx.includes('host, android.apis.google.com, FCM'));

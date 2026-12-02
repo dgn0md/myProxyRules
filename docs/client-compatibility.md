@@ -43,6 +43,8 @@ npm run build:targets -- --target all --check
 | **内联 classical 规则集** | Copilot Web PubSub、GitHub 存储和 Epic 下载正则，含 `apzones.com` 的 `apple_cn_regex` | 仅导出到 Mihomo / Stash。FCM、Microsoft 365、TikTok 和 Bybit 的内联域名例外可导出为静态路由规则。 |
 | **QX 专属差异** | `apple_cn`（无已验证 QX 同源版） | QX 省略；Surge / Shadowrocket 沿用固定提交 SukkaW `apple_cn.conf`。 |
 
+`api-siri-prod.apple.com` 及其四种配置的 CDN CNAME 后缀主机显式列入 `apple_siri_domains`，由原生精确域名规则导出到 Surge、Shadowrocket 和 Quantumult X，保证这些客户端省略通用 `apple_siri_regex` 时仍走 Siri 组。
+
 ## 4. 客户端官方文档参考
 
 - Stash：[规则集与 MRS](https://stash.wiki/en/rules/rule-set) · [脚本管理](https://stash.wiki/en/script/manage-script)
