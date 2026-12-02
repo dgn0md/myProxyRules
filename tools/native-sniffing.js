@@ -17,7 +17,6 @@ const relayIp = '20.205.243.166';
 const directQuicCases = [
   ['apzones.com', '直连', 'apple_cn_regex'],
   ['assets.cdn-apple.com', '直连', 'apple_download_direct'],
-  ['setup.icloud.com', 'Other Apple Service', 'apple_other_domains'],
 ];
 async function probe({ port, api, host, protocol, expected, payload, ip = '20.205.243.166' }) {
   const socket = net.connect(port, '127.0.0.1');
@@ -102,6 +101,8 @@ async function verifySniffing({ binary, rulesDir, temp }) {
       'api-siri-prod.apple.com': relayIp,
       'gateway.fe2.apple-dns.net': relayIp,
       'gateway.fe2.apple-dns.net.edgesuite.net': relayIp,
+      'setup.icloud.com': relayIp,
+      'gateway.icloud.com': relayIp,
       [fastlyRelay]: relayIp,
       ...Object.fromEntries(directQuicCases.map(([host]) => [host, relayIp])),
     };
@@ -173,7 +174,14 @@ async function verifySniffing({ binary, rulesDir, temp }) {
       assert.ok(ready, logs);
       if (blockQuic) {
         const quicProbe = { port, api, enabled, version: 1, local, ip: relayIp };
-        for (const host of [fastlyRelay, 'cp4.cloudflare.com', 'quic-probe.icloud-content.com', 'github.com']) {
+        for (const host of [
+          fastlyRelay,
+          'cp4.cloudflare.com',
+          'quic-probe.icloud-content.com',
+          'setup.icloud.com',
+          'gateway.icloud.com',
+          'github.com',
+        ]) {
           evidence.push(
             await probeQuic({
               ...quicProbe,

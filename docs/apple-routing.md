@@ -24,7 +24,7 @@ Apple 域名规则集使用 Cloudflare 与 Google 的 HTTPS/TCP DoH，请求经 
 | 顺序 | 路由规则 | DNS / Fake-IP 说明 |
 | --- | --- | --- |
 | 1 | `DST-PORT,53,内置DNS`、`DST-PORT,853,REJECT` | 接管 TUN DNS 53，拦截外部 DoT/DoQ。 |
-| 2 | `拦截代理QUIC`（默认开启） | 在规则模式下拒绝代理目标的 UDP/443，覆盖 Siri。`cn`、`cn_ip` 和显式直连规则适用豁免。DNS 查询按各自策略解析。 |
+| 2 | `拦截代理QUIC`（默认开启） | 在规则模式下拒绝代理目标的 UDP/443，覆盖 Siri 与 `Other Apple Service`（含 `apple_other_domains`）。`cn`、`cn_ip` 和显式直连规则适用豁免。DNS 查询按各自策略解析。 |
 | 3 | `apple_cn_regex`（大陆 Apple 段直连） | 优先于 `apple_siri_regex`，DNS 跟随 Siri 组。 |
 | 4 | `apple_siri_domains` + `apple_icloud_content` + `apple_siri_regex` | `apple_siri_domains` 与 `apple_siri_regex` 进入 `fake-ip-filter`（`apple_icloud_content` 保持 Fake-IP）；DNS 跟随 Siri 组。 |
 | 5 | `AppleProxy` 精确入口 + `apple_tv` + 可选 `apple_media_regex` | DNS 跟随 Siri 组。 |
