@@ -4,7 +4,7 @@
  * 来源：最初基于 AIsouler/MyClash（commit 4861619be366c7bacabfed6d581bb8c450de1ca1），现由本项目独立维护。
  * 许可：MIT License；Copyright (c) 2026 dgn0md、AIsouler。
  *
- * 最新 Raw SHA-256：4fa567e50d354de2f13b0d3feb854b9075c38dfbab570c6477be4c93b598ab01
+ * 最新 Raw SHA-256：66bd8053d745acca6bc7ff7d729def8a923b70de417d34bc377fc0c5cea1ba38
  * Raw 脚本：https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Script/mihomoScript.js
  * CDN 脚本：https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Script/mihomoScript.cdn.js
  */
@@ -317,10 +317,12 @@ const appleRealIpEndpoints = [
   'mesu.apple.com',
   'mesu-cdn.apple.com.akadns.net',
   'mesu.g.aaplimg.com',
-  // Keep the observed fe and fe2 gateway targets on the Siri route.
+  // Keep the observed fe, fe2, gateway, and setup endpoints on the Siri route.
+  'gateway.icloud.com',
   'gateway.fe.apple-dns.net',
   'gateway.fe2.apple-dns.net',
   'tis.gateway.icloud.com',
+  'setup.icloud.com',
   'bag.itunes.apple.com',
   'bag-cdn.itunes-apple.com.akadns.net',
   'bag.itunes.g.aaplimg.com',
@@ -626,7 +628,6 @@ const serviceConfigs = [
       microsoft: geositeProvider('microsoft'),
       // Microsoft 365 Worldwide endpoints absent from the general Microsoft provider.
       microsoft_365: inlineDomainProvider([
-        '+.onmicrosoft.com',
         '+.lync.com',
         '+.msftidentity.com',
         'clientconfig.microsoftonline-p.net',
@@ -921,8 +922,6 @@ const appleProxyDomainsRuleProvider = inlineDomainProvider([
   '+.sports.apple.com',
   '+.books.apple.com',
 ]);
-const appleOtherRealIpDomains = ['gateway.icloud.com'];
-const appleOtherDomainsRuleProvider = inlineDomainProvider(['setup.icloud.com', ...appleOtherRealIpDomains]);
 // Apple 官方软件/资源 CDN；这些域名是共享资源端点，不能只按 AI 模型识别。
 const appleDownloadDirectRuleProvider = inlineDomainProvider([
   'updates.cdn-apple.com',
@@ -952,7 +951,7 @@ const appleSiriRegexRuleProvider = inlineClassicalProvider([
   'DOMAIN-REGEX,(^|\\.)apple-relay\\.(apple\\.com|cloudflare\\.com|fastly-edge\\.com|akamaized\\.net|(mask\\.)?apple-dns\\.net)$',
   'AND,((DOMAIN-REGEX,ssl\\.ls\\.apple\\.com(\\.(edgesuite|edgekey|akamaized|akadns)\\.net|\\.([a-z0-9-]+\\.)*aaplimg\\.com)?$|(^|\\.)ls-apple\\.com\\.akadns\\.net$),(NOT,((DOMAIN-REGEX,(^|[.-])cn([.-]|$)))))',
   'AND,((DOMAIN-REGEX,^((mesu|bag|configuration|gdmf|swallow|sequoia|dejavu|gs-loc)(-[a-z0-9]+)*(\\.(itunes|ls))?\\.(apple\\.com\\.(akadns|edgesuite|edgekey|akamaized)\\.net|itunes-apple\\.com\\.akadns\\.net|([a-z0-9-]+\\.)*aaplimg\\.com)|mesu-cdn\\.origin-apple\\.com\\.akadns\\.net)$),(NOT,((DOMAIN-REGEX,(^|[.-])(cn|china)([.-]|$)))))',
-  'AND,((DOMAIN-REGEX,^((tis\\.)?gateway\\.icloud\\.com\\.(edgesuite|edgekey|akamaized|akadns)\\.net|gateway\\.fe[0-9]*\\.apple-dns\\.net(\\.(edgesuite|edgekey|akamaized|akadns)\\.net)?|api-siri-prod\\.apple\\.com(\\.(edgesuite|edgekey|akamaized|akadns)\\.net)?)$),(NOT,((DOMAIN-REGEX,(^|[.-])(cn|china)([.-]|$)))))',
+  'AND,((DOMAIN-REGEX,^(((tis\\.)?gateway|setup)\\.icloud\\.com\\.(edgesuite|edgekey|akamaized|akadns)\\.net|gateway\\.fe[0-9]*\\.apple-dns\\.net(\\.(edgesuite|edgekey|akamaized|akadns)\\.net)?|api-siri-prod\\.apple\\.com(\\.(edgesuite|edgekey|akamaized|akadns)\\.net)?)$),(NOT,((DOMAIN-REGEX,(^|[.-])(cn|china)([.-]|$)))))',
 ]);
 const appleCnRegexRuleProvider = inlineClassicalProvider([
   'AND,((DOMAIN-REGEX,(^|\\.)(apple\\.(com|cn)|icloud\\.com|icloud-content\\.com|cdn-apple\\.com|aaplimg\\.com|apple-dns\\.(com|net)|ls-apple\\.com\\.akadns\\.net)(\\.cn)?(\\.(edgesuite|edgekey|akamaized|akadns)\\.net)?$),(DOMAIN-REGEX,(^|[.-])cn([.-]|$)))',
@@ -2025,26 +2024,6 @@ function applyAppleRouting(config, options) {
       }
     }
   }
-  // Exact shared Apple endpoints assigned to Other Apple Service. In minimal output the
-  // regular service group may be omitted; DNS policy is derived from these same route targets.
-  if (options.Apple其他服务) {
-    let group = groups.find((entry) => entry.name === appleOtherGroupName);
-    if (!group) {
-      group = {
-        ...selectBaseOption,
-        name: appleOtherGroupName,
-        icon: `${iconBaseUrl}common/Apple.svg`,
-        proxies: ['默认代理', '直连'],
-      };
-      groups.splice(1, 0, group);
-      groups[0].proxies.push(appleOtherGroupName);
-    }
-    for (const domain of appleOtherRealIpDomains) {
-      if (!config.dns['fake-ip-filter'].includes(domain)) config.dns['fake-ip-filter'].push(domain);
-    }
-    config['rule-providers'].apple_other_domains = appleOtherDomainsRuleProvider;
-    specialRules.push(`RULE-SET,apple_other_domains,${appleOtherGroupName}`);
-  }
   for (const [name, enabled] of [[appleOtherGroupName, options.Apple其他默认直连]]) {
     const group = groups.find((g) => g.name === name);
     if (group && enabled) {
@@ -2085,68 +2064,39 @@ function applyDnsPolicies(config, options, { specialRules, specialIpRules }) {
       path: './ruleset/dns_microsoft_cdn.list',
     },
   };
-
-  // 默认加载直连 CDN 规则集（路由直连与国内 DNS 一体化）。
   Object.assign(config['rule-providers'], dnsWhitelistProviders);
 
-  const rejectTargets = new Set(['REJECT', 'REJECT-DROP', 'PASS']);
   if (!options.PCDN拦截) {
-    for (const name of Object.keys(config.hosts))
-      if (Array.isArray(config.hosts[name]) && config.hosts[name][0] === '0.0.0.0') delete config.hosts[name];
+    for (const key of Object.keys(config.hosts)) {
+      if (key.includes('mcdn') || key === '+.edge.mountaintoys.cn' || key === '+.h2.smtcdns.net')
+        delete config.hosts[key];
+    }
   }
-  let dnsOutbound = '内置DNS';
-  const usedNames = new Set([...config.proxies, ...groups].map((entry) => entry.name));
-  while (usedNames.has(dnsOutbound)) dnsOutbound = `my-${dnsOutbound}`;
-  config.proxies.push({ name: dnsOutbound, type: 'dns' });
-  const safetyRules = [`DST-PORT,53,${dnsOutbound}`, 'DST-PORT,853,REJECT'];
-  const directPrefixCdnRules = ['RULE-SET,dns_microsoft_cdn,直连'];
-  const directDomesticCdnRules = ['RULE-SET,dns_domestic_cdn,直连'];
 
-  const specialRuleSet = new Set(specialRules);
-  const specialIpRuleSet = new Set(specialIpRules);
-  const allPrefixRuleSet = new Set(prefixRules);
-  const domesticPrefixRuleSet = new Set(prefixRules.slice(1));
-  const remainingRules = [];
-  for (const rule of config.rules) {
-    if (specialRuleSet.has(rule) || specialIpRuleSet.has(rule)) continue;
-    if (
-      !options.国内服务优先直连 &&
-      (domesticPrefixRuleSet.has(rule) || rule === geolocationCnRule || rule === cnSuffixDirectRule)
-    )
-      continue;
-    remainingRules.push(rule);
-  }
-  let prefixInsertIndex = 0;
-  for (let i = 0; i < remainingRules.length; i++) {
-    if (allPrefixRuleSet.has(remainingRules[i])) prefixInsertIndex = i + 1;
-  }
-  remainingRules.splice(prefixInsertIndex, 0, ...directPrefixCdnRules);
-  if (directDomesticCdnRules.length) {
-    const domesticInsertIndex = remainingRules.findIndex(
-      (rule) =>
-        rule === 'RULE-SET,domestic_vendors,直连' ||
-        rule === geolocationCnRule ||
-        rule === 'RULE-SET,category-stun,默认代理' ||
-        rule === 'RULE-SET,geolocation-!cn,默认代理',
-    );
-    const targetIndex = domesticInsertIndex >= 0 ? domesticInsertIndex : remainingRules.length;
-    remainingRules.splice(targetIndex, 0, ...directDomesticCdnRules);
-  }
-  if (specialIpRules.length) {
-    const privateIpIndex = remainingRules.indexOf('RULE-SET,private_ip,直连,no-resolve');
-    const cnIpIndex = remainingRules.indexOf('RULE-SET,cn_ip,直连,no-resolve');
-    const insertIndex = privateIpIndex >= 0 ? privateIpIndex : cnIpIndex >= 0 ? cnIpIndex : remainingRules.length;
-    remainingRules.splice(insertIndex, 0, ...specialIpRules);
-  }
-  config.rules = [...safetyRules, ...specialRules, ...remainingRules];
+  // 安全规则在最前；Microsoft CDN 必须在通用 Microsoft 之前；Apple 下载直连高于普通 Apple 集合，
+  // 两者都高于广告拦截与普通 Apple CN；其余直连白名单紧随常用服务组之后，防止抢占 GitHub/Apple/Google/AI/TikTok 等出口。
+  const safetyRules = ['DST-PORT,53,内置DNS', 'DST-PORT,853,REJECT'];
+  const serviceEnd = config.rules.findIndex((rule) => rule.startsWith('RULE-SET,domestic_vendors,'));
+  const insertAt = serviceEnd >= 0 ? serviceEnd : config.rules.indexOf(geolocationCnRule);
+  const microsoftIndex = config.rules.indexOf('RULE-SET,microsoft,Microsoft');
+  const baseRules = [...config.rules];
+  baseRules.splice(insertAt, 0, 'RULE-SET,dns_domestic_cdn,直连');
+  if (microsoftIndex >= 0) baseRules.splice(microsoftIndex, 0, 'RULE-SET,dns_microsoft_cdn,直连');
+  else baseRules.splice(insertAt + 1, 0, 'RULE-SET,dns_microsoft_cdn,直连');
+  const directEnd = baseRules.findLastIndex((rule) => prefixRules.includes(rule));
+  const adIndex = baseRules.findIndex((rule) => rule.startsWith('RULE-SET,category-ads-all,'));
+  const appleCnIndex = baseRules.indexOf('RULE-SET,apple_cn,直连');
+  const prefixCandidates = [adIndex, appleCnIndex].filter((index) => index >= 0);
+  const appleInsertAt = prefixCandidates.length ? Math.min(...prefixCandidates) : directEnd + 1;
+  baseRules.splice(appleInsertAt, 0, ...specialRules);
+  const cnIpIndex = baseRules.indexOf('RULE-SET,cn_ip,直连,no-resolve');
+  baseRules.splice(cnIpIndex >= 0 ? cnIpIndex : baseRules.length, 0, ...specialIpRules);
+  config.rules = [...safetyRules, ...baseRules];
 
-  // Mihomo continues to lower-priority rules when a selected proxy cannot carry UDP.
-  // Place a fail-closed UDP/443 rule after each proxy route, scoped to the same matcher,
-  // so later rules cannot silently turn an unsupported proxy request into DIRECT.
-  const proxyTargets = new Set([
-    ...groups.map(({ name }) => name),
-    ...config.proxies.filter(({ type }) => type !== 'dns' && type !== 'direct').map(({ name }) => name),
-  ]);
+  // 对每一条代理出口规则，立即附加同匹配条件的 UDP/443 REJECT 回退。
+  // 当关闭拦截代理QUIC且代理出口不支持 UDP 时，拒绝回退可防止连接落到后续直连规则。
+  const rejectTargets = new Set(['REJECT', 'REJECT-DROP', 'PASS']);
+  const proxyTargets = new Set(groups.map((group) => group.name).filter((name) => name !== '直连'));
   const udp443RejectFallback = (rule, target, noResolve) => {
     const suffix = `,${target}${noResolve ? ',no-resolve' : ''}`;
     const matcher = rule.slice(0, rule.lastIndexOf(suffix));
@@ -2219,20 +2169,13 @@ function applyDnsPolicies(config, options, { specialRules, specialIpRules }) {
     [...domainRuleSetEgress.keys()].some(isAppleProvider) &&
     !groups.some((group) => group.name === appleAiGroupName)
   ) {
-    // 极简模式下保留临时补齐的 Other Apple Service 与 Siri 选择器的原有顺序。
-    const otherAppleFirst = groups[1]?.name === appleOtherGroupName;
-    const globalProxies = groups[0].proxies;
-    groups.splice(otherAppleFirst ? 2 : 1, 0, {
+    groups.splice(1, 0, {
       ...selectBaseOption,
       name: appleAiGroupName,
       icon: `${iconBaseUrl}common/Apple.svg`,
       proxies: selectEligibleRegionProxies(groups),
     });
-    globalProxies.splice(
-      otherAppleFirst ? globalProxies.indexOf(appleOtherGroupName) : globalProxies.length,
-      0,
-      appleAiGroupName,
-    );
+    groups[0].proxies.push(appleAiGroupName);
   }
   const groupByName = new Map(groups.map((group) => [group.name, group]));
   const dnsForRoute = (target, dnsEgressGroupName) => {
