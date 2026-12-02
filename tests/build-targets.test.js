@@ -192,6 +192,8 @@ test('inline domain rule-sets expand into native client rules and Quantumult X D
     'api-siri-prod.apple.com.edgekey.net',
     'api-siri-prod.apple.com.akamaized.net',
     'api-siri-prod.apple.com.akadns.net',
+    'gateway.icloud.com',
+    'setup.icloud.com',
   ];
 
   for (const text of [surge, shadowrocket]) {

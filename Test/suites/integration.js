@@ -259,7 +259,6 @@ function runIntegrationTests(h, api, fx, loadScript, scriptFile) {
         groups.map((g) => g.name),
         [
           'GLOBAL',
-          'Other Apple Service',
           'Siri Ai/Apple Intelligence',
           '默认代理',
           '自动选择ex(大陆&香港)',
@@ -273,7 +272,7 @@ function runIntegrationTests(h, api, fx, loadScript, scriptFile) {
           '台湾',
           '台湾-自动选择',
         ],
-        '极简模式生成 Apple AI/Siri 所需且排除香港的地区组与 setup.icloud.com 服务组',
+        '极简模式生成 Apple AI/Siri 所需且排除香港的地区组',
       );
       h.assert(!out.dns['fake-ip-filter'].includes('rule-set:googlefcm'), '不应注入 FCM fake-IP 规则');
       h.assert(
