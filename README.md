@@ -6,7 +6,7 @@ myProxyRules 以 **Mihomo** 为唯一功能源和主支持客户端，提供全�
 
 ## 项目重点
 
-- **Apple 精细分流**：面向外区 Apple ID 并避免大陆定位识别，按功能拆分为 `Apple下载直连`（通过 [Rules/apple_download_direct.list](Rules/apple_download_direct.list) 模块化维护 OS/App Store/Apple TV/iTunes/Apple Music 大文件与媒体下载及全球/大陆 CDN CNAME，默认 `直连` 且使用国内 DoH 就近调度）、`Siri Ai/Apple Intelligence`（Siri、Apple Intelligence、PCC 与中继/配置端点，默认美国，无合格地区候选时拒绝）和 `AppleProxy`（产品入口、动态集合、通用 `apple` 兜底与 `apple_ip`，默认美国且可选直连）。非下载类 Apple 域名规则集统一使用 Siri 组的 DNS 出口；切换国区 Apple ID 或使用云上贵州时请直接切为客户端「直连模式」。详见 [Apple 路由说明](docs/apple-routing.md)。
+- **Apple 精细分流**：面向外区 Apple ID 并避免大陆定位识别，按功能拆分为 `苹果上传下载直连`（通过 [Rules/apple_upload_download_direct.list](Rules/apple_upload_download_direct.list) 模块化维护 OS/App Store/Apple TV/iTunes/Apple Music 大文件下载、iCloud 照片/Drive/备份纯数据面上传与全球/大陆 CDN CNAME，默认 `直连` 且使用国内 DoH 就近调度）、`Siri Ai/Apple Intelligence`（Siri、Apple Intelligence、PCC 与中继/配置端点，默认美国，无合格地区候选时拒绝）和 `AppleProxy`（产品入口、动态集合、通用 `apple` 兜底与 `apple_ip`，默认美国且可选直连）。非下载/上传传输类 Apple 域名规则集统一使用 Siri 组的 DNS 出口；切换国区 Apple ID 或使用云上贵州时请直接切为客户端「直连模式」。详见 [Apple 路由说明](docs/apple-routing.md)。
 - **DNS 与分流出口联动**：国内白名单、国内厂商集合和常规直连域名走阿里/腾讯 DoH；代理服务的 DNS 查询经对应策略组出口解析；其余默认走 Cloudflare 与 Google 的 HTTPS/TCP DoH。不配置通用 `direct-nameserver`，严格模式下拒绝明文 DNS 与静默降级。详见 [国内 DNS 白名单原则](docs/dns-whitelist.md)。
 - **机场配置只接管节点**：覆写或本地展开订阅时只读取并标准化节点信息（含按条件改写节点 hosts），机场的 DNS、路由、策略组与控制面设置全部丢弃并由脚本重建。
 - **单一功能源，多客户端自动同步**：`Script/mihomoScript.js` 是唯一功能源；GitHub Actions 自动验证并生成 Mihomo 静态 YAML、CDN 副本与四种客户端原生配置。差异见 [多客户端兼容性](docs/client-compatibility.md)。
@@ -61,7 +61,7 @@ myProxyRules 以 **Mihomo** 为唯一功能源和主支持客户端，提供全�
 | 文档                                           | 内容                                                                                   |
 | ---------------------------------------------- | -------------------------------------------------------------------------------------- |
 | [功能目录](docs/feature-matrix.md)             | 全部脚本开关、默认值、静态 provider 与本地展开模式说明                                 |
-| [Apple 路由说明](docs/apple-routing.md)        | `Apple下载直连`、Siri/PCC、`AppleProxy` 边界与 DNS 策略                                |
+| [Apple 路由说明](docs/apple-routing.md)        | `苹果上传下载直连`、Siri/PCC、`AppleProxy` 边界与 DNS 策略                             |
 | [国内 DNS 白名单原则](docs/dns-whitelist.md)   | DNS 解析器分工、匹配优先级与维护边界                                                   |
 | [规则来源说明](docs/rule-sources.md)           | 上游规则集来源、厂商模块覆盖关系与依赖优先级                                           |
 | [多客户端兼容性](docs/client-compatibility.md) | Stash / Surge / Shadowrocket / Quantumult X 差异与省略项                               |

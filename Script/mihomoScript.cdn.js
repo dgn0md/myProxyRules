@@ -4,11 +4,11 @@
  * 来源：最初基于 AIsouler/MyClash（commit 4861619be366c7bacabfed6d581bb8c450de1ca1），现由本项目独立维护。
  * 许可：MIT License；Copyright (c) 2026 dgn0md、AIsouler。
  *
- * 最新 Raw SHA-256：aae9cd6edcb831116400c519c6d50d37f6581c35f22355c310223955660fbcff
+ * 最新 Raw SHA-256：571fad2481a8901805ee9aba7b20ff994ec71bf703ce33f2a0059585a5f0867f
  * Raw 脚本：https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Script/mihomoScript.js
  * CDN 脚本：https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Script/mihomoScript.cdn.js
  *
- * 缓存 CDN SHA-256：82e5c645ed2f1de14c02431fe3f6f2ac743a7eaf8cc6d09d61bcf61a5db9ecf5
+ * 缓存 CDN SHA-256：a053f93ca9bb07b9614d3878933b83344c619ec9c24522d43f5e30aa2ceba53f
  */
 
 // --- 静态配置区域 ---
@@ -17,7 +17,7 @@
 const Compatible_With_Bettbox = { ruleOptionsEnable: true };
 const appleAiGroupName = 'Siri Ai/Apple Intelligence';
 const appleProxyGroupName = 'AppleProxy';
-const appleDownloadGroupName = 'Apple下载直连';
+const appleDownloadGroupName = '苹果上传下载直连';
 const autoSelectExMainlandHongKongGroupName = '自动选择ex(大陆&香港)';
 const autoSelectExMainlandHongKongOptionName = '排除大陆香港自动选';
 
@@ -55,11 +55,11 @@ const ruleOptionsEnable = {
   EHentai: true, // E-Hentai网站
   AdBlock: true, // 广告拦截
 
-  // Apple 精细分流组：AI/Siri、产品地区与独立下载直连各司其职；普通 Apple 流量统一归入 AppleProxy。
+  // Apple 精细分流组：AI/Siri、产品地区与独立上传下载直连各司其职；普通 Apple 流量统一归入 AppleProxy。
   Apple智能分流: true, // PCC、Apple Intelligence、Siri、地区检测及部分共享端点，默认美国；无允许地区候选时拒绝
   AppleProxy: true, // AppleProxy 精确/动态集合、通用 Apple 兜底与 Apple IP，默认美国并可选直连
   Apple媒体代理: false, // iTunes/App Store/Arcade 共用购买与媒体接口；会增加 Music/商店代理流量
-  Apple下载直连: true, // 通过 Rules/apple_download_direct.list 独立维护 OS/App Store/Apple TV/iTunes/Apple Music 大文件与媒体下载（含全球及大陆 CDN CNAME）直连
+  苹果上传下载直连: true, // 通过 Rules/apple_upload_download_direct.list 独立维护 OS/App Store/Apple TV/iTunes/Apple Music 大文件下载与 iCloud 纯数据面上传/备份（含全球及大陆 CDN CNAME）直连
   严格DNS校验: true, // 校验脚本生成的加密 DNS；不从机场配置继承 DNS
   国内服务优先直连: true, // 保留 13 组国内厂商、+.cn 及非 Apple 国内直连集（与 Apple 分流解绑）
   TUN: true, // 接管 DNS 所必需；关闭仅适合上级路由器已经接管 DNS 的环境
@@ -752,8 +752,8 @@ const appleSiriDomainsRuleProvider = baseRuleProviders.apple_siri_domains;
 const appleIcloudContentRuleProvider = repoRuleProvider('apple_icloud_content');
 const appleProxyCustomRuleProvider = repoRuleProvider('apple_proxy_custom');
 
-// 仓库独立维护的 Apple 大文件与媒体下载直连集合（单文件模块化引用，含全球及中国大陆下载 CDN CNAME）
-const appleDownloadDirectRuleProvider = repoRuleProvider('apple_download_direct');
+// 仓库独立维护的 Apple 大文件与媒体上传下载直连集合（单文件模块化引用，含全球及中国大陆 CDN CNAME）
+const appleDownloadDirectRuleProvider = repoRuleProvider('apple_upload_download_direct');
 
 const appleGeneralRuleProviders = {
   apple: geositeProvider('apple'),
@@ -1728,8 +1728,8 @@ function applyAppleRouting(config, options) {
     if (name === appleDownloadGroupName) {
       group.proxies = ['直连', ...group.proxies.filter((p) => p !== '直连')];
       delete group['default-selected'];
-      config['rule-providers'].apple_download_direct = appleDownloadDirectRuleProvider;
-      specialRules.push(`RULE-SET,apple_download_direct,${appleDownloadGroupName}`);
+      config['rule-providers'].apple_upload_download_direct = appleDownloadDirectRuleProvider;
+      specialRules.push(`RULE-SET,apple_upload_download_direct,${appleDownloadGroupName}`);
     } else if (name === appleAiGroupName) {
       // Keep Apple AI/Siri on eligible country groups; prefer the US when available.
       group.proxies = selectEligibleRegionProxies(groups);
@@ -1897,10 +1897,12 @@ function applyDnsPolicies(config, options, { specialRules, specialIpRules, apple
     // Refuse UDP/443 before proxy routes while keeping the generated direct rules usable.
     const directTarget = /,直连(?=,no-resolve$|$)/;
     const appleDownloadGroup = groups.find((group) => group.name === appleDownloadGroupName);
-    const appleDownloadDefaultsDirect = Boolean(options.Apple下载直连 && appleDownloadGroup?.proxies?.[0] === '直连');
+    const appleDownloadDefaultsDirect = Boolean(
+      options[appleDownloadGroupName] && appleDownloadGroup?.proxies?.[0] === '直连',
+    );
     const exceptions = [
       'RULE-SET,cn',
-      ...(appleDownloadDefaultsDirect ? ['RULE-SET,apple_download_direct'] : []),
+      ...(appleDownloadDefaultsDirect ? ['RULE-SET,apple_upload_download_direct'] : []),
       ...config.rules.filter((rule) => directTarget.test(rule)).map((rule) => rule.replace(directTarget, '')),
     ];
     const directMatches = exceptions.map((rule) => `(${rule})`).join(',');
@@ -1933,8 +1935,8 @@ function applyDnsPolicies(config, options, { specialRules, specialIpRules, apple
     }
   }
 
-  // 非下载类的 Apple 域名集合共享 Siri 的 DNS 选择器；下载直连集合随 Apple下载直连 首项就近或跟随代理组解析。
-  const isAppleDownloadProvider = (name) => name === 'apple_download_direct';
+  // 非下载/上传传输类的 Apple 域名集合共享 Siri 的 DNS 选择器；上传下载直连集合随 苹果上传下载直连 首项就近或跟随代理组解析。
+  const isAppleDownloadProvider = (name) => name === 'apple_upload_download_direct';
   const isAppleProxyDnsProvider = (name) =>
     (name === 'apple' || name.startsWith('apple_')) && !isAppleDownloadProvider(name);
   if (

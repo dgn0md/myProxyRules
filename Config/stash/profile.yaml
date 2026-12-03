@@ -1,7 +1,7 @@
 # myProxyRules Stash profile
 # Raw profile: https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Config/stash/profile.yaml
 # CDN profile: https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Config/stash/profile.cdn.yaml
-# Raw SHA-256: 984707475255c6f513cf25c30e0a89224b75e7d108e7aa0f4ed3267ae06d2dc1
+# Raw SHA-256: ae59af136d0cea7d33e2b169d75ff950460f98c3ba4561a103e86797f4ecce9d
 dns:
   enable: true
   ipv6: true
@@ -33,7 +33,7 @@ dns:
   nameserver-policy:
     use-application-dns.net: rcode://name_error
     rule-set:private: rcode://success
-    rule-set:apple_download_direct:
+    rule-set:apple_upload_download_direct:
       - https://dns.alidns.com/dns-query#DIRECT
       - https://doh.pub/dns-query#DIRECT
     rule-set:apple_siri_domains,apple_icloud_content,apple_siri_regex,apple_proxy_custom,apple_tv,apple_proxy:
@@ -220,7 +220,7 @@ proxy-groups:
       - Patreon
       - EHentai
       - AdBlock
-      - Apple下载直连
+      - 苹果上传下载直连
       - Siri Ai/Apple Intelligence
       - AppleProxy
       - 漏网之鱼
@@ -1199,7 +1199,7 @@ proxy-groups:
     max-failed-times: 3
     empty-fallback: REJECT
     type: select
-    name: Apple下载直连
+    name: 苹果上传下载直连
     icon: https://fastly.jsdelivr.net/gh/dgn0md/myProxyRules@main/Icons/svg/common/Apple.svg
     proxies:
       - 直连
@@ -3007,13 +3007,13 @@ rule-providers:
       - AND,((RULE-SET,domestic_tencent),(NOT,((RULE-SET,domestic_tencent_noncn))))
       - AND,((RULE-SET,domestic_xiaomi),(NOT,((RULE-SET,domestic_xiaomi_noncn))))
       - AND,((RULE-SET,domestic_xiaohongshu),(NOT,((RULE-SET,domestic_xiaohongshu_noncn))))
-  apple_download_direct:
+  apple_upload_download_direct:
     type: http
     format: text
     interval: 86400
     behavior: classical
-    url: https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Rules/apple_download_direct.list
-    path: ./ruleset/apple_download_direct.list
+    url: https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Rules/apple_upload_download_direct.list
+    path: ./ruleset/apple_upload_download_direct.list
   apple_icloud_content:
     type: http
     format: text
@@ -3075,8 +3075,8 @@ rule-providers:
 rules:
   - DST-PORT,53,内置DNS
   - DST-PORT,853,REJECT
-  - RULE-SET,apple_download_direct,Apple下载直连
-  - AND,((RULE-SET,apple_download_direct),(NETWORK,UDP),(DST-PORT,443)),REJECT
+  - RULE-SET,apple_upload_download_direct,苹果上传下载直连
+  - AND,((RULE-SET,apple_upload_download_direct),(NETWORK,UDP),(DST-PORT,443)),REJECT
   - RULE-SET,apple_siri_domains,Siri Ai/Apple Intelligence
   - AND,((RULE-SET,apple_siri_domains),(NETWORK,UDP),(DST-PORT,443)),REJECT
   - RULE-SET,apple_icloud_content,Siri Ai/Apple Intelligence
