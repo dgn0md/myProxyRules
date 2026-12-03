@@ -1,10 +1,10 @@
 # myProxyRules Mihomo 全量静态配置
 # 来源：最初基于 AIsouler/MyClash（commit 4861619be366c7bacabfed6d581bb8c450de1ca1），现由本项目独立维护。
 # 许可：MIT License；Copyright (c) 2026 dgn0md、AIsouler。
-# 最新 Raw SHA-256：22c438cbd68e7f27c85c833ba7a3f91579fc3213ff1173853d32655b6ddc8a33
+# 最新 Raw SHA-256：c2fb63565db415dfb984c2aec323c6962a420cb3cc05135a4d59d080c6421853
 # Raw 配置：https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Config/mihomoConfig.yaml
 # CDN 配置：https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Config/mihomoConfig.cdn.yaml
-# 缓存 CDN SHA-256：73ed041f5744caa08753722f763c80587a4156c611b48b8b43f7efe3bce7f924
+# 缓存 CDN SHA-256：a06123548d40b2772c27bf2b01bab89711d0547bcab7d746d4e3c5c9d1b02970
 # 仅适用于 Mihomo。关闭客户端 DNS 覆写。第一次使用请填 proxy-providers.订阅.url。
 # 此 YAML 的开关由生成器读取，Mihomo 不执行 x-myProxyRules。修改开关并推送后由 GitHub Actions 重新生成。
 # 机场非节点设置不会继承；需处理实际节点与节点 hosts 映射时使用 --subscription .local/subscription.yaml。
@@ -56,7 +56,7 @@ x-myProxyRules:
     过滤低倍率: false # 是否过滤低倍率节点
     过滤高倍率: false # 是否过滤高倍率节点
     过滤公告信息项: true # 是否过滤公告、信息和无地区节点
-    拦截代理QUIC: true # 默认拒绝代理目标的 UDP/443，保留国内和显式直连例外
+    拦截代理QUIC: false # 默认放行代理目标的 UDP/443；开启时拒绝并保留国内和显式直连例外
     节点IPv4优先: false # 是否将订阅节点统一为 IPv4 优先（与“节点IPv6优先”同时开启时不生效）
     节点IPv6优先: false # 是否将订阅节点统一为 IPv6 优先（与“节点IPv4优先”同时开启时不生效）
     链式代理: false # 是否启用链式代理（自定义节点作为落地节点，经“链式中转”策略组中转）
@@ -2432,14 +2432,6 @@ rule-providers:
     behavior: classical
     url: https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Rules/apple_siri_domains.list
     path: ./ruleset/apple_siri_domains.list
-  cn:
-    type: http
-    format: mrs
-    interval: 86400
-    behavior: domain
-    url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geosite/cn.mrs
-    path: ./ruleset/cn.mrs
-    path-in-bundle: geo/geosite/cn.mrs
   googlefcm:
     type: http
     format: mrs
@@ -3144,17 +3136,10 @@ rule-providers:
     interval: 86400
     url: https://ruleset.skk.moe/Clash/non_ip/microsoft_cdn.txt
     path: ./ruleset/dns_microsoft_cdn.list
-  block_foreign_quic:
-    type: inline
-    format: text
-    behavior: classical
-    payload:
-      - AND,((NETWORK,UDP),(DST-PORT,443),(NOT,((OR,((RULE-SET,cn),(RULE-SET,apple_download_direct),(RULE-SET,private),(RULE-SET,synology),(RULE-SET,nvidia_cn),(RULE-SET,microsoft_cn),(RULE-SET,domestic_custom_domains),(RULE-SET,dns_microsoft_cdn),(RULE-SET,game_platforms_download_cn),(RULE-SET,dns_domestic_cdn),(RULE-SET,domestic_vendors),(RULE-SET,geolocation-cn),(RULE-SET,cn_tld),(RULE-SET,private_ip,no-resolve),(RULE-SET,cn_ip,no-resolve))))))
 rules:
   # 顺序：DNS 接管 → 代理 QUIC 拒绝（豁免国内、显式直连与默认直连的 Apple下载直连）→ Apple下载直连/Siri/AppleProxy 精确入口 → 广告/国内前置直连/服务域名 → 通用 Apple 兜底（AppleProxy）→ 国内 CDN/国内厂商/海外域名 → Apple IP → 私网 IP → 其他服务 IP → CN IP → 兜底。
   - DST-PORT,53,内置DNS
   - DST-PORT,853,REJECT
-  - RULE-SET,block_foreign_quic,REJECT
   - RULE-SET,apple_download_direct,Apple下载直连
   - AND,((RULE-SET,apple_download_direct),(NETWORK,UDP),(DST-PORT,443)),REJECT
   - RULE-SET,apple_siri_domains,Siri Ai/Apple Intelligence

@@ -1,7 +1,7 @@
 # myProxyRules Stash profile
 # Raw profile: https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Config/stash/profile.yaml
 # CDN profile: https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Config/stash/profile.cdn.yaml
-# Raw SHA-256: bcfe56e827ceb7eb127c54722d7001b0ee9df8d51309c5abbc1bcdb67395ba15
+# Raw SHA-256: 984707475255c6f513cf25c30e0a89224b75e7d108e7aa0f4ed3267ae06d2dc1
 dns:
   enable: true
   ipv6: true
@@ -2368,14 +2368,6 @@ rule-providers:
     behavior: classical
     url: https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Rules/apple_siri_domains.list
     path: ./ruleset/apple_siri_domains.list
-  cn:
-    type: http
-    format: mrs
-    interval: 86400
-    behavior: domain
-    url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geosite/cn.mrs
-    path: ./ruleset/cn.mrs
-    path-in-bundle: geo/geosite/cn.mrs
   googlefcm:
     type: http
     format: mrs
@@ -3080,16 +3072,9 @@ rule-providers:
     interval: 86400
     url: https://ruleset.skk.moe/Clash/non_ip/microsoft_cdn.txt
     path: ./ruleset/dns_microsoft_cdn.list
-  block_foreign_quic:
-    type: inline
-    format: text
-    behavior: classical
-    payload:
-      - AND,((NETWORK,UDP),(DST-PORT,443),(NOT,((OR,((RULE-SET,cn),(RULE-SET,apple_download_direct),(RULE-SET,private),(RULE-SET,synology),(RULE-SET,nvidia_cn),(RULE-SET,microsoft_cn),(RULE-SET,domestic_custom_domains),(RULE-SET,dns_microsoft_cdn),(RULE-SET,game_platforms_download_cn),(RULE-SET,dns_domestic_cdn),(RULE-SET,domestic_vendors),(RULE-SET,geolocation-cn),(RULE-SET,cn_tld),(RULE-SET,private_ip,no-resolve),(RULE-SET,cn_ip,no-resolve))))))
 rules:
   - DST-PORT,53,内置DNS
   - DST-PORT,853,REJECT
-  - RULE-SET,block_foreign_quic,REJECT
   - RULE-SET,apple_download_direct,Apple下载直连
   - AND,((RULE-SET,apple_download_direct),(NETWORK,UDP),(DST-PORT,443)),REJECT
   - RULE-SET,apple_siri_domains,Siri Ai/Apple Intelligence

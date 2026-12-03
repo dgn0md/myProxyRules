@@ -223,7 +223,7 @@ test('inline domain rule-sets expand into native client rules and Quantumult X D
     assert.ok(text.includes('DOMAIN,api.spark-fintech.com,Crypto'));
   }
   for (const text of [surge, shadowrocket, qx]) {
-    assert.match(text, /COMPATIBILITY: omitted: block_foreign_quic /);
+    assert.doesNotMatch(text, /COMPATIBILITY: omitted: block_foreign_quic /);
     assert.match(text, /COMPATIBILITY: omitted: apple_download_direct regex CNAME rules /);
     assert.doesNotMatch(text, /^RULE-SET,block_foreign_quic,/m);
   }
