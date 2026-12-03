@@ -203,6 +203,7 @@ const CASES = [
   ['sf-api-token-service.itunes.apple.com', APPLE_PROXY_GROUP, 'apple_proxy_custom'],
   ['sf-api-token-service.itunes.apple.com.edgekey.net', APPLE_PROXY_GROUP, 'apple_proxy_custom'],
   ['fpinit.itunes.apple.com', APPLE_PROXY_GROUP, 'apple_proxy_custom'],
+  ['fpinit-us-w.edge-itunes-apple.com.akadns.net', APPLE_PROXY_GROUP, 'apple_proxy_custom'],
   ['fpinit.itunes.g.aaplimg.com', APPLE_PROXY_GROUP, 'apple_proxy_custom'],
   ['amd-infra.itunes.apple.com', APPLE_PROXY_GROUP, 'apple_proxy_custom'],
   ['amd-infra-itunes-apple-com.v.aaplimg.com', APPLE_PROXY_GROUP, 'apple_proxy_custom'],

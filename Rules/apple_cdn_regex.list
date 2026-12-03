@@ -1,2 +1,2 @@
 # myProxyRules 自维护 Apple 通用 Akamai CDN CNAME 兜底正则规则集
-DOMAIN-REGEX,(^|\.)(apple\.(com|cn|com\.cn)|icloud\.(com|com\.cn)|mzstatic\.com|cdn-apple\.com|(ls|itunes|origin)-apple\.com)\.(?:(?:edgesuite|edgekey|akamaized)\.net(?:\.globalredir\.akadns\.net)?|akadns\.net)$
+DOMAIN-REGEX,(^|\.)(apple\.(com|cn|com\.cn)|icloud\.(com|com\.cn)|mzstatic\.com|cdn-apple\.com|(ls|(?:edge-)?itunes|origin)-apple\.com)\.(?:(?:edgesuite|edgekey|akamaized)\.net(?:\.globalredir\.akadns\.net)?|akadns\.net)$
