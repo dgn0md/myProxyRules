@@ -12,9 +12,6 @@ const {
 } = require('../tools/build-targets');
 const { build } = require('../tools/build');
 
-const appleCnUrl =
-  'https://raw.githubusercontent.com/SukkaW/Surge/0afc9c2ee92aadbf79ce1c9caf03f724135073ea/Source/non_ip/apple_cn.conf';
-
 test('generated clients use the Apple health-check URL', () => {
   const config = build().config;
   const url = 'https://www.apple.com/library/test/success.html';
@@ -45,17 +42,6 @@ test('AppleProxy uses native fallback when same-upstream variants are not equiva
     assert.equal(source.selection, 'client-native-fallback');
     assert.match(source.url, new RegExp('/' + pathTarget + '/AppleProxy/AppleProxy\\.list$'));
   }
-});
-
-test('Sukka Apple CN uses the same upstream rule file where supported', () => {
-  for (const target of ['surge', 'shadowrocket']) {
-    const source = resolveRuleSource(target, 'apple_cn');
-    assert.equal(source.url, appleCnUrl);
-    assert.equal(source.upstream, 'SukkaW/Surge');
-    assert.equal(source.selection, 'same-upstream-native-variant');
-    assert.equal(source.compatibilityVerified, true);
-  }
-  assert.equal(resolveRuleSource('quantumultx', 'apple_cn'), undefined);
 });
 
 test('generic Bett variants fall back to verified client-native sources', () => {
@@ -205,16 +191,30 @@ test('inline domain rule-sets expand into native client rules and Quantumult X D
     'amp-api.media.apple.com',
   ];
 
+  const appleDownloadHosts = [
+    'updates.cdn-apple.com',
+    'swcdn.apple.com',
+    'iosapps.itunes.apple.com',
+    'hls-svod.itunes.apple.com',
+    'download.developer.apple.com',
+    'store.storeimages.cdn-apple.com',
+  ];
+
   for (const text of [surge, shadowrocket]) {
+    assert.ok(!text.includes('apple_cn.conf'));
+    assert.ok(!text.includes('Other Apple Service'));
+    assert.match(text, /^Apple下载直连 = select, 直连,/m);
     for (const host of siriApiHosts)
       assert.ok(text.includes(`DOMAIN,${host},Siri Ai/Apple Intelligence`), `${host} missing from native rules`);
     for (const host of appleProxyHosts)
       assert.ok(text.includes(`DOMAIN,${host},AppleProxy`), `${host} missing from native AppleProxy rules`);
+    for (const host of appleDownloadHosts)
+      assert.ok(text.includes(`DOMAIN,${host},Apple下载直连`), `${host} missing from native Apple下载直连 rules`);
     assert.ok(!text.includes('DOMAIN,is1-ssl.mzstatic.com,'));
     assert.ok(!text.includes('DOMAIN,p156-acsegateway.icloud.com,'));
     assert.ok(text.includes('DOMAIN-SUFFIX,issuer.apple.com,Siri Ai/Apple Intelligence'));
     assert.ok(text.includes('DOMAIN-SUFFIX,icloud-content.com,Siri Ai/Apple Intelligence'));
-    assert.ok(text.includes('DOMAIN,updates.cdn-apple.com,直连'));
+    assert.ok(text.includes('/Apple/Apple.list,AppleProxy'));
     assert.ok(text.includes('DOMAIN,openai-api.arkoselabs.com,AI'));
     assert.ok(text.includes('DOMAIN-SUFFIX,cn,直连'));
     assert.ok(text.includes('DOMAIN,android.apis.google.com,FCM'));
@@ -224,12 +224,19 @@ test('inline domain rule-sets expand into native client rules and Quantumult X D
   }
   for (const text of [surge, shadowrocket, qx]) {
     assert.match(text, /COMPATIBILITY: omitted: block_foreign_quic /);
+    assert.match(text, /COMPATIBILITY: omitted: apple_download_direct regex CNAME rules /);
     assert.doesNotMatch(text, /^RULE-SET,block_foreign_quic,/m);
   }
+  assert.ok(!qx.includes('apple_cn.conf'));
+  assert.ok(!qx.includes('Other Apple Service'));
+  assert.match(qx, /^static = Apple下载直连, 直连,/m);
   for (const host of siriApiHosts)
     assert.ok(qx.includes(`host, ${host}, Siri Ai/Apple Intelligence`), `${host} missing from QX rules`);
   for (const host of appleProxyHosts)
     assert.ok(qx.includes(`host, ${host}, AppleProxy`), `${host} missing from QX AppleProxy rules`);
+  for (const host of appleDownloadHosts)
+    assert.ok(qx.includes(`host, ${host}, Apple下载直连`), `${host} missing from QX Apple下载直连 rules`);
+  assert.ok(qx.includes('/Apple/Apple.list, force-policy=AppleProxy, enabled=true'));
   assert.ok(!qx.includes('host, is1-ssl.mzstatic.com,'));
   assert.ok(!qx.includes('host, p156-acsegateway.icloud.com,'));
   assert.ok(qx.includes('host-suffix, issuer.apple.com, Siri Ai/Apple Intelligence'));

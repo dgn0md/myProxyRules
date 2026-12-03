@@ -1,0 +1,3 @@
+# myProxyRules 自维护 Twitter/X CDN CNAME 正则规则集
+DOMAIN-REGEX,(^|\.)(x\.com|twitter\.com|twimg\.com)\.(cdn\.cloudflare\.net|akamaized\.net|edgekey\.net|edgesuite\.net|akadns\.net)$
+DOMAIN-REGEX,(^|\.)(twitter|twimg)\.map\.fastly(lb)?\.net$

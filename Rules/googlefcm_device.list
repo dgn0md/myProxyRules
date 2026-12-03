@@ -1,0 +1,4 @@
+# myProxyRules 自维护 Google FCM Android 设备端点补充规则集
+DOMAIN,android.apis.google.com
+DOMAIN,device-provisioning.googleapis.com
+DOMAIN,firebaseinstallations.googleapis.com

@@ -9,6 +9,7 @@ const { build, readYaml } = require('./build');
 const ROOT = path.resolve(__dirname, '..');
 const SOURCE_CONFIG = path.join(ROOT, 'Config/mihomoConfig.yaml');
 const CLIENT_ROOT = path.join(ROOT, 'Config');
+const REPO_RULES_PREFIX = 'https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Rules/';
 const SUBSCRIPTION_PLACEHOLDER = 'https://example.invalid/replace-with-your-subscription';
 const DNS_CLOUDFLARE = 'https://cloudflare-dns.com/dns-query';
 const DNS_GOOGLE = 'https://dns.google/dns-query';
@@ -57,11 +58,6 @@ const CLIENT_RULE_CATEGORIES = {
   ehentai: 'EHentai',
   'category-ads-all': 'Advertising',
   apple_proxy: 'AppleProxy',
-};
-
-const SURGE_RULE_OVERRIDES = {
-  apple_cn:
-    'https://raw.githubusercontent.com/SukkaW/Surge/0afc9c2ee92aadbf79ce1c9caf03f724135073ea/Source/non_ip/apple_cn.conf',
 };
 
 const TARGET_SOURCE_NAMES = {
@@ -131,28 +127,6 @@ const RULE_SOURCE_REGISTRY = Object.fromEntries(
     ];
   }),
 );
-
-RULE_SOURCE_REGISTRY.apple_cn = {
-  upstream: 'SukkaW/Surge',
-  upstreamFormat: 'Surge rule list',
-  sameUpstream: {
-    surge: {
-      url: SURGE_RULE_OVERRIDES.apple_cn,
-      format: 'rule-set',
-      upstream: 'SukkaW/Surge',
-      selection: 'same-upstream-native-variant',
-      compatibilityVerified: true,
-    },
-    shadowrocket: {
-      url: SURGE_RULE_OVERRIDES.apple_cn,
-      format: 'rule-set',
-      upstream: 'SukkaW/Surge',
-      selection: 'same-upstream-native-variant',
-      compatibilityVerified: true,
-    },
-  },
-  fallback: {},
-};
 
 function sameUpstreamRuleCandidates(target, providerName, config) {
   const entry = RULE_SOURCE_REGISTRY[providerName];
@@ -273,6 +247,16 @@ function convertInlineRule(target, parsed) {
   return mappedType + ',' + value + ',' + policy + noResolve;
 }
 
+function readRepoRuleLines(provider) {
+  if (provider?.type !== 'http' || !provider.url?.startsWith(REPO_RULES_PREFIX)) return null;
+  const ruleFile = path.join(ROOT, 'Rules', provider.url.slice(REPO_RULES_PREFIX.length));
+  return fs
+    .readFileSync(ruleFile, 'utf8')
+    .split(/\r?\n/)
+    .map((entry) => entry.trim())
+    .filter((entry) => entry && !entry.startsWith('#'));
+}
+
 function appendRule(target, line, config, supported, omitted, mappedRemoteProviders) {
   const parsed = parseRule(line);
   if (parsed.type === 'MATCH') {
@@ -298,6 +282,32 @@ function appendRule(target, line, config, supported, omitted, mappedRemoteProvid
           options: parsed.options,
         });
         if (converted) supported.push(converted);
+      }
+      return;
+    }
+    const repoLines = readRepoRuleLines(provider);
+    if (repoLines) {
+      let hasRegex = false;
+      for (const entry of repoLines) {
+        const entryParts = entry.split(',');
+        const entryType = entryParts[0];
+        if (entryType === 'DOMAIN-REGEX' || entryType === 'AND') {
+          hasRegex = true;
+          continue;
+        }
+        const converted = convertInlineRule(target, {
+          parts: [entryType, entryParts[1], parsed.policy],
+          type: entryType,
+          policy: parsed.policy,
+          options: parsed.options,
+        });
+        if (converted) supported.push(converted);
+      }
+      if (hasRegex) {
+        omitted.push(
+          providerName +
+            ' regex CNAME rules are omitted because this client does not support portable DOMAIN-REGEX rule-sets.',
+        );
       }
       return;
     }
@@ -486,9 +496,19 @@ function addDnsMappings(config) {
     if (pattern.startsWith('rule-set:')) {
       for (const providerName of pattern.slice('rule-set:'.length).split(',')) {
         const provider = providers[providerName];
-        if (provider?.type !== 'inline' || provider.behavior !== 'domain' || !Array.isArray(provider.payload)) continue;
-        for (const entry of provider.payload) {
-          if (typeof entry === 'string' && entry) appendDomain(entry, urls);
+        if (provider?.type === 'inline' && provider.behavior === 'domain' && Array.isArray(provider.payload)) {
+          for (const entry of provider.payload) {
+            if (typeof entry === 'string' && entry) appendDomain(entry, urls);
+          }
+          continue;
+        }
+        const repoLines = readRepoRuleLines(provider);
+        if (repoLines) {
+          for (const entry of repoLines) {
+            if (entry.startsWith('DOMAIN,')) appendDomain(entry.slice('DOMAIN,'.length), urls);
+            else if (entry.startsWith('DOMAIN-SUFFIX,'))
+              appendDomain('+.' + entry.slice('DOMAIN-SUFFIX,'.length), urls);
+          }
         }
       }
       continue;

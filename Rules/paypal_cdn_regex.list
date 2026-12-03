@@ -1,0 +1,3 @@
+# myProxyRules 自维护 PayPal CDN CNAME 正则规则集
+DOMAIN-REGEX,(^|\.)(paypal\.com|paypalobjects\.com|venmo\.com|braintreegateway\.com)\.(edgekey|edgesuite|akamaized|akadns)\.net$
+DOMAIN-REGEX,(^|\.)paypal\.map\.fastly(lb)?\.net$

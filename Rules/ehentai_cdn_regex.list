@@ -1,0 +1,2 @@
+# myProxyRules 自维护 EHentai CDN CNAME 正则规则集
+DOMAIN-REGEX,(^|\.)(e-hentai\.org|exhentai\.org|ehgt\.org)\.cdn\.cloudflare\.net$

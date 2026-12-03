@@ -1,0 +1,2 @@
+# myProxyRules 自维护 Telegram CDN CNAME 正则规则集
+DOMAIN-REGEX,(^|\.)(telegram\.org|t\.me|telegram-cdn\.org)\.cdn\.cloudflare\.net$

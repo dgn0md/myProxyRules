@@ -8,6 +8,7 @@ const YAML = require('yaml');
 const RETRYABLE_STATUSES = new Set([403, 408, 425, 429, 500, 502, 503, 504]);
 const JSDELIVR_RULES_PREFIX = 'https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/';
 const UPSTREAM_RULES_PREFIX = 'https://raw.githubusercontent.com/appshubcc/bett-rules/meta/geo/';
+const REPO_RULES_PREFIX = 'https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Rules/';
 
 function upstreamUrl(url) {
   return url.startsWith(JSDELIVR_RULES_PREFIX)
@@ -69,8 +70,17 @@ async function run() {
   async function worker() {
     while (cursor < entries.length) {
       const [name, spec] = entries[cursor++];
-      const { response, source } = await fetchRule(name, spec.url);
-      const bytes = Buffer.from(await response.arrayBuffer());
+      let bytes;
+      let source = spec.url;
+      if (spec.url.startsWith(REPO_RULES_PREFIX)) {
+        const localRuleFile = path.resolve(__dirname, '..', 'Rules', spec.url.slice(REPO_RULES_PREFIX.length));
+        if (!fs.existsSync(localRuleFile)) throw new Error(`${name}: missing local repo rule file ${localRuleFile}`);
+        bytes = fs.readFileSync(localRuleFile);
+      } else {
+        const fetched = await fetchRule(name, spec.url);
+        source = fetched.source;
+        bytes = Buffer.from(await fetched.response.arrayBuffer());
+      }
       const digest = createHash('sha256').update(bytes).digest('hex');
       if (spec.format === 'mrs') {
         // MRS is Zstandard-compressed; semantic validation is done by native-check.js with Mihomo.
@@ -82,12 +92,31 @@ async function run() {
           .split(/\r?\n/)
           .map((line) => line.trim())
           .filter((line) => line && !line.startsWith('#'));
-        if (
-          !lines.length ||
-          lines.some(
-            (line) => !/^DOMAIN(?:-SUFFIX)?,[a-z0-9.-]+$/i.test(line) && !/^DOMAIN-WILDCARD,[a-z0-9.*?-]+$/i.test(line),
-          )
-        )
+        const validTextLine = (line) => {
+          if (/^DOMAIN(?:-SUFFIX)?,[a-z0-9.-]+$/i.test(line) || /^DOMAIN-WILDCARD,[a-z0-9.*?-]+$/i.test(line))
+            return true;
+          if (/^DOMAIN-KEYWORD,[^\s,]+$/i.test(line)) return true;
+          if (/^DOMAIN-REGEX,[^\s,]+$/i.test(line)) {
+            try {
+              new RegExp(line.slice('DOMAIN-REGEX,'.length), 'i');
+              return true;
+            } catch {
+              return false;
+            }
+          }
+          const andMatch = /^AND,\(\(DOMAIN-REGEX,(.+?)\),\(NOT,\(\(DOMAIN-REGEX,(.+?)\)\)\)\)$/.exec(line);
+          if (andMatch) {
+            try {
+              new RegExp(andMatch[1], 'i');
+              new RegExp(andMatch[2], 'i');
+              return true;
+            } catch {
+              return false;
+            }
+          }
+          return false;
+        };
+        if (!lines.length || lines.some((line) => !validTextLine(line)))
           throw new Error(`${name}: invalid domain-only classical rules`);
       } else if (spec.format === 'yaml' && spec.behavior === 'classical') {
         validateYamlClassicalRules(name, bytes);

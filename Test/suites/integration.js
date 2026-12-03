@@ -251,36 +251,6 @@ function runIntegrationTests(h, api, fx, loadScript, scriptFile) {
       }
     }
   });
-  h.test('极简模式保留 Apple 特例所需地区组且 MATCH 走默认代理', () =>
-    withOptions(api, { 极简分流: true }, () => {
-      const out = api.main(fx.typicalSubscription());
-      const groups = out['proxy-groups'];
-      h.assertDeep(
-        groups.map((g) => g.name),
-        [
-          'GLOBAL',
-          'Siri Ai/Apple Intelligence',
-          '默认代理',
-          '自动选择ex(大陆&香港)',
-          '直连',
-          '日本',
-          '日本-自动选择',
-          '美国',
-          '美国-自动选择',
-          '新加坡',
-          '新加坡-自动选择',
-          '台湾',
-          '台湾-自动选择',
-        ],
-        '极简模式生成 Apple AI/Siri 所需且排除香港的地区组',
-      );
-      h.assert(!out.dns['fake-ip-filter'].includes('rule-set:googlefcm'), '不应注入 FCM fake-IP 规则');
-      h.assert(
-        !out.rules.some((rule) => /,(Google|AI|Telegram|海外游戏|BT\/PT|AdBlock)$/.test(rule)),
-        '不应生成分流规则',
-      );
-    }),
-  );
   h.test('过滤高倍率=true → 移除高倍率节点及组', () =>
     withOptions(api, { 过滤高倍率: true }, () => {
       const out = api.main(fx.minimalSubscription());

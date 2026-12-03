@@ -14,6 +14,7 @@ const MIHOMO_LOCK = JSON.parse(fs.readFileSync(path.join(__dirname, 'mihomo.lock
 const LOCAL = path.join(ROOT, '.local');
 const TOOLCHAIN = path.join(LOCAL, 'toolchain');
 const RULES_DIR = path.join(LOCAL, 'rules');
+const REPO_RULES_PREFIX = 'https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Rules/';
 const OS = process.platform === 'darwin' ? 'darwin' : process.platform === 'linux' ? 'linux' : process.platform;
 const ARCH = process.arch === 'x64' ? 'x64' : process.arch;
 const PLATFORM = OS + '-' + ARCH;
@@ -131,6 +132,10 @@ function rulesAreComplete() {
       if (!fs.existsSync(entry.file)) return false;
       const data = fs.readFileSync(entry.file);
       const item = recorded.get(entry.name);
+      if (entry.url.startsWith(REPO_RULES_PREFIX)) {
+        const repoRule = path.join(ROOT, 'Rules', entry.url.slice(REPO_RULES_PREFIX.length));
+        if (!fs.existsSync(repoRule) || sha256(data) !== sha256(fs.readFileSync(repoRule))) return false;
+      }
       return (
         data.length > 16 && item?.url === entry.url && item?.bytes === data.length && item?.sha256 === sha256(data)
       );

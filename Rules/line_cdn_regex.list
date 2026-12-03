@@ -1,0 +1,2 @@
+# myProxyRules 自维护 Line CDN CNAME 正则规则集
+DOMAIN-REGEX,(^|\.)(line\.me|line-scdn\.net|line-apps\.com|line-cdn\.net|linecorp\.com)\.(akamaized|edgesuite|edgekey|akadns)\.net$

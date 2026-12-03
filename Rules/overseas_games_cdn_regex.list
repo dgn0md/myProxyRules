@@ -1,0 +1,3 @@
+# myProxyRules 自维护海外游戏平台 CDN CNAME 正则规则集
+DOMAIN-REGEX,(^|\.)(steampowered\.com|steamcommunity\.com|steamstatic\.com|epicgames\.com|playstation\.(com|net)|nintendo\.(com|net)|battle\.net|riotgames\.com)\.(edgesuite|edgekey|akamaized|akadns)\.net$
+DOMAIN-REGEX,^epicgames-download[0-9]+\.akamaized\.net$

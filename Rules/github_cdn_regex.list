@@ -1,0 +1,4 @@
+# myProxyRules 自维护 GitHub CDN CNAME 与存储资源正则规则集
+DOMAIN-REGEX,(^|\.)(github\.com|githubassets\.com|githubusercontent\.com)\.(edgekey|edgesuite|akamaized|akadns)\.net$
+DOMAIN-REGEX,(^|\.)github\.(map\.fastly(lb)?|global\.ssl\.fastly)\.net$
+DOMAIN-REGEX,^(productionresultssa[0-9]+|(maven|npm|nuget|rubygems)registryv2prod)\.blob\.core\.windows\.net$

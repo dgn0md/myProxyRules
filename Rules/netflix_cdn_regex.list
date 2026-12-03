@@ -1,0 +1,2 @@
+# myProxyRules 自维护 Netflix CDN CNAME 正则规则集
+DOMAIN-REGEX,(^|\.)(netflix\.(com|net)|nflxext\.com|nflximg\.(com|net)|nflxso\.net|nflxvideo\.net)\.(edgesuite|edgekey|akamaized|akadns)\.net$

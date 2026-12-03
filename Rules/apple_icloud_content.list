@@ -1,0 +1,2 @@
+# myProxyRules 自维护国际 iCloud Content 域名规则集（不加入 fake-ip-filter）
+DOMAIN-SUFFIX,icloud-content.com

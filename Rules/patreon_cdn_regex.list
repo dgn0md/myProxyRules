@@ -1,0 +1,2 @@
+# myProxyRules 自维护 Patreon CDN CNAME 正则规则集
+DOMAIN-REGEX,(^|\.)(patreon\.com|patreonusercontent\.com)\.cdn\.cloudflare\.net$

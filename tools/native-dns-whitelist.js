@@ -12,12 +12,29 @@ const { build } = require('./build');
 const { fixtures, freePort } = require('./runtime-routing');
 const { createSnapshotReader, matchesDomain } = require('./native-snapshot');
 
+const REPO_RULES_PREFIX = 'https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Rules/';
+
 function matchesInlineDomain(pattern, host) {
   if (pattern.startsWith('+.')) {
     const suffix = pattern.slice(2).toLowerCase();
     return host === suffix || host.endsWith(`.${suffix}`);
   }
   return pattern.toLowerCase() === host;
+}
+
+function readRepoDomainEntries(provider) {
+  if (provider?.type !== 'http' || !provider.url?.startsWith(REPO_RULES_PREFIX)) return [];
+  const file = path.resolve(__dirname, '..', 'Rules', provider.url.slice(REPO_RULES_PREFIX.length));
+  return fs
+    .readFileSync(file, 'utf8')
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter((line) => line && !line.startsWith('#'))
+    .flatMap((line) => {
+      if (line.startsWith('DOMAIN,')) return [line.slice('DOMAIN,'.length)];
+      if (line.startsWith('DOMAIN-SUFFIX,')) return [`+.${line.slice('DOMAIN-SUFFIX,'.length)}`];
+      return [];
+    });
 }
 
 function hasLiteralDnsPolicy(config, host) {
@@ -30,11 +47,10 @@ function hasLiteralDnsPolicy(config, host) {
         .some((name) => {
           if (name === 'cn_tld') return false;
           const provider = providers[name];
-          return (
-            provider?.type === 'inline' &&
-            provider.behavior === 'domain' &&
-            provider.payload.some((entry) => matchesInlineDomain(entry, host))
-          );
+          if (provider?.type === 'inline' && provider.behavior === 'domain') {
+            return provider.payload.some((entry) => matchesInlineDomain(entry, host));
+          }
+          return readRepoDomainEntries(provider).some((entry) => matchesInlineDomain(entry, host));
         });
     }
     return matchesInlineDomain(key, host);
@@ -52,7 +68,13 @@ function readDomesticDnsSamples(snapshotReader, config) {
   const providers = config['rule-providers'];
   assert.ok(providers.domestic_vendors, 'missing domestic_vendors rule-set');
   const modules = Object.keys(providers)
-    .filter((name) => providers[name].type !== 'inline' && name.startsWith('domestic_') && !name.endsWith('_noncn'))
+    .filter(
+      (name) =>
+        providers[name].type !== 'inline' &&
+        name.startsWith('domestic_') &&
+        !name.endsWith('_noncn') &&
+        Object.hasOwn(providers, `${name}_noncn`),
+    )
     .map((sourceProvider) => {
       const full = snapshotReader.read(sourceProvider);
       const overseas = snapshotReader.read(`${sourceProvider}_noncn`);
@@ -262,7 +284,6 @@ async function verifyDnsWhitelist({ binary, rulesDir, temp, snapshotReader }) {
   const modes = [
     { name: 'provider', options: {} },
     { name: 'expanded', options: {}, expanded: true },
-    { name: 'minimal', options: { 极简分流: true } },
     { name: 'overseas-games-off', options: { 海外游戏: false } },
     { name: 'domestic-route-off', options: { 国内服务优先直连: false } },
     {
@@ -396,15 +417,12 @@ async function verifyDnsWhitelist({ binary, rulesDir, temp, snapshotReader }) {
               ['res.cdn.office.net', true],
               [
                 'dl.steam.clngaa.com',
-                (!options.极简分流 &&
-                  options.海外游戏 !== false &&
-                  matchesDomain(gameDownloadCn, 'dl.steam.clngaa.com')) ||
+                (options.海外游戏 !== false && matchesDomain(gameDownloadCn, 'dl.steam.clngaa.com')) ||
                   matchesDomain(geolocationCn, 'dl.steam.clngaa.com'),
               ],
               [
                 'alibaba.cdn.steampipe.steamcontent.com',
-                (!options.极简分流 &&
-                  options.海外游戏 !== false &&
+                (options.海外游戏 !== false &&
                   matchesDomain(gameDownloadCn, 'alibaba.cdn.steampipe.steamcontent.com')) ||
                   matchesDomain(geolocationCn, 'alibaba.cdn.steampipe.steamcontent.com'),
               ],
@@ -422,16 +440,24 @@ async function verifyDnsWhitelist({ binary, rulesDir, temp, snapshotReader }) {
               ['mesu.apple.com', false],
               ['mesu-cdn.origin-apple.com.akadns.net', false],
               ['api.smoot.apple.cn', false],
-              ['updates.cdn-apple.com', false],
-              ['updates.cdn-apple.com.akamaized.net', false],
+              ['updates.cdn-apple.com', true],
+              ['updates.cdn-apple.com.akamaized.net', true],
+              ['updates.cdn-apple.com.w.kunlunsl.com', true],
+              ['swcdn.apple.com', true],
+              ['swcdn.apple.com.chinacache.net', true],
+              ['iosapps.itunes.apple.com', true],
+              ['hls-svod.itunes.apple.com', true],
+              ['is-ssl.mzstatic.com-cn-lb.itunes-apple.com.akadns.net', true],
               ['gs-loc-cn.apple.com', false],
               ['gspe79-cn-ssl.ls.apple.com', false],
               ['cl4-cn.apple.com', false],
               ['routing-probe.apzones.com', false],
               ['routing-probe.notapzones.com', false],
-              ['device-provisioning.googleapis.com', !options.极简分流],
+              ['ocsp2.apple.com', false],
+              ['cstat.cdn-apple.com', false],
+              ['device-provisioning.googleapis.com', true],
               ['fcm.googleapis.com', false],
-              ['routing-probe.msftidentity.com', !options.极简分流],
+              ['routing-probe.msftidentity.com', true],
               ['production-copilot-host-centralus-02.webpubsub.azure.com', false],
               ['productionresultssa30.blob.core.windows.net', false],
             ];

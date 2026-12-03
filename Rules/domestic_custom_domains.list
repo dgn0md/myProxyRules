@@ -1,0 +1,4 @@
+# myProxyRules 自维护国内直连补充域名规则集
+DOMAIN,fsend.cn
+DOMAIN,international-gfe.download.nvidia.com
+DOMAIN-SUFFIX,ctaiot.com

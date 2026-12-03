@@ -1,0 +1,2 @@
+# myProxyRules 自维护 PikPak CDN CNAME 正则规则集
+DOMAIN-REGEX,(^|\.)(mypikpak\.(com|net)|pikpakdrive\.com)\.cdn\.cloudflare\.net$

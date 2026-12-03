@@ -45,15 +45,12 @@ function configure(api, settings) {
     自动选择: '排除大陆香港自动选',
     '自动选择ex(大陆&香港)': '排除大陆香港自动选',
     'Siri Ai/Apple Intelligence': 'Apple智能分流',
-    'Other Apple Service': 'Apple其他服务',
     Apple海外媒体: 'Apple媒体代理',
     Apple模型下载直连: 'Apple下载直连',
-    Apple服务默认直连: 'Apple其他默认直连',
     Steam: '海外游戏',
     严格加密DNS: '严格DNS校验',
     代理IPV4优先: '节点IPv4优先',
     代理IPV6优先: '节点IPv6优先',
-    极简国内外分流模式: '极简分流',
     生成地区自动选择组: '地区测速组',
     隐藏地区手动选择组: '隐藏地区手选组',
     生成高低倍率组: '倍率节点组',
@@ -63,7 +60,6 @@ function configure(api, settings) {
     过滤高倍率节点: '过滤高倍率',
     过滤非地区节点: '过滤公告信息项',
     屏蔽代理QUIC流量: '拦截代理QUIC',
-    Apple: 'Apple其他服务',
     Apple智能: 'Apple智能分流',
     Siri: 'Apple智能分流',
     'Apple Product地区': 'AppleProxy',
@@ -88,6 +84,13 @@ function configure(api, settings) {
     'Steam下载解析',
     'Steam下载DNS',
     '拦截SiriQUIC',
+    '极简分流',
+    '极简国内外分流模式',
+    'Apple其他默认直连',
+    'Apple服务默认直连',
+    'Apple其他服务',
+    'Other Apple Service',
+    'Apple',
   ]);
   const migratedOptions = new Map();
   for (const [key, value] of Object.entries(options)) {
@@ -218,14 +221,14 @@ function render(config, api, settings) {
   const options = doc.getIn(['x-myProxyRules', 'options'], true);
   for (const pair of options.items) pair.value.comment = ' ' + (descriptions[pair.key.value] || '');
   const comments = {
-    dns: 'DNS：显式直连域名规则、geolocation-cn、国内服务 AND NOT 海外子集、.cn 后缀直连规则、白名单、代理节点域名引导和 Apple 国内例外使用阿里/腾讯 DoH；服务组目标的 DNS 请求经对应组选择出口；普通默认查询使用 Cloudflare 和 Google 的 HTTPS/TCP DoH。厂商与 .cn DNS policy 随国内服务优先直连开关启停。default-nameserver 使用阿里/腾讯 IP DoH 仅作域名端点启动解析。',
+    dns: 'DNS：显式直连域名规则、Apple下载直连（默认直连时）、geolocation-cn、国内服务 AND NOT 海外子集、.cn 后缀直连规则、白名单和代理节点域名引导使用阿里/腾讯 DoH；非下载类 Apple 域名随 Siri 组解析，其他服务组目标经对应组选择出口；普通默认查询使用 Cloudflare 和 Google 的 HTTPS/TCP DoH。厂商与 .cn DNS policy 随国内服务优先直连开关启停。default-nameserver 使用阿里/腾讯 IP DoH 仅作域名端点启动解析。',
     tun: 'TUN 接管 TCP/UDP 53；strict-route 在支持的平台防多网卡旁路。关闭 TUN 需上级 DNS 接管。',
     'proxy-providers': '填入 Clash/Mihomo 订阅 URL；静态 provider 模式不能读取机场的顶层 DNS/hosts。',
     proxies: '自定义节点与五种直连出口；链式落地须在 x-myProxyRules.customProxies 配置并重新生成。',
     'proxy-groups': '全量服务/地区/倍率/家宽组。静态地区无节点时回退 REJECT；脚本只生成有节点的组。',
     'rule-providers': '远程 MRS/文本规则每日更新；DNS 白名单独立于路由；本地 inline 规则随配置更新。',
     rules:
-      '顺序：DNS 接管 → 代理 QUIC 拒绝（豁免国内和显式直连）→ Apple 精确域名例外 → 广告/国内服务 → 服务域名 → 海外域名 → Apple IP → 私网 IP → 其他服务 IP → CN IP → 兜底。',
+      '顺序：DNS 接管 → 代理 QUIC 拒绝（豁免国内、显式直连与默认直连的 Apple下载直连）→ Apple下载直连/Siri/AppleProxy 精确入口 → 广告/国内前置直连/服务域名 → 通用 Apple 兜底（AppleProxy）→ 国内 CDN/国内厂商/海外域名 → Apple IP → 私网 IP → 其他服务 IP → CN IP → 兜底。',
   };
   for (const [key, comment] of Object.entries(comments)) {
     const value = doc.get(key, true);

@@ -1,0 +1,4 @@
+# myProxyRules 自维护 Emby 补充域名与关键字规则集
+DOMAIN-SUFFIX,mb3admin.com
+DOMAIN-SUFFIX,nubebelle.com
+DOMAIN-KEYWORD,emby

@@ -1,0 +1,4 @@
+# myProxyRules 自维护 Spotify CDN CNAME 正则规则集
+DOMAIN-REGEX,(^|\.)(spotify\.com|scdn\.co|spotifycdn\.(com|net))\.(akamaized\.net|edgekey\.net|edgesuite\.net|akadns\.net|cdn\.cloudflare\.net)$
+DOMAIN-REGEX,^(audio|heads)[a-z0-9-]*-spotify-com\.akamaized\.net$
+DOMAIN-REGEX,(^|\.)spotify\.map\.fastly(lb)?\.net$

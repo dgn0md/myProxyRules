@@ -40,7 +40,12 @@
     { "type": "DOMAIN", "domain": "mask-api.icloud.com", "route": "Apple智能", "status": "configured" },
     { "type": "DOMAIN", "domain": "mask.icloud.com", "route": "Apple智能", "status": "configured" },
     { "type": "DOMAIN", "domain": "mask-h2.icloud.com", "route": "Apple智能", "status": "configured" },
-    { "type": "DOMAIN", "domain": "ss-cleanup-proxy-prod.us-east-1m.app.apple.com", "route": "Apple智能", "status": "configured" },
+    {
+      "type": "DOMAIN",
+      "domain": "ss-cleanup-proxy-prod.us-east-1m.app.apple.com",
+      "route": "Apple智能",
+      "status": "configured"
+    },
     { "type": "DOMAIN-SUFFIX", "domain": "app.apple.com", "route": "Apple智能", "status": "configured" },
     { "type": "DOMAIN-SUFFIX", "domain": "apple-relay.apple.com", "route": "Apple智能", "status": "configured" },
     { "type": "DOMAIN-SUFFIX", "domain": "apple-relay.cloudflare.com", "route": "Apple智能", "status": "configured" },

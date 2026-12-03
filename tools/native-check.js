@@ -123,7 +123,11 @@ async function run() {
     const snapshotReader = createSnapshotReader({ binary, rulesDir, temp, providers });
     const modules = [];
     for (const name of Object.keys(providers).filter(
-      (name) => providers[name].type !== 'inline' && name.startsWith('domestic_') && !name.endsWith('_noncn'),
+      (name) =>
+        providers[name].type !== 'inline' &&
+        name.startsWith('domestic_') &&
+        !name.endsWith('_noncn') &&
+        Object.hasOwn(providers, `${name}_noncn`),
     )) {
       const full = snapshotReader.read(name);
       const overseasProvider = providers[`${name}_noncn`];
@@ -179,8 +183,8 @@ async function run() {
     config['mixed-port'] = proxyPort;
     config['external-controller'] = `127.0.0.1:${port}`;
     const appleTrialCases = [
-      ['swcdn.apple.com', '美国', 'apple'],
-      ['smp-device-content.apple.com', '美国', 'apple'],
+      ['swcdn.apple.com', '美国', 'apple_download_direct'],
+      ['updates.cdn-apple.com', '美国', 'apple_download_direct'],
     ];
     for (const [host] of [...CASES, ...appleTrialCases]) config.hosts[host] = '127.0.0.1';
     config.hosts[appleTvSample] = '127.0.0.1';
@@ -295,7 +299,7 @@ async function run() {
       );
       assert.equal(proxies.AppleProxy.now, '美国');
       assert.equal(proxies['Siri Ai/Apple Intelligence'].now, '美国');
-      assert.equal(proxies['Other Apple Service'].now, '直连');
+      assert.equal(proxies['Apple下载直连'].now, '直连');
       assert.equal(proxies.Microsoft.now, '默认代理');
       assert.equal(proxies.FCM.now, '默认代理');
       assert.equal(proxies.Google.now, '美国');
@@ -339,15 +343,17 @@ async function run() {
       assert.ok(appleProxyRoute, 'no AppleProxy snapshot member reached its dynamic provider');
       const downloadsProxied = build({ settings: { options: { Apple下载直连: false } } }).config;
       await reloadRules(downloadsProxied.rules, 'Apple download proxy routing');
-      const [downloadRoute] = await verifyRouting({
+      const downloadFallbackRoutes = await verifyRouting({
         port: proxyPort,
         sinkPort: local.sinkPort,
         track: local.track,
         api,
-        cases: [['assets.cdn-apple.com', null]],
+        cases: [
+          ['assets.cdn-apple.com', 'AppleProxy', 'apple_proxy'],
+          ['swcdn.apple.com', 'AppleProxy', 'apple'],
+        ],
       });
-      assert.equal(downloadRoute.payload, 'apple_proxy', JSON.stringify(downloadRoute));
-      assert.ok(downloadRoute.chains.includes('AppleProxy'), JSON.stringify(downloadRoute));
+      assert.equal(downloadFallbackRoutes.length, 2);
       await reloadRules(config.rules, 'default Apple download routing');
       for (const [group, member] of selections) {
         if (!proxies[group]?.all?.includes(member)) throw new Error(`${group} 不包含 ${member}`);
@@ -390,12 +396,12 @@ async function run() {
             }),
         );
       }
-      const selected = await fetch(`http://127.0.0.1:${port}/proxies/Other%20Apple%20Service`, {
+      const selected = await fetch(`http://127.0.0.1:${port}/proxies/${encodeURIComponent('Apple下载直连')}`, {
         method: 'PUT',
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({ name: '美国' }),
       });
-      assert.equal(selected.status, 204, 'cannot select Apple proxy for trial');
+      assert.equal(selected.status, 204, 'cannot select Apple download proxy for trial');
       const appleTrial = await verifyRouting({
         port: proxyPort,
         sinkPort: local.sinkPort,
@@ -446,12 +452,7 @@ async function run() {
         domesticModuleCases.push([witness, source]);
         if (excluded) domesticModuleCases.push([excluded, null]);
       }
-      const domesticModes = [
-        {},
-        { 极简分流: true },
-        { 国内服务优先直连: false },
-        { 极简分流: true, 国内服务优先直连: false },
-      ];
+      const domesticModes = [{}, { 国内服务优先直连: false }];
       for (const options of domesticModes) {
         // Keep the same local sinks, hosts and file snapshots; reload production routing for each mode.
         const rules = build({ settings: { options } }).config.rules;

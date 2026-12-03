@@ -1,0 +1,7 @@
+# myProxyRules 自维护 TikTok 补充域名与 CDN CNAME 正则规则集
+DOMAIN-SUFFIX,byteoversea.com
+DOMAIN-SUFFIX,ibytedtos.com
+DOMAIN-SUFFIX,ibyteimg.com
+DOMAIN-SUFFIX,tiktokapis.com
+DOMAIN-REGEX,(^|\.)(tiktok(cdn(-us|-eu)?|v|w)?\.(com|us|eu)|ttlivecdn\.com|ttwstatic\.com|byteoversea\.com|ibytedtos\.com|ibyteimg\.com)\.(akamaized\.net|edgekey\.net|edgesuite\.net|akadns\.net|cdn\.cloudflare\.net|([a-z0-9-]+\.)?worldfcdn2?\.com)$
+DOMAIN-REGEX,^[a-z0-9-]+-tiktok(cdn|v)[a-z0-9-]*\.(akamaized\.net|edgekey\.net|edgesuite\.net|akadns\.net)$

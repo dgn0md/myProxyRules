@@ -1,0 +1,10 @@
+# myProxyRules 自维护 Microsoft 365 国际端点补充规则集
+DOMAIN-SUFFIX,onmicrosoft.com
+DOMAIN-SUFFIX,lync.com
+DOMAIN-SUFFIX,msftidentity.com
+DOMAIN,clientconfig.microsoftonline-p.net
+DOMAIN-SUFFIX,msauthimages.net
+DOMAIN-SUFFIX,phonefactor.net
+DOMAIN-SUFFIX,azurerms.com
+DOMAIN-SUFFIX,powerapps.com
+DOMAIN-SUFFIX,cortana.ai

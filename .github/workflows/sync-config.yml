@@ -19,6 +19,7 @@ on:
       - Config/shadowrocket/profile.cdn.conf
       - Config/quantumultx/profile.conf
       - Config/quantumultx/profile.cdn.conf
+      - Rules/**
       - tools/build.js
       - tools/build-targets.js
       - tools/build-cdn-script.js
