@@ -183,8 +183,8 @@ async function run() {
     config['mixed-port'] = proxyPort;
     config['external-controller'] = `127.0.0.1:${port}`;
     const appleTrialCases = [
-      ['swcdn.apple.com', '美国', 'apple_upload_download_direct'],
-      ['updates.cdn-apple.com', '美国', 'apple_upload_download_direct'],
+      ['swcdn.apple.com', '美国', 'apple_bulk_direct'],
+      ['updates.cdn-apple.com', '美国', 'apple_bulk_direct'],
     ];
     for (const [host] of [...CASES, ...appleTrialCases]) config.hosts[host] = '127.0.0.1';
     config.hosts[appleTvSample] = '127.0.0.1';
@@ -299,7 +299,7 @@ async function run() {
       );
       assert.equal(proxies.AppleProxy.now, '美国');
       assert.equal(proxies['Siri Ai/Apple Intelligence'].now, '美国');
-      assert.equal(proxies['苹果上传下载直连'].now, '直连');
+      assert.equal(proxies['苹果大流量直连'].now, '直连');
       assert.equal(proxies.Microsoft.now, '默认代理');
       assert.equal(proxies.FCM.now, '默认代理');
       assert.equal(proxies.Google.now, '美国');
@@ -341,7 +341,7 @@ async function run() {
         }
       }
       assert.ok(appleProxyRoute, 'no AppleProxy snapshot member reached its dynamic provider');
-      const downloadsProxied = build({ settings: { options: { 苹果上传下载直连: false } } }).config;
+      const downloadsProxied = build({ settings: { options: { 苹果大流量直连: false } } }).config;
       await reloadRules(downloadsProxied.rules, 'Apple download proxy routing');
       const downloadFallbackRoutes = await verifyRouting({
         port: proxyPort,
@@ -396,7 +396,7 @@ async function run() {
             }),
         );
       }
-      const selected = await fetch(`http://127.0.0.1:${port}/proxies/${encodeURIComponent('苹果上传下载直连')}`, {
+      const selected = await fetch(`http://127.0.0.1:${port}/proxies/${encodeURIComponent('苹果大流量直连')}`, {
         method: 'PUT',
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({ name: '美国' }),

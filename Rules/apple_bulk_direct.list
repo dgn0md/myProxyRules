@@ -1,8 +1,8 @@
-# myProxyRules 自维护苹果大文件与媒体上传下载直连规则集
+# myProxyRules 自维护苹果大流量直连规则集
 # 仅覆盖 OS/系统更新、App Store 安装包、Apple TV、iTunes、Apple Music 大文件与媒体分发域名，
-# 以及保守范围的 iCloud 照片/视频/iCloud Drive/整机备份纯数据面（blobstore.apple.com、p*-content、p*-uploadphotosws、p*-backupws），
+# 以及保守范围的 iCloud 照片/视频/iCloud Drive/整机备份纯数据面（blobstore.apple.com、p*-content、p*-uploadphotosws、p*-backupws、icloud-content.com 区域分片存储机房节点及 cvws.icloud-content.com / cvws.apple-dns.net），
 # 以及对应的全球（Akamai / aaplimg.com / akadns.net / apple-dns.net）与中国大陆（阿里云昆仑 / 网宿 / 蓝汛 / 腾讯 CDN / 金山云等）CDN CNAME。
-# 严格剔除 icloud-content.com（保留在 Siri 组）、sharedstreams、控制面元数据域（gateway/setup/ckdatabasews/drivews/docws/btserver/acsegateway）、定位（ls/gs-loc/cl*）、搜索（smoot）、账号认证（gsa/gsas）、证书校验（ocsp2）、遥测（cstat）、apps.mzstatic.com 及非传输类 .cn 域。
+# 严格剔除其余 icloud-content.com 子域（保留在 Siri 组）、gcs-*.content-storage-*.googleapis.com（保留在 Google 组）、sharedstreams、控制面元数据域（gateway/setup/ckdatabasews/drivews/docws/btserver/acsegateway）、定位（ls/gs-loc/cl*）、搜索（smoot）、账号认证（gsa/gsas）、证书校验（ocsp2）、遥测（cstat）、apps.mzstatic.com 及非传输类 .cn 域。
 
 # --- OS / 软件更新 / 系统资源 / 开发者大文件下载 ---
 DOMAIN,updates.cdn-apple.com
@@ -48,8 +48,10 @@ DOMAIN,misc-assets.itunes.apple.com
 DOMAIN,pd.itunes.apple.com
 DOMAIN,pd-nk.itunes.apple.com
 
-# --- iCloud 照片/Drive/备份大流量数据面（不含 icloud-content.com、sharedstreams 与控制面元数据）---
+# --- iCloud 照片/Drive/备份大流量数据面（不含其余 icloud-content.com、sharedstreams、GCS 与控制面元数据）---
 DOMAIN-SUFFIX,blobstore.apple.com
+DOMAIN,cvws.icloud-content.com
+DOMAIN,cvws.apple-dns.net
 
 # --- 全球及中国大陆 Apple 上传下载/媒体 CDN CNAME 正则（含 -cn / -china 下载节点）---
 # cdn-apple.com 下载域（含 store.storeimages）及其 Akamai / 国内 CDN / aaplimg.com CNAME
@@ -73,3 +75,7 @@ DOMAIN-REGEX,^(?:p[0-9]+-)?(?:content|uploadphotosws|backupws)-(?:icloud-com|app
 
 # blobstore.apple.com 块存储 CDN CNAME（主体域名由上方 DOMAIN-SUFFIX 覆盖）
 DOMAIN-REGEX,^(?:[a-z0-9-]+\.)*blobstore(?:\.(?:origin-)?apple\.com\.(?:(?:edgesuite|edgekey|akamaized)\.net(?:\.globalredir\.akadns\.net)?|akadns\.net|(?:[a-z0-9-]+\.)*(?:kunlun[a-z0-9-]*\.com|alikunlun\.com|cdngslb\.com|lxdns\.com|wscdns\.com|wsglb0\.com|ourwebcdn\.com|chinacache\.net|ccgslb\.(?:com\.cn|net)|cdn\.dnsv1\.com(?:\.cn)?|tdnsv[0-9]+\.com|(?:ks-cdn|ksyuncdn)\.com))|(?:-apple-com)?\.(?:[a-z0-9-]+\.)*aaplimg\.com)$
+
+# iCloud Content 区域分片存储机房节点（如 ussjc1 / sesto4 / edge-013.hkhkg2）与 cvws 及对应 CDN CNAME（其余 icloud-content.com 保留在 Siri 组）
+DOMAIN-REGEX,^(?:(?:edge-[0-9]+\.)?[a-z]{5}[0-9]+|cvws(?:-[0-9]+)?)\.(?:icloud-content\.com(?:\.(?:(?:edgesuite|edgekey|akamaized)\.net(?:\.globalredir\.akadns\.net)?|akadns\.net|(?:[a-z0-9-]+\.)*(?:kunlun[a-z0-9-]*\.com|alikunlun\.com|cdngslb\.com|lxdns\.com|wscdns\.com|wsglb0\.com|ourwebcdn\.com|chinacache\.net|ccgslb\.(?:com\.cn|net)|cdn\.dnsv1\.com(?:\.cn)?|tdnsv[0-9]+\.com|(?:ks-cdn|ksyuncdn)\.com)))?|(?:fe[0-9]*\.)?apple-dns\.net(?:\.(?:(?:edgesuite|edgekey|akamaized)\.net(?:\.globalredir\.akadns\.net)?|akadns\.net|(?:[a-z0-9-]+\.)*(?:kunlun[a-z0-9-]*\.com|alikunlun\.com|cdngslb\.com|lxdns\.com|wscdns\.com|wsglb0\.com|ourwebcdn\.com|chinacache\.net|ccgslb\.(?:com\.cn|net)|cdn\.dnsv1\.com(?:\.cn)?|tdnsv[0-9]+\.com|(?:ks-cdn|ksyuncdn)\.com)))?|(?:[a-z0-9-]+\.)*aaplimg\.com)$
+DOMAIN-REGEX,^(?:(?:edge-[0-9]+\.)?[a-z]{5}[0-9]+|cvws(?:-[0-9]+)?)-(?:icloud-content-com|apple-dns-net)\.(?:[a-z0-9-]+\.)*aaplimg\.com$

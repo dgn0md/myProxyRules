@@ -1,10 +1,10 @@
 # myProxyRules Mihomo 全量静态配置
 # 来源：最初基于 AIsouler/MyClash（commit 4861619be366c7bacabfed6d581bb8c450de1ca1），现由本项目独立维护。
 # 许可：MIT License；Copyright (c) 2026 dgn0md、AIsouler。
-# 最新 Raw SHA-256：135841a983f50567d18b12800feb5541dc9a705598c605bca570eabac8f09ac1
+# 最新 Raw SHA-256：050b444cfdcbeb722ac7ecf928053404b1ba19762a93ece566211882211a3abd
 # Raw 配置：https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Config/mihomoConfig.yaml
 # CDN 配置：https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Config/mihomoConfig.cdn.yaml
-# 缓存 CDN SHA-256：28bbe305c88429fa1a201b8ce51a3032713dd363b89468ab3581ca042f7f24d2
+# 缓存 CDN SHA-256：3b442cb4daf9255fef7bd2a110e837da25356a4b9090957ef6469075e28e82ca
 # 仅适用于 Mihomo。关闭客户端 DNS 覆写。第一次使用请填 proxy-providers.订阅.url。
 # 此 YAML 的开关由生成器读取，Mihomo 不执行 x-myProxyRules。修改开关并推送后由 GitHub Actions 重新生成。
 # 机场非节点设置不会继承；需处理实际节点与节点 hosts 映射时使用 --subscription .local/subscription.yaml。
@@ -39,8 +39,7 @@ x-myProxyRules:
     AdBlock: true # 广告拦截
     Apple智能分流: true # PCC、Apple Intelligence、Siri、地区检测及部分共享端点，默认美国；无允许地区候选时拒绝
     AppleProxy: true # AppleProxy 精确/动态集合、通用 Apple 兜底与 Apple IP，默认美国并可选直连
-    Apple媒体代理: false # iTunes/App Store/Arcade 共用购买与媒体接口；会增加 Music/商店代理流量
-    苹果上传下载直连: true # 通过 Rules/apple_upload_download_direct.list 独立维护 OS/App Store/Apple TV/iTunes/Apple Music 大文件下载与 iCloud 纯数据面上传/备份（含全球及大陆 CDN CNAME）直连
+    苹果大流量直连: true # 通过 Rules/apple_bulk_direct.list 独立维护 OS/App Store/Apple TV/iTunes/Apple Music 大文件下载与 iCloud 纯数据面（含区域 icloud-content.com 分片节点与 cvws）及全球/大陆 CDN CNAME 直连
     严格DNS校验: true # 校验脚本生成的加密 DNS；不从机场配置继承 DNS
     国内服务优先直连: true # 保留 13 组国内厂商、+.cn 及非 Apple 国内直连集（与 Apple 分流解绑）
     TUN: true # 接管 DNS 所必需；关闭仅适合上级路由器已经接管 DNS 的环境
@@ -62,7 +61,7 @@ x-myProxyRules:
     链式代理: false # 是否启用链式代理（自定义节点作为落地节点，经“链式中转”策略组中转）
   customProxies: []
 dns:
-  # DNS：显式直连域名规则、苹果上传下载直连（默认直连时）、geolocation-cn、国内服务 AND NOT 海外子集、.cn 后缀直连规则、白名单和代理节点域名引导使用阿里/腾讯 DoH；非下载/上传传输类 Apple 域名随 Siri 组解析，其他服务组目标经对应组选择出口；普通默认查询使用 Cloudflare 和 Google 的 HTTPS/TCP DoH。厂商与 .cn DNS policy 随国内服务优先直连开关启停。default-nameserver 使用阿里/腾讯 IP DoH 仅作域名端点启动解析。
+  # DNS：显式直连域名规则、苹果大流量直连（默认直连时）、geolocation-cn、国内服务 AND NOT 海外子集、.cn 后缀直连规则、白名单和代理节点域名引导使用阿里/腾讯 DoH；非下载/上传传输类 Apple 域名随 Siri 组解析，其他服务组目标经对应组选择出口；普通默认查询使用 Cloudflare 和 Google 的 HTTPS/TCP DoH。厂商与 .cn DNS policy 随国内服务优先直连开关启停。default-nameserver 使用阿里/腾讯 IP DoH 仅作域名端点启动解析。
   enable: true
   ipv6: true
   use-hosts: true
@@ -79,6 +78,7 @@ dns:
     - rule-set:apple_siri_regex
     - rule-set:apple_proxy_custom
     - rule-set:apple_tv
+    - rule-set:apple_media_regex
     - rule-set:apple_proxy
   default-nameserver:
     - https://223.5.5.5/dns-query#DIRECT&name-cert-verify=dns.alidns.com
@@ -93,10 +93,10 @@ dns:
   nameserver-policy:
     use-application-dns.net: rcode://name_error
     rule-set:private: rcode://success
-    rule-set:apple_upload_download_direct:
+    rule-set:apple_bulk_direct:
       - https://dns.alidns.com/dns-query#DIRECT
       - https://doh.pub/dns-query#DIRECT
-    rule-set:apple_siri_domains,apple_icloud_content,apple_siri_regex,apple_proxy_custom,apple_tv,apple_proxy:
+    rule-set:apple_siri_domains,apple_icloud_content,apple_siri_regex,apple_proxy_custom,apple_tv,apple_media_regex,apple_proxy:
       - https://cloudflare-dns.com/dns-query#Siri Ai/Apple Intelligence
       - https://dns.google/dns-query#Siri Ai/Apple Intelligence
     rule-set:category-ads-all,httpdns: rcode://name_error
@@ -283,7 +283,7 @@ proxy-groups:
       - Patreon
       - EHentai
       - AdBlock
-      - 苹果上传下载直连
+      - 苹果大流量直连
       - Siri Ai/Apple Intelligence
       - AppleProxy
       - 漏网之鱼
@@ -1262,7 +1262,7 @@ proxy-groups:
     max-failed-times: 3
     empty-fallback: REJECT
     type: select
-    name: 苹果上传下载直连
+    name: 苹果大流量直连
     icon: https://fastly.jsdelivr.net/gh/dgn0md/myProxyRules@main/Icons/svg/common/Apple.svg
     proxies:
       - 直连
@@ -3071,13 +3071,13 @@ rule-providers:
       - AND,((RULE-SET,domestic_tencent),(NOT,((RULE-SET,domestic_tencent_noncn))))
       - AND,((RULE-SET,domestic_xiaomi),(NOT,((RULE-SET,domestic_xiaomi_noncn))))
       - AND,((RULE-SET,domestic_xiaohongshu),(NOT,((RULE-SET,domestic_xiaohongshu_noncn))))
-  apple_upload_download_direct:
+  apple_bulk_direct:
     type: http
     format: text
     interval: 86400
     behavior: classical
-    url: https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Rules/apple_upload_download_direct.list
-    path: ./ruleset/apple_upload_download_direct.list
+    url: https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Rules/apple_bulk_direct.list
+    path: ./ruleset/apple_bulk_direct.list
   apple_icloud_content:
     type: http
     format: text
@@ -3107,6 +3107,13 @@ rule-providers:
     url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geosite/apple-tvplus.mrs
     path: ./ruleset/apple_tv.mrs
     path-in-bundle: geo/geosite/apple-tvplus.mrs
+  apple_media_regex:
+    type: http
+    format: text
+    interval: 86400
+    behavior: classical
+    url: https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Rules/apple_media_regex.list
+    path: ./ruleset/apple_media_regex.list
   apple:
     type: http
     format: mrs
@@ -3137,11 +3144,11 @@ rule-providers:
     url: https://ruleset.skk.moe/Clash/non_ip/microsoft_cdn.txt
     path: ./ruleset/dns_microsoft_cdn.list
 rules:
-  # 顺序：DNS 接管 → 代理 QUIC 拒绝（豁免国内、显式直连与默认直连的 苹果上传下载直连）→ 苹果上传下载直连/Siri/AppleProxy 精确入口 → 广告/国内前置直连/服务域名 → 通用 Apple 兜底（AppleProxy）→ 国内 CDN/国内厂商/海外域名 → Apple IP → 私网 IP → 其他服务 IP → CN IP → 兜底。
+  # 顺序：DNS 接管 → 代理 QUIC 拒绝（豁免国内、显式直连与默认直连的 苹果大流量直连）→ 苹果大流量直连/Siri/AppleProxy 精确入口 → 广告/国内前置直连/服务域名 → 通用 Apple 兜底（AppleProxy）→ 国内 CDN/国内厂商/海外域名 → Apple IP → 私网 IP → 其他服务 IP → CN IP → 兜底。
   - DST-PORT,53,内置DNS
   - DST-PORT,853,REJECT
-  - RULE-SET,apple_upload_download_direct,苹果上传下载直连
-  - AND,((RULE-SET,apple_upload_download_direct),(NETWORK,UDP),(DST-PORT,443)),REJECT
+  - RULE-SET,apple_bulk_direct,苹果大流量直连
+  - AND,((RULE-SET,apple_bulk_direct),(NETWORK,UDP),(DST-PORT,443)),REJECT
   - RULE-SET,apple_siri_domains,Siri Ai/Apple Intelligence
   - AND,((RULE-SET,apple_siri_domains),(NETWORK,UDP),(DST-PORT,443)),REJECT
   - RULE-SET,apple_icloud_content,Siri Ai/Apple Intelligence
@@ -3152,6 +3159,8 @@ rules:
   - AND,((RULE-SET,apple_proxy_custom),(NETWORK,UDP),(DST-PORT,443)),REJECT
   - RULE-SET,apple_tv,AppleProxy
   - AND,((RULE-SET,apple_tv),(NETWORK,UDP),(DST-PORT,443)),REJECT
+  - RULE-SET,apple_media_regex,AppleProxy
+  - AND,((RULE-SET,apple_media_regex),(NETWORK,UDP),(DST-PORT,443)),REJECT
   - RULE-SET,apple_proxy,AppleProxy
   - AND,((RULE-SET,apple_proxy),(NETWORK,UDP),(DST-PORT,443)),REJECT
   - RULE-SET,category-ads-all,AdBlock

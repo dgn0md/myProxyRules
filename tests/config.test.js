@@ -12,8 +12,8 @@ const fx = require('../Test/lib/fixtures');
 const siriAiGroup = 'Siri Ai/Apple Intelligence';
 const siriAiOption = 'Apple智能分流';
 const appleProxyGroup = 'AppleProxy';
-const appleDownloadGroup = '苹果上传下载直连';
-const appleDownloadOption = '苹果上传下载直连';
+const appleBulkDirectGroup = '苹果大流量直连';
+const appleBulkDirectOption = '苹果大流量直连';
 const domesticDnsResolvers = ['https://dns.alidns.com/dns-query#DIRECT', 'https://doh.pub/dns-query#DIRECT'];
 const siriDnsResolvers = [
   `https://cloudflare-dns.com/dns-query#${siriAiGroup}`,
@@ -358,7 +358,7 @@ test('mainland/Hong Kong auto-select group excludes those labels and keeps Taiwa
     'YouTube',
     'GitHub',
     'Microsoft',
-    appleDownloadGroup,
+    appleBulkDirectGroup,
     'Telegram',
     '海外游戏',
     'Twitter',
@@ -603,7 +603,7 @@ test('Apple download direct, Siri, and AppleProxy precede advertising and genera
   assert.equal(config['rule-providers'].apple_cn_regex, undefined);
   assert.ok(!config['proxy-groups'].some((g) => g.name === 'Other Apple Service'));
   assert.ok(
-    rules.indexOf(`RULE-SET,apple_upload_download_direct,${appleDownloadGroup}`) <
+    rules.indexOf(`RULE-SET,apple_bulk_direct,${appleBulkDirectGroup}`) <
       rules.indexOf(`RULE-SET,apple_siri_domains,${siriAiGroup}`),
   );
   assert.ok(
@@ -632,7 +632,7 @@ test('Apple download direct, Siri, and AppleProxy precede advertising and genera
   const products = config['proxy-groups'].find((g) => g.name === appleProxyGroup);
   assert.equal(products.proxies[0], '美国');
   assert.ok(products.proxies.includes('直连'));
-  assert.equal(config['proxy-groups'].find((g) => g.name === appleDownloadGroup).proxies[0], '直连');
+  assert.equal(config['proxy-groups'].find((g) => g.name === appleBulkDirectGroup).proxies[0], '直连');
   assert.equal(config['proxy-groups'].find((g) => g.name === 'Microsoft').proxies[0], '默认代理');
   assert.equal(config['proxy-groups'].find((g) => g.name === 'FCM').proxies[0], '默认代理');
   assert.ok(config.rules.includes(`RULE-SET,apple_ip,${appleProxyGroup},no-resolve`));
@@ -641,7 +641,8 @@ test('Apple download direct, Siri, and AppleProxy precede advertising and genera
   );
   assert.equal(dnsRouteFor(policyForRuleSet(config, 'apple_siri_regex')[0]), siriAiGroup);
   assert.equal(dnsRouteFor(policyForRuleSet(config, 'apple_siri_domains')[0]), siriAiGroup);
-  assert.deepEqual(policyForRuleSet(config, 'apple_upload_download_direct'), domesticDnsResolvers);
+  assert.deepEqual(policyForRuleSet(config, 'apple_bulk_direct'), domesticDnsResolvers);
+  assert.equal(policyForRuleSet(config, 'apple_upload_download_direct'), undefined);
   assert.equal(policyForRuleSet(config, 'apple_download_direct'), undefined);
   assert.equal(policyForRuleSet(config, 'apple_download_direct_cdn_regex'), undefined);
   const siriDomainsRoute = rules.indexOf(`RULE-SET,apple_siri_domains,${siriAiGroup}`);
@@ -747,37 +748,38 @@ test('Apple download direct, Siri, and AppleProxy precede advertising and genera
   assert.ok(!cdnMatch.test('bag-cdn.origin-apple.com.akadns.net'));
   assert.ok(!lsMatch.test('gspe1-ssl.ls.apple.com.example.test'), 'expected anchored suffix rejection');
 
-  const directDownloadRoute = rules.indexOf(`RULE-SET,apple_upload_download_direct,${appleDownloadGroup}`);
+  const directDownloadRoute = rules.indexOf(`RULE-SET,apple_bulk_direct,${appleBulkDirectGroup}`);
   assert.ok(directDownloadRoute >= 0 && directDownloadRoute < appleProxyDynamic);
-  assert.equal(config['rule-providers'].apple_upload_download_direct.type, 'http');
-  assert.equal(config['rule-providers'].apple_upload_download_direct.format, 'text');
-  assert.equal(config['rule-providers'].apple_upload_download_direct.behavior, 'classical');
+  assert.equal(config['rule-providers'].apple_bulk_direct.type, 'http');
+  assert.equal(config['rule-providers'].apple_bulk_direct.format, 'text');
+  assert.equal(config['rule-providers'].apple_bulk_direct.behavior, 'classical');
   assert.equal(
-    config['rule-providers'].apple_upload_download_direct.url,
-    'https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Rules/apple_upload_download_direct.list',
+    config['rule-providers'].apple_bulk_direct.url,
+    'https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Rules/apple_bulk_direct.list',
   );
+  assert.equal(config['rule-providers'].apple_upload_download_direct, undefined);
   assert.equal(config['rule-providers'].apple_download_direct, undefined);
   assert.equal(config['rule-providers'].apple_download_direct_cdn_regex, undefined);
-  const appleDownloadLines = fs
-    .readFileSync(path.join(__dirname, '..', 'Rules/apple_upload_download_direct.list'), 'utf8')
+  const appleBulkDirectLines = fs
+    .readFileSync(path.join(__dirname, '..', 'Rules/apple_bulk_direct.list'), 'utf8')
     .split(/\r?\n/)
     .map((line) => line.trim())
     .filter((line) => line && !line.startsWith('#'));
-  const appleDownloadDomains = appleDownloadLines
+  const appleBulkDirectDomains = appleBulkDirectLines
     .filter((line) => line.startsWith('DOMAIN,'))
     .map((line) => line.slice('DOMAIN,'.length));
-  const appleDownloadSuffixes = appleDownloadLines
+  const appleBulkDirectSuffixes = appleBulkDirectLines
     .filter((line) => line.startsWith('DOMAIN-SUFFIX,'))
     .map((line) => line.slice('DOMAIN-SUFFIX,'.length));
-  const appleDownloadRegexes = appleDownloadLines
+  const appleBulkDirectRegexes = appleBulkDirectLines
     .filter((line) => line.startsWith('DOMAIN-REGEX,'))
     .map((line) => new RegExp(line.slice('DOMAIN-REGEX,'.length), 'i'));
-  const matchesAppleDownload = (host) => {
+  const matchesAppleBulkDirect = (host) => {
     const normalized = host.toLowerCase();
     return (
-      appleDownloadDomains.includes(normalized) ||
-      appleDownloadSuffixes.some((suffix) => normalized === suffix || normalized.endsWith(`.${suffix}`)) ||
-      appleDownloadRegexes.some((re) => re.test(host))
+      appleBulkDirectDomains.includes(normalized) ||
+      appleBulkDirectSuffixes.some((suffix) => normalized === suffix || normalized.endsWith(`.${suffix}`)) ||
+      appleBulkDirectRegexes.some((re) => re.test(host))
     );
   };
   for (const domain of [
@@ -831,8 +833,15 @@ test('Apple download direct, Siri, and AppleProxy precede advertising and genera
     'p31-content-icloud-com.v.aaplimg.com',
     'p42-uploadphotosws.icloud.com',
     'p42-backupws.icloud.com',
+    'ussjc1.icloud-content.com',
+    'sesto4.icloud-content.com',
+    'edge-013.hkhkg2.icloud-content.com',
+    'ussjc1.icloud-content.com.akadns.net',
+    'cvws.icloud-content.com',
+    'cvws-001.icloud-content.com',
+    'cvws.apple-dns.net',
   ]) {
-    assert.ok(matchesAppleDownload(domain), `missing direct download entry ${domain}`);
+    assert.ok(matchesAppleBulkDirect(domain), `missing direct download entry ${domain}`);
   }
   for (const nonDownload of [
     'cstat.cdn-apple.com',
@@ -848,8 +857,10 @@ test('Apple download direct, Siri, and AppleProxy precede advertising and genera
     'icloud.com.cn',
     'apzones.com',
     'icloud-content.com',
-    'cvws.icloud-content.com',
-    'edge-013.hkhkg2.icloud-content.com',
+    'siri-probe.icloud-content.com',
+    'quic-probe.icloud-content.com',
+    'ussjc1.icloud-content.com.cn',
+    'gcs-us-00003.content-storage-upload.googleapis.com',
     'p31-content.icloud.com.cn',
     'p42-sharedstreams.icloud.com',
     'p31-ckdatabasews.icloud.com',
@@ -860,12 +871,12 @@ test('Apple download direct, Siri, and AppleProxy precede advertising and genera
     'gateway.icloud.com',
     'gateway.fe2.apple-dns.net',
   ]) {
-    assert.ok(!matchesAppleDownload(nonDownload), `unexpected download direct match ${nonDownload}`);
+    assert.ok(!matchesAppleBulkDirect(nonDownload), `unexpected download direct match ${nonDownload}`);
   }
-  const downloadsProxied = build({ settings: { options: { [appleDownloadOption]: false } } }).config;
-  assert.ok(!downloadsProxied['proxy-groups'].some((g) => g.name === appleDownloadGroup));
-  assert.ok(!downloadsProxied.rules.includes(`RULE-SET,apple_upload_download_direct,${appleDownloadGroup}`));
-  assert.equal(downloadsProxied['rule-providers'].apple_upload_download_direct, undefined);
+  const downloadsProxied = build({ settings: { options: { [appleBulkDirectOption]: false } } }).config;
+  assert.ok(!downloadsProxied['proxy-groups'].some((g) => g.name === appleBulkDirectGroup));
+  assert.ok(!downloadsProxied.rules.includes(`RULE-SET,apple_bulk_direct,${appleBulkDirectGroup}`));
+  assert.equal(downloadsProxied['rule-providers'].apple_bulk_direct, undefined);
   assert.ok(downloadsProxied.rules.includes(`RULE-SET,apple_proxy,${appleProxyGroup}`));
   assert.ok(!rules.includes('RULE-SET,cn,直连'));
 
@@ -874,12 +885,13 @@ test('Apple download direct, Siri, and AppleProxy precede advertising and genera
   const appleRules = (cfg) => cfg.rules.filter((rule) => /apple/i.test(rule) && !rule.includes('block_foreign_quic'));
   assert.deepEqual(appleRules(domesticOff), appleRules(config));
   for (const provider of [
-    'apple_upload_download_direct',
+    'apple_bulk_direct',
     'apple_siri_domains',
     'apple_icloud_content',
     'apple_siri_regex',
     'apple_proxy_custom',
     'apple_tv',
+    'apple_media_regex',
     'apple_proxy',
     'apple',
     'apple_cdn_regex',
@@ -1115,7 +1127,7 @@ test('global QUIC rejection covers Siri and preserves direct exceptions and DNS'
     const [payload] = providerPayload(config, 'block_foreign_quic');
     assert.ok(payload.startsWith('AND,((NETWORK,UDP),(DST-PORT,443),(NOT,'));
     assert.ok(payload.includes('(RULE-SET,cn)'));
-    assert.ok(payload.includes('(RULE-SET,apple_upload_download_direct)'));
+    assert.ok(payload.includes('(RULE-SET,apple_bulk_direct)'));
     assert.ok(!payload.includes('apple_download_direct_cdn_regex'));
     for (const rule of config.rules.filter((rule) => /,直连(?:,no-resolve)?$/.test(rule)))
       assert.ok(payload.includes(`(${rule.replace(/,直连(?=,no-resolve$|$)/, '')})`), rule);
@@ -1139,9 +1151,9 @@ test('global QUIC rejection covers Siri and preserves direct exceptions and DNS'
 
     const noAppleDirect = build({
       subscription,
-      settings: { options: { [appleDownloadOption]: false, 国内服务优先直连: false, 拦截代理QUIC: true } },
+      settings: { options: { [appleBulkDirectOption]: false, 国内服务优先直连: false, 拦截代理QUIC: true } },
     }).config;
-    assert.doesNotMatch(providerPayload(noAppleDirect, 'block_foreign_quic')[0], /apple_upload_download_direct/);
+    assert.doesNotMatch(providerPayload(noAppleDirect, 'block_foreign_quic')[0], /apple_bulk_direct/);
 
     const siriOff = build({
       subscription,
@@ -1175,7 +1187,7 @@ test('shared iCloud endpoints use Siri Ai/Apple Intelligence and matching DNS', 
     assert.ok(!config.rules.some((entry) => entry.includes('apple_other_domains')));
     assert.ok(config.dns['fake-ip-filter'].includes('rule-set:apple_siri_domains'));
     assert.ok(!config['proxy-groups'].some((entry) => entry.name === 'Other Apple Service'));
-    assert.equal(config['proxy-groups'].find((entry) => entry.name === appleDownloadGroup).proxies[0], '直连');
+    assert.equal(config['proxy-groups'].find((entry) => entry.name === appleBulkDirectGroup).proxies[0], '直连');
     graph(config);
     encryptedDns(config);
     const disabled = build({
@@ -1307,7 +1319,7 @@ test('Apple/CDN/PCDN/IPv6/TUN/LAN switches change their advertised behavior', ()
       options: {
         [siriAiOption]: false,
         [appleProxyGroup]: false,
-        [appleDownloadOption]: false,
+        [appleBulkDirectOption]: false,
         PCDN拦截: false,
         IPv6: false,
         TUN: false,
@@ -1317,7 +1329,7 @@ test('Apple/CDN/PCDN/IPv6/TUN/LAN switches change their advertised behavior', ()
   }).config;
   assert.ok(!config.rules.some((r) => r.endsWith(`,${siriAiGroup}`) || r.endsWith(`,${appleProxyGroup}`)));
   assert.ok(!policyForRuleSet(config, 'apple_siri_regex'));
-  assert.ok(!config.rules.includes(`RULE-SET,apple_upload_download_direct,${appleDownloadGroup}`));
+  assert.ok(!config.rules.includes(`RULE-SET,apple_bulk_direct,${appleBulkDirectGroup}`));
   assert.ok(!Object.keys(config.hosts).some((key) => key.includes('mcdn')));
   assert.equal(config.ipv6, false);
   assert.equal(config.dns.ipv6, false);
@@ -1504,6 +1516,19 @@ test('AppleProxy and Apple product endpoints share one regional group; overseas 
   assert.ok(policyForRuleSet(defaults, 'apple_tv')?.every((dns) => dnsRouteFor(dns) === siriAiGroup));
   assert.ok(defaults.rules.includes(`RULE-SET,apple_ip,${appleProxyGroup},no-resolve`));
   assert.ok(defaults.rules.includes(`RULE-SET,apple_siri_regex,${siriAiGroup}`));
+  assert.deepEqual(defaults['rule-providers'].apple_media_regex, {
+    type: 'http',
+    format: 'text',
+    interval: 86400,
+    behavior: 'classical',
+    url: `${REPO_RULES_PREFIX}apple_media_regex.list`,
+    path: './ruleset/apple_media_regex.list',
+  });
+  assert.deepEqual(providerPayload(defaults, 'apple_media_regex'), [
+    'DOMAIN-REGEX,^(?:(?:p\\d+-)?buy|play|se\\d*)\\.itunes\\.apple\\.com$',
+  ]);
+  assert.ok(defaults.rules.includes(`RULE-SET,apple_media_regex,${appleProxyGroup}`));
+  assert.ok(policyForRuleSet(defaults, 'apple_media_regex')?.every((dns) => dnsRouteFor(dns) === siriAiGroup));
   for (const oldName of [
     'AppleNews',
     'AppleTV',
@@ -1525,20 +1550,9 @@ test('AppleProxy and Apple product endpoints share one regional group; overseas 
   assert.ok(!off['rule-providers'].apple_tv);
   assert.ok(!off['rule-providers'].apple_media_regex);
   assert.ok(!off.rules.some((rule) => rule.endsWith(`,${appleProxyGroup}`)));
-  const media = build({ settings: { options: { Apple媒体代理: true } } }).config;
-  assert.deepEqual(media['rule-providers'].apple_media_regex, {
-    type: 'http',
-    format: 'text',
-    interval: 86400,
-    behavior: 'classical',
-    url: `${REPO_RULES_PREFIX}apple_media_regex.list`,
-    path: './ruleset/apple_media_regex.list',
-  });
-  assert.deepEqual(providerPayload(media, 'apple_media_regex'), [
-    'DOMAIN-REGEX,^(?:(?:p\\d+-)?buy|play|se\\d*)\\.itunes\\.apple\\.com$',
-  ]);
-  assert.ok(media.rules.includes(`RULE-SET,apple_media_regex,${appleProxyGroup}`));
-  assert.ok(policyForRuleSet(media, 'apple_media_regex')?.every((dns) => dnsRouteFor(dns) === siriAiGroup));
+  const removedMedia = build({ settings: { options: { Apple媒体代理: true, Apple海外媒体: true } } });
+  assert.ok(!Object.hasOwn(YAML.parse(removedMedia.text)['x-myProxyRules'].options, 'Apple媒体代理'));
+  assert.ok(!Object.hasOwn(YAML.parse(removedMedia.text)['x-myProxyRules'].options, 'Apple海外媒体'));
 });
 test('modular and inline domain rule-sets honor mainland DNS and service-specific egress policies', () => {
   for (const subscription of [undefined, clean()]) {
@@ -1555,8 +1569,8 @@ test('modular and inline domain rule-sets honor mainland DNS and service-specifi
       if (!isInlineDomain && !isRepoRuleSet) continue;
       const group = groups.get(target);
       if (target !== '直连' && !group) continue;
-      const isAppleDownload = providerName === 'apple_upload_download_direct';
-      const dnsTarget = isAppleDownload ? '直连' : /^apple(?:_|$)/.test(providerName) ? siriAiGroup : target;
+      const isAppleBulkDirect = providerName === 'apple_bulk_direct';
+      const dnsTarget = isAppleBulkDirect ? '直连' : /^apple(?:_|$)/.test(providerName) ? siriAiGroup : target;
       const dnsGroup = groups.get(dnsTarget);
       const policy = policyForRuleSet(config, providerName);
       assert.ok(policy, `missing nameserver-policy for ${rule}`);
@@ -1579,9 +1593,9 @@ test('modular and inline domain rule-sets honor mainland DNS and service-specifi
 });
 test('Apple domain rule-sets share Siri DNS except download direct and retain their traffic targets', () => {
   for (const subscription of [undefined, clean()]) {
-    const config = build({ subscription, settings: { options: { Apple媒体代理: true } } }).config;
+    const config = build({ subscription }).config;
     for (const [provider, target] of [
-      ['apple_upload_download_direct', appleDownloadGroup],
+      ['apple_bulk_direct', appleBulkDirectGroup],
       ['apple_siri_domains', siriAiGroup],
       ['apple_icloud_content', siriAiGroup],
       ['apple_siri_regex', siriAiGroup],
@@ -1593,11 +1607,11 @@ test('Apple domain rule-sets share Siri DNS except download direct and retain th
       ['apple_cdn_regex', appleProxyGroup],
     ]) {
       assert.ok(config.rules.includes(`RULE-SET,${provider},${target}`), provider);
-      const expectedDns = provider === 'apple_upload_download_direct' ? domesticDnsResolvers : siriDnsResolvers;
+      const expectedDns = provider === 'apple_bulk_direct' ? domesticDnsResolvers : siriDnsResolvers;
       assert.deepEqual(policyForRuleSet(config, provider), expectedDns, provider);
     }
     assert.equal(config['rule-providers'].apple_other_domains, undefined);
-    assert.equal(config['proxy-groups'].find((entry) => entry.name === appleDownloadGroup).proxies[0], '直连');
+    assert.equal(config['proxy-groups'].find((entry) => entry.name === appleBulkDirectGroup).proxies[0], '直连');
     assert.equal(policyForRuleSet(config, 'apple_ip'), undefined);
   }
 });
@@ -1612,18 +1626,14 @@ test('Active Apple DNS policies retain the Siri selector with Siri and AppleProx
   assert.equal(policyForRuleSet(config, 'apple_siri_domains'), undefined);
   assert.deepEqual(policyForRuleSet(config, 'apple'), siriDnsResolvers);
   assert.deepEqual(policyForRuleSet(config, 'apple_cdn_regex'), siriDnsResolvers);
-  assert.deepEqual(policyForRuleSet(config, 'apple_upload_download_direct'), domesticDnsResolvers);
+  assert.deepEqual(policyForRuleSet(config, 'apple_bulk_direct'), domesticDnsResolvers);
   graph(config);
 });
 test('Apple download direct retains domestic DNS while proxy Apple routes fail closed when no eligible Siri region exists', () => {
   const config = build({ subscription: { proxies: [proxy('香港 测试')] } }).config;
   assert.deepEqual(config['proxy-groups'].find((group) => group.name === siriAiGroup).proxies, ['REJECT']);
-  assert.equal(config['proxy-groups'].find((group) => group.name === appleDownloadGroup).proxies[0], '直连');
-  assert.deepEqual(
-    policyForRuleSet(config, 'apple_upload_download_direct'),
-    domesticDnsResolvers,
-    'apple_upload_download_direct',
-  );
+  assert.equal(config['proxy-groups'].find((group) => group.name === appleBulkDirectGroup).proxies[0], '直连');
+  assert.deepEqual(policyForRuleSet(config, 'apple_bulk_direct'), domesticDnsResolvers, 'apple_bulk_direct');
   for (const provider of [
     'apple',
     'apple_cdn_regex',
@@ -1658,13 +1668,15 @@ test('legacy Apple group switches migrate to consolidated names and removed swit
     Apple其他服务: false,
     Apple其他默认直连: false,
     Apple服务默认直连: false,
+    Apple媒体代理: true,
+    Apple海外媒体: true,
     极简分流: true,
     极简国内外分流模式: true,
   };
   const migrated = build({ settings: { options: legacy } }).config;
   assert.ok(migrated['proxy-groups'].some((group) => group.name === siriAiGroup));
   assert.ok(migrated['proxy-groups'].some((group) => group.name === appleProxyGroup));
-  assert.ok(migrated['proxy-groups'].some((group) => group.name === appleDownloadGroup));
+  assert.ok(migrated['proxy-groups'].some((group) => group.name === appleBulkDirectGroup));
   assert.ok(!migrated['proxy-groups'].some((group) => group.name === 'Other Apple Service'));
   assert.ok(migrated['proxy-groups'].some((group) => group.name === 'YouTube'));
   const oldProductName = build({ settings: { options: { 'Apple Product地区': false } } }).config;
@@ -1681,23 +1693,23 @@ test('legacy Apple group switches migrate to consolidated names and removed swit
         ...legacy,
         [siriAiOption]: false,
         [appleProxyGroup]: false,
-        [appleDownloadOption]: false,
+        [appleBulkDirectOption]: false,
       },
     },
   }).config;
   assert.ok(explicit['proxy-groups'].some((group) => group.name === siriAiGroup));
   assert.ok(!explicit.rules.some((rule) => rule.endsWith(`,${siriAiGroup}`)));
   assert.ok(!explicit['proxy-groups'].some((group) => group.name === appleProxyGroup));
-  assert.ok(!explicit['proxy-groups'].some((group) => group.name === appleDownloadGroup));
+  assert.ok(!explicit['proxy-groups'].some((group) => group.name === appleBulkDirectGroup));
 });
 
 test('renamed option keys migrate to their short names and explicit short names win', () => {
   const aliases = {
     '自动选择ex(大陆&香港)': '排除大陆香港自动选',
     'Siri Ai/Apple Intelligence': 'Apple智能分流',
-    Apple海外媒体: 'Apple媒体代理',
-    Apple下载直连: '苹果上传下载直连',
-    Apple模型下载直连: '苹果上传下载直连',
+    苹果上传下载直连: '苹果大流量直连',
+    Apple下载直连: '苹果大流量直连',
+    Apple模型下载直连: '苹果大流量直连',
     Steam: '海外游戏',
     严格加密DNS: '严格DNS校验',
     代理IPV4优先: '节点IPv4优先',
@@ -1911,7 +1923,7 @@ test('every routed domain rule-set uses its configured DNS egress group', () => 
     const dns = policyForRuleSet(config, providerName);
     assert.ok(dns, `missing DNS egress for rule-set:${providerName} → ${target}`);
     const dnsTarget =
-      providerName === 'apple_upload_download_direct' || providerName === 'apple_download_direct_cdn_regex'
+      providerName === 'apple_bulk_direct' || providerName === 'apple_download_direct_cdn_regex'
         ? '直连'
         : /^apple(?:_|$)/.test(providerName)
           ? siriAiGroup
@@ -1976,13 +1988,10 @@ test('Apple real-IP DNS exceptions preserve encrypted route-specific resolvers a
   assert.ok(policyForRuleSet(config, 'apple_siri_domains').every((dns) => dnsRouteFor(dns) === siriAiGroup));
   assert.ok(!filters.includes('rule-set:apple_icloud_content'));
   assert.ok(!filters.includes('rule-set:apple_ip'));
-  assert.ok(!filters.includes('rule-set:apple_media_regex'));
-  for (const provider of ['apple_proxy_custom', 'apple_tv', 'apple_proxy']) {
+  for (const provider of ['apple_proxy_custom', 'apple_tv', 'apple_media_regex', 'apple_proxy']) {
     assert.ok(filters.includes(`rule-set:${provider}`), `missing Fake-IP filter rule-set:${provider}`);
   }
-  const mediaEnabled = build({ settings: { options: { Apple媒体代理: true } } }).config;
-  assert.ok(mediaEnabled.dns['fake-ip-filter'].includes('rule-set:apple_media_regex'));
-  const proxyDisabled = build({ settings: { options: { AppleProxy: false, Apple媒体代理: true } } }).config;
+  const proxyDisabled = build({ settings: { options: { AppleProxy: false } } }).config;
   for (const provider of ['apple_proxy_custom', 'apple_tv', 'apple_media_regex', 'apple_proxy']) {
     assert.ok(!proxyDisabled.dns['fake-ip-filter'].includes(`rule-set:${provider}`));
     assert.equal(proxyDisabled['rule-providers'][provider], undefined);

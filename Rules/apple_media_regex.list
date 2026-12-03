@@ -1,2 +1,2 @@
-# myProxyRules 自维护 Apple 媒体购买/播放端点正则规则集（Apple媒体代理 可选开启）
+# myProxyRules 自维护 Apple 媒体购买/播放端点正则规则集（归入 AppleProxy）
 DOMAIN-REGEX,^(?:(?:p\d+-)?buy|play|se\d*)\.itunes\.apple\.com$

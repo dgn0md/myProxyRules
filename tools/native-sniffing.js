@@ -15,8 +15,8 @@ const fastlyRelay = 'apple-relay.fastly-edge.com';
 // QUIC's direct exemptions include documentation IP ranges, so use the existing overseas IP fixture.
 const relayIp = '20.205.243.166';
 const directQuicCases = [
-  ['assets.cdn-apple.com', '苹果上传下载直连', 'apple_upload_download_direct'],
-  ['swcdn.apple.com', '苹果上传下载直连', 'apple_upload_download_direct'],
+  ['assets.cdn-apple.com', '苹果大流量直连', 'apple_bulk_direct'],
+  ['swcdn.apple.com', '苹果大流量直连', 'apple_bulk_direct'],
 ];
 async function probe({ port, api, host, protocol, expected, payload, ip = '20.205.243.166' }) {
   const socket = net.connect(port, '127.0.0.1');

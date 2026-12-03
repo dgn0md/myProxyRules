@@ -191,7 +191,7 @@ test('inline domain rule-sets expand into native client rules and Quantumult X D
     'amp-api.media.apple.com',
   ];
 
-  const appleDownloadHosts = [
+  const appleBulkDirectHosts = [
     'updates.cdn-apple.com',
     'swcdn.apple.com',
     'iosapps.itunes.apple.com',
@@ -203,14 +203,16 @@ test('inline domain rule-sets expand into native client rules and Quantumult X D
   for (const text of [surge, shadowrocket]) {
     assert.ok(!text.includes('apple_cn.conf'));
     assert.ok(!text.includes('Other Apple Service'));
-    assert.match(text, /^苹果上传下载直连 = select, 直连,/m);
+    assert.match(text, /^苹果大流量直连 = select, 直连,/m);
     for (const host of siriApiHosts)
       assert.ok(text.includes(`DOMAIN,${host},Siri Ai/Apple Intelligence`), `${host} missing from native rules`);
     for (const host of appleProxyHosts)
       assert.ok(text.includes(`DOMAIN,${host},AppleProxy`), `${host} missing from native AppleProxy rules`);
-    for (const host of appleDownloadHosts)
-      assert.ok(text.includes(`DOMAIN,${host},苹果上传下载直连`), `${host} missing from native 苹果上传下载直连 rules`);
-    assert.ok(text.includes('DOMAIN-SUFFIX,blobstore.apple.com,苹果上传下载直连'));
+    for (const host of appleBulkDirectHosts)
+      assert.ok(text.includes(`DOMAIN,${host},苹果大流量直连`), `${host} missing from native 苹果大流量直连 rules`);
+    assert.ok(text.includes('DOMAIN-SUFFIX,blobstore.apple.com,苹果大流量直连'));
+    assert.ok(text.includes('DOMAIN,cvws.icloud-content.com,苹果大流量直连'));
+    assert.ok(text.includes('DOMAIN,cvws.apple-dns.net,苹果大流量直连'));
     assert.ok(!text.includes('DOMAIN,is1-ssl.mzstatic.com,'));
     assert.ok(!text.includes('DOMAIN,p156-acsegateway.icloud.com,'));
     assert.ok(text.includes('DOMAIN-SUFFIX,issuer.apple.com,Siri Ai/Apple Intelligence'));
@@ -225,19 +227,21 @@ test('inline domain rule-sets expand into native client rules and Quantumult X D
   }
   for (const text of [surge, shadowrocket, qx]) {
     assert.doesNotMatch(text, /COMPATIBILITY: omitted: block_foreign_quic /);
-    assert.match(text, /COMPATIBILITY: omitted: apple_upload_download_direct regex CNAME rules /);
+    assert.match(text, /COMPATIBILITY: omitted: apple_bulk_direct regex CNAME rules /);
     assert.doesNotMatch(text, /^RULE-SET,block_foreign_quic,/m);
   }
   assert.ok(!qx.includes('apple_cn.conf'));
   assert.ok(!qx.includes('Other Apple Service'));
-  assert.match(qx, /^static = 苹果上传下载直连, 直连,/m);
+  assert.match(qx, /^static = 苹果大流量直连, 直连,/m);
   for (const host of siriApiHosts)
     assert.ok(qx.includes(`host, ${host}, Siri Ai/Apple Intelligence`), `${host} missing from QX rules`);
   for (const host of appleProxyHosts)
     assert.ok(qx.includes(`host, ${host}, AppleProxy`), `${host} missing from QX AppleProxy rules`);
-  for (const host of appleDownloadHosts)
-    assert.ok(qx.includes(`host, ${host}, 苹果上传下载直连`), `${host} missing from QX 苹果上传下载直连 rules`);
-  assert.ok(qx.includes('host-suffix, blobstore.apple.com, 苹果上传下载直连'));
+  for (const host of appleBulkDirectHosts)
+    assert.ok(qx.includes(`host, ${host}, 苹果大流量直连`), `${host} missing from QX 苹果大流量直连 rules`);
+  assert.ok(qx.includes('host-suffix, blobstore.apple.com, 苹果大流量直连'));
+  assert.ok(qx.includes('host, cvws.icloud-content.com, 苹果大流量直连'));
+  assert.ok(qx.includes('host, cvws.apple-dns.net, 苹果大流量直连'));
   assert.ok(qx.includes('host-suffix, icloud-content.com, Siri Ai/Apple Intelligence'));
   assert.ok(qx.includes('/Apple/Apple.list, force-policy=AppleProxy, enabled=true'));
   assert.ok(!qx.includes('host, is1-ssl.mzstatic.com,'));
