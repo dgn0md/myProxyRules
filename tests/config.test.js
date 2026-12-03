@@ -1986,10 +1986,18 @@ test('Apple real-IP DNS exceptions preserve encrypted route-specific resolvers a
   assert.ok(!siriDomains.includes('+.icloud-content.com'));
   assert.ok(!siriDomains.includes('+.apple-dns.net'));
   assert.ok(policyForRuleSet(config, 'apple_siri_domains').every((dns) => dnsRouteFor(dns) === siriAiGroup));
-  assert.ok(!filters.includes('rule-set:apple_icloud_content'));
-  assert.ok(!filters.includes('rule-set:apple_ip'));
-  for (const provider of ['apple_proxy_custom', 'apple_tv', 'apple_media_regex', 'apple_proxy']) {
-    assert.ok(filters.includes(`rule-set:${provider}`), `missing Fake-IP filter rule-set:${provider}`);
+  for (const provider of [
+    'apple_bulk_direct',
+    'apple_icloud_content',
+    'apple_proxy_custom',
+    'apple_tv',
+    'apple_media_regex',
+    'apple_proxy',
+    'apple',
+    'apple_cdn_regex',
+    'apple_ip',
+  ]) {
+    assert.ok(!filters.includes(`rule-set:${provider}`), `unexpected Fake-IP filter rule-set:${provider}`);
   }
   const proxyDisabled = build({ settings: { options: { AppleProxy: false } } }).config;
   for (const provider of ['apple_proxy_custom', 'apple_tv', 'apple_media_regex', 'apple_proxy']) {

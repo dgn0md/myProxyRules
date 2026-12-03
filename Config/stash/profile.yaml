@@ -1,7 +1,7 @@
 # myProxyRules Stash profile
 # Raw profile: https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Config/stash/profile.yaml
 # CDN profile: https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Config/stash/profile.cdn.yaml
-# Raw SHA-256: c4c7d8655a37240fb4a6bcd186bd01eb9725db27df3a3745ca4899ddc3a6b996
+# Raw SHA-256: 19a71895d1d7221f6fb09b009605cc91268f1c20cb9eaa040da422ff20ec81d7
 dns:
   enable: true
   ipv6: true
@@ -17,10 +17,6 @@ dns:
     - rule-set:fakeip_filter
     - rule-set:apple_siri_domains
     - rule-set:apple_siri_regex
-    - rule-set:apple_proxy_custom
-    - rule-set:apple_tv
-    - rule-set:apple_media_regex
-    - rule-set:apple_proxy
   default-nameserver:
     - https://223.5.5.5/dns-query#DIRECT&name-cert-verify=dns.alidns.com
     - https://1.12.12.12/dns-query#DIRECT&name-cert-verify=doh.pub
