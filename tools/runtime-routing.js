@@ -41,6 +41,7 @@ async function fixtures() {
   };
   const sink = net.createServer((s) => {
     track(s);
+    s.resume();
   });
   const sinkPort = await listen(sink);
   const socks = net.createServer((socket) => {
@@ -88,6 +89,8 @@ async function fixtures() {
             target.pipe(socket);
           }),
         );
+        socket.once('close', () => target.destroy());
+        target.once('close', () => socket.destroy());
       }
     });
   });
@@ -414,51 +417,64 @@ async function verifyRouting({ port, sinkPort, track, api, cases = CASES, skipMi
   const evidence = [];
   for (const [host, expected, payload, excluded] of cases) {
     const socket = track(net.connect(port, '127.0.0.1'));
-    await once(socket, 'connect');
-    socket.write(`CONNECT ${host}:${sinkPort} HTTP/1.1\r\nHost: ${host}:${sinkPort}\r\n\r\n`);
-    let connectTimer;
-    let response;
-    try {
-      response = await Promise.race([
-        once(socket, 'data'),
-        new Promise((_, reject) => {
-          connectTimer = setTimeout(() => reject(new Error(`CONNECT timeout: ${host}`)), 3000);
-        }),
-      ]);
-    } finally {
-      clearTimeout(connectTimer);
-    }
-    assert.match(response[0].toString(), /200/);
-    socket.write('myproxy-routing-probe');
-    let connection;
-    let active;
-    for (let attempt = 0; attempt < 20; attempt++) {
-      active = (await api('/connections')).connections || [];
-      connection = active.find((c) => String(c.metadata.sourcePort) === String(socket.localPort));
-      if (connection) break;
-      await new Promise((resolve) => setTimeout(resolve, 25));
-    }
-    if (!connection && skipMissingConnection) {
-      socket.destroy();
-      evidence.push({ host, skipped: 'no-active-connection' });
-      continue;
-    }
-    assert.ok(connection, `No active connection for ${host}: ${JSON.stringify(active)}`);
-    if (expected)
-      assert.ok(
-        connection.chains.includes(expected),
-        `${host}: expected ${expected}; actual ${JSON.stringify(connection)}`,
-      );
-    if (payload) assert.equal(connection.rulePayload, payload, `${host}: wrong matched rule`);
-    if (excluded) assert.ok(!connection.chains.includes(excluded), `${host}: unexpected ${excluded}`);
-    evidence.push({
-      host,
-      expected,
-      rule: connection.rule,
-      payload: connection.rulePayload,
-      chains: connection.chains,
+    let closed = false;
+    socket.once('close', () => {
+      closed = true;
     });
-    socket.destroy();
+    try {
+      await once(socket, 'connect');
+      const sourcePort = String(socket.localPort);
+      socket.write(`CONNECT ${host}:${sinkPort} HTTP/1.1\r\nHost: ${host}:${sinkPort}\r\n\r\n`);
+      let connectTimer;
+      let response;
+      try {
+        response = await Promise.race([
+          once(socket, 'data'),
+          new Promise((_, reject) => {
+            connectTimer = setTimeout(() => reject(new Error(`CONNECT timeout: ${host}`)), 3000);
+          }),
+        ]);
+      } finally {
+        clearTimeout(connectTimer);
+      }
+      assert.match(response[0].toString(), /200/);
+      socket.resume();
+      socket.write('myproxy-routing-probe');
+      let connection;
+      let active;
+      const maxAttempts = skipMissingConnection ? 20 : 80;
+      for (let attempt = 0; attempt < maxAttempts; attempt++) {
+        active = (await api('/connections')).connections || [];
+        connection = active.find((c) => String(c.metadata.sourcePort) === sourcePort);
+        if (connection) break;
+        if (closed && skipMissingConnection && attempt >= 1) break;
+        await new Promise((resolve) => setTimeout(resolve, 25));
+      }
+      if (!connection && skipMissingConnection) {
+        evidence.push({ host, skipped: 'no-active-connection' });
+        continue;
+      }
+      assert.ok(
+        connection,
+        `No active connection for ${host} (sourcePort=${sourcePort}, closed=${closed}): ${JSON.stringify(active)}`,
+      );
+      if (expected)
+        assert.ok(
+          connection.chains.includes(expected),
+          `${host}: expected ${expected}; actual ${JSON.stringify(connection)}`,
+        );
+      if (payload) assert.equal(connection.rulePayload, payload, `${host}: wrong matched rule`);
+      if (excluded) assert.ok(!connection.chains.includes(excluded), `${host}: unexpected ${excluded}`);
+      evidence.push({
+        host,
+        expected,
+        rule: connection.rule,
+        payload: connection.rulePayload,
+        chains: connection.chains,
+      });
+    } finally {
+      socket.destroy();
+    }
   }
   return evidence;
 }
