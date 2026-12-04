@@ -24,7 +24,7 @@ function runUnitTests(h, api) {
   h.section('单元测试 · rule-set 引用收集');
   h.test('递归收集嵌套规则、Fake-IP 过滤器与两类 DNS policy', () => {
     const references = api.collectRuleSetReferences({
-      rules: [['RULE-SET,nested_route,默认代理,no-resolve']],
+      rules: [['RULE-SET,nested_route,Proxy,no-resolve']],
       dns: {
         'fake-ip-filter': ['rule-set:fake_ip_filter'],
         'nameserver-policy': { 'rule-set:dns_policy,dns_policy_2': ['rcode://success'] },
@@ -38,48 +38,50 @@ function runUnitTests(h, api) {
 
   h.section('单元测试 · getMatchedRegions（地区匹配）');
   const matched = (name) => api.getMatchedRegions(name).map((r) => r.name);
-  h.test('🇭🇰 香港 01 → 香港', () => h.assert(matched('🇭🇰 香港 01').includes('香港')));
-  h.test('hongkong-03 → 香港', () => h.assert(matched('hongkong-03').includes('香港')));
-  h.test('JAPAN-02 → 日本', () => h.assert(matched('JAPAN-02').includes('日本')));
-  h.test('US-LosAngeles-02 → 美国', () => h.assert(matched('US-LosAngeles-02').includes('美国')));
-  h.test('SG 01 | 新加坡 → 新加坡', () => h.assert(matched('SG 01 | 新加坡').includes('新加坡')));
-  h.test('🇹🇼 台湾 01 → 台湾', () => h.assert(matched('🇹🇼 台湾 01').includes('台湾')));
-  h.test('日本 0.3x 流量 → 低倍率节点 + 日本', () => {
+  h.test('🇭🇰 香港 01 → 🇭🇰 Hong Kong', () => h.assert(matched('🇭🇰 香港 01').includes('🇭🇰 Hong Kong')));
+  h.test('hongkong-03 → 🇭🇰 Hong Kong', () => h.assert(matched('hongkong-03').includes('🇭🇰 Hong Kong')));
+  h.test('JAPAN-02 → 🇯🇵 Japan', () => h.assert(matched('JAPAN-02').includes('🇯🇵 Japan')));
+  h.test('US-LosAngeles-02 → 🇺🇸 United States', () =>
+    h.assert(matched('US-LosAngeles-02').includes('🇺🇸 United States')),
+  );
+  h.test('SG 01 | 新加坡 → 🇸🇬 Singapore', () => h.assert(matched('SG 01 | 新加坡').includes('🇸🇬 Singapore')));
+  h.test('🇹🇼 台湾 01 → 🇹🇼 Taiwan', () => h.assert(matched('🇹🇼 台湾 01').includes('🇹🇼 Taiwan')));
+  h.test('日本 0.3x 流量 → Low Rate + 🇯🇵 Japan', () => {
     const n = matched('日本 0.3x 流量');
-    h.assert(n.includes('低倍率节点'));
-    h.assert(n.includes('日本'));
+    h.assert(n.includes('Low Rate'));
+    h.assert(n.includes('🇯🇵 Japan'));
   });
-  h.test('香港 2x 速率 → 高倍率节点 + 香港', () => {
+  h.test('香港 2x 速率 → High Rate + 🇭🇰 Hong Kong', () => {
     const n = matched('香港 2x 速率');
-    h.assert(n.includes('高倍率节点'));
-    h.assert(n.includes('香港'));
+    h.assert(n.includes('High Rate'));
+    h.assert(n.includes('🇭🇰 Hong Kong'));
   });
   h.test('无地区关键词 → 空结果', () => h.assertEqual(matched('随便测试名称').length, 0));
   h.test('夹零宽字符不影响倍率匹配', () => {
     const n = matched('\u200B日本\u200B 0.3\u200Bx 流量');
-    h.assert(n.includes('低倍率节点'), '应识别为低倍率节点');
-    h.assert(n.includes('日本'));
+    h.assert(n.includes('Low Rate'), '应识别为低倍率节点');
+    h.assert(n.includes('🇯🇵 Japan'));
   });
-  h.test('家宽/住宅/原生IP/家庭宽带/ISP/RES → 家宽节点', () => {
+  h.test('家宽/住宅/原生IP/家庭宽带/ISP/RES → Residential', () => {
     for (const name of ['家宽 01', '住宅 IP', '原生IP 香港', '家庭宽带', '美国 ISP', 'HK-RES']) {
-      h.assert(matched(name).includes('家宽节点'), `${name} 应识别为家宽节点`);
+      h.assert(matched(name).includes('Residential'), `${name} 应识别为家宽节点`);
     }
   });
-  h.test('家宽 + 地区 → 同时命中地区与家宽节点', () => {
-    h.assert(matched('🇭🇰 香港 家宽').includes('香港'));
-    h.assert(matched('🇭🇰 香港 家宽').includes('家宽节点'));
+  h.test('家宽 + 地区 → 同时命中地区与 Residential', () => {
+    h.assert(matched('🇭🇰 香港 家宽').includes('🇭🇰 Hong Kong'));
+    h.assert(matched('🇭🇰 香港 家宽').includes('Residential'));
   });
   h.test('非家宽名称不误判', () => {
-    h.assert(!matched('美国 01').includes('家宽节点'));
-    h.assert(!matched('🇸🇬 新加坡 06').includes('家宽节点'));
+    h.assert(!matched('美国 01').includes('Residential'));
+    h.assert(!matched('🇸🇬 新加坡 06').includes('Residential'));
   });
   h.test('短国家码区分大小写，不误伤英文单词 in / id / no', () => {
-    h.assertDeep(matched('US No.1'), ['美国']);
-    h.assertDeep(matched('Server in US'), ['美国']);
-    h.assertDeep(matched('JP id 02'), ['日本']);
-    h.assertDeep(matched('NO 01'), ['挪威']);
-    h.assertDeep(matched('IN 01'), ['印度']);
-    h.assertDeep(matched('ID 01'), ['印度尼西亚']);
+    h.assertDeep(matched('US No.1'), ['🇺🇸 United States']);
+    h.assertDeep(matched('Server in US'), ['🇺🇸 United States']);
+    h.assertDeep(matched('JP id 02'), ['🇯🇵 Japan']);
+    h.assertDeep(matched('NO 01'), ['🇳🇴 Norway']);
+    h.assertDeep(matched('IN 01'), ['🇮🇳 India']);
+    h.assertDeep(matched('ID 01'), ['🇮🇩 Indonesia']);
   });
 
   h.section('单元测试 · toMatchableName（仅供匹配的不可见字符剥离）');
@@ -127,17 +129,17 @@ function runUnitTests(h, api) {
   });
   h.test('前缀后仍重名 → 继续加前缀直至唯一（国旗在前且无多余空格）', () => {
     const r = api.buildCustomizeGroups(
-      [mkCustomProxy('🇭🇰 香港 01'), mkCustomProxy('🇭🇰 自建-香港 01')],
+      [mkCustomProxy('🇭🇰 香港 01'), mkCustomProxy('🇭🇰 Custom-香港 01')],
       custom('香港 01'),
     );
-    h.assertDeep(r.customProxyNames, ['🇭🇰 自建-自建-香港 01']);
+    h.assertDeep(r.customProxyNames, ['🇭🇰 Custom-Custom-香港 01']);
   });
   h.test('未启用链式代理：不添加 dialer-proxy', () => {
     const r = api.buildCustomizeGroups([], custom('自建独享'));
     h.assert(!('dialer-proxy' in r.customProxies[0]), '未启用链式代理时不应添加 dialer-proxy');
   });
   h.test('链式代理启用但未配置自定义节点 → 抛错', () =>
-    withOptions(api, { 链式代理: true }, () =>
+    withOptions(api, { 'Chain Proxy': true }, () =>
       h.assertThrows(() => api.buildCustomizeGroups([], []), /启用失败，请在脚本中添加自定义节点后尝试/),
     ),
   );

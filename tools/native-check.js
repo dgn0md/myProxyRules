@@ -78,13 +78,16 @@ async function run() {
     for (const [key, value] of Object.entries(load().ruleOptionsEnable))
       cases.push({
         name: key,
-        settings: { options: { [key]: !value }, ...(key === '链式代理' ? { customProxies: [node] } : {}) },
+        settings: { options: { [key]: !value }, ...(key === 'Chain Proxy' ? { customProxies: [node] } : {}) },
       });
-    cases.push({ name: 'both-rate-filters', settings: { options: { 过滤高倍率: true, 过滤低倍率: true } } });
+    cases.push({
+      name: 'both-rate-filters',
+      settings: { options: { 'Filter High Rate': true, 'Filter Low Rate': true } },
+    });
     cases.push({ name: 'expanded-subscription', settings: {}, subscription: { proxies: [node] } });
     cases.push({
       name: 'expanded-chain',
-      settings: { options: { 链式代理: true }, customProxies: [{ ...node, name: '美国 自建' }] },
+      settings: { options: { 'Chain Proxy': true }, customProxies: [{ ...node, name: '美国 自建' }] },
       subscription: { proxies: [node] },
     });
     const concurrency = Math.min(os.availableParallelism ? os.availableParallelism() : 4, 6);
@@ -183,15 +186,15 @@ async function run() {
     config['mixed-port'] = proxyPort;
     config['external-controller'] = `127.0.0.1:${port}`;
     const appleTrialCases = [
-      ['swcdn.apple.com', '美国', 'apple_bulk_direct'],
-      ['updates.cdn-apple.com', '美国', 'apple_bulk_direct'],
+      ['swcdn.apple.com', '🇺🇸 United States', 'apple_bulk_direct'],
+      ['updates.cdn-apple.com', '🇺🇸 United States', 'apple_bulk_direct'],
     ];
     const serviceBulkTrialCases = [
-      ['officecdn.microsoft.com', '美国', 'microsoft_bulk_direct'],
-      ['download.windowsupdate.com', '美国', 'microsoft_bulk_direct'],
-      ['assets1.xboxlive.cn', '美国', 'overseas_games_bulk_direct'],
-      ['xvcf1.xboxlive.com', '美国', 'overseas_games_bulk_direct'],
-      ['dl-a10b-probe.mypikpak.com', '美国', 'pikpak_bulk_direct'],
+      ['officecdn.microsoft.com', '🇺🇸 United States', 'microsoft_bulk_direct'],
+      ['download.windowsupdate.com', '🇺🇸 United States', 'microsoft_bulk_direct'],
+      ['assets1.xboxlive.cn', '🇺🇸 United States', 'overseas_games_bulk_direct'],
+      ['xvcf1.xboxlive.com', '🇺🇸 United States', 'overseas_games_bulk_direct'],
+      ['dl-a10b-probe.mypikpak.com', '🇺🇸 United States', 'pikpak_bulk_direct'],
     ];
     for (const [host] of [...CASES, ...appleTrialCases, ...serviceBulkTrialCases]) config.hosts[host] = '127.0.0.1';
     config.hosts[appleTvSample] = '127.0.0.1';
@@ -223,9 +226,9 @@ async function run() {
       );
     const provider = path.join(temp, 'subscription.yaml');
     fs.writeFileSync(provider, YAML.stringify({ proxies: nodes }));
-    const providerOverride = config['proxy-providers'].订阅.override;
+    const providerOverride = config['proxy-providers'].Subscription.override;
     config['proxy-providers'] = {
-      订阅: { type: 'file', path: provider, override: providerOverride, 'health-check': { enable: false } },
+      Subscription: { type: 'file', path: provider, override: providerOverride, 'health-check': { enable: false } },
     };
     const copiedRulesDir = path.join(temp, 'rules-copy');
     fs.mkdirSync(copiedRulesDir, { recursive: true });
@@ -294,28 +297,37 @@ async function run() {
         return;
       }
       const proxies = (await api('/proxies')).proxies;
-      for (const name of ['香港', '日本', '美国', '新加坡', '台湾', '低倍率节点', '高倍率节点', '家宽节点'])
+      for (const name of [
+        '🇭🇰 Hong Kong',
+        '🇯🇵 Japan',
+        '🇺🇸 United States',
+        '🇸🇬 Singapore',
+        '🇹🇼 Taiwan',
+        'Low Rate',
+        'High Rate',
+        'Residential',
+      ])
         assert.ok(proxies[name].all.length > 0, `${name} empty`);
-      assert.ok(proxies['日本'].all.includes('日本 1x'));
-      assert.ok(!proxies['日本'].all.includes('美国 1x'));
-      const taiwanConflictName = proxies['台湾'].all.find((name) => name.includes('台湾 矛盾 1x'));
+      assert.ok(proxies['🇯🇵 Japan'].all.includes('日本 1x'));
+      assert.ok(!proxies['🇯🇵 Japan'].all.includes('美国 1x'));
+      const taiwanConflictName = proxies['🇹🇼 Taiwan'].all.find((name) => name.includes('台湾 矛盾 1x'));
       assert.ok(taiwanConflictName, 'Taiwan name with contradictory mainland flag was not classified');
       assert.ok(
-        proxies['自动选择ex(大陆&香港)'].all.includes(taiwanConflictName),
+        proxies['Auto (ex CN&HK)'].all.includes(taiwanConflictName),
         'Taiwan node was excluded by its contradictory flag',
       );
-      assert.equal(proxies.AppleProxy.now, '美国');
-      assert.equal(proxies['Siri Ai/Apple Intelligence'].now, '美国');
-      assert.equal(proxies['苹果大流量直连'].now, '直连');
-      assert.equal(proxies['微软大流量直连'].now, '直连');
-      assert.equal(proxies['海外游戏大流量直连'].now, '直连');
-      assert.equal(proxies['PikPak大流量直连'].now, '直连');
-      assert.equal(proxies.Microsoft.now, '默认代理');
-      assert.equal(proxies.FCM.now, '默认代理');
-      assert.equal(proxies.Google.now, '美国');
-      assert.equal(proxies.AI.now, '美国');
-      assert.equal(proxies.TikTok.now, '美国');
-      assert.equal(proxies.Meta.now, '美国');
+      assert.equal(proxies.AppleProxy.now, '🇺🇸 United States');
+      assert.equal(proxies['Siri Ai/Apple Intelligence'].now, '🇺🇸 United States');
+      assert.equal(proxies['Apple Bulk Direct'].now, 'Direct');
+      assert.equal(proxies['Microsoft Bulk Direct'].now, 'Direct');
+      assert.equal(proxies['Games Bulk Direct'].now, 'Direct');
+      assert.equal(proxies['PikPak Bulk Direct'].now, 'Direct');
+      assert.equal(proxies.Microsoft.now, 'Proxy');
+      assert.equal(proxies.FCM.now, 'Proxy');
+      assert.equal(proxies.Google.now, '🇺🇸 United States');
+      assert.equal(proxies.AI.now, '🇺🇸 United States');
+      assert.equal(proxies.TikTok.now, '🇺🇸 United States');
+      assert.equal(proxies.Meta.now, '🇺🇸 United States');
       const routes = await verifyRouting({ port: proxyPort, sinkPort: local.sinkPort, track: local.track, api });
       const publicTrackerRoutes = await verifyRouting({
         port: proxyPort,
@@ -351,7 +363,7 @@ async function run() {
         }
       }
       assert.ok(appleProxyRoute, 'no AppleProxy snapshot member reached its dynamic provider');
-      const downloadsProxied = build({ settings: { options: { 苹果大流量直连: false } } }).config;
+      const downloadsProxied = build({ settings: { options: { 'Apple Bulk Direct': false } } }).config;
       await reloadRules(downloadsProxied.rules, 'Apple download proxy routing');
       const downloadFallbackRoutes = await verifyRouting({
         port: proxyPort,
@@ -365,7 +377,9 @@ async function run() {
       });
       assert.equal(downloadFallbackRoutes.length, 2);
       const serviceBulkOff = build({
-        settings: { options: { 微软大流量直连: false, 海外游戏大流量直连: false, PikPak大流量直连: false } },
+        settings: {
+          options: { 'Microsoft Bulk Direct': false, 'Games Bulk Direct': false, 'PikPak Bulk Direct': false },
+        },
       }).config;
       await reloadRules(serviceBulkOff.rules, 'service bulk direct disabled fallback');
       const serviceBulkFallbackRoutes = await verifyRouting({
@@ -375,8 +389,8 @@ async function run() {
         api,
         cases: [
           ['officecdn-microsoft-com.akamaized.net', 'Microsoft', 'microsoft'],
-          ['epicgames-download1.akamaized.net', '海外游戏', 'overseas_games_cdn_regex'],
-          ['cache1-sha1.steamcontent.com', '海外游戏', 'overseas_games'],
+          ['epicgames-download1.akamaized.net', 'Games', 'overseas_games_cdn_regex'],
+          ['cache1-sha1.steamcontent.com', 'Games', 'overseas_games'],
           ['dl-a10b-probe.mypikpak.com', 'PikPak', 'pikpak'],
         ],
       });
@@ -423,10 +437,10 @@ async function run() {
             }),
         );
       }
-      const selected = await fetch(`http://127.0.0.1:${port}/proxies/${encodeURIComponent('苹果大流量直连')}`, {
+      const selected = await fetch(`http://127.0.0.1:${port}/proxies/${encodeURIComponent('Apple Bulk Direct')}`, {
         method: 'PUT',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ name: '美国' }),
+        body: JSON.stringify({ name: '🇺🇸 United States' }),
       });
       assert.equal(selected.status, 204, 'cannot select Apple download proxy for trial');
       const appleTrial = await verifyRouting({
@@ -436,11 +450,11 @@ async function run() {
         api,
         cases: appleTrialCases,
       });
-      for (const bulkGroup of ['微软大流量直连', '海外游戏大流量直连', 'PikPak大流量直连']) {
+      for (const bulkGroup of ['Microsoft Bulk Direct', 'Games Bulk Direct', 'PikPak Bulk Direct']) {
         const res = await fetch(`http://127.0.0.1:${port}/proxies/${encodeURIComponent(bulkGroup)}`, {
           method: 'PUT',
           headers: { 'content-type': 'application/json' },
-          body: JSON.stringify({ name: '美国' }),
+          body: JSON.stringify({ name: '🇺🇸 United States' }),
         });
         assert.equal(res.status, 204, `cannot select ${bulkGroup} proxy for trial`);
       }
@@ -495,7 +509,7 @@ async function run() {
         domesticModuleCases.push([witness, source]);
         if (excluded) domesticModuleCases.push([excluded, null]);
       }
-      const domesticModes = [{}, { 国内服务优先直连: false }];
+      const domesticModes = [{}, { 'Direct Domestic Services': false }];
       for (const options of domesticModes) {
         // Keep the same local sinks, hosts and file snapshots; reload production routing for each mode.
         const rules = build({ settings: { options } }).config.rules;
@@ -509,12 +523,12 @@ async function run() {
         });
         for (const result of decisions) {
           const source = domesticModuleCases.find(([host]) => host === result.host)[1];
-          const enabled = source && options.国内服务优先直连 !== false;
+          const enabled = source && options['Direct Domestic Services'] !== false;
           const matchedModule = result.rule.toUpperCase() === 'RULESET' && result.payload === 'domestic_vendors';
           assert.equal(!!matchedModule, !!enabled, `${result.host}: ${JSON.stringify({ options, result })}`);
           if (enabled) {
             assert.equal(result.payload, 'domestic_vendors', JSON.stringify(result));
-            assert.ok(result.chains.includes('直连'), JSON.stringify(result));
+            assert.ok(result.chains.includes('Direct'), JSON.stringify(result));
           }
           domesticEvidence.push({ options, ...result });
         }

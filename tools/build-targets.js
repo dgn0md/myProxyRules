@@ -176,7 +176,7 @@ function resolveRuleSource(target, providerName, config) {
 }
 
 function targetName(name) {
-  if (name === 'DIRECT' || name.startsWith('🇨🇳 直连 |') || name === '内置DNS') return 'DIRECT';
+  if (name === 'DIRECT' || name.startsWith('🇨🇳 Direct |') || name === 'Built-in DNS') return 'DIRECT';
   if (name === 'REJECT' || name === 'REJECT-DROP') return 'REJECT';
   if (name === 'PASS') return 'DIRECT';
   return name;
@@ -405,7 +405,7 @@ function quantumultPolicy(group) {
   const candidates = members(group, 'quantumultx');
   const regex = groupRegex(group);
   if (group['include-all-providers'] || group.filter) {
-    const common = 'resource-tag-regex=订阅' + (regex ? ', server-tag-regex=' + regex : '');
+    const common = 'resource-tag-regex=Subscription' + (regex ? ', server-tag-regex=' + regex : '');
     if (group.type === 'url-test') {
       // Quantumult X only supports tag-regex selectors on static, available,
       // and round-robin policies. Preserve the candidate filter rather than
@@ -439,15 +439,15 @@ function getSubscription() {
 function assertSafeProfileConfig(config) {
   // The only inline entries in the shared template are built-in DIRECT/DNS adapters.
   const builtInNames = new Set([
-    '🇨🇳 直连 | 双栈',
-    '🇨🇳 直连 | IPv4优先',
-    '🇨🇳 直连 | IPv6优先',
-    '🇨🇳 直连 | 仅IPv4',
-    '🇨🇳 直连 | 仅IPv6',
-    '内置DNS',
+    '🇨🇳 Direct | Dual-Stack',
+    '🇨🇳 Direct | IPv4 Prefer',
+    '🇨🇳 Direct | IPv6 Prefer',
+    '🇨🇳 Direct | IPv4 Only',
+    '🇨🇳 Direct | IPv6 Only',
+    'Built-in DNS',
   ]);
   const inlineNodes = (config.proxies || []).filter((proxy) => {
-    const expectedType = proxy.name === '内置DNS' ? 'dns' : 'direct';
+    const expectedType = proxy.name === 'Built-in DNS' ? 'dns' : 'direct';
     return !builtInNames.has(proxy.name) || proxy.type !== expectedType;
   });
   if (inlineNodes.length) {
@@ -508,7 +508,7 @@ function renderStash(config) {
   return [
     '# myProxyRules Stash full profile',
     '# Generated from the shared Mihomo configuration model. Stash-only scripts/modules are not included.',
-    '# Replace proxy-providers.订阅.url with a Stash-compatible Clash subscription before use.',
+    '# Replace proxy-providers.Subscription.url with a Stash-compatible Clash subscription before use.',
     YAML.stringify(clean, { lineWidth: 120 }),
   ].join('\n');
 }
@@ -517,7 +517,7 @@ function renderSurge(config, compiled) {
   const subscriptionUrl = getSubscription();
   const groups = config['proxy-groups'] || [];
   const rules = compiled.lines.filter((line) => !line.startsWith('FINAL,'));
-  const final = compiled.lines.find((line) => line.startsWith('FINAL,')) || 'FINAL,漏网之鱼';
+  const final = compiled.lines.find((line) => line.startsWith('FINAL,')) || 'FINAL,Final';
   const comments = compiled.omitted.map((line) => '# COMPATIBILITY: omitted: ' + line);
   return [
     '# myProxyRules Surge profile',
@@ -547,14 +547,14 @@ function renderSurge(config, compiled) {
 function renderShadowrocket(config, compiled) {
   const groups = config['proxy-groups'] || [];
   const rules = compiled.lines.filter((line) => !line.startsWith('FINAL,'));
-  const final = compiled.lines.find((line) => line.startsWith('FINAL,')) || 'FINAL,漏网之鱼';
+  const final = compiled.lines.find((line) => line.startsWith('FINAL,')) || 'FINAL,Final';
   const comments = compiled.omitted.map((line) => '# COMPATIBILITY: omitted: ' + line);
   return [
     '# myProxyRules Shadowrocket profile',
     '# Import/update the proxy subscription in Shadowrocket first; groups filter imported nodes by name.',
     '# DNS uses encrypted DoH endpoints and does not fall back to system DNS.',
     '[General]',
-    'dns-server = ' + DNS_CLOUDFLARE + '#proxy=默认代理,' + DNS_GOOGLE + '#proxy=默认代理',
+    'dns-server = ' + DNS_CLOUDFLARE + '#proxy=Proxy,' + DNS_GOOGLE + '#proxy=Proxy',
     'fallback-dns-server = ' + DNS_TENCENT + ',' + DNS_ALI,
     'dns-direct-system = false',
     'dns-direct-fallback-proxy = false',
@@ -579,7 +579,7 @@ function renderQuantumultX(config, compiled) {
   const policies = (config['proxy-groups'] || []).map(quantumultPolicy);
   const remoteRules = compiled.lines.filter((line) => line.includes(', force-policy='));
   const localRules = compiled.lines.filter((line) => !line.includes(', force-policy=') && !line.startsWith('final,'));
-  const final = compiled.lines.find((line) => line.startsWith('final,')) || 'final, 漏网之鱼';
+  const final = compiled.lines.find((line) => line.startsWith('final,')) || 'final, Final';
   const comments = compiled.omitted.map((line) => '; COMPATIBILITY: omitted: ' + line);
   return [
     '# myProxyRules Quantumult X full profile',
@@ -598,7 +598,7 @@ function renderQuantumultX(config, compiled) {
     ...policies,
     '',
     '[server_remote]',
-    subscriptionUrl + ', tag=订阅, opt-parser=true, update-interval=86400',
+    subscriptionUrl + ', tag=Subscription, opt-parser=true, update-interval=86400',
     '',
     '[filter_remote]',
     ...remoteRules,

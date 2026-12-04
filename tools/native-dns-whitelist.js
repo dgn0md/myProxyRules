@@ -283,12 +283,12 @@ async function verifyDnsWhitelist({ binary, rulesDir, temp, snapshotReader }) {
   const modes = [
     { name: 'provider', options: {} },
     { name: 'expanded', options: {}, expanded: true },
-    { name: 'overseas-games-off', options: { 海外游戏: false } },
+    { name: 'overseas-games-off', options: { Games: false } },
     {
       name: 'bulk-direct-off',
-      options: { 微软大流量直连: false, 海外游戏大流量直连: false, PikPak大流量直连: false },
+      options: { 'Microsoft Bulk Direct': false, 'Games Bulk Direct': false, 'PikPak Bulk Direct': false },
     },
-    { name: 'domestic-route-off', options: { 国内服务优先直连: false } },
+    { name: 'domestic-route-off', options: { 'Direct Domestic Services': false } },
     {
       name: 'domestic-vendor-alibaba-policy',
       options: {},
@@ -346,7 +346,7 @@ async function verifyDnsWhitelist({ binary, rulesDir, temp, snapshotReader }) {
       if (!expanded) {
         const file = path.join(temp, `dns-${name}-nodes.yaml`);
         fs.writeFileSync(file, YAML.stringify({ proxies: [node] }));
-        config['proxy-providers'] = { 订阅: { type: 'file', path: file, 'health-check': { enable: false } } };
+        config['proxy-providers'] = { Subscription: { type: 'file', path: file, 'health-check': { enable: false } } };
       }
       for (const [key, spec] of Object.entries(config['rule-providers'])) {
         if (spec.type === 'inline') continue;
@@ -361,7 +361,7 @@ async function verifyDnsWhitelist({ binary, rulesDir, temp, snapshotReader }) {
       const directDns = policyForRuleSet(config, 'dns_domestic_cdn') || [domestic.url, domestic.url];
       assert.deepEqual(directDns, [domestic.url, domestic.url]);
       const directHosts = ['unknown-direct.dns-whitelist-probe.net', 'cdn-direct.hdslb.com'];
-      config.rules.unshift(...directHosts.map((host) => `DOMAIN,${host},直连`));
+      config.rules.unshift(...directHosts.map((host) => `DOMAIN,${host},Direct`));
       for (const host of directHosts) config.dns['nameserver-policy'][host] = directDns;
       const filename = path.join(temp, `dns-${name}.yaml`);
       fs.writeFileSync(filename, YAML.stringify(config));
@@ -421,17 +421,17 @@ async function verifyDnsWhitelist({ binary, rulesDir, temp, snapshotReader }) {
               ['software-static.download.prss.microsoft.com', true],
               [
                 'dl.steam.clngaa.com',
-                options.海外游戏大流量直连 !== false || matchesDomain(geolocationCn, 'dl.steam.clngaa.com'),
+                options['Games Bulk Direct'] !== false || matchesDomain(geolocationCn, 'dl.steam.clngaa.com'),
               ],
               [
                 'alibaba.cdn.steampipe.steamcontent.com',
-                options.海外游戏大流量直连 !== false ||
+                options['Games Bulk Direct'] !== false ||
                   matchesDomain(geolocationCn, 'alibaba.cdn.steampipe.steamcontent.com'),
               ],
-              ['cache1-sha1.steamcontent.com', options.海外游戏大流量直连 !== false],
-              ['epicgames-download1.akamaized.net', options.海外游戏大流量直连 !== false],
-              ['gs2.ww.prod.dl.playstation.net', options.海外游戏大流量直连 !== false],
-              ['dl-a10b-probe.mypikpak.com', options.PikPak大流量直连 !== false],
+              ['cache1-sha1.steamcontent.com', options['Games Bulk Direct'] !== false],
+              ['epicgames-download1.akamaized.net', options['Games Bulk Direct'] !== false],
+              ['gs2.ww.prod.dl.playstation.net', options['Games Bulk Direct'] !== false],
+              ['dl-a10b-probe.mypikpak.com', options['PikPak Bulk Direct'] !== false],
               ['api-drive.mypikpak.com', false],
               ['access.mypikpak.com', false],
               ['atum.hac.lp1.d4c.nintendo.net', false],
@@ -446,7 +446,7 @@ async function verifyDnsWhitelist({ binary, rulesDir, temp, snapshotReader }) {
               ['www.qq.com', matchesDomain(geolocationCn, 'www.qq.com')],
               ['www.bilibili.com', matchesDomain(geolocationCn, 'www.bilibili.com')],
               ['download.dns-whitelist-probe.net', matchesDomain(geolocationCn, 'download.dns-whitelist-probe.net')],
-              ['fsend.cn', options.国内服务优先直连 !== false || matchesDomain(geolocationCn, 'fsend.cn')],
+              ['fsend.cn', options['Direct Domestic Services'] !== false || matchesDomain(geolocationCn, 'fsend.cn')],
               ['chatgpt.com', false],
               ['guzzoni.apple.com', false],
               ['mesu.apple.com', false],
@@ -476,7 +476,7 @@ async function verifyDnsWhitelist({ binary, rulesDir, temp, snapshotReader }) {
         for (const [host, allowed] of cases) {
           const domesticVendorPolicy =
             !domesticPolicyProvider &&
-            options.国内服务优先直连 !== false &&
+            options['Direct Domestic Services'] !== false &&
             domesticDnsSamples.matches(host) &&
             !hasLiteralDnsPolicy(config, host);
           const shouldUseDomestic = allowed || domesticVendorPolicy;
@@ -503,7 +503,7 @@ async function verifyDnsWhitelist({ binary, rulesDir, temp, snapshotReader }) {
             ['cdn-direct.hdslb.com', true],
           ]) {
             const domesticVendorPolicy =
-              options.国内服务优先直连 !== false &&
+              options['Direct Domestic Services'] !== false &&
               domesticDnsSamples.matches(host) &&
               !hasLiteralDnsPolicy(config, host);
             const shouldUseDomestic = allowed || domesticVendorPolicy;
@@ -532,7 +532,7 @@ async function verifyDnsWhitelist({ binary, rulesDir, temp, snapshotReader }) {
                 if (connection) break;
                 await new Promise((resolve) => setTimeout(resolve, 25));
               }
-              assert.ok(connection?.chains.includes('直连'), `${name}: ${host}: missing actual direct connection`);
+              assert.ok(connection?.chains.includes('Direct'), `${name}: ${host}: missing actual direct connection`);
               const selected = shouldUseDomestic ? domestic : foreign;
               const excluded = shouldUseDomestic ? foreign : domestic;
               assert.ok(

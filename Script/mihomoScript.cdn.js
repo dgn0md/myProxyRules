@@ -4,11 +4,11 @@
  * 来源：最初基于 AIsouler/MyClash（commit 4861619be366c7bacabfed6d581bb8c450de1ca1），现由本项目独立维护。
  * 许可：MIT License；Copyright (c) 2026 dgn0md、AIsouler。
  *
- * 最新 Raw SHA-256：76a5e839e549c770c9a1e9d8d9867e16cba38a79d521e0482a67fd2136b89231
+ * 最新 Raw SHA-256：d22e3cbac0313c7c5b88cabb12dd0e92df0764cfedb3b2b6b7713b50aa50e2c6
  * Raw 脚本：https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Script/mihomoScript.js
  * CDN 脚本：https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Script/mihomoScript.cdn.js
  *
- * 缓存 CDN SHA-256：59f42038740d1bb8cfd87c08a6bb2d86fca1dda81fe070edd9de4ecf6c718c6d
+ * 缓存 CDN SHA-256：ee418ace8d9ab8bb47d1b09ceceeeb8a8035a6f913304637f822255ca5e319c2
  */
 
 // --- 静态配置区域 ---
@@ -17,12 +17,12 @@
 const Compatible_With_Bettbox = { ruleOptionsEnable: true };
 const appleAiGroupName = 'Siri Ai/Apple Intelligence';
 const appleProxyGroupName = 'AppleProxy';
-const appleBulkDirectGroupName = '苹果大流量直连';
-const microsoftBulkDirectGroupName = '微软大流量直连';
-const overseasGamesBulkDirectGroupName = '海外游戏大流量直连';
-const pikpakBulkDirectGroupName = 'PikPak大流量直连';
-const autoSelectExMainlandHongKongGroupName = '自动选择ex(大陆&香港)';
-const autoSelectExMainlandHongKongOptionName = '排除大陆香港自动选';
+const appleBulkDirectGroupName = 'Apple Bulk Direct';
+const microsoftBulkDirectGroupName = 'Microsoft Bulk Direct';
+const overseasGamesBulkDirectGroupName = 'Games Bulk Direct';
+const pikpakBulkDirectGroupName = 'PikPak Bulk Direct';
+const autoSelectExMainlandHongKongGroupName = 'Auto (ex CN&HK)';
+const autoSelectExMainlandHongKongOptionName = 'Auto (ex CN&HK)';
 
 /**
  * 自定义配置选项
@@ -31,8 +31,8 @@ const autoSelectExMainlandHongKongOptionName = '排除大陆香港自动选';
  */
 const ruleOptionsEnable = {
   // 基础策略组
-  手动选择: true, // 是否启用手动选择策略组
-  排除大陆香港自动选: true, // 是否启用排除大陆和香港节点的自动选择策略组
+  Manual: true, // 是否启用手动选择策略组
+  'Auto (ex CN&HK)': true, // 是否启用排除大陆和香港节点的自动选择策略组
 
   // 以下为分流策略配置
   FCM: true, // GoogleFCM服务
@@ -42,7 +42,7 @@ const ruleOptionsEnable = {
   GitHub: true, // GitHub代码托管平台
   Microsoft: true, // Microsoft服务
   Telegram: true, // Telegram通讯软件
-  海外游戏: true, // 海外游戏平台与服务
+  Games: true, // 海外游戏平台与服务
   TikTok: true, // TikTok视频平台
   Twitter: true, // Twitter社交平台
   Meta: true, // Meta服务
@@ -59,55 +59,55 @@ const ruleOptionsEnable = {
   AdBlock: true, // 广告拦截
 
   // Apple 精细分流组：AI/Siri、产品地区与独立大流量直连各司其职；普通 Apple 流量统一归入 AppleProxy。
-  Apple智能分流: true, // PCC、Apple Intelligence、Siri、地区检测及部分共享端点，默认美国；无允许地区候选时拒绝
+  'Apple Intelligence': true, // PCC、Apple Intelligence、Siri、地区检测及部分共享端点，默认美国；无允许地区候选时拒绝
   AppleProxy: true, // AppleProxy 精确/动态集合、通用 Apple 兜底与 Apple IP，默认美国并可选直连
-  苹果大流量直连: true, // 通过 Rules/apple_bulk_direct.list 独立维护 OS/App Store/Apple TV/iTunes/Apple Music 大文件下载与 iCloud 纯数据面（含区域 icloud-content.com 分片节点与 cvws）及全球/大陆 CDN CNAME 直连
-  微软大流量直连: true, // 通过 Rules/microsoft_bulk_direct.list 独立维护 Windows/Office/PRSS/Store 下载数据面直连
-  海外游戏大流量直连: true, // 通过 Rules/overseas_games_bulk_direct.list 独立维护 Steam/Xbox/Epic/PSN/主流游戏下载 CDN 直连
-  PikPak大流量直连: true, // 通过 Rules/pikpak_bulk_direct.list 独立维护 PikPak 动态下载 CDN 直连
-  严格DNS校验: true, // 校验脚本生成的加密 DNS；不从机场配置继承 DNS
-  国内服务优先直连: true, // 保留 13 组国内厂商、+.cn 及非 Apple 国内直连集（与 Apple 分流解绑）
+  'Apple Bulk Direct': true, // 通过 Rules/apple_bulk_direct.list 独立维护 OS/App Store/Apple TV/iTunes/Apple Music 大文件下载与 iCloud 纯数据面（含区域 icloud-content.com 分片节点与 cvws）及全球/大陆 CDN CNAME 直连
+  'Microsoft Bulk Direct': true, // 通过 Rules/microsoft_bulk_direct.list 独立维护 Windows/Office/PRSS/Store 下载数据面直连
+  'Games Bulk Direct': true, // 通过 Rules/overseas_games_bulk_direct.list 独立维护 Steam/Xbox/Epic/PSN/主流游戏下载 CDN 直连
+  'PikPak Bulk Direct': true, // 通过 Rules/pikpak_bulk_direct.list 独立维护 PikPak 动态下载 CDN 直连
+  'Strict DNS Check': true, // 校验脚本生成的加密 DNS；不从机场配置继承 DNS
+  'Direct Domestic Services': true, // 保留 13 组国内厂商、+.cn 及非 Apple 国内直连集（与 Apple 分流解绑）
   TUN: true, // 接管 DNS 所必需；关闭仅适合上级路由器已经接管 DNS 的环境
-  域名嗅探: true, // 从 HTTP/TLS/QUIC 补充缺失域名，避免纯 IP 入站误走服务 IP 规则
+  'Domain Sniffing': true, // 从 HTTP/TLS/QUIC 补充缺失域名，避免纯 IP 入站误走服务 IP 规则
   IPv6: true, // DNS AAAA 与全局 IPv6 同步；关闭后不返回 AAAA
-  局域网访问: false, // 是否将 mixed-port 暴露给局域网
-  PCDN拦截: true, // 将 Bilibili PCDN hosts 加入黑洞规则
+  'Allow LAN': false, // 是否将 mixed-port 暴露给局域网
+  'Block PCDN': true, // 将 Bilibili PCDN hosts 加入黑洞规则
 
   // 以下为非分流策略配置
-  地区测速组: true, // 是否生成地区自动选择策略组
-  隐藏地区手选组: false, // 是否隐藏地区手动选择策略组
-  倍率节点组: true, // 是否生成低倍率/高倍率策略组
-  家宽节点组: true, // 是否生成家宽（住宅/原生 IP）节点策略组
-  服务组含全节点: false, // 是否为分流策略组添加所有节点
-  过滤低倍率: false, // 是否过滤低倍率节点
-  过滤高倍率: false, // 是否过滤高倍率节点
-  过滤公告信息项: true, // 是否过滤公告、信息和无地区节点
-  拦截代理QUIC: false, // 默认放行代理目标的 UDP/443；开启时拒绝并保留国内和显式直连例外
-  节点IPv4优先: false, // 是否将订阅节点统一为 IPv4 优先（与“节点IPv6优先”同时开启时不生效）
-  节点IPv6优先: false, // 是否将订阅节点统一为 IPv6 优先（与“节点IPv4优先”同时开启时不生效）
-  链式代理: false, // 是否启用链式代理（自定义节点作为落地节点，经“链式中转”策略组中转）
+  'Region Auto Groups': true, // 是否生成地区自动选择策略组
+  'Hide Manual Region Groups': false, // 是否隐藏地区手动选择策略组
+  'Rate Node Groups': true, // 是否生成低倍率/高倍率策略组
+  'Residential Node Group': true, // 是否生成家宽（住宅/原生 IP）节点策略组
+  'All Nodes in Service Groups': false, // 是否为分流策略组添加所有节点
+  'Filter Low Rate': false, // 是否过滤低倍率节点
+  'Filter High Rate': false, // 是否过滤高倍率节点
+  'Filter Info Nodes': true, // 是否过滤公告、信息和无地区节点
+  'Block Proxy QUIC': false, // 默认放行代理目标的 UDP/443；开启时拒绝并保留国内和显式直连例外
+  'Prefer IPv4 Nodes': false, // 是否将订阅节点统一为 IPv4 优先（与“Prefer IPv6 Nodes”同时开启时不生效）
+  'Prefer IPv6 Nodes': false, // 是否将订阅节点统一为 IPv6 优先（与“Prefer IPv4 Nodes”同时开启时不生效）
+  'Chain Proxy': false, // 是否启用链式代理（自定义节点作为落地节点，经“Chain Relay”策略组中转）
 };
 
 // 定义前置规则
 const prefixRules = [
   // 私有网络直连
-  'RULE-SET,private,直连',
+  'RULE-SET,private,Direct',
 
   // 国内专用直连
-  'RULE-SET,synology,直连',
-  'RULE-SET,nvidia_cn,直连',
-  'RULE-SET,microsoft_cn,直连',
-  'RULE-SET,domestic_custom_domains,直连',
+  'RULE-SET,synology,Direct',
+  'RULE-SET,nvidia_cn,Direct',
+  'RULE-SET,microsoft_cn,Direct',
+  'RULE-SET,domestic_custom_domains,Direct',
 ];
-const geolocationCnRule = 'RULE-SET,geolocation-cn,直连';
-const cnSuffixDirectRule = 'RULE-SET,cn_tld,直连';
+const geolocationCnRule = 'RULE-SET,geolocation-cn,Direct';
+const cnSuffixDirectRule = 'RULE-SET,cn_tld,Direct';
 
-// 此处添加自定义节点，填入下方[]内（可选，留空则不生成“自建节点”策略组）
-// 自定义节点不参与节点过滤与 hosts 改写；与订阅节点（标准化后）重名时自动添加“自建-”前缀
+// 此处添加自定义节点，填入下方[]内（可选，留空则不生成“Custom Nodes”策略组）
+// 自定义节点不参与节点过滤与 hosts 改写；与订阅节点（标准化后）重名时自动添加“Custom-”前缀
 // 示例：
 // const customizeProxies = [
 //   {
-//     name: '自建-日本-01',
+//     name: 'Custom-Japan-01',
 //     type: 'vmess',
 //     server: '5.6.7.8',
 //     port: 443,
@@ -126,7 +126,7 @@ const cnSuffixDirectRule = 'RULE-SET,cn_tld,直连';
 const customizeProxies = [];
 
 // 链式代理启用时，自定义节点的 dialer-proxy 引用目标
-const dialerProxyName = '链式中转';
+const dialerProxyName = 'Chain Relay';
 
 // 识别公告、面板和网址。该过滤优先于地区识别，避免带国家名的公告行进入地区组。
 // 保持为 Mihomo Go regexp 兼容语法（不使用 lookaround 或非捕获组）。
@@ -140,26 +140,26 @@ const excludeFilter =
 // 直连节点
 const directProxies = [
   {
-    name: '🇨🇳 直连 | 双栈',
+    name: '🇨🇳 Direct | Dual-Stack',
     type: 'direct',
   },
   {
-    name: '🇨🇳 直连 | IPv4优先',
+    name: '🇨🇳 Direct | IPv4 Prefer',
     type: 'direct',
     'ip-version': 'ipv4-prefer',
   },
   {
-    name: '🇨🇳 直连 | IPv6优先',
+    name: '🇨🇳 Direct | IPv6 Prefer',
     type: 'direct',
     'ip-version': 'ipv6-prefer',
   },
   {
-    name: '🇨🇳 直连 | 仅IPv4',
+    name: '🇨🇳 Direct | IPv4 Only',
     type: 'direct',
     'ip-version': 'ipv4',
   },
   {
-    name: '🇨🇳 直连 | 仅IPv6',
+    name: '🇨🇳 Direct | IPv6 Only',
     type: 'direct',
     'ip-version': 'ipv6',
   },
@@ -187,53 +187,79 @@ function defineRegion(name, flag, nameRegex, icon = `${iconBaseUrl}common/World_
 }
 
 const regionDefinitions = [
-  defineRegion('香港', '🇭🇰', /香港|\b(HK|HKG)\b|hong\s*kong/i, `${iconBaseUrl}flag/Hong_Kong.svg`),
-  defineRegion('日本', '🇯🇵', /日本|东京|大阪|京都|\b(JP|JPN)\b|japan/i, `${iconBaseUrl}flag/Japan.svg`),
+  defineRegion('🇭🇰 Hong Kong', '🇭🇰', /香港|\b(HK|HKG)\b|hong\s*kong/i, `${iconBaseUrl}flag/Hong_Kong.svg`),
+  defineRegion('🇯🇵 Japan', '🇯🇵', /日本|东京|大阪|京都|\b(JP|JPN)\b|japan/i, `${iconBaseUrl}flag/Japan.svg`),
   defineRegion(
-    '美国',
+    '🇺🇸 United States',
     '🇺🇸',
     /美国|纽约|洛杉矶|旧金山|芝加哥|休斯顿|迈阿密|西雅图|波士顿|华盛顿|拉斯维加斯|圣何塞|\b(US|USA)\b|america|united\s*states/i,
     `${iconBaseUrl}flag/United_States.svg`,
   ),
-  defineRegion('新加坡', '🇸🇬', /新加坡|狮城|\b(SG|SGP)\b|singapore/i, `${iconBaseUrl}flag/Singapore.svg`),
-  defineRegion('台湾', '🇹🇼', /台湾|台北|高雄|\b(TW|TWN)\b|taiwan/i, `${iconBaseUrl}flag/China_Taiwan.svg`),
-  defineRegion('韩国', '🇰🇷', /韩国|首尔|釜山|\b(KR|KOR)\b|south\s*korea|korea/i, `${iconBaseUrl}flag/South_Korea.svg`),
+  defineRegion('🇸🇬 Singapore', '🇸🇬', /新加坡|狮城|\b(SG|SGP)\b|singapore/i, `${iconBaseUrl}flag/Singapore.svg`),
+  defineRegion('🇹🇼 Taiwan', '🇹🇼', /台湾|台北|高雄|\b(TW|TWN)\b|taiwan/i, `${iconBaseUrl}flag/China_Taiwan.svg`),
   defineRegion(
-    '澳大利亚',
+    '🇰🇷 South Korea',
+    '🇰🇷',
+    /韩国|首尔|釜山|\b(KR|KOR)\b|south\s*korea|korea/i,
+    `${iconBaseUrl}flag/South_Korea.svg`,
+  ),
+  defineRegion(
+    '🇦🇺 Australia',
     '🇦🇺',
     /澳大利亚|澳洲|悉尼|墨尔本|珀斯|\b(AU|AUS)\b|australia/i,
     `${iconBaseUrl}flag/Australia.svg`,
   ),
   defineRegion(
-    '印度尼西亚',
+    '🇮🇩 Indonesia',
     '🇮🇩',
     /印度尼西亚|印尼|雅加达|\b(IDN)\b|indonesia/i,
     `${iconBaseUrl}flag/Indonesia.svg`,
     /\b(ID)\b/,
   ),
-  defineRegion('印度', '🇮🇳', /印度($|[^尼])|孟买|新德里|\b(IND)\b|india/i, `${iconBaseUrl}flag/India.svg`, /\b(IN)\b/),
-  defineRegion('加拿大', '🇨🇦', /加拿大|多伦多|温哥华|蒙特利尔|\b(CA|CAN)\b|canada/i, `${iconBaseUrl}flag/Canada.svg`),
-  defineRegion('德国', '🇩🇪', /德国|法兰克福|柏林|\b(DE|DEU)\b|germany/i, `${iconBaseUrl}flag/Germany.svg`),
   defineRegion(
-    '英国',
+    '🇮🇳 India',
+    '🇮🇳',
+    /印度($|[^尼])|孟买|新德里|\b(IND)\b|india/i,
+    `${iconBaseUrl}flag/India.svg`,
+    /\b(IN)\b/,
+  ),
+  defineRegion(
+    '🇨🇦 Canada',
+    '🇨🇦',
+    /加拿大|多伦多|温哥华|蒙特利尔|\b(CA|CAN)\b|canada/i,
+    `${iconBaseUrl}flag/Canada.svg`,
+  ),
+  defineRegion('🇩🇪 Germany', '🇩🇪', /德国|法兰克福|柏林|\b(DE|DEU)\b|germany/i, `${iconBaseUrl}flag/Germany.svg`),
+  defineRegion(
+    '🇬🇧 United Kingdom',
     '🇬🇧',
     /英国|伦敦|曼彻斯特|\b(UK|GB|GBR)\b|united\s*kingdom|britain|england/i,
     `${iconBaseUrl}flag/United_Kingdom.svg`,
   ),
-  defineRegion('法国', '🇫🇷', /法国|巴黎|\b(FR|FRA)\b|france/i, `${iconBaseUrl}flag/France.svg`),
-  defineRegion('荷兰', '🇳🇱', /荷兰|阿姆斯特丹|\b(NL|NLD)\b|netherlands|holland/i, `${iconBaseUrl}flag/Netherlands.svg`),
-  defineRegion('西班牙', '🇪🇸', /西班牙|马德里|\b(ES|ESP)\b|spain/i, `${iconBaseUrl}flag/Spain.svg`),
-  defineRegion('俄罗斯', '🇷🇺', /俄罗斯|莫斯科|\b(RU|RUS)\b|russia/i, `${iconBaseUrl}flag/Russia.svg`),
-  defineRegion('乌克兰', '🇺🇦', /乌克兰|基辅|\b(UA|UKR)\b|ukraine/i, `${iconBaseUrl}flag/Ukraine.svg`),
-  defineRegion('土耳其', '🇹🇷', /土耳其|伊斯坦布尔|\b(TR|TUR)\b|turkey|türkiye/i, `${iconBaseUrl}flag/Turkey.svg`),
-  defineRegion('挪威', '🇳🇴', /挪威|奥斯陆|\b(NOR)\b|norway/i, `${iconBaseUrl}flag/Norway.svg`, /\b(NO)\b/),
-  defineRegion('瑞士', '🇨🇭', /瑞士|苏黎世|\b(CH|CHE)\b|switzerland|swiss/i, `${iconBaseUrl}flag/Switzerland.svg`),
-  defineRegion('瑞典', '🇸🇪', /瑞典|斯德哥尔摩|\b(SE|SWE)\b|sweden/i, `${iconBaseUrl}flag/Sweden.svg`),
-  defineRegion('爱尔兰', '🇮🇪', /爱尔兰|都柏林|\b(IE|IRL)\b|ireland/i, `${iconBaseUrl}flag/Ireland.svg`),
-  defineRegion('菲律宾', '🇵🇭', /菲律宾|马尼拉|\b(PH|PHL)\b|philippines/i, `${iconBaseUrl}flag/Philippines.svg`),
-  defineRegion('越南', '🇻🇳', /越南|河内|胡志明|\b(VN|VNM)\b|vietnam/i, `${iconBaseUrl}flag/Vietnam.svg`),
-  defineRegion('泰国', '🇹🇭', /泰国|曼谷|\b(TH|THA)\b|thailand/i, `${iconBaseUrl}flag/Thailand.svg`),
-  defineRegion('马来西亚', '🇲🇾', /马来西亚|吉隆坡|\b(MY|MYS)\b|malaysia/i, `${iconBaseUrl}flag/Malaysia.svg`),
+  defineRegion('🇫🇷 France', '🇫🇷', /法国|巴黎|\b(FR|FRA)\b|france/i, `${iconBaseUrl}flag/France.svg`),
+  defineRegion(
+    '🇳🇱 Netherlands',
+    '🇳🇱',
+    /荷兰|阿姆斯特丹|\b(NL|NLD)\b|netherlands|holland/i,
+    `${iconBaseUrl}flag/Netherlands.svg`,
+  ),
+  defineRegion('🇪🇸 Spain', '🇪🇸', /西班牙|马德里|\b(ES|ESP)\b|spain/i, `${iconBaseUrl}flag/Spain.svg`),
+  defineRegion('🇷🇺 Russia', '🇷🇺', /俄罗斯|莫斯科|\b(RU|RUS)\b|russia/i, `${iconBaseUrl}flag/Russia.svg`),
+  defineRegion('🇺🇦 Ukraine', '🇺🇦', /乌克兰|基辅|\b(UA|UKR)\b|ukraine/i, `${iconBaseUrl}flag/Ukraine.svg`),
+  defineRegion('🇹🇷 Turkey', '🇹🇷', /土耳其|伊斯坦布尔|\b(TR|TUR)\b|turkey|türkiye/i, `${iconBaseUrl}flag/Turkey.svg`),
+  defineRegion('🇳🇴 Norway', '🇳🇴', /挪威|奥斯陆|\b(NOR)\b|norway/i, `${iconBaseUrl}flag/Norway.svg`, /\b(NO)\b/),
+  defineRegion(
+    '🇨🇭 Switzerland',
+    '🇨🇭',
+    /瑞士|苏黎世|\b(CH|CHE)\b|switzerland|swiss/i,
+    `${iconBaseUrl}flag/Switzerland.svg`,
+  ),
+  defineRegion('🇸🇪 Sweden', '🇸🇪', /瑞典|斯德哥尔摩|\b(SE|SWE)\b|sweden/i, `${iconBaseUrl}flag/Sweden.svg`),
+  defineRegion('🇮🇪 Ireland', '🇮🇪', /爱尔兰|都柏林|\b(IE|IRL)\b|ireland/i, `${iconBaseUrl}flag/Ireland.svg`),
+  defineRegion('🇵🇭 Philippines', '🇵🇭', /菲律宾|马尼拉|\b(PH|PHL)\b|philippines/i, `${iconBaseUrl}flag/Philippines.svg`),
+  defineRegion('🇻🇳 Vietnam', '🇻🇳', /越南|河内|胡志明|\b(VN|VNM)\b|vietnam/i, `${iconBaseUrl}flag/Vietnam.svg`),
+  defineRegion('🇹🇭 Thailand', '🇹🇭', /泰国|曼谷|\b(TH|THA)\b|thailand/i, `${iconBaseUrl}flag/Thailand.svg`),
+  defineRegion('🇲🇾 Malaysia', '🇲🇾', /马来西亚|吉隆坡|\b(MY|MYS)\b|malaysia/i, `${iconBaseUrl}flag/Malaysia.svg`),
 ];
 
 // 按节点名称排除大陆与香港候选；不匹配“中国台湾”，以保留台湾节点。
@@ -242,8 +268,8 @@ const autoSelectExMainlandHongKongNodeNameRegex =
   /🇭🇰|香港|\b(HK|HKG)\b|hong\s*kong|🇨🇳|大陆|内地|\b(CN|CHN|PRC)\b|\bChina\b|\bMainland\b/i;
 
 // 定义倍率策略组
-const lowRateRegionName = '低倍率节点';
-const highRateRegionName = '高倍率节点';
+const lowRateRegionName = 'Low Rate';
+const highRateRegionName = 'High Rate';
 
 const rateRegionDefinitions = [
   {
@@ -265,7 +291,7 @@ const rateRegionDefinitions = [
 ];
 
 // 定义家宽（住宅/原生 IP）节点策略组
-const homeRegionName = '家宽节点';
+const homeRegionName = 'Residential';
 
 const homeRegionDefinitions = [
   {
@@ -276,24 +302,21 @@ const homeRegionDefinitions = [
 ];
 
 // This group is selected from proxy names only. It is a candidate set, not proof of egress country.
-const unitedStatesRegion = regionDefinitions.find(({ name }) => name === '美国');
-// Match exact region-group names: keep 台湾 eligible even when a proxy name contains “中国台湾”.
+const unitedStatesRegion = regionDefinitions.find(({ name }) => name === '🇺🇸 United States');
+// Match exact region-group names: keep Taiwan eligible even when a proxy name contains “中国台湾”.
 const excludedServiceRegionNames = new Set([
-  '香港',
-  '澳门',
-  '大陆',
-  '中国大陆',
-  '俄罗斯',
-  '白俄罗斯',
-  '古巴',
-  '伊朗',
-  '朝鲜',
-  '朝鲜民主主义人民共和国',
-  '克里米亚',
-  '顿涅茨克',
-  '顿涅茨克人民共和国',
-  '卢甘斯克',
-  '卢甘斯克人民共和国',
+  '🇭🇰 Hong Kong',
+  '🇲🇴 Macau',
+  '🇨🇳 Mainland China',
+  '🇨🇳 China',
+  '🇷🇺 Russia',
+  '🇧🇾 Belarus',
+  '🇨🇺 Cuba',
+  '🇮🇷 Iran',
+  '🇰🇵 North Korea',
+  'Crimea',
+  'Donetsk',
+  'Luhansk',
 ]);
 const serviceRegionNames = new Set(
   regionDefinitions.filter(({ name }) => !excludedServiceRegionNames.has(name)).map(({ name }) => name),
@@ -386,7 +409,7 @@ const domesticServiceModules = [
 ];
 
 function buildDomesticServiceRoutes(providers) {
-  const routesEnabled = ruleOptionsEnable.国内服务优先直连;
+  const routesEnabled = ruleOptionsEnable['Direct Domestic Services'];
   if (!routesEnabled) return [];
   const vendorPayloads = [];
   for (const source of domesticServiceModules) {
@@ -398,7 +421,7 @@ function buildDomesticServiceRoutes(providers) {
     vendorPayloads.push(`AND,((RULE-SET,${name}),(NOT,((RULE-SET,${overseas}))))`);
   }
   providers.domestic_vendors = inlineClassicalProvider(vendorPayloads);
-  return ['RULE-SET,domestic_vendors,直连'];
+  return ['RULE-SET,domestic_vendors,Direct'];
 }
 
 // 定义基础 Rule Providers
@@ -460,7 +483,7 @@ const urlTestBaseOption = {
 // 定义基础策略组
 const baseGroups = [
   {
-    name: '手动选择',
+    name: 'Manual',
     baseOption: selectBaseOption,
     includeAll: true,
     icon: `${iconBaseUrl}common/Static.svg`,
@@ -514,7 +537,7 @@ const serviceConfigs = [
     option,
     baseOption: selectBaseOption,
     direct: true,
-    defaultSelected: '直连',
+    defaultSelected: 'Direct',
     providers: { [provider]: repoRuleProvider(provider) },
     icon,
     rules: [`RULE-SET,${provider},${name}`],
@@ -541,7 +564,7 @@ const serviceConfigs = [
   {
     name: 'AI',
     baseOption: selectBaseOption,
-    defaultSelected: '美国',
+    defaultSelected: '🇺🇸 United States',
     providers: {
       ai: geositeProvider('category-ai-!cn', 'ai'),
       // 补充 category-ai-!cn 尚未收录的海外 AI 域名及 Cloudflare/Azure/Google AI CDN CNAME 正则
@@ -556,7 +579,7 @@ const serviceConfigs = [
   {
     name: 'Google',
     baseOption: selectBaseOption,
-    defaultSelected: '美国',
+    defaultSelected: '🇺🇸 United States',
     providers: {
       google: geositeProvider('google'),
       google_ip: geoipProvider('google'),
@@ -604,7 +627,7 @@ const serviceConfigs = [
     ipRules: ['RULE-SET,telegram_ip,Telegram,no-resolve'],
   },
   {
-    name: '海外游戏',
+    name: 'Games',
     baseOption: selectBaseOption,
     direct: true,
     providers: {
@@ -612,12 +635,12 @@ const serviceConfigs = [
       overseas_games_cdn_regex: repoRuleProvider('overseas_games_cdn_regex'),
     },
     icon: `${iconBaseUrl}common/Game.svg`,
-    rules: ['RULE-SET,overseas_games,海外游戏', 'RULE-SET,overseas_games_cdn_regex,海外游戏'],
+    rules: ['RULE-SET,overseas_games,Games', 'RULE-SET,overseas_games_cdn_regex,Games'],
   },
   {
     name: 'TikTok',
     baseOption: selectBaseOption,
-    defaultSelected: '美国',
+    defaultSelected: '🇺🇸 United States',
     providers: {
       tiktok: geositeProvider('tiktok'),
       tiktok_custom: repoRuleProvider('tiktok_custom'),
@@ -644,7 +667,7 @@ const serviceConfigs = [
   {
     name: 'Meta',
     baseOption: selectBaseOption,
-    defaultSelected: '美国',
+    defaultSelected: '🇺🇸 United States',
     providers: {
       meta: geositeProvider('meta'),
       meta_cdn_regex: repoRuleProvider('meta_cdn_regex'),
@@ -726,7 +749,7 @@ const serviceConfigs = [
   {
     name: 'Crypto',
     baseOption: selectBaseOption,
-    defaultSelected: '日本',
+    defaultSelected: '🇯🇵 Japan',
     providers: {
       cryptocurrency: geositeProvider('category-cryptocurrency', 'cryptocurrency'),
       // Bybit 地区 API 端点与主流交易所 CDN CNAME 正则
@@ -738,7 +761,7 @@ const serviceConfigs = [
   {
     name: 'PayPal',
     baseOption: selectBaseOption,
-    defaultSelected: '美国',
+    defaultSelected: '🇺🇸 United States',
     providers: {
       paypal: geositeProvider('paypal'),
       paypal_cdn_regex: repoRuleProvider('paypal_cdn_regex'),
@@ -749,7 +772,7 @@ const serviceConfigs = [
   {
     name: 'Patreon',
     baseOption: selectBaseOption,
-    defaultSelected: '香港',
+    defaultSelected: '🇭🇰 Hong Kong',
     providers: {
       patreon: geositeProvider('patreon'),
       patreon_cdn_regex: repoRuleProvider('patreon_cdn_regex'),
@@ -761,7 +784,7 @@ const serviceConfigs = [
     name: 'EHentai',
     baseOption: selectBaseOption,
     direct: true,
-    defaultSelected: '美国',
+    defaultSelected: '🇺🇸 United States',
     providers: {
       ehentai: geositeProvider('ehentai'),
       ehentai_cdn_regex: repoRuleProvider('ehentai_cdn_regex'),
@@ -807,7 +830,7 @@ const appleEndpointDefinitions = [
   },
   {
     name: appleAiGroupName,
-    option: 'Apple智能分流',
+    option: 'Apple Intelligence',
   },
   {
     name: appleProxyGroupName,
@@ -832,7 +855,7 @@ for (const { name, option } of appleEndpointDefinitions) {
     option,
     baseOption: selectBaseOption,
     direct: true,
-    defaultSelected: name === appleBulkDirectGroupName ? '直连' : '美国',
+    defaultSelected: name === appleBulkDirectGroupName ? 'Direct' : '🇺🇸 United States',
     icon: `${iconBaseUrl}common/Apple.svg`,
     ...(name === appleProxyGroupName
       ? {
@@ -946,8 +969,8 @@ function fixDialerProxy(proxy, renameMap, normalizedProxyNames) {
  * 同时开启或同时关闭时返回 null（不应用任何偏好，节点保持原样）
  */
 function getIpVersionPreference() {
-  const ipv4PreferEnabled = ruleOptionsEnable.节点IPv4优先;
-  const ipv6PreferEnabled = ruleOptionsEnable.节点IPv6优先;
+  const ipv4PreferEnabled = ruleOptionsEnable['Prefer IPv4 Nodes'];
+  const ipv6PreferEnabled = ruleOptionsEnable['Prefer IPv6 Nodes'];
 
   if (ipv4PreferEnabled && !ipv6PreferEnabled) return 'ipv4-prefer';
   if (ipv6PreferEnabled && !ipv4PreferEnabled) return 'ipv6-prefer';
@@ -960,9 +983,9 @@ function getIpVersionPreference() {
 function filterAndNormalizeProxies(config, classificationCache = new Map()) {
   classificationCache.clear();
 
-  const filterLowRateProxiesEnabled = ruleOptionsEnable.过滤低倍率;
-  const filterHighRateProxiesEnabled = ruleOptionsEnable.过滤高倍率;
-  const filterNonRegionProxiesEnabled = ruleOptionsEnable.过滤公告信息项;
+  const filterLowRateProxiesEnabled = ruleOptionsEnable['Filter Low Rate'];
+  const filterHighRateProxiesEnabled = ruleOptionsEnable['Filter High Rate'];
+  const filterNonRegionProxiesEnabled = ruleOptionsEnable['Filter Info Nodes'];
 
   const lowRateRegex = filterLowRateProxiesEnabled
     ? rateRegionDefinitions.find((r) => r.name === lowRateRegionName)?.regex
@@ -1027,11 +1050,11 @@ function filterAndNormalizeProxies(config, classificationCache = new Map()) {
  * 构建地区策略组，可附带自动选择组
  */
 function createRegionGroup(name, icon, proxies) {
-  const generateRegionAutoSelectEnabled = ruleOptionsEnable.地区测速组;
-  const hideManualSelectGroupEnabled = ruleOptionsEnable.隐藏地区手选组;
+  const generateRegionAutoSelectEnabled = ruleOptionsEnable['Region Auto Groups'];
+  const hideManualSelectGroupEnabled = ruleOptionsEnable['Hide Manual Region Groups'];
 
   if (generateRegionAutoSelectEnabled) {
-    const urlTestName = `${name}-自动选择`;
+    const urlTestName = `${name}-Auto`;
     const isCountryRegion = countryRegionNameSet.has(name);
     return [
       {
@@ -1063,8 +1086,8 @@ function createRegionGroup(name, icon, proxies) {
  * 将节点按地区/倍率归类，构建地区策略组、倍率策略组与“其他节点”组
  */
 function buildRegionGroups(filteredProxies, customProxies, classificationCache = regionMatchCache) {
-  const generateRateGroupEnabled = ruleOptionsEnable.倍率节点组;
-  const generateHomeGroupEnabled = ruleOptionsEnable.家宽节点组;
+  const generateRateGroupEnabled = ruleOptionsEnable['Rate Node Groups'];
+  const generateHomeGroupEnabled = ruleOptionsEnable['Residential Node Group'];
 
   const regionGroups = Object.fromEntries(allRegionDefinitions.map(({ name }) => [name, []]));
   const otherProxies = [];
@@ -1094,7 +1117,7 @@ function buildRegionGroups(filteredProxies, customProxies, classificationCache =
     .flatMap((r) => createRegionGroup(r.name, r.icon, regionGroups[r.name]));
 
   if (otherProxies.length > 0) {
-    generatedRegionGroups.push(...createRegionGroup('其他节点', `${iconBaseUrl}common/World_Map.svg`, otherProxies));
+    generatedRegionGroups.push(...createRegionGroup('Other', `${iconBaseUrl}common/World_Map.svg`, otherProxies));
   }
 
   return generatedRegionGroups;
@@ -1103,8 +1126,8 @@ function buildRegionGroups(filteredProxies, customProxies, classificationCache =
 // ---构建自定义节点组---
 
 /**
- * 处理自定义节点：标准化名称、与订阅节点重名时添加“自建-”前缀、内部去重，
- * 并构建“自建节点”策略组。
+ * 处理自定义节点：标准化名称、与订阅节点重名时添加“Custom-”前缀、内部去重，
+ * 并构建“Custom Nodes”策略组。
  * 自定义节点不参与订阅节点过滤，也不参与 hosts 改写及 DNS 域名处理。
  */
 function buildCustomizeGroups(
@@ -1112,7 +1135,7 @@ function buildCustomizeGroups(
   customizeList = customizeProxies,
   classificationCache = regionMatchCache,
 ) {
-  const chainEnabled = ruleOptionsEnable.链式代理;
+  const chainEnabled = ruleOptionsEnable['Chain Proxy'];
 
   if (!customizeList.length) {
     if (chainEnabled) {
@@ -1123,7 +1146,7 @@ function buildCustomizeGroups(
 
   const usedNames = new Set();
   for (const proxy of filteredProxies) usedNames.add(proxy.name);
-  const customPrefix = '自建-';
+  const customPrefix = 'Custom-';
   const customProxies = [];
   const customProxyNames = [];
 
@@ -1151,7 +1174,7 @@ function buildCustomizeGroups(
 
   const customGroup = {
     ...selectBaseOption,
-    name: chainEnabled ? '链式落地' : '自建节点',
+    name: chainEnabled ? 'Chain Exit' : 'Custom Nodes',
     proxies: customProxyNames,
     icon: `${iconBaseUrl}common/Server.svg`,
   };
@@ -1179,7 +1202,7 @@ function buildFunctionalRulesAndProviders() {
     for (const rule of svc.ipRules) {
       const [, provider] = rule.split(',');
       finalRuleProviders[provider] = svc.providers[provider];
-      fallbackProxyIpRules.push(`RULE-SET,${provider},默认代理,no-resolve`);
+      fallbackProxyIpRules.push(`RULE-SET,${provider},Proxy,no-resolve`);
     }
   }
 
@@ -1199,9 +1222,9 @@ function buildFunctionalRulesAndProviders() {
  * 构建基础/分流策略组/部分节点组、GLOBAL 组与规则集，并汇总分流规则
  */
 function buildFunctionalGroups(filteredProxies, generatedRegionGroups, customizeInfo) {
-  const addAllNodesToServiceGroupsEnabled = ruleOptionsEnable.服务组含全节点;
-  const chainEnabled = ruleOptionsEnable.链式代理;
-  const hideManualSelectGroupEnabled = ruleOptionsEnable.隐藏地区手选组;
+  const addAllNodesToServiceGroupsEnabled = ruleOptionsEnable['All Nodes in Service Groups'];
+  const chainEnabled = ruleOptionsEnable['Chain Proxy'];
+  const hideManualSelectGroupEnabled = ruleOptionsEnable['Hide Manual Region Groups'];
 
   const functionalGroups = [];
   const { functionalRules, functionalIpRules, priorityRules, finalRuleProviders } = buildFunctionalRulesAndProviders();
@@ -1226,7 +1249,7 @@ function buildFunctionalGroups(filteredProxies, generatedRegionGroups, customize
 
   functionalGroups.push({
     ...selectBaseOption,
-    name: '默认代理',
+    name: 'Proxy',
     proxies: [...groupNamesOfSelect, ...baseGroupNames, ...customGroupNames],
     icon: `${iconBaseUrl}common/Proxy.svg`,
   });
@@ -1243,12 +1266,12 @@ function buildFunctionalGroups(filteredProxies, generatedRegionGroups, customize
         : svc.reject
           ? ['REJECT', 'REJECT-DROP', 'PASS']
           : [
-              '默认代理',
+              'Proxy',
               ...customGroupNames,
               ...baseGroupNames,
               ...groupNamesOfSelect,
               ...(addAllNodesToServiceGroupsEnabled ? allProxiesNames : []),
-              ...(svc.direct ? ['直连'] : []),
+              ...(svc.direct ? ['Direct'] : []),
             ];
 
     const selected = groupProxies.includes(svc.defaultSelected) ? svc.defaultSelected : undefined;
@@ -1266,14 +1289,14 @@ function buildFunctionalGroups(filteredProxies, generatedRegionGroups, customize
 
   functionalGroups.push({
     ...selectBaseOption,
-    name: '漏网之鱼',
-    proxies: ['默认代理', '直连', ...groupNamesOfSelect],
+    name: 'Final',
+    proxies: ['Proxy', 'Direct', ...groupNamesOfSelect],
     icon: `${iconBaseUrl}common/Stack.svg`,
   });
 
   const directGroup = {
     ...selectBaseOption,
-    name: '直连',
+    name: 'Direct',
     proxies: [...directProxyNames],
     icon: `${iconBaseUrl}flag/China.svg`,
     hidden: hideManualSelectGroupEnabled,
@@ -1310,7 +1333,7 @@ function buildFunctionalGroups(filteredProxies, generatedRegionGroups, customize
 // 国内 DNS 白名单与代理节点引导使用阿里和腾讯 DoH。普通默认查询使用 Cloudflare 和 Google 的 HTTPS/TCP DoH。
 // 节点域名必须在代理可用前解析，因此使用可直连的国内 DoH；不可达时失败，不降级为明文。
 const chinaDNS = ['https://dns.alidns.com/dns-query#DIRECT', 'https://doh.pub/dns-query#DIRECT'];
-const foreignDNS = ['https://cloudflare-dns.com/dns-query#默认代理', 'https://dns.google/dns-query#默认代理'];
+const foreignDNS = ['https://cloudflare-dns.com/dns-query#Proxy', 'https://dns.google/dns-query#Proxy'];
 // Mihomo 的 default-nameserver 要求 IP 字面量；以阿里和腾讯 IP DoH 端点启动解析并校验证书域名。
 const bootstrapDNS = [
   'https://223.5.5.5/dns-query#DIRECT&name-cert-verify=dns.alidns.com',
@@ -1320,7 +1343,7 @@ const defaultDNS = [...bootstrapDNS];
 const proxyServerDNS = [...chinaDNS];
 function dnsForGroup(groupName) {
   const encodedGroupName = groupName.replace(/&/g, '%26');
-  return foreignDNS.map((dns) => dns.replace('#默认代理', `#${encodedGroupName}`));
+  return foreignDNS.map((dns) => dns.replace('#Proxy', `#${encodedGroupName}`));
 }
 
 /**
@@ -1527,7 +1550,7 @@ function buildDnsAndHostsConfig(config, filteredProxies) {
 
   const defaultNameserverGroup = ruleOptionsEnable[autoSelectExMainlandHongKongOptionName]
     ? autoSelectExMainlandHongKongGroupName
-    : '默认代理';
+    : 'Proxy';
 
   const dns = {
     enable: true,
@@ -1659,13 +1682,13 @@ function main(config) {
     ...domesticServiceRules,
     geolocationCnRule,
     cnSuffixDirectRule,
-    'RULE-SET,category-stun,默认代理',
-    'RULE-SET,geolocation-!cn,默认代理',
+    'RULE-SET,category-stun,Proxy',
+    'RULE-SET,geolocation-!cn,Proxy',
     ...appleIpRules,
-    'RULE-SET,private_ip,直连,no-resolve',
+    'RULE-SET,private_ip,Direct,no-resolve',
     ...otherFunctionalIpRules,
-    'RULE-SET,cn_ip,直连,no-resolve',
-    'MATCH,漏网之鱼',
+    'RULE-SET,cn_ip,Direct,no-resolve',
+    'MATCH,Final',
   ];
 
   return finalizeMyProxyRules(newConfig);
@@ -1679,15 +1702,15 @@ function applyRuntimeConfigOptions(config, options) {
   for (const [key, value] of Object.entries(options)) {
     if (typeof value !== 'boolean') throw new Error(`配置项 ${key} 必须为 true 或 false（不是 ture 或字符串）`);
   }
-  config['allow-lan'] = options.局域网访问;
-  config['bind-address'] = options.局域网访问 ? '*' : '127.0.0.1';
+  config['allow-lan'] = options['Allow LAN'];
+  config['bind-address'] = options['Allow LAN'] ? '*' : '127.0.0.1';
   config.ipv6 = options.IPv6;
   config.dns.ipv6 = options.IPv6;
   config.tun.enable = options.TUN;
   config.tun.stack = 'mips';
   // 补充未经过内置 DNS/Fake-IP 映射的连接域名，并将纯 IP 目标改写为嗅探域名交由出口重新解析。
   config.sniffer = {
-    enable: options.域名嗅探,
+    enable: options['Domain Sniffing'],
     'force-dns-mapping': true,
     'parse-pure-ip': true,
     'override-destination': true,
@@ -1708,7 +1731,7 @@ function prioritizePreferredGroups(config) {
   // 首项决定首次加载时的选择；已有客户端选择缓存仍由内核保留。
   for (const [name, preferred] of [
     ['GLOBAL', unitedStatesRegion.name],
-    ['默认代理', autoSelectExMainlandHongKongGroupName],
+    ['Proxy', autoSelectExMainlandHongKongGroupName],
   ]) {
     const group = groups.find((entry) => entry.name === name);
     if (!group || !groups.some((entry) => entry.name === preferred)) continue;
@@ -1751,14 +1774,14 @@ function applyAppleRouting(config, options) {
           name === appleAiGroupName
             ? ['REJECT']
             : name === appleBulkDirectGroupName
-              ? ['直连', '默认代理', ...eligibleRegionNames]
-              : ['默认代理', ...eligibleRegionNames, '直连'],
+              ? ['Direct', 'Proxy', ...eligibleRegionNames]
+              : ['Proxy', ...eligibleRegionNames, 'Direct'],
       };
       groups.splice(1, 0, group);
       groups[0].proxies.push(name);
     }
     if (name === appleBulkDirectGroupName) {
-      group.proxies = ['直连', ...group.proxies.filter((p) => p !== '直连')];
+      group.proxies = ['Direct', ...group.proxies.filter((p) => p !== 'Direct')];
       delete group['default-selected'];
       config['rule-providers'].apple_bulk_direct = appleBulkDirectRuleProvider;
       specialRules.push(`RULE-SET,apple_bulk_direct,${appleBulkDirectGroupName}`);
@@ -1778,7 +1801,7 @@ function applyAppleRouting(config, options) {
       }
     } else {
       // Default first item is the US candidate group; do not rely on default-selected support.
-      const selected = group.proxies.includes(unitedStatesRegion.name) ? unitedStatesRegion.name : '默认代理';
+      const selected = group.proxies.includes(unitedStatesRegion.name) ? unitedStatesRegion.name : 'Proxy';
       group.proxies = [selected, ...group.proxies.filter((p) => p !== selected)];
       delete group['default-selected'];
       config['rule-providers'].apple_proxy_custom = appleProxyCustomRuleProvider;
@@ -1802,7 +1825,7 @@ function applyAppleRouting(config, options) {
     specialRules.push(`RULE-SET,apple_proxy,${appleProxyGroupName}`);
   }
   // 通用 Apple 集合与伴生 CDN 放在 AdBlock 之后、国内兜底之前，统一并入 AppleProxy（或回退默认代理），避免 .cn Apple 域漏入直连。
-  const appleGeneralTarget = options[appleProxyGroupName] ? appleProxyGroupName : '默认代理';
+  const appleGeneralTarget = options[appleProxyGroupName] ? appleProxyGroupName : 'Proxy';
   config['rule-providers'].apple = appleGeneralRuleProviders.apple;
   config['rule-providers'].apple_cdn_regex = appleGeneralRuleProviders.apple_cdn_regex;
   const appleTailRules = [`RULE-SET,apple,${appleGeneralTarget}`, `RULE-SET,apple_cdn_regex,${appleGeneralTarget}`];
@@ -1827,16 +1850,16 @@ function applyDnsPolicies(config, options, { specialRules, specialIpRules, apple
   Object.assign(config['rule-providers'], dnsWhitelistProviders);
 
   const rejectTargets = new Set(['REJECT', 'REJECT-DROP', 'PASS']);
-  if (!options.PCDN拦截) {
+  if (!options['Block PCDN']) {
     for (const name of Object.keys(config.hosts))
       if (Array.isArray(config.hosts[name]) && config.hosts[name][0] === '0.0.0.0') delete config.hosts[name];
   }
-  let dnsOutbound = '内置DNS';
+  let dnsOutbound = 'Built-in DNS';
   const usedNames = new Set([...config.proxies, ...groups].map((entry) => entry.name));
   while (usedNames.has(dnsOutbound)) dnsOutbound = `my-${dnsOutbound}`;
   config.proxies.push({ name: dnsOutbound, type: 'dns' });
   const safetyRules = [`DST-PORT,53,${dnsOutbound}`, 'DST-PORT,853,REJECT'];
-  const directDomesticCdnRules = ['RULE-SET,dns_domestic_cdn,直连'];
+  const directDomesticCdnRules = ['RULE-SET,dns_domestic_cdn,Direct'];
 
   const specialRuleSet = new Set(specialRules);
   const specialIpRuleSet = new Set(specialIpRules);
@@ -1849,7 +1872,7 @@ function applyDnsPolicies(config, options, { specialRules, specialIpRules, apple
   for (const rule of config.rules) {
     if (specialRuleSet.has(rule) || specialIpRuleSet.has(rule) || serviceBulkDirectRuleSet.has(rule)) continue;
     if (
-      !options.国内服务优先直连 &&
+      !options['Direct Domestic Services'] &&
       (domesticPrefixRuleSet.has(rule) || rule === geolocationCnRule || rule === cnSuffixDirectRule)
     )
       continue;
@@ -1857,23 +1880,23 @@ function applyDnsPolicies(config, options, { specialRules, specialIpRules, apple
   }
   if (serviceBulkDirectRules.length) {
     // 置于 private 之后、microsoft_cn 与各代理服务组之前，确保切线时不被国内微软集或通用服务组截走。
-    const privateRuleIndex = remainingRules.indexOf('RULE-SET,private,直连');
+    const privateRuleIndex = remainingRules.indexOf('RULE-SET,private,Direct');
     remainingRules.splice(privateRuleIndex >= 0 ? privateRuleIndex + 1 : 0, 0, ...serviceBulkDirectRules);
   }
   if (directDomesticCdnRules.length || appleTailRules.length) {
     const domesticInsertIndex = remainingRules.findIndex(
       (rule) =>
-        rule === 'RULE-SET,domestic_vendors,直连' ||
+        rule === 'RULE-SET,domestic_vendors,Direct' ||
         rule === geolocationCnRule ||
-        rule === 'RULE-SET,category-stun,默认代理' ||
-        rule === 'RULE-SET,geolocation-!cn,默认代理',
+        rule === 'RULE-SET,category-stun,Proxy' ||
+        rule === 'RULE-SET,geolocation-!cn,Proxy',
     );
     const targetIndex = domesticInsertIndex >= 0 ? domesticInsertIndex : remainingRules.length;
     remainingRules.splice(targetIndex, 0, ...appleTailRules, ...directDomesticCdnRules);
   }
   if (specialIpRules.length) {
-    const privateIpIndex = remainingRules.indexOf('RULE-SET,private_ip,直连,no-resolve');
-    const cnIpIndex = remainingRules.indexOf('RULE-SET,cn_ip,直连,no-resolve');
+    const privateIpIndex = remainingRules.indexOf('RULE-SET,private_ip,Direct,no-resolve');
+    const cnIpIndex = remainingRules.indexOf('RULE-SET,cn_ip,Direct,no-resolve');
     const insertIndex = privateIpIndex >= 0 ? privateIpIndex : cnIpIndex >= 0 ? cnIpIndex : remainingRules.length;
     remainingRules.splice(insertIndex, 0, ...specialIpRules);
   }
@@ -1910,18 +1933,18 @@ function applyDnsPolicies(config, options, { specialRules, specialIpRules, apple
       );
     }
     withUdp443Fallback.push(rule);
-    if (proxyTargets.has(target) && target !== '直连' && !rule.startsWith('MATCH,'))
+    if (proxyTargets.has(target) && target !== 'Direct' && !rule.startsWith('MATCH,'))
       withUdp443Fallback.push(udp443RejectFallback(rule, target, noResolve));
   }
   config.rules = withUdp443Fallback;
 
-  if (options.拦截代理QUIC) {
+  if (options['Block Proxy QUIC']) {
     // Refuse UDP/443 before proxy routes while keeping the generated direct rules usable.
-    const directTarget = /,直连(?=,no-resolve$|$)/;
+    const directTarget = /,Direct(?=,no-resolve$|$)/;
     const bulkDirectExceptions = allBulkDirectGroupSpecs
       .filter(({ name, option }) => {
         const group = groups.find((entry) => entry.name === name);
-        return Boolean(options[option] && group?.proxies?.[0] === '直连');
+        return Boolean(options[option] && group?.proxies?.[0] === 'Direct');
       })
       .map(({ provider }) => `RULE-SET,${provider}`);
     const exceptions = [
@@ -1978,7 +2001,7 @@ function applyDnsPolicies(config, options, { specialRules, specialIpRules, apple
   }
   const groupByName = new Map(groups.map((group) => [group.name, group]));
   const dnsForRoute = (dnsEgressGroupName) => {
-    if (dnsEgressGroupName === '直连') return [...chinaDNS];
+    if (dnsEgressGroupName === 'Direct') return [...chinaDNS];
     const proxies = groupByName.get(dnsEgressGroupName)?.proxies;
     if (proxies?.length && proxies.every((proxy) => rejectTargets.has(proxy))) {
       return 'rcode://name_error';
@@ -1999,7 +2022,7 @@ function applyDnsPolicies(config, options, { specialRules, specialIpRules, apple
   }
   // 显式域名规则的 DNS policy 与目标一致：直连使用国内加密 DNS，服务组经同一选择组查询 DNS。
   for (const [policyKey, target] of literalDomainEgress) {
-    if (target === '直连') {
+    if (target === 'Direct') {
       literalEntries.set(policyKey, [...chinaDNS]);
       continue;
     }
@@ -2017,7 +2040,7 @@ function applyDnsPolicies(config, options, { specialRules, specialIpRules, apple
   }
   const resolveProviderDns = (providerName, target) => {
     if (isBulkDirectProvider(providerName)) {
-      if (target === '直连' || groupByName.get(target)?.proxies?.[0] === '直连') {
+      if (target === 'Direct' || groupByName.get(target)?.proxies?.[0] === 'Direct') {
         return [...chinaDNS];
       }
       return dnsForRoute(target);
@@ -2096,7 +2119,7 @@ function applyDnsPolicies(config, options, { specialRules, specialIpRules, apple
 
 function validateStrictDnsSettings(config, options) {
   const groups = config['proxy-groups'];
-  if (options.严格DNS校验) {
+  if (options['Strict DNS Check']) {
     config.dns['use-system-hosts'] = false;
     // 不向系统 DNS 查询 LAN 名称；局域网名称通过用户 hosts 显式维护。
     config.dns['nameserver-policy']['rule-set:private'] = 'rcode://success';

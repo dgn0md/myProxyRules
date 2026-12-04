@@ -42,34 +42,59 @@ function readYaml(file) {
 function configure(api, settings) {
   const options = settings.options || {};
   const optionAliases = {
-    自动选择: '排除大陆香港自动选',
-    '自动选择ex(大陆&香港)': '排除大陆香港自动选',
-    'Siri Ai/Apple Intelligence': 'Apple智能分流',
-    苹果上传下载直连: '苹果大流量直连',
-    Apple下载直连: '苹果大流量直连',
-    Apple模型下载直连: '苹果大流量直连',
-    Steam: '海外游戏',
-    严格加密DNS: '严格DNS校验',
-    代理IPV4优先: '节点IPv4优先',
-    代理IPV6优先: '节点IPv6优先',
-    生成地区自动选择组: '地区测速组',
-    隐藏地区手动选择组: '隐藏地区手选组',
-    生成高低倍率组: '倍率节点组',
-    生成家宽节点组: '家宽节点组',
-    分流组添加所有节点: '服务组含全节点',
-    过滤低倍率节点: '过滤低倍率',
-    过滤高倍率节点: '过滤高倍率',
-    过滤非地区节点: '过滤公告信息项',
-    屏蔽代理QUIC流量: '拦截代理QUIC',
-    Apple智能: 'Apple智能分流',
-    Siri: 'Apple智能分流',
+    手动选择: 'Manual',
+    排除大陆香港自动选: 'Auto (ex CN&HK)',
+    自动选择: 'Auto (ex CN&HK)',
+    '自动选择ex(大陆&香港)': 'Auto (ex CN&HK)',
+    海外游戏: 'Games',
+    Steam: 'Games',
+    Apple智能分流: 'Apple Intelligence',
+    'Siri Ai/Apple Intelligence': 'Apple Intelligence',
+    Apple智能: 'Apple Intelligence',
+    Siri: 'Apple Intelligence',
+    Apple地区检测: 'Apple Intelligence',
+    苹果大流量直连: 'Apple Bulk Direct',
+    苹果上传下载直连: 'Apple Bulk Direct',
+    Apple下载直连: 'Apple Bulk Direct',
+    Apple模型下载直连: 'Apple Bulk Direct',
+    微软大流量直连: 'Microsoft Bulk Direct',
+    海外游戏大流量直连: 'Games Bulk Direct',
+    PikPak大流量直连: 'PikPak Bulk Direct',
+    严格DNS校验: 'Strict DNS Check',
+    严格加密DNS: 'Strict DNS Check',
+    国内服务优先直连: 'Direct Domestic Services',
+    域名嗅探: 'Domain Sniffing',
+    局域网访问: 'Allow LAN',
+    PCDN拦截: 'Block PCDN',
+    地区测速组: 'Region Auto Groups',
+    生成地区自动选择组: 'Region Auto Groups',
+    隐藏地区手选组: 'Hide Manual Region Groups',
+    隐藏地区手动选择组: 'Hide Manual Region Groups',
+    倍率节点组: 'Rate Node Groups',
+    生成高低倍率组: 'Rate Node Groups',
+    家宽节点组: 'Residential Node Group',
+    生成家宽节点组: 'Residential Node Group',
+    服务组含全节点: 'All Nodes in Service Groups',
+    分流组添加所有节点: 'All Nodes in Service Groups',
+    过滤低倍率: 'Filter Low Rate',
+    过滤低倍率节点: 'Filter Low Rate',
+    过滤高倍率: 'Filter High Rate',
+    过滤高倍率节点: 'Filter High Rate',
+    过滤公告信息项: 'Filter Info Nodes',
+    过滤非地区节点: 'Filter Info Nodes',
+    拦截代理QUIC: 'Block Proxy QUIC',
+    屏蔽代理QUIC流量: 'Block Proxy QUIC',
+    节点IPv4优先: 'Prefer IPv4 Nodes',
+    代理IPV4优先: 'Prefer IPv4 Nodes',
+    节点IPv6优先: 'Prefer IPv6 Nodes',
+    代理IPV6优先: 'Prefer IPv6 Nodes',
+    链式代理: 'Chain Proxy',
     'Apple Product地区': 'AppleProxy',
     AppleNews: 'AppleProxy',
     AppleTV: 'AppleProxy',
     AppleFitness: 'AppleProxy',
     AppleSports: 'AppleProxy',
     AppleBooks: 'AppleProxy',
-    Apple地区检测: 'Apple智能分流',
   };
   const removedOptions = new Set([
     'AppleRelay',
@@ -119,7 +144,7 @@ function template(api, settings) {
   // Seeds are never serialized or dialed. Expanded-subscription mode instead uses actual node names.
   const names = api.regionDefinitions
     .flatMap((r) => [`${r.name} 1x`, `${r.name} 0.5x 家宽`, `${r.name} 3x`])
-    .concat(['德国 家宽', 'Unclassified fixture']);
+    .concat(['🇩🇪 Germany 家宽', 'Unclassified fixture']);
   const seeds = names.map((name, i) => ({
     name,
     type: 'ss',
@@ -141,27 +166,27 @@ function template(api, settings) {
     });
   const regionFilterSource = (def) =>
     def.exactCodeRegex ? `${def.regex.source}|(?-i:${def.exactCodeRegex.source})` : def.regex.source;
-  const filterNonRegion = api.ruleOptionsEnable.过滤公告信息项;
+  const filterNonRegion = api.ruleOptionsEnable['Filter Info Nodes'];
   const announcements = filterNonRegion ? [api.announcementFilter.source] : [];
   const softInfo = filterNonRegion ? [api.excludeFilter.source] : [];
   const excludedRates = [];
-  if (api.ruleOptionsEnable.过滤低倍率) excludedRates.push(api.rateRegionDefinitions[0].regex.source);
-  if (api.ruleOptionsEnable.过滤高倍率) excludedRates.push(api.rateRegionDefinitions[1].regex.source);
+  if (api.ruleOptionsEnable['Filter Low Rate']) excludedRates.push(api.rateRegionDefinitions[0].regex.source);
+  if (api.ruleOptionsEnable['Filter High Rate']) excludedRates.push(api.rateRegionDefinitions[1].regex.source);
   for (const group of out['proxy-groups']) {
     const members = group.proxies || [];
     if (!members.some((p) => seedNames.has(p))) continue;
     group.proxies = members.filter((p) => !seedNames.has(p));
     group['include-all-providers'] = true;
     group['exclude-type'] = 'DIRECT|REJECT|REMATCH';
-    const baseName = group.name.replace(/-自动选择$/, '');
+    const baseName = group.name.replace(/-Auto$/, '');
     const def = definitions.find((r) => r.name === baseName);
     if (def) group.filter = `(?i)${includeZeroWidthAbbreviations(regionFilterSource(def))}`;
     const configuredExclude = group['exclude-filter']?.replace(/^\(\?i\)\(([\s\S]*)\)$/, '$1').replace(/^\(\?i\)/, '');
     const excludes = [...(configuredExclude ? [configuredExclude] : []), ...announcements, ...excludedRates];
-    if (baseName === '其他节点') {
+    if (baseName === 'Other') {
       excludes.push(...api.regionDefinitions.map(regionFilterSource));
       excludes.push(...softInfo);
-    } else if (baseName === '低倍率节点' || baseName === '高倍率节点' || baseName === '家宽节点') {
+    } else if (baseName === 'Low Rate' || baseName === 'High Rate' || baseName === 'Residential') {
       excludes.push(...softInfo);
     }
     if (excludes.length) group['exclude-filter'] = `(?i)(${includeZeroWidthAbbreviations(excludes.join('|'))})`;
@@ -176,7 +201,7 @@ function template(api, settings) {
     { pattern: `(?i)(${taiwanName}.*)🇨🇳`, target: '$1' },
   ];
   out['proxy-providers'] = {
-    订阅: {
+    Subscription: {
       type: 'http',
       url: provider.url || 'https://example.invalid/replace-with-your-subscription',
       path: './proxy_provider/subscription.yaml',
@@ -192,8 +217,8 @@ function template(api, settings) {
       },
       override: {
         'proxy-name': taiwanFlagCorrection,
-        ...(api.ruleOptionsEnable.节点IPv4优先 !== api.ruleOptionsEnable.节点IPv6优先
-          ? { 'ip-version': api.ruleOptionsEnable.节点IPv4优先 ? 'ipv4-prefer' : 'ipv6-prefer' }
+        ...(api.ruleOptionsEnable['Prefer IPv4 Nodes'] !== api.ruleOptionsEnable['Prefer IPv6 Nodes']
+          ? { 'ip-version': api.ruleOptionsEnable['Prefer IPv4 Nodes'] ? 'ipv4-prefer' : 'ipv6-prefer' }
           : {}),
       },
     },
@@ -210,7 +235,7 @@ function render(config, api, settings) {
     `# 最新 Raw SHA-256：${'0'.repeat(64)}`,
     '# Raw 配置：https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Config/mihomoConfig.yaml',
     '# CDN 配置：https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Config/mihomoConfig.cdn.yaml',
-    '# 仅适用于 Mihomo。关闭客户端 DNS 覆写。第一次使用请填 proxy-providers.订阅.url。',
+    '# 仅适用于 Mihomo。关闭客户端 DNS 覆写。第一次使用请填 proxy-providers.Subscription.url。',
     '# 此 YAML 的开关由生成器读取，Mihomo 不执行 x-myProxyRules。修改开关并推送后由 GitHub Actions 重新生成。',
     '# 机场非节点设置不会继承；需处理实际节点与节点 hosts 映射时使用 --subscription .local/subscription.yaml。',
     '# 严格模式无明文上游 DNS；需 TUN/网关接管才覆盖系统流量。不可达时不降级。',
@@ -224,14 +249,14 @@ function render(config, api, settings) {
   const options = doc.getIn(['x-myProxyRules', 'options'], true);
   for (const pair of options.items) pair.value.comment = ' ' + (descriptions[pair.key.value] || '');
   const comments = {
-    dns: 'DNS：显式直连域名规则、各大流量直连组（苹果/微软/海外游戏/PikPak，默认直连时）、geolocation-cn、国内服务 AND NOT 海外子集、.cn 后缀直连规则、白名单和代理节点域名引导使用阿里/腾讯 DoH；非下载/上传传输类 Apple 域名随 Siri 组解析，其他服务组目标经对应组选择出口；普通默认查询使用 Cloudflare 和 Google 的 HTTPS/TCP DoH。厂商与 .cn DNS policy 随国内服务优先直连开关启停。default-nameserver 使用阿里/腾讯 IP DoH 仅作域名端点启动解析。',
+    dns: 'DNS：显式直连域名规则、各大流量直连组（Apple/Microsoft/Games/PikPak Bulk Direct，默认 Direct 时）、geolocation-cn、国内服务 AND NOT 海外子集、.cn 后缀直连规则、白名单和代理节点域名引导使用阿里/腾讯 DoH；非下载/上传传输类 Apple 域名随 Siri 组解析，其他服务组目标经对应组选择出口；普通默认查询使用 Cloudflare 和 Google 的 HTTPS/TCP DoH。厂商与 .cn DNS policy 随 Direct Domestic Services 开关启停。default-nameserver 使用阿里/腾讯 IP DoH 仅作域名端点启动解析。',
     tun: 'TUN 接管 TCP/UDP 53；strict-route 在支持的平台防多网卡旁路。关闭 TUN 需上级 DNS 接管。',
     'proxy-providers': '填入 Clash/Mihomo 订阅 URL；静态 provider 模式不能读取机场的顶层 DNS/hosts。',
     proxies: '自定义节点与五种直连出口；链式落地须在 x-myProxyRules.customProxies 配置并重新生成。',
     'proxy-groups': '全量服务/地区/倍率/家宽组。静态地区无节点时回退 REJECT；脚本只生成有节点的组。',
     'rule-providers': '远程 MRS/文本规则每日更新；DNS 白名单独立于路由；本地 inline 规则随配置更新。',
     rules:
-      '顺序：DNS 接管 → 代理 QUIC 拒绝（豁免国内、显式直连与默认直连的大流量直连组）→ 苹果大流量直连/Siri/AppleProxy 精确入口 → 广告 → 私网 → 微软/海外游戏/PikPak大流量直连 → 国内前置直连/服务域名 → 通用 Apple 兜底（AppleProxy）→ 国内 CDN/国内厂商/海外域名 → Apple IP → 私网 IP → 其他服务 IP → CN IP → 兜底。',
+      '顺序：DNS 接管 → 代理 QUIC 拒绝（豁免国内、显式直连与默认 Direct 的 Bulk Direct 组）→ Apple Bulk Direct/Siri/AppleProxy 精确入口 → 广告 → 私网 → Microsoft/Games/PikPak Bulk Direct → 国内前置直连/服务域名 → 通用 Apple 兜底（AppleProxy）→ 国内 CDN/国内厂商/海外域名 → Apple IP → 私网 IP → 其他服务 IP → CN IP → 兜底。',
   };
   for (const [key, comment] of Object.entries(comments)) {
     const value = doc.get(key, true);
@@ -263,7 +288,8 @@ function cli(args) {
     throw new Error('不再支持 x-myClashRules，请迁移为 x-myProxyRules');
   }
   const settings = input['x-myProxyRules'] || input;
-  if (input['proxy-providers']?.订阅?.url) settings.subscription = { url: input['proxy-providers'].订阅.url };
+  const subscriptionUrl = input['proxy-providers']?.Subscription?.url || input['proxy-providers']?.订阅?.url;
+  if (subscriptionUrl) settings.subscription = { url: subscriptionUrl };
   const result = build({ settings, subscription: flags.subscription ? readYaml(flags.subscription) : undefined });
   const output = path.resolve(
     flags.output || path.join(ROOT, flags.subscription ? '.local/expanded.yaml' : 'Config/mihomoConfig.yaml'),

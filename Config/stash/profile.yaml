@@ -1,7 +1,7 @@
 # myProxyRules Stash profile
 # Raw profile: https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Config/stash/profile.yaml
 # CDN profile: https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Config/stash/profile.cdn.yaml
-# Raw SHA-256: dd8641c1396213841ee40bf9587e8f6b7adf17908c5d277b4b997c8237e37c8e
+# Raw SHA-256: 1d2c39278e25ad96f70e81d6d630797110747dcd44467d8a68f37691f0b4c707
 dns:
   enable: true
   ipv6: true
@@ -25,8 +25,8 @@ dns:
     - https://doh.pub/dns-query#DIRECT
   proxy-server-nameserver-policy: {}
   nameserver:
-    - https://cloudflare-dns.com/dns-query#自动选择ex(大陆%26香港)
-    - https://dns.google/dns-query#自动选择ex(大陆%26香港)
+    - https://cloudflare-dns.com/dns-query#Auto (ex CN%26HK)
+    - https://dns.google/dns-query#Auto (ex CN%26HK)
   nameserver-policy:
     use-application-dns.net: rcode://name_error
     rule-set:private: rcode://success
@@ -59,8 +59,8 @@ dns:
       - https://cloudflare-dns.com/dns-query#Telegram
       - https://dns.google/dns-query#Telegram
     rule-set:overseas_games,overseas_games_cdn_regex:
-      - https://cloudflare-dns.com/dns-query#海外游戏
-      - https://dns.google/dns-query#海外游戏
+      - https://cloudflare-dns.com/dns-query#Games
+      - https://dns.google/dns-query#Games
     rule-set:tiktok,tiktok_custom:
       - https://cloudflare-dns.com/dns-query#TikTok
       - https://dns.google/dns-query#TikTok
@@ -107,8 +107,8 @@ dns:
       - https://dns.alidns.com/dns-query#DIRECT
       - https://doh.pub/dns-query#DIRECT
     rule-set:category-stun,geolocation-!cn:
-      - https://cloudflare-dns.com/dns-query#默认代理
-      - https://dns.google/dns-query#默认代理
+      - https://cloudflare-dns.com/dns-query#Proxy
+      - https://dns.google/dns-query#Proxy
   listen: 127.0.0.1:1053
   prefer-h3: false
   respect-rules: false
@@ -164,21 +164,21 @@ tun:
     - any:53
     - tcp://any:53
 proxies:
-  - name: 🇨🇳 直连 | 双栈
+  - name: 🇨🇳 Direct | Dual-Stack
     type: direct
-  - name: 🇨🇳 直连 | IPv4优先
+  - name: 🇨🇳 Direct | IPv4 Prefer
     type: direct
     ip-version: ipv4-prefer
-  - name: 🇨🇳 直连 | IPv6优先
+  - name: 🇨🇳 Direct | IPv6 Prefer
     type: direct
     ip-version: ipv6-prefer
-  - name: 🇨🇳 直连 | 仅IPv4
+  - name: 🇨🇳 Direct | IPv4 Only
     type: direct
     ip-version: ipv4
-  - name: 🇨🇳 直连 | 仅IPv6
+  - name: 🇨🇳 Direct | IPv6 Only
     type: direct
     ip-version: ipv6
-  - name: 内置DNS
+  - name: Built-in DNS
     type: dns
 proxy-groups:
   - timeout: 5000
@@ -188,13 +188,13 @@ proxy-groups:
     type: select
     name: GLOBAL
     proxies:
-      - 美国
-      - 默认代理
-      - 手动选择
-      - 自动选择ex(大陆&香港)
-      - 微软大流量直连
-      - 海外游戏大流量直连
-      - PikPak大流量直连
+      - 🇺🇸 United States
+      - Proxy
+      - Manual
+      - Auto (ex CN&HK)
+      - Microsoft Bulk Direct
+      - Games Bulk Direct
+      - PikPak Bulk Direct
       - FCM
       - YouTube
       - AI
@@ -202,7 +202,7 @@ proxy-groups:
       - GitHub
       - Microsoft
       - Telegram
-      - 海外游戏
+      - Games
       - TikTok
       - Twitter
       - Meta
@@ -217,117 +217,117 @@ proxy-groups:
       - Patreon
       - EHentai
       - AdBlock
-      - 苹果大流量直连
+      - Apple Bulk Direct
       - Siri Ai/Apple Intelligence
       - AppleProxy
-      - 漏网之鱼
-      - 直连
-      - 香港
-      - 香港-自动选择
-      - 日本
-      - 日本-自动选择
-      - 美国-自动选择
-      - 新加坡
-      - 新加坡-自动选择
-      - 台湾
-      - 台湾-自动选择
-      - 韩国
-      - 韩国-自动选择
-      - 澳大利亚
-      - 澳大利亚-自动选择
-      - 印度尼西亚
-      - 印度尼西亚-自动选择
-      - 印度
-      - 印度-自动选择
-      - 加拿大
-      - 加拿大-自动选择
-      - 德国
-      - 德国-自动选择
-      - 英国
-      - 英国-自动选择
-      - 法国
-      - 法国-自动选择
-      - 荷兰
-      - 荷兰-自动选择
-      - 西班牙
-      - 西班牙-自动选择
-      - 俄罗斯
-      - 俄罗斯-自动选择
-      - 乌克兰
-      - 乌克兰-自动选择
-      - 土耳其
-      - 土耳其-自动选择
-      - 挪威
-      - 挪威-自动选择
-      - 瑞士
-      - 瑞士-自动选择
-      - 瑞典
-      - 瑞典-自动选择
-      - 爱尔兰
-      - 爱尔兰-自动选择
-      - 菲律宾
-      - 菲律宾-自动选择
-      - 越南
-      - 越南-自动选择
-      - 泰国
-      - 泰国-自动选择
-      - 马来西亚
-      - 马来西亚-自动选择
-      - 低倍率节点
-      - 低倍率节点-自动选择
-      - 高倍率节点
-      - 高倍率节点-自动选择
-      - 家宽节点
-      - 家宽节点-自动选择
-      - 其他节点
-      - 其他节点-自动选择
+      - Final
+      - Direct
+      - 🇭🇰 Hong Kong
+      - 🇭🇰 Hong Kong-Auto
+      - 🇯🇵 Japan
+      - 🇯🇵 Japan-Auto
+      - 🇺🇸 United States-Auto
+      - 🇸🇬 Singapore
+      - 🇸🇬 Singapore-Auto
+      - 🇹🇼 Taiwan
+      - 🇹🇼 Taiwan-Auto
+      - 🇰🇷 South Korea
+      - 🇰🇷 South Korea-Auto
+      - 🇦🇺 Australia
+      - 🇦🇺 Australia-Auto
+      - 🇮🇩 Indonesia
+      - 🇮🇩 Indonesia-Auto
+      - 🇮🇳 India
+      - 🇮🇳 India-Auto
+      - 🇨🇦 Canada
+      - 🇨🇦 Canada-Auto
+      - 🇩🇪 Germany
+      - 🇩🇪 Germany-Auto
+      - 🇬🇧 United Kingdom
+      - 🇬🇧 United Kingdom-Auto
+      - 🇫🇷 France
+      - 🇫🇷 France-Auto
+      - 🇳🇱 Netherlands
+      - 🇳🇱 Netherlands-Auto
+      - 🇪🇸 Spain
+      - 🇪🇸 Spain-Auto
+      - 🇷🇺 Russia
+      - 🇷🇺 Russia-Auto
+      - 🇺🇦 Ukraine
+      - 🇺🇦 Ukraine-Auto
+      - 🇹🇷 Turkey
+      - 🇹🇷 Turkey-Auto
+      - 🇳🇴 Norway
+      - 🇳🇴 Norway-Auto
+      - 🇨🇭 Switzerland
+      - 🇨🇭 Switzerland-Auto
+      - 🇸🇪 Sweden
+      - 🇸🇪 Sweden-Auto
+      - 🇮🇪 Ireland
+      - 🇮🇪 Ireland-Auto
+      - 🇵🇭 Philippines
+      - 🇵🇭 Philippines-Auto
+      - 🇻🇳 Vietnam
+      - 🇻🇳 Vietnam-Auto
+      - 🇹🇭 Thailand
+      - 🇹🇭 Thailand-Auto
+      - 🇲🇾 Malaysia
+      - 🇲🇾 Malaysia-Auto
+      - Low Rate
+      - Low Rate-Auto
+      - High Rate
+      - High Rate-Auto
+      - Residential
+      - Residential-Auto
+      - Other
+      - Other-Auto
     icon: https://fastly.jsdelivr.net/gh/dgn0md/myProxyRules@main/Icons/svg/common/Global.svg
   - timeout: 5000
     url: https://www.apple.com/library/test/success.html
     max-failed-times: 3
     empty-fallback: REJECT
     type: select
-    name: 默认代理
+    name: Proxy
     proxies:
-      - 自动选择ex(大陆&香港)
-      - 香港
-      - 日本
-      - 美国
-      - 新加坡
-      - 台湾
-      - 韩国
-      - 澳大利亚
-      - 印度尼西亚
-      - 印度
-      - 加拿大
-      - 德国
-      - 英国
-      - 法国
-      - 荷兰
-      - 西班牙
-      - 俄罗斯
-      - 乌克兰
-      - 土耳其
-      - 挪威
-      - 瑞士
-      - 瑞典
-      - 爱尔兰
-      - 菲律宾
-      - 越南
-      - 泰国
-      - 马来西亚
-      - 低倍率节点
-      - 高倍率节点
-      - 家宽节点
-      - 其他节点
-      - 手动选择
+      - Auto (ex CN&HK)
+      - 🇭🇰 Hong Kong
+      - 🇯🇵 Japan
+      - 🇺🇸 United States
+      - 🇸🇬 Singapore
+      - 🇹🇼 Taiwan
+      - 🇰🇷 South Korea
+      - 🇦🇺 Australia
+      - 🇮🇩 Indonesia
+      - 🇮🇳 India
+      - 🇨🇦 Canada
+      - 🇩🇪 Germany
+      - 🇬🇧 United Kingdom
+      - 🇫🇷 France
+      - 🇳🇱 Netherlands
+      - 🇪🇸 Spain
+      - 🇷🇺 Russia
+      - 🇺🇦 Ukraine
+      - 🇹🇷 Turkey
+      - 🇳🇴 Norway
+      - 🇨🇭 Switzerland
+      - 🇸🇪 Sweden
+      - 🇮🇪 Ireland
+      - 🇵🇭 Philippines
+      - 🇻🇳 Vietnam
+      - 🇹🇭 Thailand
+      - 🇲🇾 Malaysia
+      - Low Rate
+      - High Rate
+      - Residential
+      - Other
+      - Manual
     icon: https://fastly.jsdelivr.net/gh/dgn0md/myProxyRules@main/Icons/svg/common/Proxy.svg
   - timeout: 5000
     url: https://www.apple.com/library/test/success.html
     max-failed-times: 3
     empty-fallback: REJECT
     type: select
-    name: 手动选择
+    name: Manual
     icon: https://fastly.jsdelivr.net/gh/dgn0md/myProxyRules@main/Icons/svg/common/Static.svg
     include-all-providers: true
     exclude-type: DIRECT|REJECT|REMATCH
@@ -344,7 +344,7 @@ proxy-groups:
     exclude-type: DIRECT|REJECT|REMATCH
     icon: https://fastly.jsdelivr.net/gh/dgn0md/myProxyRules@main/Icons/svg/common/Auto.svg
     hidden: true
-    name: 自动选择ex(大陆&香港)
+    name: Auto (ex CN&HK)
     exclude-filter: (?i)(🇭🇰|香港|\b(H​*K|H​*K​*G)\b|hong\s*kong|🇨🇳|大陆|内地|\b(C​*N|C​*H​*N|P​*R​*C)\b|\bChina\b|\bMainland\b|(官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z]+(\/\S*)?))
     include-all-providers: true
   - timeout: 5000
@@ -352,127 +352,127 @@ proxy-groups:
     max-failed-times: 3
     empty-fallback: REJECT
     type: select
-    name: 微软大流量直连
+    name: Microsoft Bulk Direct
     icon: https://fastly.jsdelivr.net/gh/dgn0md/myProxyRules@main/Icons/svg/common/Microsoft.svg
     proxies:
-      - 直连
-      - 默认代理
-      - 手动选择
-      - 自动选择ex(大陆&香港)
-      - 香港
-      - 日本
-      - 美国
-      - 新加坡
-      - 台湾
-      - 韩国
-      - 澳大利亚
-      - 印度尼西亚
-      - 印度
-      - 加拿大
-      - 德国
-      - 英国
-      - 法国
-      - 荷兰
-      - 西班牙
-      - 俄罗斯
-      - 乌克兰
-      - 土耳其
-      - 挪威
-      - 瑞士
-      - 瑞典
-      - 爱尔兰
-      - 菲律宾
-      - 越南
-      - 泰国
-      - 马来西亚
-      - 低倍率节点
-      - 高倍率节点
-      - 家宽节点
-      - 其他节点
+      - Direct
+      - Proxy
+      - Manual
+      - Auto (ex CN&HK)
+      - 🇭🇰 Hong Kong
+      - 🇯🇵 Japan
+      - 🇺🇸 United States
+      - 🇸🇬 Singapore
+      - 🇹🇼 Taiwan
+      - 🇰🇷 South Korea
+      - 🇦🇺 Australia
+      - 🇮🇩 Indonesia
+      - 🇮🇳 India
+      - 🇨🇦 Canada
+      - 🇩🇪 Germany
+      - 🇬🇧 United Kingdom
+      - 🇫🇷 France
+      - 🇳🇱 Netherlands
+      - 🇪🇸 Spain
+      - 🇷🇺 Russia
+      - 🇺🇦 Ukraine
+      - 🇹🇷 Turkey
+      - 🇳🇴 Norway
+      - 🇨🇭 Switzerland
+      - 🇸🇪 Sweden
+      - 🇮🇪 Ireland
+      - 🇵🇭 Philippines
+      - 🇻🇳 Vietnam
+      - 🇹🇭 Thailand
+      - 🇲🇾 Malaysia
+      - Low Rate
+      - High Rate
+      - Residential
+      - Other
   - timeout: 5000
     url: https://www.apple.com/library/test/success.html
     max-failed-times: 3
     empty-fallback: REJECT
     type: select
-    name: 海外游戏大流量直连
+    name: Games Bulk Direct
     icon: https://fastly.jsdelivr.net/gh/dgn0md/myProxyRules@main/Icons/svg/common/Game.svg
     proxies:
-      - 直连
-      - 默认代理
-      - 手动选择
-      - 自动选择ex(大陆&香港)
-      - 香港
-      - 日本
-      - 美国
-      - 新加坡
-      - 台湾
-      - 韩国
-      - 澳大利亚
-      - 印度尼西亚
-      - 印度
-      - 加拿大
-      - 德国
-      - 英国
-      - 法国
-      - 荷兰
-      - 西班牙
-      - 俄罗斯
-      - 乌克兰
-      - 土耳其
-      - 挪威
-      - 瑞士
-      - 瑞典
-      - 爱尔兰
-      - 菲律宾
-      - 越南
-      - 泰国
-      - 马来西亚
-      - 低倍率节点
-      - 高倍率节点
-      - 家宽节点
-      - 其他节点
+      - Direct
+      - Proxy
+      - Manual
+      - Auto (ex CN&HK)
+      - 🇭🇰 Hong Kong
+      - 🇯🇵 Japan
+      - 🇺🇸 United States
+      - 🇸🇬 Singapore
+      - 🇹🇼 Taiwan
+      - 🇰🇷 South Korea
+      - 🇦🇺 Australia
+      - 🇮🇩 Indonesia
+      - 🇮🇳 India
+      - 🇨🇦 Canada
+      - 🇩🇪 Germany
+      - 🇬🇧 United Kingdom
+      - 🇫🇷 France
+      - 🇳🇱 Netherlands
+      - 🇪🇸 Spain
+      - 🇷🇺 Russia
+      - 🇺🇦 Ukraine
+      - 🇹🇷 Turkey
+      - 🇳🇴 Norway
+      - 🇨🇭 Switzerland
+      - 🇸🇪 Sweden
+      - 🇮🇪 Ireland
+      - 🇵🇭 Philippines
+      - 🇻🇳 Vietnam
+      - 🇹🇭 Thailand
+      - 🇲🇾 Malaysia
+      - Low Rate
+      - High Rate
+      - Residential
+      - Other
   - timeout: 5000
     url: https://www.apple.com/library/test/success.html
     max-failed-times: 3
     empty-fallback: REJECT
     type: select
-    name: PikPak大流量直连
+    name: PikPak Bulk Direct
     icon: https://fastly.jsdelivr.net/gh/dgn0md/myProxyRules@main/Icons/svg/common/PikPak.svg
     proxies:
-      - 直连
-      - 默认代理
-      - 手动选择
-      - 自动选择ex(大陆&香港)
-      - 香港
-      - 日本
-      - 美国
-      - 新加坡
-      - 台湾
-      - 韩国
-      - 澳大利亚
-      - 印度尼西亚
-      - 印度
-      - 加拿大
-      - 德国
-      - 英国
-      - 法国
-      - 荷兰
-      - 西班牙
-      - 俄罗斯
-      - 乌克兰
-      - 土耳其
-      - 挪威
-      - 瑞士
-      - 瑞典
-      - 爱尔兰
-      - 菲律宾
-      - 越南
-      - 泰国
-      - 马来西亚
-      - 低倍率节点
-      - 高倍率节点
-      - 家宽节点
-      - 其他节点
+      - Direct
+      - Proxy
+      - Manual
+      - Auto (ex CN&HK)
+      - 🇭🇰 Hong Kong
+      - 🇯🇵 Japan
+      - 🇺🇸 United States
+      - 🇸🇬 Singapore
+      - 🇹🇼 Taiwan
+      - 🇰🇷 South Korea
+      - 🇦🇺 Australia
+      - 🇮🇩 Indonesia
+      - 🇮🇳 India
+      - 🇨🇦 Canada
+      - 🇩🇪 Germany
+      - 🇬🇧 United Kingdom
+      - 🇫🇷 France
+      - 🇳🇱 Netherlands
+      - 🇪🇸 Spain
+      - 🇷🇺 Russia
+      - 🇺🇦 Ukraine
+      - 🇹🇷 Turkey
+      - 🇳🇴 Norway
+      - 🇨🇭 Switzerland
+      - 🇸🇪 Sweden
+      - 🇮🇪 Ireland
+      - 🇵🇭 Philippines
+      - 🇻🇳 Vietnam
+      - 🇹🇭 Thailand
+      - 🇲🇾 Malaysia
+      - Low Rate
+      - High Rate
+      - Residential
+      - Other
   - timeout: 5000
     url: https://www.apple.com/library/test/success.html
     max-failed-times: 3
@@ -481,40 +481,40 @@ proxy-groups:
     name: FCM
     icon: https://fastly.jsdelivr.net/gh/dgn0md/myProxyRules@main/Icons/svg/common/FCM.svg
     proxies:
-      - 默认代理
-      - 手动选择
-      - 自动选择ex(大陆&香港)
-      - 香港
-      - 日本
-      - 美国
-      - 新加坡
-      - 台湾
-      - 韩国
-      - 澳大利亚
-      - 印度尼西亚
-      - 印度
-      - 加拿大
-      - 德国
-      - 英国
-      - 法国
-      - 荷兰
-      - 西班牙
-      - 俄罗斯
-      - 乌克兰
-      - 土耳其
-      - 挪威
-      - 瑞士
-      - 瑞典
-      - 爱尔兰
-      - 菲律宾
-      - 越南
-      - 泰国
-      - 马来西亚
-      - 低倍率节点
-      - 高倍率节点
-      - 家宽节点
-      - 其他节点
-      - 直连
+      - Proxy
+      - Manual
+      - Auto (ex CN&HK)
+      - 🇭🇰 Hong Kong
+      - 🇯🇵 Japan
+      - 🇺🇸 United States
+      - 🇸🇬 Singapore
+      - 🇹🇼 Taiwan
+      - 🇰🇷 South Korea
+      - 🇦🇺 Australia
+      - 🇮🇩 Indonesia
+      - 🇮🇳 India
+      - 🇨🇦 Canada
+      - 🇩🇪 Germany
+      - 🇬🇧 United Kingdom
+      - 🇫🇷 France
+      - 🇳🇱 Netherlands
+      - 🇪🇸 Spain
+      - 🇷🇺 Russia
+      - 🇺🇦 Ukraine
+      - 🇹🇷 Turkey
+      - 🇳🇴 Norway
+      - 🇨🇭 Switzerland
+      - 🇸🇪 Sweden
+      - 🇮🇪 Ireland
+      - 🇵🇭 Philippines
+      - 🇻🇳 Vietnam
+      - 🇹🇭 Thailand
+      - 🇲🇾 Malaysia
+      - Low Rate
+      - High Rate
+      - Residential
+      - Other
+      - Direct
   - timeout: 5000
     url: https://www.apple.com/library/test/success.html
     max-failed-times: 3
@@ -523,39 +523,39 @@ proxy-groups:
     name: YouTube
     icon: https://fastly.jsdelivr.net/gh/dgn0md/myProxyRules@main/Icons/svg/common/YouTube.svg
     proxies:
-      - 默认代理
-      - 手动选择
-      - 自动选择ex(大陆&香港)
-      - 香港
-      - 日本
-      - 美国
-      - 新加坡
-      - 台湾
-      - 韩国
-      - 澳大利亚
-      - 印度尼西亚
-      - 印度
-      - 加拿大
-      - 德国
-      - 英国
-      - 法国
-      - 荷兰
-      - 西班牙
-      - 俄罗斯
-      - 乌克兰
-      - 土耳其
-      - 挪威
-      - 瑞士
-      - 瑞典
-      - 爱尔兰
-      - 菲律宾
-      - 越南
-      - 泰国
-      - 马来西亚
-      - 低倍率节点
-      - 高倍率节点
-      - 家宽节点
-      - 其他节点
+      - Proxy
+      - Manual
+      - Auto (ex CN&HK)
+      - 🇭🇰 Hong Kong
+      - 🇯🇵 Japan
+      - 🇺🇸 United States
+      - 🇸🇬 Singapore
+      - 🇹🇼 Taiwan
+      - 🇰🇷 South Korea
+      - 🇦🇺 Australia
+      - 🇮🇩 Indonesia
+      - 🇮🇳 India
+      - 🇨🇦 Canada
+      - 🇩🇪 Germany
+      - 🇬🇧 United Kingdom
+      - 🇫🇷 France
+      - 🇳🇱 Netherlands
+      - 🇪🇸 Spain
+      - 🇷🇺 Russia
+      - 🇺🇦 Ukraine
+      - 🇹🇷 Turkey
+      - 🇳🇴 Norway
+      - 🇨🇭 Switzerland
+      - 🇸🇪 Sweden
+      - 🇮🇪 Ireland
+      - 🇵🇭 Philippines
+      - 🇻🇳 Vietnam
+      - 🇹🇭 Thailand
+      - 🇲🇾 Malaysia
+      - Low Rate
+      - High Rate
+      - Residential
+      - Other
   - timeout: 5000
     url: https://www.apple.com/library/test/success.html
     max-failed-times: 3
@@ -564,30 +564,30 @@ proxy-groups:
     name: AI
     icon: https://fastly.jsdelivr.net/gh/dgn0md/myProxyRules@main/Icons/svg/common/ChatGPT.svg
     proxies:
-      - 美国
-      - 日本
-      - 新加坡
-      - 台湾
-      - 韩国
-      - 澳大利亚
-      - 印度尼西亚
-      - 印度
-      - 加拿大
-      - 德国
-      - 英国
-      - 法国
-      - 荷兰
-      - 西班牙
-      - 乌克兰
-      - 土耳其
-      - 挪威
-      - 瑞士
-      - 瑞典
-      - 爱尔兰
-      - 菲律宾
-      - 越南
-      - 泰国
-      - 马来西亚
+      - 🇺🇸 United States
+      - 🇯🇵 Japan
+      - 🇸🇬 Singapore
+      - 🇹🇼 Taiwan
+      - 🇰🇷 South Korea
+      - 🇦🇺 Australia
+      - 🇮🇩 Indonesia
+      - 🇮🇳 India
+      - 🇨🇦 Canada
+      - 🇩🇪 Germany
+      - 🇬🇧 United Kingdom
+      - 🇫🇷 France
+      - 🇳🇱 Netherlands
+      - 🇪🇸 Spain
+      - 🇺🇦 Ukraine
+      - 🇹🇷 Turkey
+      - 🇳🇴 Norway
+      - 🇨🇭 Switzerland
+      - 🇸🇪 Sweden
+      - 🇮🇪 Ireland
+      - 🇵🇭 Philippines
+      - 🇻🇳 Vietnam
+      - 🇹🇭 Thailand
+      - 🇲🇾 Malaysia
   - timeout: 5000
     url: https://www.apple.com/library/test/success.html
     max-failed-times: 3
@@ -596,30 +596,30 @@ proxy-groups:
     name: Google
     icon: https://fastly.jsdelivr.net/gh/dgn0md/myProxyRules@main/Icons/svg/common/Google.svg
     proxies:
-      - 美国
-      - 日本
-      - 新加坡
-      - 台湾
-      - 韩国
-      - 澳大利亚
-      - 印度尼西亚
-      - 印度
-      - 加拿大
-      - 德国
-      - 英国
-      - 法国
-      - 荷兰
-      - 西班牙
-      - 乌克兰
-      - 土耳其
-      - 挪威
-      - 瑞士
-      - 瑞典
-      - 爱尔兰
-      - 菲律宾
-      - 越南
-      - 泰国
-      - 马来西亚
+      - 🇺🇸 United States
+      - 🇯🇵 Japan
+      - 🇸🇬 Singapore
+      - 🇹🇼 Taiwan
+      - 🇰🇷 South Korea
+      - 🇦🇺 Australia
+      - 🇮🇩 Indonesia
+      - 🇮🇳 India
+      - 🇨🇦 Canada
+      - 🇩🇪 Germany
+      - 🇬🇧 United Kingdom
+      - 🇫🇷 France
+      - 🇳🇱 Netherlands
+      - 🇪🇸 Spain
+      - 🇺🇦 Ukraine
+      - 🇹🇷 Turkey
+      - 🇳🇴 Norway
+      - 🇨🇭 Switzerland
+      - 🇸🇪 Sweden
+      - 🇮🇪 Ireland
+      - 🇵🇭 Philippines
+      - 🇻🇳 Vietnam
+      - 🇹🇭 Thailand
+      - 🇲🇾 Malaysia
   - timeout: 5000
     url: https://www.apple.com/library/test/success.html
     max-failed-times: 3
@@ -628,39 +628,39 @@ proxy-groups:
     name: GitHub
     icon: https://fastly.jsdelivr.net/gh/dgn0md/myProxyRules@main/Icons/svg/common/GitHub.svg
     proxies:
-      - 默认代理
-      - 手动选择
-      - 自动选择ex(大陆&香港)
-      - 香港
-      - 日本
-      - 美国
-      - 新加坡
-      - 台湾
-      - 韩国
-      - 澳大利亚
-      - 印度尼西亚
-      - 印度
-      - 加拿大
-      - 德国
-      - 英国
-      - 法国
-      - 荷兰
-      - 西班牙
-      - 俄罗斯
-      - 乌克兰
-      - 土耳其
-      - 挪威
-      - 瑞士
-      - 瑞典
-      - 爱尔兰
-      - 菲律宾
-      - 越南
-      - 泰国
-      - 马来西亚
-      - 低倍率节点
-      - 高倍率节点
-      - 家宽节点
-      - 其他节点
+      - Proxy
+      - Manual
+      - Auto (ex CN&HK)
+      - 🇭🇰 Hong Kong
+      - 🇯🇵 Japan
+      - 🇺🇸 United States
+      - 🇸🇬 Singapore
+      - 🇹🇼 Taiwan
+      - 🇰🇷 South Korea
+      - 🇦🇺 Australia
+      - 🇮🇩 Indonesia
+      - 🇮🇳 India
+      - 🇨🇦 Canada
+      - 🇩🇪 Germany
+      - 🇬🇧 United Kingdom
+      - 🇫🇷 France
+      - 🇳🇱 Netherlands
+      - 🇪🇸 Spain
+      - 🇷🇺 Russia
+      - 🇺🇦 Ukraine
+      - 🇹🇷 Turkey
+      - 🇳🇴 Norway
+      - 🇨🇭 Switzerland
+      - 🇸🇪 Sweden
+      - 🇮🇪 Ireland
+      - 🇵🇭 Philippines
+      - 🇻🇳 Vietnam
+      - 🇹🇭 Thailand
+      - 🇲🇾 Malaysia
+      - Low Rate
+      - High Rate
+      - Residential
+      - Other
   - timeout: 5000
     url: https://www.apple.com/library/test/success.html
     max-failed-times: 3
@@ -669,40 +669,40 @@ proxy-groups:
     name: Microsoft
     icon: https://fastly.jsdelivr.net/gh/dgn0md/myProxyRules@main/Icons/svg/common/Microsoft.svg
     proxies:
-      - 默认代理
-      - 手动选择
-      - 自动选择ex(大陆&香港)
-      - 香港
-      - 日本
-      - 美国
-      - 新加坡
-      - 台湾
-      - 韩国
-      - 澳大利亚
-      - 印度尼西亚
-      - 印度
-      - 加拿大
-      - 德国
-      - 英国
-      - 法国
-      - 荷兰
-      - 西班牙
-      - 俄罗斯
-      - 乌克兰
-      - 土耳其
-      - 挪威
-      - 瑞士
-      - 瑞典
-      - 爱尔兰
-      - 菲律宾
-      - 越南
-      - 泰国
-      - 马来西亚
-      - 低倍率节点
-      - 高倍率节点
-      - 家宽节点
-      - 其他节点
-      - 直连
+      - Proxy
+      - Manual
+      - Auto (ex CN&HK)
+      - 🇭🇰 Hong Kong
+      - 🇯🇵 Japan
+      - 🇺🇸 United States
+      - 🇸🇬 Singapore
+      - 🇹🇼 Taiwan
+      - 🇰🇷 South Korea
+      - 🇦🇺 Australia
+      - 🇮🇩 Indonesia
+      - 🇮🇳 India
+      - 🇨🇦 Canada
+      - 🇩🇪 Germany
+      - 🇬🇧 United Kingdom
+      - 🇫🇷 France
+      - 🇳🇱 Netherlands
+      - 🇪🇸 Spain
+      - 🇷🇺 Russia
+      - 🇺🇦 Ukraine
+      - 🇹🇷 Turkey
+      - 🇳🇴 Norway
+      - 🇨🇭 Switzerland
+      - 🇸🇪 Sweden
+      - 🇮🇪 Ireland
+      - 🇵🇭 Philippines
+      - 🇻🇳 Vietnam
+      - 🇹🇭 Thailand
+      - 🇲🇾 Malaysia
+      - Low Rate
+      - High Rate
+      - Residential
+      - Other
+      - Direct
   - timeout: 5000
     url: https://www.apple.com/library/test/success.html
     max-failed-times: 3
@@ -711,81 +711,81 @@ proxy-groups:
     name: Telegram
     icon: https://fastly.jsdelivr.net/gh/dgn0md/myProxyRules@main/Icons/svg/common/Telegram.svg
     proxies:
-      - 默认代理
-      - 手动选择
-      - 自动选择ex(大陆&香港)
-      - 香港
-      - 日本
-      - 美国
-      - 新加坡
-      - 台湾
-      - 韩国
-      - 澳大利亚
-      - 印度尼西亚
-      - 印度
-      - 加拿大
-      - 德国
-      - 英国
-      - 法国
-      - 荷兰
-      - 西班牙
-      - 俄罗斯
-      - 乌克兰
-      - 土耳其
-      - 挪威
-      - 瑞士
-      - 瑞典
-      - 爱尔兰
-      - 菲律宾
-      - 越南
-      - 泰国
-      - 马来西亚
-      - 低倍率节点
-      - 高倍率节点
-      - 家宽节点
-      - 其他节点
+      - Proxy
+      - Manual
+      - Auto (ex CN&HK)
+      - 🇭🇰 Hong Kong
+      - 🇯🇵 Japan
+      - 🇺🇸 United States
+      - 🇸🇬 Singapore
+      - 🇹🇼 Taiwan
+      - 🇰🇷 South Korea
+      - 🇦🇺 Australia
+      - 🇮🇩 Indonesia
+      - 🇮🇳 India
+      - 🇨🇦 Canada
+      - 🇩🇪 Germany
+      - 🇬🇧 United Kingdom
+      - 🇫🇷 France
+      - 🇳🇱 Netherlands
+      - 🇪🇸 Spain
+      - 🇷🇺 Russia
+      - 🇺🇦 Ukraine
+      - 🇹🇷 Turkey
+      - 🇳🇴 Norway
+      - 🇨🇭 Switzerland
+      - 🇸🇪 Sweden
+      - 🇮🇪 Ireland
+      - 🇵🇭 Philippines
+      - 🇻🇳 Vietnam
+      - 🇹🇭 Thailand
+      - 🇲🇾 Malaysia
+      - Low Rate
+      - High Rate
+      - Residential
+      - Other
   - timeout: 5000
     url: https://www.apple.com/library/test/success.html
     max-failed-times: 3
     empty-fallback: REJECT
     type: select
-    name: 海外游戏
+    name: Games
     icon: https://fastly.jsdelivr.net/gh/dgn0md/myProxyRules@main/Icons/svg/common/Game.svg
     proxies:
-      - 默认代理
-      - 手动选择
-      - 自动选择ex(大陆&香港)
-      - 香港
-      - 日本
-      - 美国
-      - 新加坡
-      - 台湾
-      - 韩国
-      - 澳大利亚
-      - 印度尼西亚
-      - 印度
-      - 加拿大
-      - 德国
-      - 英国
-      - 法国
-      - 荷兰
-      - 西班牙
-      - 俄罗斯
-      - 乌克兰
-      - 土耳其
-      - 挪威
-      - 瑞士
-      - 瑞典
-      - 爱尔兰
-      - 菲律宾
-      - 越南
-      - 泰国
-      - 马来西亚
-      - 低倍率节点
-      - 高倍率节点
-      - 家宽节点
-      - 其他节点
-      - 直连
+      - Proxy
+      - Manual
+      - Auto (ex CN&HK)
+      - 🇭🇰 Hong Kong
+      - 🇯🇵 Japan
+      - 🇺🇸 United States
+      - 🇸🇬 Singapore
+      - 🇹🇼 Taiwan
+      - 🇰🇷 South Korea
+      - 🇦🇺 Australia
+      - 🇮🇩 Indonesia
+      - 🇮🇳 India
+      - 🇨🇦 Canada
+      - 🇩🇪 Germany
+      - 🇬🇧 United Kingdom
+      - 🇫🇷 France
+      - 🇳🇱 Netherlands
+      - 🇪🇸 Spain
+      - 🇷🇺 Russia
+      - 🇺🇦 Ukraine
+      - 🇹🇷 Turkey
+      - 🇳🇴 Norway
+      - 🇨🇭 Switzerland
+      - 🇸🇪 Sweden
+      - 🇮🇪 Ireland
+      - 🇵🇭 Philippines
+      - 🇻🇳 Vietnam
+      - 🇹🇭 Thailand
+      - 🇲🇾 Malaysia
+      - Low Rate
+      - High Rate
+      - Residential
+      - Other
+      - Direct
   - timeout: 5000
     url: https://www.apple.com/library/test/success.html
     max-failed-times: 3
@@ -794,30 +794,30 @@ proxy-groups:
     name: TikTok
     icon: https://fastly.jsdelivr.net/gh/dgn0md/myProxyRules@main/Icons/svg/common/TikTok.svg
     proxies:
-      - 美国
-      - 日本
-      - 新加坡
-      - 台湾
-      - 韩国
-      - 澳大利亚
-      - 印度尼西亚
-      - 印度
-      - 加拿大
-      - 德国
-      - 英国
-      - 法国
-      - 荷兰
-      - 西班牙
-      - 乌克兰
-      - 土耳其
-      - 挪威
-      - 瑞士
-      - 瑞典
-      - 爱尔兰
-      - 菲律宾
-      - 越南
-      - 泰国
-      - 马来西亚
+      - 🇺🇸 United States
+      - 🇯🇵 Japan
+      - 🇸🇬 Singapore
+      - 🇹🇼 Taiwan
+      - 🇰🇷 South Korea
+      - 🇦🇺 Australia
+      - 🇮🇩 Indonesia
+      - 🇮🇳 India
+      - 🇨🇦 Canada
+      - 🇩🇪 Germany
+      - 🇬🇧 United Kingdom
+      - 🇫🇷 France
+      - 🇳🇱 Netherlands
+      - 🇪🇸 Spain
+      - 🇺🇦 Ukraine
+      - 🇹🇷 Turkey
+      - 🇳🇴 Norway
+      - 🇨🇭 Switzerland
+      - 🇸🇪 Sweden
+      - 🇮🇪 Ireland
+      - 🇵🇭 Philippines
+      - 🇻🇳 Vietnam
+      - 🇹🇭 Thailand
+      - 🇲🇾 Malaysia
   - timeout: 5000
     url: https://www.apple.com/library/test/success.html
     max-failed-times: 3
@@ -826,39 +826,39 @@ proxy-groups:
     name: Twitter
     icon: https://fastly.jsdelivr.net/gh/dgn0md/myProxyRules@main/Icons/svg/common/X.svg
     proxies:
-      - 默认代理
-      - 手动选择
-      - 自动选择ex(大陆&香港)
-      - 香港
-      - 日本
-      - 美国
-      - 新加坡
-      - 台湾
-      - 韩国
-      - 澳大利亚
-      - 印度尼西亚
-      - 印度
-      - 加拿大
-      - 德国
-      - 英国
-      - 法国
-      - 荷兰
-      - 西班牙
-      - 俄罗斯
-      - 乌克兰
-      - 土耳其
-      - 挪威
-      - 瑞士
-      - 瑞典
-      - 爱尔兰
-      - 菲律宾
-      - 越南
-      - 泰国
-      - 马来西亚
-      - 低倍率节点
-      - 高倍率节点
-      - 家宽节点
-      - 其他节点
+      - Proxy
+      - Manual
+      - Auto (ex CN&HK)
+      - 🇭🇰 Hong Kong
+      - 🇯🇵 Japan
+      - 🇺🇸 United States
+      - 🇸🇬 Singapore
+      - 🇹🇼 Taiwan
+      - 🇰🇷 South Korea
+      - 🇦🇺 Australia
+      - 🇮🇩 Indonesia
+      - 🇮🇳 India
+      - 🇨🇦 Canada
+      - 🇩🇪 Germany
+      - 🇬🇧 United Kingdom
+      - 🇫🇷 France
+      - 🇳🇱 Netherlands
+      - 🇪🇸 Spain
+      - 🇷🇺 Russia
+      - 🇺🇦 Ukraine
+      - 🇹🇷 Turkey
+      - 🇳🇴 Norway
+      - 🇨🇭 Switzerland
+      - 🇸🇪 Sweden
+      - 🇮🇪 Ireland
+      - 🇵🇭 Philippines
+      - 🇻🇳 Vietnam
+      - 🇹🇭 Thailand
+      - 🇲🇾 Malaysia
+      - Low Rate
+      - High Rate
+      - Residential
+      - Other
   - timeout: 5000
     url: https://www.apple.com/library/test/success.html
     max-failed-times: 3
@@ -867,30 +867,30 @@ proxy-groups:
     name: Meta
     icon: https://fastly.jsdelivr.net/gh/dgn0md/myProxyRules@main/Icons/svg/common/Meta.svg
     proxies:
-      - 美国
-      - 日本
-      - 新加坡
-      - 台湾
-      - 韩国
-      - 澳大利亚
-      - 印度尼西亚
-      - 印度
-      - 加拿大
-      - 德国
-      - 英国
-      - 法国
-      - 荷兰
-      - 西班牙
-      - 乌克兰
-      - 土耳其
-      - 挪威
-      - 瑞士
-      - 瑞典
-      - 爱尔兰
-      - 菲律宾
-      - 越南
-      - 泰国
-      - 马来西亚
+      - 🇺🇸 United States
+      - 🇯🇵 Japan
+      - 🇸🇬 Singapore
+      - 🇹🇼 Taiwan
+      - 🇰🇷 South Korea
+      - 🇦🇺 Australia
+      - 🇮🇩 Indonesia
+      - 🇮🇳 India
+      - 🇨🇦 Canada
+      - 🇩🇪 Germany
+      - 🇬🇧 United Kingdom
+      - 🇫🇷 France
+      - 🇳🇱 Netherlands
+      - 🇪🇸 Spain
+      - 🇺🇦 Ukraine
+      - 🇹🇷 Turkey
+      - 🇳🇴 Norway
+      - 🇨🇭 Switzerland
+      - 🇸🇪 Sweden
+      - 🇮🇪 Ireland
+      - 🇵🇭 Philippines
+      - 🇻🇳 Vietnam
+      - 🇹🇭 Thailand
+      - 🇲🇾 Malaysia
   - timeout: 5000
     url: https://www.apple.com/library/test/success.html
     max-failed-times: 3
@@ -899,39 +899,39 @@ proxy-groups:
     name: Line
     icon: https://fastly.jsdelivr.net/gh/dgn0md/myProxyRules@main/Icons/svg/common/Line.svg
     proxies:
-      - 默认代理
-      - 手动选择
-      - 自动选择ex(大陆&香港)
-      - 香港
-      - 日本
-      - 美国
-      - 新加坡
-      - 台湾
-      - 韩国
-      - 澳大利亚
-      - 印度尼西亚
-      - 印度
-      - 加拿大
-      - 德国
-      - 英国
-      - 法国
-      - 荷兰
-      - 西班牙
-      - 俄罗斯
-      - 乌克兰
-      - 土耳其
-      - 挪威
-      - 瑞士
-      - 瑞典
-      - 爱尔兰
-      - 菲律宾
-      - 越南
-      - 泰国
-      - 马来西亚
-      - 低倍率节点
-      - 高倍率节点
-      - 家宽节点
-      - 其他节点
+      - Proxy
+      - Manual
+      - Auto (ex CN&HK)
+      - 🇭🇰 Hong Kong
+      - 🇯🇵 Japan
+      - 🇺🇸 United States
+      - 🇸🇬 Singapore
+      - 🇹🇼 Taiwan
+      - 🇰🇷 South Korea
+      - 🇦🇺 Australia
+      - 🇮🇩 Indonesia
+      - 🇮🇳 India
+      - 🇨🇦 Canada
+      - 🇩🇪 Germany
+      - 🇬🇧 United Kingdom
+      - 🇫🇷 France
+      - 🇳🇱 Netherlands
+      - 🇪🇸 Spain
+      - 🇷🇺 Russia
+      - 🇺🇦 Ukraine
+      - 🇹🇷 Turkey
+      - 🇳🇴 Norway
+      - 🇨🇭 Switzerland
+      - 🇸🇪 Sweden
+      - 🇮🇪 Ireland
+      - 🇵🇭 Philippines
+      - 🇻🇳 Vietnam
+      - 🇹🇭 Thailand
+      - 🇲🇾 Malaysia
+      - Low Rate
+      - High Rate
+      - Residential
+      - Other
   - timeout: 5000
     url: https://www.apple.com/library/test/success.html
     max-failed-times: 3
@@ -940,39 +940,39 @@ proxy-groups:
     name: Netflix
     icon: https://fastly.jsdelivr.net/gh/dgn0md/myProxyRules@main/Icons/svg/common/Netflix.svg
     proxies:
-      - 默认代理
-      - 手动选择
-      - 自动选择ex(大陆&香港)
-      - 香港
-      - 日本
-      - 美国
-      - 新加坡
-      - 台湾
-      - 韩国
-      - 澳大利亚
-      - 印度尼西亚
-      - 印度
-      - 加拿大
-      - 德国
-      - 英国
-      - 法国
-      - 荷兰
-      - 西班牙
-      - 俄罗斯
-      - 乌克兰
-      - 土耳其
-      - 挪威
-      - 瑞士
-      - 瑞典
-      - 爱尔兰
-      - 菲律宾
-      - 越南
-      - 泰国
-      - 马来西亚
-      - 低倍率节点
-      - 高倍率节点
-      - 家宽节点
-      - 其他节点
+      - Proxy
+      - Manual
+      - Auto (ex CN&HK)
+      - 🇭🇰 Hong Kong
+      - 🇯🇵 Japan
+      - 🇺🇸 United States
+      - 🇸🇬 Singapore
+      - 🇹🇼 Taiwan
+      - 🇰🇷 South Korea
+      - 🇦🇺 Australia
+      - 🇮🇩 Indonesia
+      - 🇮🇳 India
+      - 🇨🇦 Canada
+      - 🇩🇪 Germany
+      - 🇬🇧 United Kingdom
+      - 🇫🇷 France
+      - 🇳🇱 Netherlands
+      - 🇪🇸 Spain
+      - 🇷🇺 Russia
+      - 🇺🇦 Ukraine
+      - 🇹🇷 Turkey
+      - 🇳🇴 Norway
+      - 🇨🇭 Switzerland
+      - 🇸🇪 Sweden
+      - 🇮🇪 Ireland
+      - 🇵🇭 Philippines
+      - 🇻🇳 Vietnam
+      - 🇹🇭 Thailand
+      - 🇲🇾 Malaysia
+      - Low Rate
+      - High Rate
+      - Residential
+      - Other
   - timeout: 5000
     url: https://www.apple.com/library/test/success.html
     max-failed-times: 3
@@ -981,40 +981,40 @@ proxy-groups:
     name: Emby
     icon: https://fastly.jsdelivr.net/gh/dgn0md/myProxyRules@main/Icons/svg/common/Emby.svg
     proxies:
-      - 默认代理
-      - 手动选择
-      - 自动选择ex(大陆&香港)
-      - 香港
-      - 日本
-      - 美国
-      - 新加坡
-      - 台湾
-      - 韩国
-      - 澳大利亚
-      - 印度尼西亚
-      - 印度
-      - 加拿大
-      - 德国
-      - 英国
-      - 法国
-      - 荷兰
-      - 西班牙
-      - 俄罗斯
-      - 乌克兰
-      - 土耳其
-      - 挪威
-      - 瑞士
-      - 瑞典
-      - 爱尔兰
-      - 菲律宾
-      - 越南
-      - 泰国
-      - 马来西亚
-      - 低倍率节点
-      - 高倍率节点
-      - 家宽节点
-      - 其他节点
-      - 直连
+      - Proxy
+      - Manual
+      - Auto (ex CN&HK)
+      - 🇭🇰 Hong Kong
+      - 🇯🇵 Japan
+      - 🇺🇸 United States
+      - 🇸🇬 Singapore
+      - 🇹🇼 Taiwan
+      - 🇰🇷 South Korea
+      - 🇦🇺 Australia
+      - 🇮🇩 Indonesia
+      - 🇮🇳 India
+      - 🇨🇦 Canada
+      - 🇩🇪 Germany
+      - 🇬🇧 United Kingdom
+      - 🇫🇷 France
+      - 🇳🇱 Netherlands
+      - 🇪🇸 Spain
+      - 🇷🇺 Russia
+      - 🇺🇦 Ukraine
+      - 🇹🇷 Turkey
+      - 🇳🇴 Norway
+      - 🇨🇭 Switzerland
+      - 🇸🇪 Sweden
+      - 🇮🇪 Ireland
+      - 🇵🇭 Philippines
+      - 🇻🇳 Vietnam
+      - 🇹🇭 Thailand
+      - 🇲🇾 Malaysia
+      - Low Rate
+      - High Rate
+      - Residential
+      - Other
+      - Direct
   - timeout: 5000
     url: https://www.apple.com/library/test/success.html
     max-failed-times: 3
@@ -1023,40 +1023,40 @@ proxy-groups:
     name: PikPak
     icon: https://fastly.jsdelivr.net/gh/dgn0md/myProxyRules@main/Icons/svg/common/PikPak.svg
     proxies:
-      - 默认代理
-      - 手动选择
-      - 自动选择ex(大陆&香港)
-      - 香港
-      - 日本
-      - 美国
-      - 新加坡
-      - 台湾
-      - 韩国
-      - 澳大利亚
-      - 印度尼西亚
-      - 印度
-      - 加拿大
-      - 德国
-      - 英国
-      - 法国
-      - 荷兰
-      - 西班牙
-      - 俄罗斯
-      - 乌克兰
-      - 土耳其
-      - 挪威
-      - 瑞士
-      - 瑞典
-      - 爱尔兰
-      - 菲律宾
-      - 越南
-      - 泰国
-      - 马来西亚
-      - 低倍率节点
-      - 高倍率节点
-      - 家宽节点
-      - 其他节点
-      - 直连
+      - Proxy
+      - Manual
+      - Auto (ex CN&HK)
+      - 🇭🇰 Hong Kong
+      - 🇯🇵 Japan
+      - 🇺🇸 United States
+      - 🇸🇬 Singapore
+      - 🇹🇼 Taiwan
+      - 🇰🇷 South Korea
+      - 🇦🇺 Australia
+      - 🇮🇩 Indonesia
+      - 🇮🇳 India
+      - 🇨🇦 Canada
+      - 🇩🇪 Germany
+      - 🇬🇧 United Kingdom
+      - 🇫🇷 France
+      - 🇳🇱 Netherlands
+      - 🇪🇸 Spain
+      - 🇷🇺 Russia
+      - 🇺🇦 Ukraine
+      - 🇹🇷 Turkey
+      - 🇳🇴 Norway
+      - 🇨🇭 Switzerland
+      - 🇸🇪 Sweden
+      - 🇮🇪 Ireland
+      - 🇵🇭 Philippines
+      - 🇻🇳 Vietnam
+      - 🇹🇭 Thailand
+      - 🇲🇾 Malaysia
+      - Low Rate
+      - High Rate
+      - Residential
+      - Other
+      - Direct
   - timeout: 5000
     url: https://www.apple.com/library/test/success.html
     max-failed-times: 3
@@ -1065,40 +1065,40 @@ proxy-groups:
     name: BT/PT
     icon: https://fastly.jsdelivr.net/gh/dgn0md/myProxyRules@main/Icons/svg/common/QBittorrent.svg
     proxies:
-      - 默认代理
-      - 手动选择
-      - 自动选择ex(大陆&香港)
-      - 香港
-      - 日本
-      - 美国
-      - 新加坡
-      - 台湾
-      - 韩国
-      - 澳大利亚
-      - 印度尼西亚
-      - 印度
-      - 加拿大
-      - 德国
-      - 英国
-      - 法国
-      - 荷兰
-      - 西班牙
-      - 俄罗斯
-      - 乌克兰
-      - 土耳其
-      - 挪威
-      - 瑞士
-      - 瑞典
-      - 爱尔兰
-      - 菲律宾
-      - 越南
-      - 泰国
-      - 马来西亚
-      - 低倍率节点
-      - 高倍率节点
-      - 家宽节点
-      - 其他节点
-      - 直连
+      - Proxy
+      - Manual
+      - Auto (ex CN&HK)
+      - 🇭🇰 Hong Kong
+      - 🇯🇵 Japan
+      - 🇺🇸 United States
+      - 🇸🇬 Singapore
+      - 🇹🇼 Taiwan
+      - 🇰🇷 South Korea
+      - 🇦🇺 Australia
+      - 🇮🇩 Indonesia
+      - 🇮🇳 India
+      - 🇨🇦 Canada
+      - 🇩🇪 Germany
+      - 🇬🇧 United Kingdom
+      - 🇫🇷 France
+      - 🇳🇱 Netherlands
+      - 🇪🇸 Spain
+      - 🇷🇺 Russia
+      - 🇺🇦 Ukraine
+      - 🇹🇷 Turkey
+      - 🇳🇴 Norway
+      - 🇨🇭 Switzerland
+      - 🇸🇪 Sweden
+      - 🇮🇪 Ireland
+      - 🇵🇭 Philippines
+      - 🇻🇳 Vietnam
+      - 🇹🇭 Thailand
+      - 🇲🇾 Malaysia
+      - Low Rate
+      - High Rate
+      - Residential
+      - Other
+      - Direct
   - timeout: 5000
     url: https://www.apple.com/library/test/success.html
     max-failed-times: 3
@@ -1107,40 +1107,40 @@ proxy-groups:
     name: Spotify
     icon: https://fastly.jsdelivr.net/gh/dgn0md/myProxyRules@main/Icons/svg/common/Spotify.svg
     proxies:
-      - 默认代理
-      - 手动选择
-      - 自动选择ex(大陆&香港)
-      - 香港
-      - 日本
-      - 美国
-      - 新加坡
-      - 台湾
-      - 韩国
-      - 澳大利亚
-      - 印度尼西亚
-      - 印度
-      - 加拿大
-      - 德国
-      - 英国
-      - 法国
-      - 荷兰
-      - 西班牙
-      - 俄罗斯
-      - 乌克兰
-      - 土耳其
-      - 挪威
-      - 瑞士
-      - 瑞典
-      - 爱尔兰
-      - 菲律宾
-      - 越南
-      - 泰国
-      - 马来西亚
-      - 低倍率节点
-      - 高倍率节点
-      - 家宽节点
-      - 其他节点
-      - 直连
+      - Proxy
+      - Manual
+      - Auto (ex CN&HK)
+      - 🇭🇰 Hong Kong
+      - 🇯🇵 Japan
+      - 🇺🇸 United States
+      - 🇸🇬 Singapore
+      - 🇹🇼 Taiwan
+      - 🇰🇷 South Korea
+      - 🇦🇺 Australia
+      - 🇮🇩 Indonesia
+      - 🇮🇳 India
+      - 🇨🇦 Canada
+      - 🇩🇪 Germany
+      - 🇬🇧 United Kingdom
+      - 🇫🇷 France
+      - 🇳🇱 Netherlands
+      - 🇪🇸 Spain
+      - 🇷🇺 Russia
+      - 🇺🇦 Ukraine
+      - 🇹🇷 Turkey
+      - 🇳🇴 Norway
+      - 🇨🇭 Switzerland
+      - 🇸🇪 Sweden
+      - 🇮🇪 Ireland
+      - 🇵🇭 Philippines
+      - 🇻🇳 Vietnam
+      - 🇹🇭 Thailand
+      - 🇲🇾 Malaysia
+      - Low Rate
+      - High Rate
+      - Residential
+      - Other
+      - Direct
   - timeout: 5000
     url: https://www.apple.com/library/test/success.html
     max-failed-times: 3
@@ -1149,39 +1149,39 @@ proxy-groups:
     name: Crypto
     icon: https://fastly.jsdelivr.net/gh/dgn0md/myProxyRules@main/Icons/svg/common/Bitcoin.svg
     proxies:
-      - 日本
-      - 默认代理
-      - 手动选择
-      - 自动选择ex(大陆&香港)
-      - 香港
-      - 美国
-      - 新加坡
-      - 台湾
-      - 韩国
-      - 澳大利亚
-      - 印度尼西亚
-      - 印度
-      - 加拿大
-      - 德国
-      - 英国
-      - 法国
-      - 荷兰
-      - 西班牙
-      - 俄罗斯
-      - 乌克兰
-      - 土耳其
-      - 挪威
-      - 瑞士
-      - 瑞典
-      - 爱尔兰
-      - 菲律宾
-      - 越南
-      - 泰国
-      - 马来西亚
-      - 低倍率节点
-      - 高倍率节点
-      - 家宽节点
-      - 其他节点
+      - 🇯🇵 Japan
+      - Proxy
+      - Manual
+      - Auto (ex CN&HK)
+      - 🇭🇰 Hong Kong
+      - 🇺🇸 United States
+      - 🇸🇬 Singapore
+      - 🇹🇼 Taiwan
+      - 🇰🇷 South Korea
+      - 🇦🇺 Australia
+      - 🇮🇩 Indonesia
+      - 🇮🇳 India
+      - 🇨🇦 Canada
+      - 🇩🇪 Germany
+      - 🇬🇧 United Kingdom
+      - 🇫🇷 France
+      - 🇳🇱 Netherlands
+      - 🇪🇸 Spain
+      - 🇷🇺 Russia
+      - 🇺🇦 Ukraine
+      - 🇹🇷 Turkey
+      - 🇳🇴 Norway
+      - 🇨🇭 Switzerland
+      - 🇸🇪 Sweden
+      - 🇮🇪 Ireland
+      - 🇵🇭 Philippines
+      - 🇻🇳 Vietnam
+      - 🇹🇭 Thailand
+      - 🇲🇾 Malaysia
+      - Low Rate
+      - High Rate
+      - Residential
+      - Other
   - timeout: 5000
     url: https://www.apple.com/library/test/success.html
     max-failed-times: 3
@@ -1190,39 +1190,39 @@ proxy-groups:
     name: PayPal
     icon: https://fastly.jsdelivr.net/gh/dgn0md/myProxyRules@main/Icons/svg/common/PayPal.svg
     proxies:
-      - 美国
-      - 默认代理
-      - 手动选择
-      - 自动选择ex(大陆&香港)
-      - 香港
-      - 日本
-      - 新加坡
-      - 台湾
-      - 韩国
-      - 澳大利亚
-      - 印度尼西亚
-      - 印度
-      - 加拿大
-      - 德国
-      - 英国
-      - 法国
-      - 荷兰
-      - 西班牙
-      - 俄罗斯
-      - 乌克兰
-      - 土耳其
-      - 挪威
-      - 瑞士
-      - 瑞典
-      - 爱尔兰
-      - 菲律宾
-      - 越南
-      - 泰国
-      - 马来西亚
-      - 低倍率节点
-      - 高倍率节点
-      - 家宽节点
-      - 其他节点
+      - 🇺🇸 United States
+      - Proxy
+      - Manual
+      - Auto (ex CN&HK)
+      - 🇭🇰 Hong Kong
+      - 🇯🇵 Japan
+      - 🇸🇬 Singapore
+      - 🇹🇼 Taiwan
+      - 🇰🇷 South Korea
+      - 🇦🇺 Australia
+      - 🇮🇩 Indonesia
+      - 🇮🇳 India
+      - 🇨🇦 Canada
+      - 🇩🇪 Germany
+      - 🇬🇧 United Kingdom
+      - 🇫🇷 France
+      - 🇳🇱 Netherlands
+      - 🇪🇸 Spain
+      - 🇷🇺 Russia
+      - 🇺🇦 Ukraine
+      - 🇹🇷 Turkey
+      - 🇳🇴 Norway
+      - 🇨🇭 Switzerland
+      - 🇸🇪 Sweden
+      - 🇮🇪 Ireland
+      - 🇵🇭 Philippines
+      - 🇻🇳 Vietnam
+      - 🇹🇭 Thailand
+      - 🇲🇾 Malaysia
+      - Low Rate
+      - High Rate
+      - Residential
+      - Other
   - timeout: 5000
     url: https://www.apple.com/library/test/success.html
     max-failed-times: 3
@@ -1231,39 +1231,39 @@ proxy-groups:
     name: Patreon
     icon: https://fastly.jsdelivr.net/gh/dgn0md/myProxyRules@main/Icons/svg/common/Patreon.svg
     proxies:
-      - 香港
-      - 默认代理
-      - 手动选择
-      - 自动选择ex(大陆&香港)
-      - 日本
-      - 美国
-      - 新加坡
-      - 台湾
-      - 韩国
-      - 澳大利亚
-      - 印度尼西亚
-      - 印度
-      - 加拿大
-      - 德国
-      - 英国
-      - 法国
-      - 荷兰
-      - 西班牙
-      - 俄罗斯
-      - 乌克兰
-      - 土耳其
-      - 挪威
-      - 瑞士
-      - 瑞典
-      - 爱尔兰
-      - 菲律宾
-      - 越南
-      - 泰国
-      - 马来西亚
-      - 低倍率节点
-      - 高倍率节点
-      - 家宽节点
-      - 其他节点
+      - 🇭🇰 Hong Kong
+      - Proxy
+      - Manual
+      - Auto (ex CN&HK)
+      - 🇯🇵 Japan
+      - 🇺🇸 United States
+      - 🇸🇬 Singapore
+      - 🇹🇼 Taiwan
+      - 🇰🇷 South Korea
+      - 🇦🇺 Australia
+      - 🇮🇩 Indonesia
+      - 🇮🇳 India
+      - 🇨🇦 Canada
+      - 🇩🇪 Germany
+      - 🇬🇧 United Kingdom
+      - 🇫🇷 France
+      - 🇳🇱 Netherlands
+      - 🇪🇸 Spain
+      - 🇷🇺 Russia
+      - 🇺🇦 Ukraine
+      - 🇹🇷 Turkey
+      - 🇳🇴 Norway
+      - 🇨🇭 Switzerland
+      - 🇸🇪 Sweden
+      - 🇮🇪 Ireland
+      - 🇵🇭 Philippines
+      - 🇻🇳 Vietnam
+      - 🇹🇭 Thailand
+      - 🇲🇾 Malaysia
+      - Low Rate
+      - High Rate
+      - Residential
+      - Other
   - timeout: 5000
     url: https://www.apple.com/library/test/success.html
     max-failed-times: 3
@@ -1272,40 +1272,40 @@ proxy-groups:
     name: EHentai
     icon: https://fastly.jsdelivr.net/gh/dgn0md/myProxyRules@main/Icons/svg/common/EHentai.svg
     proxies:
-      - 美国
-      - 默认代理
-      - 手动选择
-      - 自动选择ex(大陆&香港)
-      - 香港
-      - 日本
-      - 新加坡
-      - 台湾
-      - 韩国
-      - 澳大利亚
-      - 印度尼西亚
-      - 印度
-      - 加拿大
-      - 德国
-      - 英国
-      - 法国
-      - 荷兰
-      - 西班牙
-      - 俄罗斯
-      - 乌克兰
-      - 土耳其
-      - 挪威
-      - 瑞士
-      - 瑞典
-      - 爱尔兰
-      - 菲律宾
-      - 越南
-      - 泰国
-      - 马来西亚
-      - 低倍率节点
-      - 高倍率节点
-      - 家宽节点
-      - 其他节点
-      - 直连
+      - 🇺🇸 United States
+      - Proxy
+      - Manual
+      - Auto (ex CN&HK)
+      - 🇭🇰 Hong Kong
+      - 🇯🇵 Japan
+      - 🇸🇬 Singapore
+      - 🇹🇼 Taiwan
+      - 🇰🇷 South Korea
+      - 🇦🇺 Australia
+      - 🇮🇩 Indonesia
+      - 🇮🇳 India
+      - 🇨🇦 Canada
+      - 🇩🇪 Germany
+      - 🇬🇧 United Kingdom
+      - 🇫🇷 France
+      - 🇳🇱 Netherlands
+      - 🇪🇸 Spain
+      - 🇷🇺 Russia
+      - 🇺🇦 Ukraine
+      - 🇹🇷 Turkey
+      - 🇳🇴 Norway
+      - 🇨🇭 Switzerland
+      - 🇸🇪 Sweden
+      - 🇮🇪 Ireland
+      - 🇵🇭 Philippines
+      - 🇻🇳 Vietnam
+      - 🇹🇭 Thailand
+      - 🇲🇾 Malaysia
+      - Low Rate
+      - High Rate
+      - Residential
+      - Other
+      - Direct
   - timeout: 5000
     url: https://www.apple.com/library/test/success.html
     max-failed-times: 3
@@ -1322,43 +1322,43 @@ proxy-groups:
     max-failed-times: 3
     empty-fallback: REJECT
     type: select
-    name: 苹果大流量直连
+    name: Apple Bulk Direct
     icon: https://fastly.jsdelivr.net/gh/dgn0md/myProxyRules@main/Icons/svg/common/Apple.svg
     proxies:
-      - 直连
-      - 默认代理
-      - 手动选择
-      - 自动选择ex(大陆&香港)
-      - 香港
-      - 日本
-      - 美国
-      - 新加坡
-      - 台湾
-      - 韩国
-      - 澳大利亚
-      - 印度尼西亚
-      - 印度
-      - 加拿大
-      - 德国
-      - 英国
-      - 法国
-      - 荷兰
-      - 西班牙
-      - 俄罗斯
-      - 乌克兰
-      - 土耳其
-      - 挪威
-      - 瑞士
-      - 瑞典
-      - 爱尔兰
-      - 菲律宾
-      - 越南
-      - 泰国
-      - 马来西亚
-      - 低倍率节点
-      - 高倍率节点
-      - 家宽节点
-      - 其他节点
+      - Direct
+      - Proxy
+      - Manual
+      - Auto (ex CN&HK)
+      - 🇭🇰 Hong Kong
+      - 🇯🇵 Japan
+      - 🇺🇸 United States
+      - 🇸🇬 Singapore
+      - 🇹🇼 Taiwan
+      - 🇰🇷 South Korea
+      - 🇦🇺 Australia
+      - 🇮🇩 Indonesia
+      - 🇮🇳 India
+      - 🇨🇦 Canada
+      - 🇩🇪 Germany
+      - 🇬🇧 United Kingdom
+      - 🇫🇷 France
+      - 🇳🇱 Netherlands
+      - 🇪🇸 Spain
+      - 🇷🇺 Russia
+      - 🇺🇦 Ukraine
+      - 🇹🇷 Turkey
+      - 🇳🇴 Norway
+      - 🇨🇭 Switzerland
+      - 🇸🇪 Sweden
+      - 🇮🇪 Ireland
+      - 🇵🇭 Philippines
+      - 🇻🇳 Vietnam
+      - 🇹🇭 Thailand
+      - 🇲🇾 Malaysia
+      - Low Rate
+      - High Rate
+      - Residential
+      - Other
   - timeout: 5000
     url: https://www.apple.com/library/test/success.html
     max-failed-times: 3
@@ -1367,30 +1367,30 @@ proxy-groups:
     name: Siri Ai/Apple Intelligence
     icon: https://fastly.jsdelivr.net/gh/dgn0md/myProxyRules@main/Icons/svg/common/Apple.svg
     proxies:
-      - 美国
-      - 日本
-      - 新加坡
-      - 台湾
-      - 韩国
-      - 澳大利亚
-      - 印度尼西亚
-      - 印度
-      - 加拿大
-      - 德国
-      - 英国
-      - 法国
-      - 荷兰
-      - 西班牙
-      - 乌克兰
-      - 土耳其
-      - 挪威
-      - 瑞士
-      - 瑞典
-      - 爱尔兰
-      - 菲律宾
-      - 越南
-      - 泰国
-      - 马来西亚
+      - 🇺🇸 United States
+      - 🇯🇵 Japan
+      - 🇸🇬 Singapore
+      - 🇹🇼 Taiwan
+      - 🇰🇷 South Korea
+      - 🇦🇺 Australia
+      - 🇮🇩 Indonesia
+      - 🇮🇳 India
+      - 🇨🇦 Canada
+      - 🇩🇪 Germany
+      - 🇬🇧 United Kingdom
+      - 🇫🇷 France
+      - 🇳🇱 Netherlands
+      - 🇪🇸 Spain
+      - 🇺🇦 Ukraine
+      - 🇹🇷 Turkey
+      - 🇳🇴 Norway
+      - 🇨🇭 Switzerland
+      - 🇸🇪 Sweden
+      - 🇮🇪 Ireland
+      - 🇵🇭 Philippines
+      - 🇻🇳 Vietnam
+      - 🇹🇭 Thailand
+      - 🇲🇾 Malaysia
   - timeout: 5000
     url: https://www.apple.com/library/test/success.html
     max-failed-times: 3
@@ -1399,92 +1399,92 @@ proxy-groups:
     name: AppleProxy
     icon: https://fastly.jsdelivr.net/gh/dgn0md/myProxyRules@main/Icons/svg/common/Apple.svg
     proxies:
-      - 美国
-      - 默认代理
-      - 手动选择
-      - 自动选择ex(大陆&香港)
-      - 香港
-      - 日本
-      - 新加坡
-      - 台湾
-      - 韩国
-      - 澳大利亚
-      - 印度尼西亚
-      - 印度
-      - 加拿大
-      - 德国
-      - 英国
-      - 法国
-      - 荷兰
-      - 西班牙
-      - 俄罗斯
-      - 乌克兰
-      - 土耳其
-      - 挪威
-      - 瑞士
-      - 瑞典
-      - 爱尔兰
-      - 菲律宾
-      - 越南
-      - 泰国
-      - 马来西亚
-      - 低倍率节点
-      - 高倍率节点
-      - 家宽节点
-      - 其他节点
-      - 直连
+      - 🇺🇸 United States
+      - Proxy
+      - Manual
+      - Auto (ex CN&HK)
+      - 🇭🇰 Hong Kong
+      - 🇯🇵 Japan
+      - 🇸🇬 Singapore
+      - 🇹🇼 Taiwan
+      - 🇰🇷 South Korea
+      - 🇦🇺 Australia
+      - 🇮🇩 Indonesia
+      - 🇮🇳 India
+      - 🇨🇦 Canada
+      - 🇩🇪 Germany
+      - 🇬🇧 United Kingdom
+      - 🇫🇷 France
+      - 🇳🇱 Netherlands
+      - 🇪🇸 Spain
+      - 🇷🇺 Russia
+      - 🇺🇦 Ukraine
+      - 🇹🇷 Turkey
+      - 🇳🇴 Norway
+      - 🇨🇭 Switzerland
+      - 🇸🇪 Sweden
+      - 🇮🇪 Ireland
+      - 🇵🇭 Philippines
+      - 🇻🇳 Vietnam
+      - 🇹🇭 Thailand
+      - 🇲🇾 Malaysia
+      - Low Rate
+      - High Rate
+      - Residential
+      - Other
+      - Direct
   - timeout: 5000
     url: https://www.apple.com/library/test/success.html
     max-failed-times: 3
     empty-fallback: REJECT
     type: select
-    name: 漏网之鱼
+    name: Final
     proxies:
-      - 默认代理
-      - 直连
-      - 香港
-      - 日本
-      - 美国
-      - 新加坡
-      - 台湾
-      - 韩国
-      - 澳大利亚
-      - 印度尼西亚
-      - 印度
-      - 加拿大
-      - 德国
-      - 英国
-      - 法国
-      - 荷兰
-      - 西班牙
-      - 俄罗斯
-      - 乌克兰
-      - 土耳其
-      - 挪威
-      - 瑞士
-      - 瑞典
-      - 爱尔兰
-      - 菲律宾
-      - 越南
-      - 泰国
-      - 马来西亚
-      - 低倍率节点
-      - 高倍率节点
-      - 家宽节点
-      - 其他节点
+      - Proxy
+      - Direct
+      - 🇭🇰 Hong Kong
+      - 🇯🇵 Japan
+      - 🇺🇸 United States
+      - 🇸🇬 Singapore
+      - 🇹🇼 Taiwan
+      - 🇰🇷 South Korea
+      - 🇦🇺 Australia
+      - 🇮🇩 Indonesia
+      - 🇮🇳 India
+      - 🇨🇦 Canada
+      - 🇩🇪 Germany
+      - 🇬🇧 United Kingdom
+      - 🇫🇷 France
+      - 🇳🇱 Netherlands
+      - 🇪🇸 Spain
+      - 🇷🇺 Russia
+      - 🇺🇦 Ukraine
+      - 🇹🇷 Turkey
+      - 🇳🇴 Norway
+      - 🇨🇭 Switzerland
+      - 🇸🇪 Sweden
+      - 🇮🇪 Ireland
+      - 🇵🇭 Philippines
+      - 🇻🇳 Vietnam
+      - 🇹🇭 Thailand
+      - 🇲🇾 Malaysia
+      - Low Rate
+      - High Rate
+      - Residential
+      - Other
     icon: https://fastly.jsdelivr.net/gh/dgn0md/myProxyRules@main/Icons/svg/common/Stack.svg
   - timeout: 5000
     url: https://www.apple.com/library/test/success.html
     max-failed-times: 3
     empty-fallback: REJECT
     type: select
-    name: 直连
+    name: Direct
     proxies:
-      - 🇨🇳 直连 | 双栈
-      - 🇨🇳 直连 | IPv4优先
-      - 🇨🇳 直连 | IPv6优先
-      - 🇨🇳 直连 | 仅IPv4
-      - 🇨🇳 直连 | 仅IPv6
+      - 🇨🇳 Direct | Dual-Stack
+      - 🇨🇳 Direct | IPv4 Prefer
+      - 🇨🇳 Direct | IPv6 Prefer
+      - 🇨🇳 Direct | IPv4 Only
+      - 🇨🇳 Direct | IPv6 Only
     icon: https://fastly.jsdelivr.net/gh/dgn0md/myProxyRules@main/Icons/svg/flag/China.svg
     hidden: false
   - timeout: 5000
@@ -1492,10 +1492,10 @@ proxy-groups:
     max-failed-times: 3
     empty-fallback: REJECT
     type: select
-    name: 香港
+    name: 🇭🇰 Hong Kong
     icon: https://fastly.jsdelivr.net/gh/dgn0md/myProxyRules@main/Icons/svg/flag/Hong_Kong.svg
     proxies:
-      - 香港-自动选择
+      - 🇭🇰 Hong Kong-Auto
     hidden: false
     include-all-providers: true
     exclude-type: DIRECT|REJECT|REMATCH
@@ -1513,7 +1513,7 @@ proxy-groups:
     exclude-type: DIRECT|REJECT|REMATCH
     icon: https://fastly.jsdelivr.net/gh/dgn0md/myProxyRules@main/Icons/svg/common/Auto.svg
     hidden: true
-    name: 香港-自动选择
+    name: 🇭🇰 Hong Kong-Auto
     include-all-providers: true
     filter: (?i)🇭🇰|香港|\b(H​*K|H​*K​*G)\b|hong\s*kong
     exclude-filter: (?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z]+(\/\S*)?))
@@ -1522,10 +1522,10 @@ proxy-groups:
     max-failed-times: 3
     empty-fallback: REJECT
     type: select
-    name: 日本
+    name: 🇯🇵 Japan
     icon: https://fastly.jsdelivr.net/gh/dgn0md/myProxyRules@main/Icons/svg/flag/Japan.svg
     proxies:
-      - 日本-自动选择
+      - 🇯🇵 Japan-Auto
     hidden: false
     include-all-providers: true
     exclude-type: DIRECT|REJECT|REMATCH
@@ -1543,7 +1543,7 @@ proxy-groups:
     exclude-type: DIRECT|REJECT|REMATCH
     icon: https://fastly.jsdelivr.net/gh/dgn0md/myProxyRules@main/Icons/svg/common/Auto.svg
     hidden: true
-    name: 日本-自动选择
+    name: 🇯🇵 Japan-Auto
     include-all-providers: true
     filter: (?i)🇯🇵|日本|东京|大阪|京都|\b(J​*P|J​*P​*N)\b|japan
     exclude-filter: (?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z]+(\/\S*)?))
@@ -1552,10 +1552,10 @@ proxy-groups:
     max-failed-times: 3
     empty-fallback: REJECT
     type: select
-    name: 美国
+    name: 🇺🇸 United States
     icon: https://fastly.jsdelivr.net/gh/dgn0md/myProxyRules@main/Icons/svg/flag/United_States.svg
     proxies:
-      - 美国-自动选择
+      - 🇺🇸 United States-Auto
     hidden: false
     include-all-providers: true
     exclude-type: DIRECT|REJECT|REMATCH
@@ -1573,7 +1573,7 @@ proxy-groups:
     exclude-type: DIRECT|REJECT|REMATCH
     icon: https://fastly.jsdelivr.net/gh/dgn0md/myProxyRules@main/Icons/svg/common/Auto.svg
     hidden: true
-    name: 美国-自动选择
+    name: 🇺🇸 United States-Auto
     include-all-providers: true
     filter: (?i)🇺🇸|美国|纽约|洛杉矶|旧金山|芝加哥|休斯顿|迈阿密|西雅图|波士顿|华盛顿|拉斯维加斯|圣何塞|\b(U​*S|U​*S​*A)\b|america|united\s*states
     exclude-filter: (?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z]+(\/\S*)?))
@@ -1582,10 +1582,10 @@ proxy-groups:
     max-failed-times: 3
     empty-fallback: REJECT
     type: select
-    name: 新加坡
+    name: 🇸🇬 Singapore
     icon: https://fastly.jsdelivr.net/gh/dgn0md/myProxyRules@main/Icons/svg/flag/Singapore.svg
     proxies:
-      - 新加坡-自动选择
+      - 🇸🇬 Singapore-Auto
     hidden: false
     include-all-providers: true
     exclude-type: DIRECT|REJECT|REMATCH
@@ -1603,7 +1603,7 @@ proxy-groups:
     exclude-type: DIRECT|REJECT|REMATCH
     icon: https://fastly.jsdelivr.net/gh/dgn0md/myProxyRules@main/Icons/svg/common/Auto.svg
     hidden: true
-    name: 新加坡-自动选择
+    name: 🇸🇬 Singapore-Auto
     include-all-providers: true
     filter: (?i)🇸🇬|新加坡|狮城|\b(S​*G|S​*G​*P)\b|singapore
     exclude-filter: (?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z]+(\/\S*)?))
@@ -1612,10 +1612,10 @@ proxy-groups:
     max-failed-times: 3
     empty-fallback: REJECT
     type: select
-    name: 台湾
+    name: 🇹🇼 Taiwan
     icon: https://fastly.jsdelivr.net/gh/dgn0md/myProxyRules@main/Icons/svg/flag/China_Taiwan.svg
     proxies:
-      - 台湾-自动选择
+      - 🇹🇼 Taiwan-Auto
     hidden: false
     include-all-providers: true
     exclude-type: DIRECT|REJECT|REMATCH
@@ -1633,7 +1633,7 @@ proxy-groups:
     exclude-type: DIRECT|REJECT|REMATCH
     icon: https://fastly.jsdelivr.net/gh/dgn0md/myProxyRules@main/Icons/svg/common/Auto.svg
     hidden: true
-    name: 台湾-自动选择
+    name: 🇹🇼 Taiwan-Auto
     include-all-providers: true
     filter: (?i)🇹🇼|台湾|台北|高雄|\b(T​*W|T​*W​*N)\b|taiwan
     exclude-filter: (?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z]+(\/\S*)?))
@@ -1642,10 +1642,10 @@ proxy-groups:
     max-failed-times: 3
     empty-fallback: REJECT
     type: select
-    name: 韩国
+    name: 🇰🇷 South Korea
     icon: https://fastly.jsdelivr.net/gh/dgn0md/myProxyRules@main/Icons/svg/flag/South_Korea.svg
     proxies:
-      - 韩国-自动选择
+      - 🇰🇷 South Korea-Auto
     hidden: false
     include-all-providers: true
     exclude-type: DIRECT|REJECT|REMATCH
@@ -1663,7 +1663,7 @@ proxy-groups:
     exclude-type: DIRECT|REJECT|REMATCH
     icon: https://fastly.jsdelivr.net/gh/dgn0md/myProxyRules@main/Icons/svg/common/Auto.svg
     hidden: true
-    name: 韩国-自动选择
+    name: 🇰🇷 South Korea-Auto
     include-all-providers: true
     filter: (?i)🇰🇷|韩国|首尔|釜山|\b(K​*R|K​*O​*R)\b|south\s*korea|korea
     exclude-filter: (?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z]+(\/\S*)?))
@@ -1672,10 +1672,10 @@ proxy-groups:
     max-failed-times: 3
     empty-fallback: REJECT
     type: select
-    name: 澳大利亚
+    name: 🇦🇺 Australia
     icon: https://fastly.jsdelivr.net/gh/dgn0md/myProxyRules@main/Icons/svg/flag/Australia.svg
     proxies:
-      - 澳大利亚-自动选择
+      - 🇦🇺 Australia-Auto
     hidden: false
     include-all-providers: true
     exclude-type: DIRECT|REJECT|REMATCH
@@ -1693,7 +1693,7 @@ proxy-groups:
     exclude-type: DIRECT|REJECT|REMATCH
     icon: https://fastly.jsdelivr.net/gh/dgn0md/myProxyRules@main/Icons/svg/common/Auto.svg
     hidden: true
-    name: 澳大利亚-自动选择
+    name: 🇦🇺 Australia-Auto
     include-all-providers: true
     filter: (?i)🇦🇺|澳大利亚|澳洲|悉尼|墨尔本|珀斯|\b(A​*U|A​*U​*S)\b|australia
     exclude-filter: (?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z]+(\/\S*)?))
@@ -1702,10 +1702,10 @@ proxy-groups:
     max-failed-times: 3
     empty-fallback: REJECT
     type: select
-    name: 印度尼西亚
+    name: 🇮🇩 Indonesia
     icon: https://fastly.jsdelivr.net/gh/dgn0md/myProxyRules@main/Icons/svg/flag/Indonesia.svg
     proxies:
-      - 印度尼西亚-自动选择
+      - 🇮🇩 Indonesia-Auto
     hidden: false
     include-all-providers: true
     exclude-type: DIRECT|REJECT|REMATCH
@@ -1723,7 +1723,7 @@ proxy-groups:
     exclude-type: DIRECT|REJECT|REMATCH
     icon: https://fastly.jsdelivr.net/gh/dgn0md/myProxyRules@main/Icons/svg/common/Auto.svg
     hidden: true
-    name: 印度尼西亚-自动选择
+    name: 🇮🇩 Indonesia-Auto
     include-all-providers: true
     filter: (?i)🇮🇩|印度尼西亚|印尼|雅加达|\b(I​*D​*N)\b|indonesia|(?-i:\b(I​*D)\b)
     exclude-filter: (?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z]+(\/\S*)?))
@@ -1732,10 +1732,10 @@ proxy-groups:
     max-failed-times: 3
     empty-fallback: REJECT
     type: select
-    name: 印度
+    name: 🇮🇳 India
     icon: https://fastly.jsdelivr.net/gh/dgn0md/myProxyRules@main/Icons/svg/flag/India.svg
     proxies:
-      - 印度-自动选择
+      - 🇮🇳 India-Auto
     hidden: false
     include-all-providers: true
     exclude-type: DIRECT|REJECT|REMATCH
@@ -1753,7 +1753,7 @@ proxy-groups:
     exclude-type: DIRECT|REJECT|REMATCH
     icon: https://fastly.jsdelivr.net/gh/dgn0md/myProxyRules@main/Icons/svg/common/Auto.svg
     hidden: true
-    name: 印度-自动选择
+    name: 🇮🇳 India-Auto
     include-all-providers: true
     filter: (?i)🇮🇳|印度($|[^尼])|孟买|新德里|\b(I​*N​*D)\b|india|(?-i:\b(I​*N)\b)
     exclude-filter: (?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z]+(\/\S*)?))
@@ -1762,10 +1762,10 @@ proxy-groups:
     max-failed-times: 3
     empty-fallback: REJECT
     type: select
-    name: 加拿大
+    name: 🇨🇦 Canada
     icon: https://fastly.jsdelivr.net/gh/dgn0md/myProxyRules@main/Icons/svg/flag/Canada.svg
     proxies:
-      - 加拿大-自动选择
+      - 🇨🇦 Canada-Auto
     hidden: false
     include-all-providers: true
     exclude-type: DIRECT|REJECT|REMATCH
@@ -1783,7 +1783,7 @@ proxy-groups:
     exclude-type: DIRECT|REJECT|REMATCH
     icon: https://fastly.jsdelivr.net/gh/dgn0md/myProxyRules@main/Icons/svg/common/Auto.svg
     hidden: true
-    name: 加拿大-自动选择
+    name: 🇨🇦 Canada-Auto
     include-all-providers: true
     filter: (?i)🇨🇦|加拿大|多伦多|温哥华|蒙特利尔|\b(C​*A|C​*A​*N)\b|canada
     exclude-filter: (?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z]+(\/\S*)?))
@@ -1792,10 +1792,10 @@ proxy-groups:
     max-failed-times: 3
     empty-fallback: REJECT
     type: select
-    name: 德国
+    name: 🇩🇪 Germany
     icon: https://fastly.jsdelivr.net/gh/dgn0md/myProxyRules@main/Icons/svg/flag/Germany.svg
     proxies:
-      - 德国-自动选择
+      - 🇩🇪 Germany-Auto
     hidden: false
     include-all-providers: true
     exclude-type: DIRECT|REJECT|REMATCH
@@ -1813,7 +1813,7 @@ proxy-groups:
     exclude-type: DIRECT|REJECT|REMATCH
     icon: https://fastly.jsdelivr.net/gh/dgn0md/myProxyRules@main/Icons/svg/common/Auto.svg
     hidden: true
-    name: 德国-自动选择
+    name: 🇩🇪 Germany-Auto
     include-all-providers: true
     filter: (?i)🇩🇪|德国|法兰克福|柏林|\b(D​*E|D​*E​*U)\b|germany
     exclude-filter: (?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z]+(\/\S*)?))
@@ -1822,10 +1822,10 @@ proxy-groups:
     max-failed-times: 3
     empty-fallback: REJECT
     type: select
-    name: 英国
+    name: 🇬🇧 United Kingdom
     icon: https://fastly.jsdelivr.net/gh/dgn0md/myProxyRules@main/Icons/svg/flag/United_Kingdom.svg
     proxies:
-      - 英国-自动选择
+      - 🇬🇧 United Kingdom-Auto
     hidden: false
     include-all-providers: true
     exclude-type: DIRECT|REJECT|REMATCH
@@ -1843,7 +1843,7 @@ proxy-groups:
     exclude-type: DIRECT|REJECT|REMATCH
     icon: https://fastly.jsdelivr.net/gh/dgn0md/myProxyRules@main/Icons/svg/common/Auto.svg
     hidden: true
-    name: 英国-自动选择
+    name: 🇬🇧 United Kingdom-Auto
     include-all-providers: true
     filter: (?i)🇬🇧|英国|伦敦|曼彻斯特|\b(U​*K|G​*B|G​*B​*R)\b|united\s*kingdom|britain|england
     exclude-filter: (?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z]+(\/\S*)?))
@@ -1852,10 +1852,10 @@ proxy-groups:
     max-failed-times: 3
     empty-fallback: REJECT
     type: select
-    name: 法国
+    name: 🇫🇷 France
     icon: https://fastly.jsdelivr.net/gh/dgn0md/myProxyRules@main/Icons/svg/flag/France.svg
     proxies:
-      - 法国-自动选择
+      - 🇫🇷 France-Auto
     hidden: false
     include-all-providers: true
     exclude-type: DIRECT|REJECT|REMATCH
@@ -1873,7 +1873,7 @@ proxy-groups:
     exclude-type: DIRECT|REJECT|REMATCH
     icon: https://fastly.jsdelivr.net/gh/dgn0md/myProxyRules@main/Icons/svg/common/Auto.svg
     hidden: true
-    name: 法国-自动选择
+    name: 🇫🇷 France-Auto
     include-all-providers: true
     filter: (?i)🇫🇷|法国|巴黎|\b(F​*R|F​*R​*A)\b|france
     exclude-filter: (?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z]+(\/\S*)?))
@@ -1882,10 +1882,10 @@ proxy-groups:
     max-failed-times: 3
     empty-fallback: REJECT
     type: select
-    name: 荷兰
+    name: 🇳🇱 Netherlands
     icon: https://fastly.jsdelivr.net/gh/dgn0md/myProxyRules@main/Icons/svg/flag/Netherlands.svg
     proxies:
-      - 荷兰-自动选择
+      - 🇳🇱 Netherlands-Auto
     hidden: false
     include-all-providers: true
     exclude-type: DIRECT|REJECT|REMATCH
@@ -1903,7 +1903,7 @@ proxy-groups:
     exclude-type: DIRECT|REJECT|REMATCH
     icon: https://fastly.jsdelivr.net/gh/dgn0md/myProxyRules@main/Icons/svg/common/Auto.svg
     hidden: true
-    name: 荷兰-自动选择
+    name: 🇳🇱 Netherlands-Auto
     include-all-providers: true
     filter: (?i)🇳🇱|荷兰|阿姆斯特丹|\b(N​*L|N​*L​*D)\b|netherlands|holland
     exclude-filter: (?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z]+(\/\S*)?))
@@ -1912,10 +1912,10 @@ proxy-groups:
     max-failed-times: 3
     empty-fallback: REJECT
     type: select
-    name: 西班牙
+    name: 🇪🇸 Spain
     icon: https://fastly.jsdelivr.net/gh/dgn0md/myProxyRules@main/Icons/svg/flag/Spain.svg
     proxies:
-      - 西班牙-自动选择
+      - 🇪🇸 Spain-Auto
     hidden: false
     include-all-providers: true
     exclude-type: DIRECT|REJECT|REMATCH
@@ -1933,7 +1933,7 @@ proxy-groups:
     exclude-type: DIRECT|REJECT|REMATCH
     icon: https://fastly.jsdelivr.net/gh/dgn0md/myProxyRules@main/Icons/svg/common/Auto.svg
     hidden: true
-    name: 西班牙-自动选择
+    name: 🇪🇸 Spain-Auto
     include-all-providers: true
     filter: (?i)🇪🇸|西班牙|马德里|\b(E​*S|E​*S​*P)\b|spain
     exclude-filter: (?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z]+(\/\S*)?))
@@ -1942,10 +1942,10 @@ proxy-groups:
     max-failed-times: 3
     empty-fallback: REJECT
     type: select
-    name: 俄罗斯
+    name: 🇷🇺 Russia
     icon: https://fastly.jsdelivr.net/gh/dgn0md/myProxyRules@main/Icons/svg/flag/Russia.svg
     proxies:
-      - 俄罗斯-自动选择
+      - 🇷🇺 Russia-Auto
     hidden: false
     include-all-providers: true
     exclude-type: DIRECT|REJECT|REMATCH
@@ -1963,7 +1963,7 @@ proxy-groups:
     exclude-type: DIRECT|REJECT|REMATCH
     icon: https://fastly.jsdelivr.net/gh/dgn0md/myProxyRules@main/Icons/svg/common/Auto.svg
     hidden: true
-    name: 俄罗斯-自动选择
+    name: 🇷🇺 Russia-Auto
     include-all-providers: true
     filter: (?i)🇷🇺|俄罗斯|莫斯科|\b(R​*U|R​*U​*S)\b|russia
     exclude-filter: (?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z]+(\/\S*)?))
@@ -1972,10 +1972,10 @@ proxy-groups:
     max-failed-times: 3
     empty-fallback: REJECT
     type: select
-    name: 乌克兰
+    name: 🇺🇦 Ukraine
     icon: https://fastly.jsdelivr.net/gh/dgn0md/myProxyRules@main/Icons/svg/flag/Ukraine.svg
     proxies:
-      - 乌克兰-自动选择
+      - 🇺🇦 Ukraine-Auto
     hidden: false
     include-all-providers: true
     exclude-type: DIRECT|REJECT|REMATCH
@@ -1993,7 +1993,7 @@ proxy-groups:
     exclude-type: DIRECT|REJECT|REMATCH
     icon: https://fastly.jsdelivr.net/gh/dgn0md/myProxyRules@main/Icons/svg/common/Auto.svg
     hidden: true
-    name: 乌克兰-自动选择
+    name: 🇺🇦 Ukraine-Auto
     include-all-providers: true
     filter: (?i)🇺🇦|乌克兰|基辅|\b(U​*A|U​*K​*R)\b|ukraine
     exclude-filter: (?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z]+(\/\S*)?))
@@ -2002,10 +2002,10 @@ proxy-groups:
     max-failed-times: 3
     empty-fallback: REJECT
     type: select
-    name: 土耳其
+    name: 🇹🇷 Turkey
     icon: https://fastly.jsdelivr.net/gh/dgn0md/myProxyRules@main/Icons/svg/flag/Turkey.svg
     proxies:
-      - 土耳其-自动选择
+      - 🇹🇷 Turkey-Auto
     hidden: false
     include-all-providers: true
     exclude-type: DIRECT|REJECT|REMATCH
@@ -2023,7 +2023,7 @@ proxy-groups:
     exclude-type: DIRECT|REJECT|REMATCH
     icon: https://fastly.jsdelivr.net/gh/dgn0md/myProxyRules@main/Icons/svg/common/Auto.svg
     hidden: true
-    name: 土耳其-自动选择
+    name: 🇹🇷 Turkey-Auto
     include-all-providers: true
     filter: (?i)🇹🇷|土耳其|伊斯坦布尔|\b(T​*R|T​*U​*R)\b|turkey|türkiye
     exclude-filter: (?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z]+(\/\S*)?))
@@ -2032,10 +2032,10 @@ proxy-groups:
     max-failed-times: 3
     empty-fallback: REJECT
     type: select
-    name: 挪威
+    name: 🇳🇴 Norway
     icon: https://fastly.jsdelivr.net/gh/dgn0md/myProxyRules@main/Icons/svg/flag/Norway.svg
     proxies:
-      - 挪威-自动选择
+      - 🇳🇴 Norway-Auto
     hidden: false
     include-all-providers: true
     exclude-type: DIRECT|REJECT|REMATCH
@@ -2053,7 +2053,7 @@ proxy-groups:
     exclude-type: DIRECT|REJECT|REMATCH
     icon: https://fastly.jsdelivr.net/gh/dgn0md/myProxyRules@main/Icons/svg/common/Auto.svg
     hidden: true
-    name: 挪威-自动选择
+    name: 🇳🇴 Norway-Auto
     include-all-providers: true
     filter: (?i)🇳🇴|挪威|奥斯陆|\b(N​*O​*R)\b|norway|(?-i:\b(N​*O)\b)
     exclude-filter: (?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z]+(\/\S*)?))
@@ -2062,10 +2062,10 @@ proxy-groups:
     max-failed-times: 3
     empty-fallback: REJECT
     type: select
-    name: 瑞士
+    name: 🇨🇭 Switzerland
     icon: https://fastly.jsdelivr.net/gh/dgn0md/myProxyRules@main/Icons/svg/flag/Switzerland.svg
     proxies:
-      - 瑞士-自动选择
+      - 🇨🇭 Switzerland-Auto
     hidden: false
     include-all-providers: true
     exclude-type: DIRECT|REJECT|REMATCH
@@ -2083,7 +2083,7 @@ proxy-groups:
     exclude-type: DIRECT|REJECT|REMATCH
     icon: https://fastly.jsdelivr.net/gh/dgn0md/myProxyRules@main/Icons/svg/common/Auto.svg
     hidden: true
-    name: 瑞士-自动选择
+    name: 🇨🇭 Switzerland-Auto
     include-all-providers: true
     filter: (?i)🇨🇭|瑞士|苏黎世|\b(C​*H|C​*H​*E)\b|switzerland|swiss
     exclude-filter: (?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z]+(\/\S*)?))
@@ -2092,10 +2092,10 @@ proxy-groups:
     max-failed-times: 3
     empty-fallback: REJECT
     type: select
-    name: 瑞典
+    name: 🇸🇪 Sweden
     icon: https://fastly.jsdelivr.net/gh/dgn0md/myProxyRules@main/Icons/svg/flag/Sweden.svg
     proxies:
-      - 瑞典-自动选择
+      - 🇸🇪 Sweden-Auto
     hidden: false
     include-all-providers: true
     exclude-type: DIRECT|REJECT|REMATCH
@@ -2113,7 +2113,7 @@ proxy-groups:
     exclude-type: DIRECT|REJECT|REMATCH
     icon: https://fastly.jsdelivr.net/gh/dgn0md/myProxyRules@main/Icons/svg/common/Auto.svg
     hidden: true
-    name: 瑞典-自动选择
+    name: 🇸🇪 Sweden-Auto
     include-all-providers: true
     filter: (?i)🇸🇪|瑞典|斯德哥尔摩|\b(S​*E|S​*W​*E)\b|sweden
     exclude-filter: (?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z]+(\/\S*)?))
@@ -2122,10 +2122,10 @@ proxy-groups:
     max-failed-times: 3
     empty-fallback: REJECT
     type: select
-    name: 爱尔兰
+    name: 🇮🇪 Ireland
     icon: https://fastly.jsdelivr.net/gh/dgn0md/myProxyRules@main/Icons/svg/flag/Ireland.svg
     proxies:
-      - 爱尔兰-自动选择
+      - 🇮🇪 Ireland-Auto
     hidden: false
     include-all-providers: true
     exclude-type: DIRECT|REJECT|REMATCH
@@ -2143,7 +2143,7 @@ proxy-groups:
     exclude-type: DIRECT|REJECT|REMATCH
     icon: https://fastly.jsdelivr.net/gh/dgn0md/myProxyRules@main/Icons/svg/common/Auto.svg
     hidden: true
-    name: 爱尔兰-自动选择
+    name: 🇮🇪 Ireland-Auto
     include-all-providers: true
     filter: (?i)🇮🇪|爱尔兰|都柏林|\b(I​*E|I​*R​*L)\b|ireland
     exclude-filter: (?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z]+(\/\S*)?))
@@ -2152,10 +2152,10 @@ proxy-groups:
     max-failed-times: 3
     empty-fallback: REJECT
     type: select
-    name: 菲律宾
+    name: 🇵🇭 Philippines
     icon: https://fastly.jsdelivr.net/gh/dgn0md/myProxyRules@main/Icons/svg/flag/Philippines.svg
     proxies:
-      - 菲律宾-自动选择
+      - 🇵🇭 Philippines-Auto
     hidden: false
     include-all-providers: true
     exclude-type: DIRECT|REJECT|REMATCH
@@ -2173,7 +2173,7 @@ proxy-groups:
     exclude-type: DIRECT|REJECT|REMATCH
     icon: https://fastly.jsdelivr.net/gh/dgn0md/myProxyRules@main/Icons/svg/common/Auto.svg
     hidden: true
-    name: 菲律宾-自动选择
+    name: 🇵🇭 Philippines-Auto
     include-all-providers: true
     filter: (?i)🇵🇭|菲律宾|马尼拉|\b(P​*H|P​*H​*L)\b|philippines
     exclude-filter: (?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z]+(\/\S*)?))
@@ -2182,10 +2182,10 @@ proxy-groups:
     max-failed-times: 3
     empty-fallback: REJECT
     type: select
-    name: 越南
+    name: 🇻🇳 Vietnam
     icon: https://fastly.jsdelivr.net/gh/dgn0md/myProxyRules@main/Icons/svg/flag/Vietnam.svg
     proxies:
-      - 越南-自动选择
+      - 🇻🇳 Vietnam-Auto
     hidden: false
     include-all-providers: true
     exclude-type: DIRECT|REJECT|REMATCH
@@ -2203,7 +2203,7 @@ proxy-groups:
     exclude-type: DIRECT|REJECT|REMATCH
     icon: https://fastly.jsdelivr.net/gh/dgn0md/myProxyRules@main/Icons/svg/common/Auto.svg
     hidden: true
-    name: 越南-自动选择
+    name: 🇻🇳 Vietnam-Auto
     include-all-providers: true
     filter: (?i)🇻🇳|越南|河内|胡志明|\b(V​*N|V​*N​*M)\b|vietnam
     exclude-filter: (?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z]+(\/\S*)?))
@@ -2212,10 +2212,10 @@ proxy-groups:
     max-failed-times: 3
     empty-fallback: REJECT
     type: select
-    name: 泰国
+    name: 🇹🇭 Thailand
     icon: https://fastly.jsdelivr.net/gh/dgn0md/myProxyRules@main/Icons/svg/flag/Thailand.svg
     proxies:
-      - 泰国-自动选择
+      - 🇹🇭 Thailand-Auto
     hidden: false
     include-all-providers: true
     exclude-type: DIRECT|REJECT|REMATCH
@@ -2233,7 +2233,7 @@ proxy-groups:
     exclude-type: DIRECT|REJECT|REMATCH
     icon: https://fastly.jsdelivr.net/gh/dgn0md/myProxyRules@main/Icons/svg/common/Auto.svg
     hidden: true
-    name: 泰国-自动选择
+    name: 🇹🇭 Thailand-Auto
     include-all-providers: true
     filter: (?i)🇹🇭|泰国|曼谷|\b(T​*H|T​*H​*A)\b|thailand
     exclude-filter: (?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z]+(\/\S*)?))
@@ -2242,10 +2242,10 @@ proxy-groups:
     max-failed-times: 3
     empty-fallback: REJECT
     type: select
-    name: 马来西亚
+    name: 🇲🇾 Malaysia
     icon: https://fastly.jsdelivr.net/gh/dgn0md/myProxyRules@main/Icons/svg/flag/Malaysia.svg
     proxies:
-      - 马来西亚-自动选择
+      - 🇲🇾 Malaysia-Auto
     hidden: false
     include-all-providers: true
     exclude-type: DIRECT|REJECT|REMATCH
@@ -2263,7 +2263,7 @@ proxy-groups:
     exclude-type: DIRECT|REJECT|REMATCH
     icon: https://fastly.jsdelivr.net/gh/dgn0md/myProxyRules@main/Icons/svg/common/Auto.svg
     hidden: true
-    name: 马来西亚-自动选择
+    name: 🇲🇾 Malaysia-Auto
     include-all-providers: true
     filter: (?i)🇲🇾|马来西亚|吉隆坡|\b(M​*Y|M​*Y​*S)\b|malaysia
     exclude-filter: (?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z]+(\/\S*)?))
@@ -2272,10 +2272,10 @@ proxy-groups:
     max-failed-times: 3
     empty-fallback: REJECT
     type: select
-    name: 低倍率节点
+    name: Low Rate
     icon: https://fastly.jsdelivr.net/gh/dgn0md/myProxyRules@main/Icons/svg/common/Available.svg
     proxies:
-      - 低倍率节点-自动选择
+      - Low Rate-Auto
     hidden: false
     include-all-providers: true
     exclude-type: DIRECT|REJECT|REMATCH
@@ -2294,7 +2294,7 @@ proxy-groups:
     exclude-type: DIRECT|REJECT|REMATCH
     icon: https://fastly.jsdelivr.net/gh/dgn0md/myProxyRules@main/Icons/svg/common/Auto.svg
     hidden: true
-    name: 低倍率节点-自动选择
+    name: Low Rate-Auto
     include-all-providers: true
     filter: (?i)(^|[^A-Za-z0-9.])([*×✕✖⨯⨉xX] *(0(\.[0-5][0-9]*)?|\.[0-5][0-9]*)|(0(\.[0-5][0-9]*)?|\.[0-5][0-9]*)
       *(倍(率)?|[*×✕✖⨯⨉xX]))($|[^A-Za-z0-9.])|低倍|免费|\bfree\b
@@ -2304,10 +2304,10 @@ proxy-groups:
     max-failed-times: 3
     empty-fallback: REJECT
     type: select
-    name: 高倍率节点
+    name: High Rate
     icon: https://fastly.jsdelivr.net/gh/dgn0md/myProxyRules@main/Icons/svg/common/Airport.svg
     proxies:
-      - 高倍率节点-自动选择
+      - High Rate-Auto
     hidden: false
     include-all-providers: true
     exclude-type: DIRECT|REJECT|REMATCH
@@ -2327,7 +2327,7 @@ proxy-groups:
     exclude-type: DIRECT|REJECT|REMATCH
     icon: https://fastly.jsdelivr.net/gh/dgn0md/myProxyRules@main/Icons/svg/common/Auto.svg
     hidden: true
-    name: 高倍率节点-自动选择
+    name: High Rate-Auto
     include-all-providers: true
     filter: (?i)(^|[^A-Za-z0-9.])([*×✕✖⨯⨉xX]
       *(([2-9][0-9]*|[1-9][0-9]+)(\.[0-9]+)?|1\.[0-9]*[1-9][0-9]*)|(([2-9][0-9]*|[1-9][0-9]+)(\.[0-9]+)?|1\.[0-9]*[1-9][0-9]*)
@@ -2338,10 +2338,10 @@ proxy-groups:
     max-failed-times: 3
     empty-fallback: REJECT
     type: select
-    name: 家宽节点
+    name: Residential
     icon: https://fastly.jsdelivr.net/gh/dgn0md/myProxyRules@main/Icons/svg/common/Home.svg
     proxies:
-      - 家宽节点-自动选择
+      - Residential-Auto
     hidden: false
     include-all-providers: true
     exclude-type: DIRECT|REJECT|REMATCH
@@ -2359,7 +2359,7 @@ proxy-groups:
     exclude-type: DIRECT|REJECT|REMATCH
     icon: https://fastly.jsdelivr.net/gh/dgn0md/myProxyRules@main/Icons/svg/common/Auto.svg
     hidden: true
-    name: 家宽节点-自动选择
+    name: Residential-Auto
     include-all-providers: true
     filter: (?i)家宽|住宅|原生(\s*IP)?|家庭宽带|家庭网络|\bISP\b|\bRES\b|residential|home\s*broadband|native\s*IP
     exclude-filter: (?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z]+(\/\S*)?)|群|返利|循环|官网|客服|网站|网址|获取|订阅|流量|到期|机场|下次|版本|官址|过期|已用|联系|邮箱|工单|贩卖|通知|倒卖|防止|国内|地址|频道|电报|无法|说明|提示|访问|支持|教程|关注|更新|作者|加入|超时|收藏|优惠|福利|邀请|好友|失联|选择|剩余|公益|发布|DIZTNA|通路|登录|禁止|定时|渠道|牢记|永久|余额|阁下|本站|刷新|导航|建议|重置|以下|过滤|⚠️|@|t\.me\/\+|\bexpire\b|\bhttps?:\/\/|\.com|\btraffic\b)
@@ -2368,10 +2368,10 @@ proxy-groups:
     max-failed-times: 3
     empty-fallback: REJECT
     type: select
-    name: 其他节点
+    name: Other
     icon: https://fastly.jsdelivr.net/gh/dgn0md/myProxyRules@main/Icons/svg/common/World_Map.svg
     proxies:
-      - 其他节点-自动选择
+      - Other-Auto
     hidden: false
     include-all-providers: true
     exclude-type: DIRECT|REJECT|REMATCH
@@ -2388,7 +2388,7 @@ proxy-groups:
     exclude-type: DIRECT|REJECT|REMATCH
     icon: https://fastly.jsdelivr.net/gh/dgn0md/myProxyRules@main/Icons/svg/common/Auto.svg
     hidden: true
-    name: 其他节点-自动选择
+    name: Other-Auto
     include-all-providers: true
     exclude-filter: (?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z]+(\/\S*)?)|🇭🇰|香港|\b(H​*K|H​*K​*G)\b|hong\s*kong|🇯🇵|日本|东京|大阪|京都|\b(J​*P|J​*P​*N)\b|japan|🇺🇸|美国|纽约|洛杉矶|旧金山|芝加哥|休斯顿|迈阿密|西雅图|波士顿|华盛顿|拉斯维加斯|圣何塞|\b(U​*S|U​*S​*A)\b|america|united\s*states|🇸🇬|新加坡|狮城|\b(S​*G|S​*G​*P)\b|singapore|🇹🇼|台湾|台北|高雄|\b(T​*W|T​*W​*N)\b|taiwan|🇰🇷|韩国|首尔|釜山|\b(K​*R|K​*O​*R)\b|south\s*korea|korea|🇦🇺|澳大利亚|澳洲|悉尼|墨尔本|珀斯|\b(A​*U|A​*U​*S)\b|australia|🇮🇩|印度尼西亚|印尼|雅加达|\b(I​*D​*N)\b|indonesia|(?-i:\b(I​*D)\b)|🇮🇳|印度($|[^尼])|孟买|新德里|\b(I​*N​*D)\b|india|(?-i:\b(I​*N)\b)|🇨🇦|加拿大|多伦多|温哥华|蒙特利尔|\b(C​*A|C​*A​*N)\b|canada|🇩🇪|德国|法兰克福|柏林|\b(D​*E|D​*E​*U)\b|germany|🇬🇧|英国|伦敦|曼彻斯特|\b(U​*K|G​*B|G​*B​*R)\b|united\s*kingdom|britain|england|🇫🇷|法国|巴黎|\b(F​*R|F​*R​*A)\b|france|🇳🇱|荷兰|阿姆斯特丹|\b(N​*L|N​*L​*D)\b|netherlands|holland|🇪🇸|西班牙|马德里|\b(E​*S|E​*S​*P)\b|spain|🇷🇺|俄罗斯|莫斯科|\b(R​*U|R​*U​*S)\b|russia|🇺🇦|乌克兰|基辅|\b(U​*A|U​*K​*R)\b|ukraine|🇹🇷|土耳其|伊斯坦布尔|\b(T​*R|T​*U​*R)\b|turkey|türkiye|🇳🇴|挪威|奥斯陆|\b(N​*O​*R)\b|norway|(?-i:\b(N​*O)\b)|🇨🇭|瑞士|苏黎世|\b(C​*H|C​*H​*E)\b|switzerland|swiss|🇸🇪|瑞典|斯德哥尔摩|\b(S​*E|S​*W​*E)\b|sweden|🇮🇪|爱尔兰|都柏林|\b(I​*E|I​*R​*L)\b|ireland|🇵🇭|菲律宾|马尼拉|\b(P​*H|P​*H​*L)\b|philippines|🇻🇳|越南|河内|胡志明|\b(V​*N|V​*N​*M)\b|vietnam|🇹🇭|泰国|曼谷|\b(T​*H|T​*H​*A)\b|thailand|🇲🇾|马来西亚|吉隆坡|\b(M​*Y|M​*Y​*S)\b|malaysia|群|返利|循环|官网|客服|网站|网址|获取|订阅|流量|到期|机场|下次|版本|官址|过期|已用|联系|邮箱|工单|贩卖|通知|倒卖|防止|国内|地址|频道|电报|无法|说明|提示|访问|支持|教程|关注|更新|作者|加入|超时|收藏|优惠|福利|邀请|好友|失联|选择|剩余|公益|发布|DIZTNA|通路|登录|禁止|定时|渠道|牢记|永久|余额|阁下|本站|刷新|导航|建议|重置|以下|过滤|⚠️|@|t\.me\/\+|\bexpire\b|\bhttps?:\/\/|\.com|\btraffic\b)
 rule-providers:
@@ -3209,9 +3209,9 @@ rule-providers:
     url: https://ruleset.skk.moe/Clash/non_ip/domestic_cdn.txt
     path: ./ruleset/dns_domestic_cdn.list
 rules:
-  - DST-PORT,53,内置DNS
+  - DST-PORT,53,Built-in DNS
   - DST-PORT,853,REJECT
-  - RULE-SET,apple_bulk_direct,苹果大流量直连
+  - RULE-SET,apple_bulk_direct,Apple Bulk Direct
   - AND,((RULE-SET,apple_bulk_direct),(NETWORK,UDP),(DST-PORT,443)),REJECT
   - RULE-SET,apple_siri_domains,Siri Ai/Apple Intelligence
   - AND,((RULE-SET,apple_siri_domains),(NETWORK,UDP),(DST-PORT,443)),REJECT
@@ -3231,17 +3231,17 @@ rules:
   - AND,((RULE-SET,category-ads-all),(NETWORK,UDP),(DST-PORT,443)),REJECT
   - RULE-SET,httpdns,AdBlock
   - AND,((RULE-SET,httpdns),(NETWORK,UDP),(DST-PORT,443)),REJECT
-  - RULE-SET,private,直连
-  - RULE-SET,microsoft_bulk_direct,微软大流量直连
+  - RULE-SET,private,Direct
+  - RULE-SET,microsoft_bulk_direct,Microsoft Bulk Direct
   - AND,((RULE-SET,microsoft_bulk_direct),(NETWORK,UDP),(DST-PORT,443)),REJECT
-  - RULE-SET,overseas_games_bulk_direct,海外游戏大流量直连
+  - RULE-SET,overseas_games_bulk_direct,Games Bulk Direct
   - AND,((RULE-SET,overseas_games_bulk_direct),(NETWORK,UDP),(DST-PORT,443)),REJECT
-  - RULE-SET,pikpak_bulk_direct,PikPak大流量直连
+  - RULE-SET,pikpak_bulk_direct,PikPak Bulk Direct
   - AND,((RULE-SET,pikpak_bulk_direct),(NETWORK,UDP),(DST-PORT,443)),REJECT
-  - RULE-SET,synology,直连
-  - RULE-SET,nvidia_cn,直连
-  - RULE-SET,microsoft_cn,直连
-  - RULE-SET,domestic_custom_domains,直连
+  - RULE-SET,synology,Direct
+  - RULE-SET,nvidia_cn,Direct
+  - RULE-SET,microsoft_cn,Direct
+  - RULE-SET,domestic_custom_domains,Direct
   - RULE-SET,googlefcm,FCM
   - AND,((RULE-SET,googlefcm),(NETWORK,UDP),(DST-PORT,443)),REJECT
   - RULE-SET,googlefcm_device,FCM
@@ -3266,9 +3266,9 @@ rules:
   - AND,((RULE-SET,telegram),(NETWORK,UDP),(DST-PORT,443)),REJECT
   - RULE-SET,telegram_cdn_regex,Telegram
   - AND,((RULE-SET,telegram_cdn_regex),(NETWORK,UDP),(DST-PORT,443)),REJECT
-  - RULE-SET,overseas_games,海外游戏
+  - RULE-SET,overseas_games,Games
   - AND,((RULE-SET,overseas_games),(NETWORK,UDP),(DST-PORT,443)),REJECT
-  - RULE-SET,overseas_games_cdn_regex,海外游戏
+  - RULE-SET,overseas_games_cdn_regex,Games
   - AND,((RULE-SET,overseas_games_cdn_regex),(NETWORK,UDP),(DST-PORT,443)),REJECT
   - RULE-SET,tiktok,TikTok
   - AND,((RULE-SET,tiktok),(NETWORK,UDP),(DST-PORT,443)),REJECT
@@ -3326,17 +3326,17 @@ rules:
   - AND,((RULE-SET,apple),(NETWORK,UDP),(DST-PORT,443)),REJECT
   - RULE-SET,apple_cdn_regex,AppleProxy
   - AND,((RULE-SET,apple_cdn_regex),(NETWORK,UDP),(DST-PORT,443)),REJECT
-  - RULE-SET,dns_domestic_cdn,直连
-  - RULE-SET,domestic_vendors,直连
-  - RULE-SET,geolocation-cn,直连
-  - RULE-SET,cn_tld,直连
-  - RULE-SET,category-stun,默认代理
+  - RULE-SET,dns_domestic_cdn,Direct
+  - RULE-SET,domestic_vendors,Direct
+  - RULE-SET,geolocation-cn,Direct
+  - RULE-SET,cn_tld,Direct
+  - RULE-SET,category-stun,Proxy
   - AND,((RULE-SET,category-stun),(NETWORK,UDP),(DST-PORT,443)),REJECT
-  - RULE-SET,geolocation-!cn,默认代理
+  - RULE-SET,geolocation-!cn,Proxy
   - AND,((RULE-SET,geolocation-!cn),(NETWORK,UDP),(DST-PORT,443)),REJECT
   - RULE-SET,apple_ip,AppleProxy,no-resolve
   - AND,((RULE-SET,apple_ip),(NETWORK,UDP),(DST-PORT,443)),REJECT
-  - RULE-SET,private_ip,直连,no-resolve
+  - RULE-SET,private_ip,Direct,no-resolve
   - RULE-SET,openai_ip,AI,no-resolve
   - AND,((RULE-SET,openai_ip),(NETWORK,UDP),(DST-PORT,443)),REJECT
   - RULE-SET,google_ip,Google,no-resolve
@@ -3355,10 +3355,10 @@ rules:
   - AND,((RULE-SET,netflix_ip),(NETWORK,UDP),(DST-PORT,443)),REJECT
   - RULE-SET,spotify_ip,Spotify,no-resolve
   - AND,((RULE-SET,spotify_ip),(NETWORK,UDP),(DST-PORT,443)),REJECT
-  - RULE-SET,cn_ip,直连,no-resolve
-  - AND,((NETWORK,UDP),(DST-PORT,443)),漏网之鱼
+  - RULE-SET,cn_ip,Direct,no-resolve
+  - AND,((NETWORK,UDP),(DST-PORT,443)),Final
   - AND,((NETWORK,UDP),(DST-PORT,443)),REJECT
-  - MATCH,漏网之鱼
+  - MATCH,Final
 sniffer:
   enable: true
   force-dns-mapping: true
@@ -3378,7 +3378,7 @@ sniffer:
         - 443
         - 8443
 proxy-providers:
-  订阅:
+  Subscription:
     type: http
     url: https://example.invalid/replace-with-your-subscription
     path: ./proxy_provider/subscription.yaml

@@ -108,10 +108,10 @@ async function fixtures() {
 }
 const APPLE_AI_GROUP = 'Siri Ai/Apple Intelligence';
 const APPLE_PROXY_GROUP = 'AppleProxy';
-const APPLE_BULK_DIRECT_GROUP = '苹果大流量直连';
-const MICROSOFT_BULK_DIRECT_GROUP = '微软大流量直连';
-const OVERSEAS_GAMES_BULK_DIRECT_GROUP = '海外游戏大流量直连';
-const PIKPAK_BULK_DIRECT_GROUP = 'PikPak大流量直连';
+const APPLE_BULK_DIRECT_GROUP = 'Apple Bulk Direct';
+const MICROSOFT_BULK_DIRECT_GROUP = 'Microsoft Bulk Direct';
+const OVERSEAS_GAMES_BULK_DIRECT_GROUP = 'Games Bulk Direct';
+const PIKPAK_BULK_DIRECT_GROUP = 'PikPak Bulk Direct';
 // 仅保留精确例外、AND NOT 排除与跨规则集优先级边界用例；普通规则集成员由 native-check.js 动态抽样覆盖。
 const CASES = [
   // Apple AI / Siri 精确与内联正则例外（不依赖外部规则集）
@@ -132,7 +132,7 @@ const CASES = [
   ['mesu-cdn.apple.com.akadns.net', APPLE_AI_GROUP],
   ['mesu.g.aaplimg.com', APPLE_AI_GROUP],
   ['mesu-cdn.origin-apple.com.akadns.net', APPLE_AI_GROUP, 'apple_siri_regex'],
-  ['mesu-cdn.origin-apple.com.akadns.net.invalid', '直连'],
+  ['mesu-cdn.origin-apple.com.akadns.net.invalid', 'Direct'],
   ['mesu-china.apple.com.akadns.net', APPLE_PROXY_GROUP],
   ['swallow.apple.com', APPLE_AI_GROUP],
   ['swallow-apple-com.v.aaplimg.com', APPLE_AI_GROUP],
@@ -198,13 +198,13 @@ const CASES = [
   ['sesto4.icloud-content.com', APPLE_BULK_DIRECT_GROUP, 'apple_bulk_direct'],
   ['cvws.icloud-content.com', APPLE_BULK_DIRECT_GROUP, 'apple_bulk_direct'],
   ['cvws.apple-dns.net', APPLE_BULK_DIRECT_GROUP, 'apple_bulk_direct'],
-  ['edge-013.hkhkg2.icloud-content.com.example.test', '直连'],
+  ['edge-013.hkhkg2.icloud-content.com.example.test', 'Direct'],
   // Apple 共享 iCloud 精确主机与子域边界
   ['attester.gateway.icloud.com', APPLE_PROXY_GROUP, 'apple'],
   ['routing-probe.fe2.apple-dns.net', APPLE_PROXY_GROUP, 'apple_proxy'],
   ['gateway.fea.apple-dns.net', APPLE_PROXY_GROUP, 'apple_proxy'],
-  ['gateway.fe2.apple-dns.net.invalid', '直连', undefined, APPLE_AI_GROUP],
-  ['gateway.fe3.apple-dns.net.invalid', '直连', undefined, APPLE_AI_GROUP],
+  ['gateway.fe2.apple-dns.net.invalid', 'Direct', undefined, APPLE_AI_GROUP],
+  ['gateway.fe3.apple-dns.net.invalid', 'Direct', undefined, APPLE_AI_GROUP],
   // AppleProxy 精确例外（未收录于 apple_proxy.yaml）
   ['default.fe2.apple-dns.com', APPLE_PROXY_GROUP],
   ['news-client-search.apple.com', APPLE_PROXY_GROUP],
@@ -318,9 +318,9 @@ const CASES = [
   ['user.auth.xboxlive.com', 'Microsoft'],
   ['fe3.delivery.mp.microsoft.com', 'Microsoft'],
   ['onedrive.live.com', 'Microsoft'],
-  ['store.steampowered.com', '海外游戏'],
-  ['steamcommunity.com', '海外游戏'],
-  ['atum.hac.lp1.d4c.nintendo.net', '海外游戏'],
+  ['store.steampowered.com', 'Games'],
+  ['steamcommunity.com', 'Games'],
+  ['atum.hac.lp1.d4c.nintendo.net', 'Games'],
   ['dl.steam.clngaa.com', OVERSEAS_GAMES_BULK_DIRECT_GROUP, 'overseas_games_bulk_direct'],
   ['cache1-sha1.steamcontent.com', OVERSEAS_GAMES_BULK_DIRECT_GROUP, 'overseas_games_bulk_direct'],
   ['st.dl.pinyuncloud.com', OVERSEAS_GAMES_BULK_DIRECT_GROUP, 'overseas_games_bulk_direct'],
@@ -378,7 +378,7 @@ const CASES = [
   ['npmregistryv2prod.blob.core.windows.net', 'GitHub'],
   ['unrelated-tenant.blob.core.windows.net', 'Microsoft', 'microsoft'],
   ['telegram.org.cdn.cloudflare.net', 'Telegram', 'telegram_cdn_regex'],
-  ['store.steampowered.com.edgesuite.net', '海外游戏', 'overseas_games_cdn_regex'],
+  ['store.steampowered.com.edgesuite.net', 'Games', 'overseas_games_cdn_regex'],
   ['api.x.com.cdn.cloudflare.net', 'Twitter', 'twitter_cdn_regex'],
   ['abs.twimg.com.akamaized.net', 'Twitter', 'twitter_cdn_regex'],
   ['p19-tiktokcdn-com.akamaized.net', 'TikTok', 'tiktok_custom'],
@@ -407,11 +407,11 @@ const CASES = [
   ['autodiscover.routing-probe.onmicrosoft.com', 'Microsoft'],
   ['routing-probe.msftidentity.com', 'Microsoft'],
   ['routing-probe.apzones.com', APPLE_PROXY_GROUP, 'apple'],
-  ['routing-probe.apzones.com.invalid', '直连', 'private'],
+  ['routing-probe.apzones.com.invalid', 'Direct', 'private'],
   // category-stun 与 Google / 国内厂商的跨规则集优先级边界
   ['stun.l.google.com', 'Google'],
-  ['stun.qq.com', '直连'],
-  ['stun.stunprotocol.org', '默认代理'],
+  ['stun.qq.com', 'Direct'],
+  ['stun.stunprotocol.org', 'Proxy'],
 ];
 async function verifyRouting({ port, sinkPort, track, api, cases = CASES, skipMissingConnection = false }) {
   const evidence = [];

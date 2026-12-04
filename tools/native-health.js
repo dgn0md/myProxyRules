@@ -107,7 +107,7 @@ async function verifyHealth({ binary, temp }) {
   );
   const findFilter = (name, field) => generated['proxy-groups'].find((group) => group.name === name)[field];
   const health = {
-    ...generated['proxy-providers'].订阅['health-check'],
+    ...generated['proxy-providers'].Subscription['health-check'],
     timeout: 500,
     lazy: true,
   };
@@ -129,13 +129,13 @@ async function verifyHealth({ binary, temp }) {
         interval: 600,
         'expected-status': generatedAutomatic['expected-status'],
       },
-      { name: 'hong-kong', type: 'select', use: ['names'], filter: findFilter('香港', 'filter') },
-      { name: 'other', type: 'select', use: ['names'], 'exclude-filter': findFilter('其他节点', 'exclude-filter') },
+      { name: 'hong-kong', type: 'select', use: ['names'], filter: findFilter('🇭🇰 Hong Kong', 'filter') },
+      { name: 'other', type: 'select', use: ['names'], 'exclude-filter': findFilter('Other', 'exclude-filter') },
       {
         name: 'exclude-hk',
         type: 'select',
         use: ['names'],
-        'exclude-filter': findFilter('自动选择ex(大陆&香港)', 'exclude-filter'),
+        'exclude-filter': findFilter('Auto (ex CN&HK)', 'exclude-filter'),
       },
     ],
     rules: ['MATCH,automatic'],

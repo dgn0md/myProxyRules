@@ -6,8 +6,8 @@
 
 | 客户端           | 定位                  | Raw 配置                           | CDN 配置                               | 节点订阅入口                                    |
 | ---------------- | --------------------- | ---------------------------------- | -------------------------------------- | ----------------------------------------------- |
-| **Mihomo**       | 主支持                | `Config/mihomoConfig.yaml`         | `Config/mihomoConfig.cdn.yaml`         | `proxy-providers.订阅.url`（Clash/Mihomo 格式） |
-| **Stash**        | 主支持（Mihomo 风格） | `Config/stash/profile.yaml`        | `Config/stash/profile.cdn.yaml`        | `proxy-providers.订阅.url`（Stash/Clash 格式）  |
+| **Mihomo**       | 主支持                | `Config/mihomoConfig.yaml`         | `Config/mihomoConfig.cdn.yaml`         | `proxy-providers.Subscription.url`（Clash/Mihomo 格式） |
+| **Stash**        | 主支持（Mihomo 风格） | `Config/stash/profile.yaml`        | `Config/stash/profile.cdn.yaml`        | `proxy-providers.Subscription.url`（Stash/Clash 格式）  |
 | **Surge**        | 兼容原生 profile      | `Config/surge/profile.conf`        | `Config/surge/profile.cdn.conf`        | 策略组 `policy-path`（Surge 节点资源）          |
 | **Shadowrocket** | 兼容原生 profile      | `Config/shadowrocket/profile.conf` | `Config/shadowrocket/profile.cdn.conf` | 应用内先导入订阅，由策略组正则筛选              |
 | **Quantumult X** | 兼容原生 profile      | `Config/quantumultx/profile.conf`  | `Config/quantumultx/profile.cdn.conf`  | `[server_remote]`（QX 节点片段）                |
@@ -28,7 +28,7 @@ npm run build:targets -- --target all --check
 | **直连节点变体**       | 5 种 IPv4/IPv6 偏好直连                                                                                                                    | 合并为 `DIRECT`                           | 合并为 `DIRECT`                                       | 合并为 `DIRECT`                                     | 合并为 `DIRECT`                                                |
 | **国内服务规则**       | 13 组 `AND NOT @!cn` + `.cn`                                                                                                               | 沿用 Mihomo                               | 保留 `.cn`；省略 `AND NOT` 厂商规则                   | 同左                                                | 同左                                                           |
 | **DNS 能力**           | 完整 `nameserver-policy` + 启动 DoH + Fake-IP，Apple 域名规则集跟随 Siri 组                                                                | 沿用 Mihomo DNS                           | DoH + 劫持 + 跟随出站规则（动态 rule-set 映射不完整） | 主/备 DoH（无 system fallback；按组动态解析不等价） | DoH + 静态精确/后缀条目（不继承服务组出口，无动态 MRS policy） |
-| **代理 QUIC**          | 默认放行支持 UDP 的代理目标 UDP/443，所有代理出口另有同匹配条件 UDP/443 拒绝回退，避免不支持 UDP 时下落到后续直连规则；开启 `拦截代理QUIC` 时拒绝代理目标的 UDP/443，保留国内和显式直连例外 | 同左                                      | 省略组合规则                                          | 同左                                                | 同左                                                           |
+| **代理 QUIC**          | 默认放行支持 UDP 的代理目标 UDP/443，所有代理出口另有同匹配条件 UDP/443 拒绝回退，避免不支持 UDP 时下落到后续直连规则；开启 `Block Proxy QUIC` 时拒绝代理目标的 UDP/443，保留国内和显式直连例外 | 同左                                      | 省略组合规则                                          | 同左                                                | 同左                                                           |
 | **脚本 / 重写 / 模块** | `mihomoScript.js`                                                                                                                          | 不生成 Stash 专属脚本                     | 不生成 `.sgmodule`/JS                                 | 不生成 `.module`/JS                                 | 不生成重写/任务/资源解析脚本                                   |
 
 ## 3. 保守省略项（Surge / Shadowrocket / Quantumult X）

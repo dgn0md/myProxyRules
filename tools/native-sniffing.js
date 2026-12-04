@@ -15,8 +15,8 @@ const fastlyRelay = 'apple-relay.fastly-edge.com';
 // QUIC's direct exemptions include documentation IP ranges, so use the existing overseas IP fixture.
 const relayIp = '20.205.243.166';
 const directQuicCases = [
-  ['assets.cdn-apple.com', '苹果大流量直连', 'apple_bulk_direct'],
-  ['swcdn.apple.com', '苹果大流量直连', 'apple_bulk_direct'],
+  ['assets.cdn-apple.com', 'Apple Bulk Direct', 'apple_bulk_direct'],
+  ['swcdn.apple.com', 'Apple Bulk Direct', 'apple_bulk_direct'],
 ];
 async function probe({ port, api, host, protocol, expected, payload, ip = '20.205.243.166' }) {
   const socket = net.connect(port, '127.0.0.1');
@@ -90,7 +90,9 @@ async function verifySniffing({ binary, rulesDir, temp }) {
     const port = await freePort();
     const controller = await freePort();
     // Exercise the actual generated sniffer settings, including the public off switch.
-    const config = build({ settings: { options: { 域名嗅探: enabled, 拦截代理QUIC: blockQuic } } }).config;
+    const config = build({
+      settings: { options: { 'Domain Sniffing': enabled, 'Block Proxy QUIC': blockQuic } },
+    }).config;
     config['log-level'] = 'debug';
     config.tun.enable = false;
     config.ntp.enable = false;
@@ -259,14 +261,14 @@ async function verifySniffing({ binary, rulesDir, temp }) {
               host: 'unlisted-route-check.net',
               protocol: 'TLS',
               ip: '17.0.0.1',
-              expected: '漏网之鱼',
+              expected: 'Final',
               payload: '',
             },
             {
               host: 'unlisted-route-check.net',
               protocol: 'TLS',
               ip: '17.81.2.1',
-              expected: '漏网之鱼',
+              expected: 'Final',
               payload: '',
             },
             {

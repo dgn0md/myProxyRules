@@ -117,7 +117,7 @@ test('exclude-only groups keep case-insensitive regexes without broken quantifie
     const { text } = renderTarget(target, config);
     assert.ok(!text.includes('{2\\,}'), `${target} contains corrupted quantifier comma`);
     const lines = text.split('\n');
-    for (const groupName of ['手动选择', '自动选择ex(大陆&香港)', '其他节点']) {
+    for (const groupName of ['Manual', 'Auto (ex CN&HK)', 'Other']) {
       const line = lines.find((entry) =>
         target === 'quantumultx' ? entry.includes(`= ${groupName},`) : entry.startsWith(`${groupName} = `),
       );
@@ -127,12 +127,12 @@ test('exclude-only groups keep case-insensitive regexes without broken quantifie
       assert.ok(match[1].startsWith('(?i)'), `${target}: ${groupName} lost (?i) case-insensitive prefix`);
       const compiled = new RegExp(match[1].slice(4), 'i');
       assert.equal(compiled.test('PANEL notice'), false, `${target}: ${groupName} should exclude uppercase PANEL`);
-      if (groupName === '自动选择ex(大陆&香港)') {
+      if (groupName === 'Auto (ex CN&HK)') {
         assert.equal(compiled.test('hk 01'), false);
         assert.equal(compiled.test('china node'), false);
         assert.equal(compiled.test('taiwan 01'), true);
       }
-      if (groupName === '其他节点') {
+      if (groupName === 'Other') {
         assert.equal(compiled.test('Japan 01'), false);
         assert.equal(compiled.test('Unknown Node 01'), true);
       }
@@ -159,8 +159,11 @@ test('parseRule extracts policy before optional parameters such as no-resolve', 
 test('Quantumult X static region policies keep their auto-select sub-policy and profiles follow IPv6 option', () => {
   const defaultConfig = build().config;
   const qx = renderTarget('quantumultx', defaultConfig).text;
-  assert.match(qx, /^static = 香港, 香港-自动选择, resource-tag-regex=订阅, server-tag-regex=/m);
-  assert.match(qx, /^static = 美国, 美国-自动选择, resource-tag-regex=订阅, server-tag-regex=/m);
+  assert.match(qx, /^static = 🇭🇰 Hong Kong, 🇭🇰 Hong Kong-Auto, resource-tag-regex=Subscription, server-tag-regex=/m);
+  assert.match(
+    qx,
+    /^static = 🇺🇸 United States, 🇺🇸 United States-Auto, resource-tag-regex=Subscription, server-tag-regex=/m,
+  );
 
   const ipv4Only = build({ settings: { options: { IPv6: false } } }).config;
   assert.match(renderTarget('surge', ipv4Only).text, /^ipv6 = false$/m);
@@ -203,34 +206,37 @@ test('inline domain rule-sets expand into native client rules and Quantumult X D
   for (const text of [surge, shadowrocket]) {
     assert.ok(!text.includes('apple_cn.conf'));
     assert.ok(!text.includes('Other Apple Service'));
-    assert.match(text, /^苹果大流量直连 = select, 直连,/m);
-    assert.match(text, /^微软大流量直连 = select, 直连,/m);
-    assert.match(text, /^海外游戏大流量直连 = select, 直连,/m);
-    assert.match(text, /^PikPak大流量直连 = select, 直连,/m);
+    assert.match(text, /^Apple Bulk Direct = select, Direct,/m);
+    assert.match(text, /^Microsoft Bulk Direct = select, Direct,/m);
+    assert.match(text, /^Games Bulk Direct = select, Direct,/m);
+    assert.match(text, /^PikPak Bulk Direct = select, Direct,/m);
     for (const host of siriApiHosts)
       assert.ok(text.includes(`DOMAIN,${host},Siri Ai/Apple Intelligence`), `${host} missing from native rules`);
     for (const host of appleProxyHosts)
       assert.ok(text.includes(`DOMAIN,${host},AppleProxy`), `${host} missing from native AppleProxy rules`);
     for (const host of appleBulkDirectHosts)
-      assert.ok(text.includes(`DOMAIN,${host},苹果大流量直连`), `${host} missing from native 苹果大流量直连 rules`);
-    assert.ok(text.includes('DOMAIN-SUFFIX,blobstore.apple.com,苹果大流量直连'));
-    assert.ok(text.includes('DOMAIN,cvws.icloud-content.com,苹果大流量直连'));
-    assert.ok(text.includes('DOMAIN,cvws.apple-dns.net,苹果大流量直连'));
-    assert.ok(text.includes('DOMAIN,dd-cdn.origin-apple.com.akadns.net,苹果大流量直连'));
-    assert.ok(text.includes('DOMAIN-SUFFIX,download.windowsupdate.com,微软大流量直连'));
-    assert.ok(text.includes('DOMAIN-SUFFIX,download.prss.microsoft.com,微软大流量直连'));
-    assert.ok(text.includes('DOMAIN,officecdn-microsoft-com.akamaized.net,微软大流量直连'));
-    assert.ok(text.includes('DOMAIN-SUFFIX,steamcontent.com,海外游戏大流量直连'));
-    assert.ok(text.includes('DOMAIN,xvcf1.xboxlive.com,海外游戏大流量直连'));
-    assert.ok(text.includes('DOMAIN-SUFFIX,dl.playstation.net,海外游戏大流量直连'));
-    assert.ok(text.includes('DOMAIN,download.epicgames.com,海外游戏大流量直连'));
+      assert.ok(
+        text.includes(`DOMAIN,${host},Apple Bulk Direct`),
+        `${host} missing from native Apple Bulk Direct rules`,
+      );
+    assert.ok(text.includes('DOMAIN-SUFFIX,blobstore.apple.com,Apple Bulk Direct'));
+    assert.ok(text.includes('DOMAIN,cvws.icloud-content.com,Apple Bulk Direct'));
+    assert.ok(text.includes('DOMAIN,cvws.apple-dns.net,Apple Bulk Direct'));
+    assert.ok(text.includes('DOMAIN,dd-cdn.origin-apple.com.akadns.net,Apple Bulk Direct'));
+    assert.ok(text.includes('DOMAIN-SUFFIX,download.windowsupdate.com,Microsoft Bulk Direct'));
+    assert.ok(text.includes('DOMAIN-SUFFIX,download.prss.microsoft.com,Microsoft Bulk Direct'));
+    assert.ok(text.includes('DOMAIN,officecdn-microsoft-com.akamaized.net,Microsoft Bulk Direct'));
+    assert.ok(text.includes('DOMAIN-SUFFIX,steamcontent.com,Games Bulk Direct'));
+    assert.ok(text.includes('DOMAIN,xvcf1.xboxlive.com,Games Bulk Direct'));
+    assert.ok(text.includes('DOMAIN-SUFFIX,dl.playstation.net,Games Bulk Direct'));
+    assert.ok(text.includes('DOMAIN,download.epicgames.com,Games Bulk Direct'));
     assert.ok(!text.includes('DOMAIN,is1-ssl.mzstatic.com,'));
     assert.ok(!text.includes('DOMAIN,p156-acsegateway.icloud.com,'));
     assert.ok(text.includes('DOMAIN-SUFFIX,issuer.apple.com,Siri Ai/Apple Intelligence'));
     assert.ok(text.includes('DOMAIN-SUFFIX,icloud-content.com,Siri Ai/Apple Intelligence'));
     assert.ok(text.includes('/Apple/Apple.list,AppleProxy'));
     assert.ok(text.includes('DOMAIN,openai-api.arkoselabs.com,AI'));
-    assert.ok(text.includes('DOMAIN-SUFFIX,cn,直连'));
+    assert.ok(text.includes('DOMAIN-SUFFIX,cn,Direct'));
     assert.ok(text.includes('DOMAIN,android.apis.google.com,FCM'));
     assert.ok(text.includes('DOMAIN-SUFFIX,msftidentity.com,Microsoft'));
     assert.ok(text.includes('DOMAIN-SUFFIX,tiktokapis.com,TikTok'));
@@ -246,27 +252,27 @@ test('inline domain rule-sets expand into native client rules and Quantumult X D
   }
   assert.ok(!qx.includes('apple_cn.conf'));
   assert.ok(!qx.includes('Other Apple Service'));
-  assert.match(qx, /^static = 苹果大流量直连, 直连,/m);
-  assert.match(qx, /^static = 微软大流量直连, 直连,/m);
-  assert.match(qx, /^static = 海外游戏大流量直连, 直连,/m);
-  assert.match(qx, /^static = PikPak大流量直连, 直连,/m);
+  assert.match(qx, /^static = Apple Bulk Direct, Direct,/m);
+  assert.match(qx, /^static = Microsoft Bulk Direct, Direct,/m);
+  assert.match(qx, /^static = Games Bulk Direct, Direct,/m);
+  assert.match(qx, /^static = PikPak Bulk Direct, Direct,/m);
   for (const host of siriApiHosts)
     assert.ok(qx.includes(`host, ${host}, Siri Ai/Apple Intelligence`), `${host} missing from QX rules`);
   for (const host of appleProxyHosts)
     assert.ok(qx.includes(`host, ${host}, AppleProxy`), `${host} missing from QX AppleProxy rules`);
   for (const host of appleBulkDirectHosts)
-    assert.ok(qx.includes(`host, ${host}, 苹果大流量直连`), `${host} missing from QX 苹果大流量直连 rules`);
-  assert.ok(qx.includes('host-suffix, blobstore.apple.com, 苹果大流量直连'));
-  assert.ok(qx.includes('host, cvws.icloud-content.com, 苹果大流量直连'));
-  assert.ok(qx.includes('host, cvws.apple-dns.net, 苹果大流量直连'));
-  assert.ok(qx.includes('host, dd-cdn.origin-apple.com.akadns.net, 苹果大流量直连'));
-  assert.ok(qx.includes('host-suffix, download.windowsupdate.com, 微软大流量直连'));
-  assert.ok(qx.includes('host-suffix, download.prss.microsoft.com, 微软大流量直连'));
-  assert.ok(qx.includes('host, officecdn-microsoft-com.akamaized.net, 微软大流量直连'));
-  assert.ok(qx.includes('host-suffix, steamcontent.com, 海外游戏大流量直连'));
-  assert.ok(qx.includes('host, xvcf1.xboxlive.com, 海外游戏大流量直连'));
-  assert.ok(qx.includes('host-suffix, dl.playstation.net, 海外游戏大流量直连'));
-  assert.ok(qx.includes('host, download.epicgames.com, 海外游戏大流量直连'));
+    assert.ok(qx.includes(`host, ${host}, Apple Bulk Direct`), `${host} missing from QX Apple Bulk Direct rules`);
+  assert.ok(qx.includes('host-suffix, blobstore.apple.com, Apple Bulk Direct'));
+  assert.ok(qx.includes('host, cvws.icloud-content.com, Apple Bulk Direct'));
+  assert.ok(qx.includes('host, cvws.apple-dns.net, Apple Bulk Direct'));
+  assert.ok(qx.includes('host, dd-cdn.origin-apple.com.akadns.net, Apple Bulk Direct'));
+  assert.ok(qx.includes('host-suffix, download.windowsupdate.com, Microsoft Bulk Direct'));
+  assert.ok(qx.includes('host-suffix, download.prss.microsoft.com, Microsoft Bulk Direct'));
+  assert.ok(qx.includes('host, officecdn-microsoft-com.akamaized.net, Microsoft Bulk Direct'));
+  assert.ok(qx.includes('host-suffix, steamcontent.com, Games Bulk Direct'));
+  assert.ok(qx.includes('host, xvcf1.xboxlive.com, Games Bulk Direct'));
+  assert.ok(qx.includes('host-suffix, dl.playstation.net, Games Bulk Direct'));
+  assert.ok(qx.includes('host, download.epicgames.com, Games Bulk Direct'));
   assert.ok(qx.includes('host-suffix, icloud-content.com, Siri Ai/Apple Intelligence'));
   assert.ok(qx.includes('/Apple/Apple.list, force-policy=AppleProxy, enabled=true'));
   assert.ok(!qx.includes('host, is1-ssl.mzstatic.com,'));

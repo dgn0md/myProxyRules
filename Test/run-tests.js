@@ -23,7 +23,7 @@ function printDemo(api, label) {
     const groups = out['proxy-groups'];
     const regionNames = new Set(api.regionDefinitions.map((r) => r.name));
     const regionSelect = groups.filter((g) => g.type === 'select' && regionNames.has(g.name)).map((g) => g.name);
-    const other = groups.some((g) => g.name === '其他节点') ? ['其他节点'] : [];
+    const other = groups.some((g) => g.name === 'Other') ? ['Other'] : [];
     console.log(`\n  ── 覆写结果概览 (${label}) ──`);
     console.log(`     代理节点: ${out.proxies.length}`);
     console.log(`     策略组:   ${groups.length}`);
@@ -50,8 +50,8 @@ async function main() {
 
       const api = loadScript(script.file);
       // 节点兼容回归验证节点识别与整理行为；严格默认与 Apple 新行为由 tests/ 独立覆盖。
-      api.ruleOptionsEnable.严格DNS校验 = false;
-      api.ruleOptionsEnable.Apple智能分流 = false;
+      api.ruleOptionsEnable['Strict DNS Check'] = false;
+      api.ruleOptionsEnable['Apple Intelligence'] = false;
       api.ruleOptionsEnable['AppleProxy'] = false;
       const h = new Harness(script.label);
 

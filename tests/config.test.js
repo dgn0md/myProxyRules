@@ -10,18 +10,18 @@ const { loadScript } = require('../Test/lib/loader');
 const YAML = require('yaml');
 const fx = require('../Test/lib/fixtures');
 const siriAiGroup = 'Siri Ai/Apple Intelligence';
-const siriAiOption = 'Apple智能分流';
+const siriAiOption = 'Apple Intelligence';
 const appleProxyGroup = 'AppleProxy';
-const appleBulkDirectGroup = '苹果大流量直连';
-const appleBulkDirectOption = '苹果大流量直连';
+const appleBulkDirectGroup = 'Apple Bulk Direct';
+const appleBulkDirectOption = 'Apple Bulk Direct';
 const domesticDnsResolvers = ['https://dns.alidns.com/dns-query#DIRECT', 'https://doh.pub/dns-query#DIRECT'];
 const siriDnsResolvers = [
   `https://cloudflare-dns.com/dns-query#${siriAiGroup}`,
   `https://dns.google/dns-query#${siriAiGroup}`,
 ];
 const dnsRouteFor = (resolver) => resolver.split('#')[1]?.split('&')[0];
-const autoSelectExMainlandHongKongGroup = '自动选择ex(大陆&香港)';
-const autoSelectExMainlandHongKongOption = '排除大陆香港自动选';
+const autoSelectExMainlandHongKongGroup = 'Auto (ex CN&HK)';
+const autoSelectExMainlandHongKongOption = 'Auto (ex CN&HK)';
 const proxy = (name) => ({ name, type: 'ss', server: '192.0.2.1', port: 443, cipher: 'aes-128-gcm', password: 'test' });
 const clean = () => ({
   proxies: [proxy('美国 测试')],
@@ -130,10 +130,10 @@ function encryptedDns(config) {
     'https://1.12.12.12/dns-query#DIRECT&name-cert-verify=doh.pub',
   ]);
   const expectedDefaultNameserverGroup =
-    config['proxy-groups'].some((g) => g.name === '漏网之鱼') &&
+    config['proxy-groups'].some((g) => g.name === 'Final') &&
     config['proxy-groups'].some((g) => g.name === autoSelectExMainlandHongKongGroup)
-      ? '自动选择ex(大陆%26香港)'
-      : '默认代理';
+      ? 'Auto (ex CN%26HK)'
+      : 'Proxy';
   assert.deepEqual(dns.nameserver, [
     `https://cloudflare-dns.com/dns-query#${expectedDefaultNameserverGroup}`,
     `https://dns.google/dns-query#${expectedDefaultNameserverGroup}`,
@@ -150,32 +150,32 @@ function encryptedDns(config) {
 }
 test('sample-style country names cover regional groups and correct conflicting Taiwan flags', () => {
   const samples = [
-    ['香港', '🇭🇰 fixture HK endpoint'],
-    ['新加坡', '🇸🇬 fixture SG endpoint'],
-    ['菲律宾', '🇵🇭 fixture PH endpoint'],
-    ['印度尼西亚', '🇮🇩 fixture ID endpoint'],
-    ['越南', '🇻🇳 fixture VN endpoint'],
-    ['澳大利亚', '🇦🇺 fixture AU endpoint'],
-    ['印度', '🇮🇳 fixture IN endpoint'],
-    ['韩国', '🇭🇰 fixture KR endpoint'],
-    ['日本', '🇯🇵 fixture JP endpoint'],
-    ['美国', '🇺🇸 fixture US endpoint'],
-    ['加拿大', '🇨🇦 fixture CA endpoint'],
-    ['台湾', '🇨🇳 fixture TW 台湾 endpoint'],
-    ['德国', '🇩🇪 fixture DE endpoint'],
-    ['英国', '🇬🇧 fixture UK endpoint'],
-    ['法国', '🇫🇷 fixture FR endpoint'],
-    ['荷兰', '🇳🇱 fixture NL endpoint'],
-    ['西班牙', '🇪🇸 fixture ES endpoint'],
-    ['俄罗斯', '🇷🇺 fixture RU endpoint'],
-    ['乌克兰', '🇺🇦 fixture UA endpoint'],
-    ['土耳其', '🇹🇷 fixture TR endpoint'],
-    ['挪威', '🇳🇴 fixture NO endpoint'],
-    ['瑞士', '🇨🇭 fixture CH endpoint'],
-    ['瑞典', '🇸🇪 fixture SE endpoint'],
-    ['爱尔兰', '🇮🇪 fixture IE endpoint'],
-    ['泰国', '🇹🇭 fixture TH endpoint'],
-    ['马来西亚', '🇲🇾 fixture MY endpoint'],
+    ['🇭🇰 Hong Kong', '🇭🇰 fixture HK endpoint'],
+    ['🇸🇬 Singapore', '🇸🇬 fixture SG endpoint'],
+    ['🇵🇭 Philippines', '🇵🇭 fixture PH endpoint'],
+    ['🇮🇩 Indonesia', '🇮🇩 fixture ID endpoint'],
+    ['🇻🇳 Vietnam', '🇻🇳 fixture VN endpoint'],
+    ['🇦🇺 Australia', '🇦🇺 fixture AU endpoint'],
+    ['🇮🇳 India', '🇮🇳 fixture IN endpoint'],
+    ['🇰🇷 South Korea', '🇭🇰 fixture KR endpoint'],
+    ['🇯🇵 Japan', '🇯🇵 fixture JP endpoint'],
+    ['🇺🇸 United States', '🇺🇸 fixture US endpoint'],
+    ['🇨🇦 Canada', '🇨🇦 fixture CA endpoint'],
+    ['🇹🇼 Taiwan', '🇨🇳 fixture TW 台湾 endpoint'],
+    ['🇩🇪 Germany', '🇩🇪 fixture DE endpoint'],
+    ['🇬🇧 United Kingdom', '🇬🇧 fixture UK endpoint'],
+    ['🇫🇷 France', '🇫🇷 fixture FR endpoint'],
+    ['🇳🇱 Netherlands', '🇳🇱 fixture NL endpoint'],
+    ['🇪🇸 Spain', '🇪🇸 fixture ES endpoint'],
+    ['🇷🇺 Russia', '🇷🇺 fixture RU endpoint'],
+    ['🇺🇦 Ukraine', '🇺🇦 fixture UA endpoint'],
+    ['🇹🇷 Turkey', '🇹🇷 fixture TR endpoint'],
+    ['🇳🇴 Norway', '🇳🇴 fixture NO endpoint'],
+    ['🇨🇭 Switzerland', '🇨🇭 fixture CH endpoint'],
+    ['🇸🇪 Sweden', '🇸🇪 fixture SE endpoint'],
+    ['🇮🇪 Ireland', '🇮🇪 fixture IE endpoint'],
+    ['🇹🇭 Thailand', '🇹🇭 fixture TH endpoint'],
+    ['🇲🇾 Malaysia', '🇲🇾 fixture MY endpoint'],
   ];
   const config = build({ subscription: { proxies: samples.map(([, name]) => proxy(name)) } }).config;
   for (const [region, name] of samples) {
@@ -183,7 +183,7 @@ test('sample-style country names cover regional groups and correct conflicting T
     assert.ok(group, `missing region group ${region}`);
     const normalized = name.replace(
       /^[\u{1F1E6}-\u{1F1FF}]{2}/u,
-      { 台湾: '🇹🇼', 韩国: '🇰🇷' }[region] || name.match(/^[\u{1F1E6}-\u{1F1FF}]{2}/u)?.[0],
+      { '🇹🇼 Taiwan': '🇹🇼', '🇰🇷 South Korea': '🇰🇷' }[region] || name.match(/^[\u{1F1E6}-\u{1F1FF}]{2}/u)?.[0],
     );
     assert.ok(group.proxies.includes(normalized), `${name} should be in ${region}`);
   }
@@ -206,15 +206,15 @@ test('sample multiplier and residential labels enter their matching groups witho
   ];
   const config = build({ subscription: { proxies: names.map(proxy) } }).config;
   const members = (name) => config['proxy-groups'].find((group) => group.name === name)?.proxies || [];
-  for (const name of names.slice(0, 3)) assert.ok(members('高倍率节点').includes(name), `${name} should be high rate`);
-  assert.ok(members('高倍率节点').includes(names[6]), '1.5x should be high rate');
-  assert.ok(members('低倍率节点').includes(names[7]), '0.5x should be low rate');
-  assert.ok(members('高倍率节点').includes(names[9]), '2倍率 should be high rate');
-  assert.ok(!members('高倍率节点').includes(names[5]), 'node index 08 is not a multiplier');
-  assert.ok(!members('高倍率节点').includes(names[8]), '1.0x is not a high multiplier');
+  for (const name of names.slice(0, 3)) assert.ok(members('High Rate').includes(name), `${name} should be high rate`);
+  assert.ok(members('High Rate').includes(names[6]), '1.5x should be high rate');
+  assert.ok(members('Low Rate').includes(names[7]), '0.5x should be low rate');
+  assert.ok(members('High Rate').includes(names[9]), '2倍率 should be high rate');
+  assert.ok(!members('High Rate').includes(names[5]), 'node index 08 is not a multiplier');
+  assert.ok(!members('High Rate').includes(names[8]), '1.0x is not a high multiplier');
   for (const name of [names[0], names[1], names[2], names[4]])
-    assert.ok(members('家宽节点').includes(name), `${name} should be residential`);
-  assert.ok(members('日本').includes(names[3]));
+    assert.ok(members('Residential').includes(name), `${name} should be residential`);
+  assert.ok(members('🇯🇵 Japan').includes(names[3]));
 });
 
 test('announcement and website rows are filtered even when they contain a recognized region', () => {
@@ -227,38 +227,40 @@ test('announcement and website rows are filtered even when they contain a recogn
   const config = build({ subscription: { proxies: [...blocked, validWarningNode].map(proxy) } }).config;
   for (const name of blocked) assert.ok(!config.proxies.some((entry) => entry.name.includes(name)));
   assert.ok(config.proxies.some((entry) => entry.name === validWarningNode));
-  assert.ok(config['proxy-groups'].find((group) => group.name === '美国').proxies.includes(validWarningNode));
+  assert.ok(
+    config['proxy-groups'].find((group) => group.name === '🇺🇸 United States').proxies.includes(validWarningNode),
+  );
 });
 
 test('static provider has all sample region groups and compatible filters preserve regional backups', () => {
   const config = build().config;
   const regions = [
-    '香港',
-    '日本',
-    '美国',
-    '新加坡',
-    '台湾',
-    '韩国',
-    '澳大利亚',
-    '印度',
-    '加拿大',
-    '德国',
-    '英国',
-    '法国',
-    '荷兰',
-    '西班牙',
-    '俄罗斯',
-    '乌克兰',
-    '土耳其',
-    '挪威',
-    '瑞士',
-    '瑞典',
-    '爱尔兰',
-    '菲律宾',
-    '印度尼西亚',
-    '越南',
-    '泰国',
-    '马来西亚',
+    '🇭🇰 Hong Kong',
+    '🇯🇵 Japan',
+    '🇺🇸 United States',
+    '🇸🇬 Singapore',
+    '🇹🇼 Taiwan',
+    '🇰🇷 South Korea',
+    '🇦🇺 Australia',
+    '🇮🇳 India',
+    '🇨🇦 Canada',
+    '🇩🇪 Germany',
+    '🇬🇧 United Kingdom',
+    '🇫🇷 France',
+    '🇳🇱 Netherlands',
+    '🇪🇸 Spain',
+    '🇷🇺 Russia',
+    '🇺🇦 Ukraine',
+    '🇹🇷 Turkey',
+    '🇳🇴 Norway',
+    '🇨🇭 Switzerland',
+    '🇸🇪 Sweden',
+    '🇮🇪 Ireland',
+    '🇵🇭 Philippines',
+    '🇮🇩 Indonesia',
+    '🇻🇳 Vietnam',
+    '🇹🇭 Thailand',
+    '🇲🇾 Malaysia',
   ];
   for (const region of regions) {
     const group = config['proxy-groups'].find((entry) => entry.name === region);
@@ -268,11 +270,11 @@ test('static provider has all sample region groups and compatible filters preser
     assert.ok(!group['exclude-filter']?.includes('备用'), `${region} should retain backup nodes`);
     assert.doesNotMatch(group.filter, /\(\?:|\(\?[=!<]/, `${region} filter must be Mihomo-compatible`);
   }
-  const other = config['proxy-groups'].find((entry) => entry.name === '其他节点');
+  const other = config['proxy-groups'].find((entry) => entry.name === 'Other');
   assert.ok(other['exclude-filter']?.includes('panel'));
 });
 test('static provider removes contradictory mainland flag from Taiwan names before group filters', () => {
-  const provider = build().config['proxy-providers'].订阅;
+  const provider = build().config['proxy-providers'].Subscription;
   assert.equal(provider.override['proxy-name'].length, 2);
   for (const rule of provider.override['proxy-name']) assert.match(rule.pattern, /台湾/);
   assert.match(provider.override['proxy-name'][0].pattern, /🇨🇳/);
@@ -287,10 +289,10 @@ test('health checks use the Apple endpoint and require HTTP 200 in static and ex
     }
     if (!subscription) {
       assert.equal(
-        config['proxy-providers'].订阅['health-check'].url,
+        config['proxy-providers'].Subscription['health-check'].url,
         'https://www.apple.com/library/test/success.html',
       );
-      assert.equal(config['proxy-providers'].订阅['health-check']['expected-status'], 200);
+      assert.equal(config['proxy-providers'].Subscription['health-check']['expected-status'], 200);
     }
     assert.equal(config.dns['cache-algorithm'], 'lru');
     assert.equal(config.dns['cache-max-size'], 1);
@@ -301,12 +303,12 @@ test('health checks use the Apple endpoint and require HTTP 200 in static and ex
 test('static and expanded modes classify region codes containing zero-width spaces', () => {
   const name = 'H\u200bK sample';
   const expanded = build({ subscription: { proxies: [proxy(name)] } }).config;
-  const hk = expanded['proxy-groups'].find((group) => group.name === '香港');
+  const hk = expanded['proxy-groups'].find((group) => group.name === '🇭🇰 Hong Kong');
   assert.ok(hk.proxies.some((member) => member.includes(name)));
-  const staticFilter = build().config['proxy-groups'].find((group) => group.name === '香港').filter;
+  const staticFilter = build().config['proxy-groups'].find((group) => group.name === '🇭🇰 Hong Kong').filter;
   assert.equal(new RegExp(staticFilter.replace(/^\(\?i\)/, ''), 'i').test(name), true);
   assert.equal(new RegExp(staticFilter.replace(/^\(\?i\)/, ''), 'i').test('SH\u200bK sample'), false);
-  const other = build().config['proxy-groups'].find((group) => group.name === '其他节点')['exclude-filter'];
+  const other = build().config['proxy-groups'].find((group) => group.name === 'Other')['exclude-filter'];
   assert.equal(new RegExp(other.replace(/^\(\?i\)/, ''), 'i').test(name), true);
 });
 
@@ -344,7 +346,7 @@ test('mainland/Hong Kong auto-select group excludes those labels and keeps Taiwa
   assert.match(staticGroup['exclude-filter'], /大陆/);
   assert.ok(
     staticConfig['proxy-groups']
-      .find((entry) => entry.name === '默认代理')
+      .find((entry) => entry.name === 'Proxy')
       .proxies.includes(autoSelectExMainlandHongKongGroup),
   );
   assert.ok(
@@ -360,7 +362,7 @@ test('mainland/Hong Kong auto-select group excludes those labels and keeps Taiwa
     'Microsoft',
     appleBulkDirectGroup,
     'Telegram',
-    '海外游戏',
+    'Games',
     'Twitter',
     'Line',
     'Netflix',
@@ -415,9 +417,9 @@ test('GLOBAL and default proxy prefer the requested available groups', () => {
       }).config;
       const groups = new Map(config['proxy-groups'].map((entry) => [entry.name, entry]));
       const global = groups.get('GLOBAL');
-      const proxy = groups.get('默认代理');
-      if (groups.has('美国')) assert.equal(global.proxies[0], '美国');
-      else assert.ok(!global.proxies.includes('美国'));
+      const proxy = groups.get('Proxy');
+      if (groups.has('🇺🇸 United States')) assert.equal(global.proxies[0], '🇺🇸 United States');
+      else assert.ok(!global.proxies.includes('🇺🇸 United States'));
       if (enabled) assert.equal(proxy.proxies[0], autoSelectExMainlandHongKongGroup);
       else assert.ok(!(proxy.proxies || []).includes(autoSelectExMainlandHongKongGroup));
       assert.equal(new Set(global.proxies).size, global.proxies.length);
@@ -446,7 +448,7 @@ test('domestic vendor DNS policies follow the route toggle and match domestic se
   const domesticResolvers = domesticDnsResolvers;
   for (const subscription of [undefined, clean()]) {
     const baseline = build({ subscription }).config;
-    for (const options of [{}, { 国内服务优先直连: false }]) {
+    for (const options of [{}, { 'Direct Domestic Services': false }]) {
       const config = build({
         subscription,
         settings: { options },
@@ -460,8 +462,8 @@ test('domestic vendor DNS policies follow the route toggle and match domestic se
         'pikpak_bulk_direct',
       ])
         assert.deepEqual(policyForRuleSet(config, provider), policyForRuleSet(baseline, provider));
-      const enabled = options.国内服务优先直连 !== false;
-      const vendorsRule = 'RULE-SET,domestic_vendors,直连';
+      const enabled = options['Direct Domestic Services'] !== false;
+      const vendorsRule = 'RULE-SET,domestic_vendors,Direct';
       assert.equal(config.rules.includes(vendorsRule), enabled);
       assert.equal(!!config['rule-providers'].domestic_vendors, enabled);
       assert.deepEqual(policyForRuleSet(config, 'domestic_vendors'), enabled ? domesticResolvers : undefined);
@@ -485,8 +487,8 @@ test('domestic vendor DNS policies follow the route toggle and match domestic se
           'domestic_vendors must precede the broad geolocation-cn policy',
         );
         const index = config.rules.indexOf(vendorsRule);
-        assert.ok(index < config.rules.indexOf('RULE-SET,geolocation-cn,直连'));
-        assert.ok(index < config.rules.indexOf('RULE-SET,geolocation-!cn,默认代理'));
+        assert.ok(index < config.rules.indexOf('RULE-SET,geolocation-cn,Direct'));
+        assert.ok(index < config.rules.indexOf('RULE-SET,geolocation-!cn,Proxy'));
         for (const service of ['tiktok', 'ai', 'ads']) {
           const serviceIndex = config.rules.findIndex((entry) => entry.startsWith(`RULE-SET,${service},`));
           if (serviceIndex >= 0) assert.ok(serviceIndex < index);
@@ -515,13 +517,13 @@ test('domestic vendor DNS policies follow the route toggle and match domestic se
 test('static provider applies enabled rate filters to every node-bearing group', () => {
   const rates = load().rateRegionDefinitions;
   const cases = [
-    ['过滤低倍率', '低倍率节点'],
-    ['过滤高倍率', '高倍率节点'],
+    ['Filter Low Rate', 'Low Rate'],
+    ['Filter High Rate', 'High Rate'],
   ];
   for (const [option, name] of cases) {
     const pattern = rates.find((entry) => entry.name === name).regex.source;
     const config = build({ settings: { options: { [option]: true } } }).config;
-    for (const groupName of ['手动选择', '美国', '家宽节点', '其他节点']) {
+    for (const groupName of ['Manual', '🇺🇸 United States', 'Residential', 'Other']) {
       const group = config['proxy-groups'].find((entry) => entry.name === groupName);
       assert.ok(
         group?.['exclude-filter']?.includes(pattern),
@@ -538,10 +540,10 @@ test('regional selectors default to their own auto-select groups only when those
     for (const region of regions) {
       const group = groups.get(region);
       if (!group) continue;
-      assert.equal(group.proxies[0], `${region}-自动选择`, `${region} should default to its url-test`);
+      assert.equal(group.proxies[0], `${region}-Auto`, `${region} should default to its url-test`);
       assert.equal(group['default-selected'], undefined);
     }
-    for (const name of ['低倍率节点', '高倍率节点', '家宽节点', '其他节点'])
+    for (const name of ['Low Rate', 'High Rate', 'Residential', 'Other'])
       assert.equal(
         groups.get(name)?.['default-selected'],
         undefined,
@@ -550,11 +552,11 @@ test('regional selectors default to their own auto-select groups only when those
   }
   const noAutoSelect = build({
     subscription: fx.typicalSubscription(),
-    settings: { options: { 地区测速组: false } },
+    settings: { options: { 'Region Auto Groups': false } },
   }).config;
   for (const region of regions) {
     const group = noAutoSelect['proxy-groups'].find((entry) => entry.name === region);
-    if (group) assert.notEqual(group.proxies[0], `${region}-自动选择`, `${region} has no auto-select target`);
+    if (group) assert.notEqual(group.proxies[0], `${region}-Auto`, `${region} has no auto-select target`);
   }
 });
 
@@ -574,8 +576,8 @@ test('changing the test URL does not add a global Apple-domain routing or DNS ex
         subscription,
         settings: {
           options: {
-            国内服务优先直连: domesticFirst,
-            拦截代理QUIC: true,
+            'Direct Domestic Services': domesticFirst,
+            'Block Proxy QUIC': true,
           },
         },
       }).config;
@@ -598,7 +600,10 @@ test('sniffing recovers pure-IP domain metadata and overrides destinations', () 
       assert.ok(!config.sniffer.sniff[protocol]['override-destination']);
     }
     encryptedDns(config);
-    assert.equal(build({ subscription, settings: { options: { 域名嗅探: false } } }).config.sniffer.enable, false);
+    assert.equal(
+      build({ subscription, settings: { options: { 'Domain Sniffing': false } } }).config.sniffer.enable,
+      false,
+    );
   }
 });
 test('Apple download direct, Siri, and AppleProxy precede advertising and general Apple proxy fallback', () => {
@@ -615,9 +620,9 @@ test('Apple download direct, Siri, and AppleProxy precede advertising and genera
     rules.indexOf(`RULE-SET,apple_proxy,${appleProxyGroup}`) < rules.indexOf('RULE-SET,category-ads-all,AdBlock'),
   );
   assert.ok(rules.indexOf('RULE-SET,category-ads-all,AdBlock') < rules.indexOf(`RULE-SET,apple,${appleProxyGroup}`));
-  assert.ok(rules.indexOf(`RULE-SET,apple,${appleProxyGroup}`) < rules.indexOf('RULE-SET,dns_domestic_cdn,直连'));
+  assert.ok(rules.indexOf(`RULE-SET,apple,${appleProxyGroup}`) < rules.indexOf('RULE-SET,dns_domestic_cdn,Direct'));
   assert.ok(
-    rules.indexOf(`RULE-SET,apple_cdn_regex,${appleProxyGroup}`) < rules.indexOf('RULE-SET,geolocation-cn,直连'),
+    rules.indexOf(`RULE-SET,apple_cdn_regex,${appleProxyGroup}`) < rules.indexOf('RULE-SET,geolocation-cn,Direct'),
   );
   const apple = rules.indexOf(`RULE-SET,apple_siri_regex,${siriAiGroup}`);
   const appleProxyDynamic = rules.indexOf(`RULE-SET,apple_proxy,${appleProxyGroup}`);
@@ -633,16 +638,17 @@ test('Apple download direct, Siri, and AppleProxy precede advertising and genera
   assert.ok(!rules.includes('RULE-SET,block_foreign_quic,REJECT'));
   assert.ok(!providerPayload(config, 'apple_siri_domains').includes('+.smoot.apple.com'));
   assert.ok(!providerPayload(config, 'apple_siri_domains').includes('+.apple.com'));
-  assert.equal(config['proxy-groups'].find((g) => g.name === siriAiGroup).proxies[0], '美国');
+  assert.equal(config['proxy-groups'].find((g) => g.name === siriAiGroup).proxies[0], '🇺🇸 United States');
   const products = config['proxy-groups'].find((g) => g.name === appleProxyGroup);
-  assert.equal(products.proxies[0], '美国');
-  assert.ok(products.proxies.includes('直连'));
-  assert.equal(config['proxy-groups'].find((g) => g.name === appleBulkDirectGroup).proxies[0], '直连');
-  assert.equal(config['proxy-groups'].find((g) => g.name === 'Microsoft').proxies[0], '默认代理');
-  assert.equal(config['proxy-groups'].find((g) => g.name === 'FCM').proxies[0], '默认代理');
+  assert.equal(products.proxies[0], '🇺🇸 United States');
+  assert.ok(products.proxies.includes('Direct'));
+  assert.equal(config['proxy-groups'].find((g) => g.name === appleBulkDirectGroup).proxies[0], 'Direct');
+  assert.equal(config['proxy-groups'].find((g) => g.name === 'Microsoft').proxies[0], 'Proxy');
+  assert.equal(config['proxy-groups'].find((g) => g.name === 'FCM').proxies[0], 'Proxy');
   assert.ok(config.rules.includes(`RULE-SET,apple_ip,${appleProxyGroup},no-resolve`));
   assert.ok(
-    rules.indexOf(`RULE-SET,apple_ip,${appleProxyGroup},no-resolve`) < rules.indexOf('RULE-SET,cn_ip,直连,no-resolve'),
+    rules.indexOf(`RULE-SET,apple_ip,${appleProxyGroup},no-resolve`) <
+      rules.indexOf('RULE-SET,cn_ip,Direct,no-resolve'),
   );
   assert.equal(dnsRouteFor(policyForRuleSet(config, 'apple_siri_regex')[0]), siriAiGroup);
   assert.equal(dnsRouteFor(policyForRuleSet(config, 'apple_siri_domains')[0]), siriAiGroup);
@@ -883,10 +889,10 @@ test('Apple download direct, Siri, and AppleProxy precede advertising and genera
   assert.ok(!downloadsProxied.rules.includes(`RULE-SET,apple_bulk_direct,${appleBulkDirectGroup}`));
   assert.equal(downloadsProxied['rule-providers'].apple_bulk_direct, undefined);
   assert.ok(downloadsProxied.rules.includes(`RULE-SET,apple_proxy,${appleProxyGroup}`));
-  assert.ok(!rules.includes('RULE-SET,cn,直连'));
+  assert.ok(!rules.includes('RULE-SET,cn,Direct'));
 
-  // 国内服务优先直连开关不得影响任何 apple* 规则与 DNS policy（彻底解绑）
-  const domesticOff = build({ settings: { options: { 国内服务优先直连: false } } }).config;
+  // Direct Domestic Services 开关不得影响任何 apple* 规则与 DNS policy（彻底解绑）
+  const domesticOff = build({ settings: { options: { 'Direct Domestic Services': false } } }).config;
   const appleRules = (cfg) => cfg.rules.filter((rule) => /apple/i.test(rule) && !rule.includes('block_foreign_quic'));
   assert.deepEqual(appleRules(domesticOff), appleRules(config));
   for (const provider of [
@@ -910,10 +916,10 @@ test('Apple IP routes to AppleProxy before cn_ip', () => {
     assert.ok(config['rule-providers'].apple_ip);
     const appleIp = config.rules.indexOf(`RULE-SET,apple_ip,${appleProxyGroup},no-resolve`);
     assert.ok(appleIp >= 0);
-    assert.ok(appleIp < config.rules.indexOf('RULE-SET,cn_ip,直连,no-resolve'));
+    assert.ok(appleIp < config.rules.indexOf('RULE-SET,cn_ip,Direct,no-resolve'));
     const products = config['proxy-groups'].find((g) => g.name === appleProxyGroup);
-    assert.ok(products.proxies.includes('直连'));
-    assert.equal(products.proxies[0], '美国');
+    assert.ok(products.proxies.includes('Direct'));
+    assert.equal(products.proxies[0], '🇺🇸 United States');
   }
 });
 test('Apple DNS domain suffixes route to AppleProxy with matching DNS', () => {
@@ -969,30 +975,30 @@ test('required proxy IP routes survive disabled service groups without resolving
     for (const options of modes) {
       const config = build({ subscription, settings: { options } }).config;
       graph(config);
-      assert.ok(config.rules.includes('RULE-SET,private_ip,直连,no-resolve'));
+      assert.ok(config.rules.includes('RULE-SET,private_ip,Direct,no-resolve'));
       const groups = new Map(config['proxy-groups'].map((group) => [group.name, group]));
       const nodes = new Map(config.proxies.map((node) => [node.name, node]));
       const assertProxyOnly = (name, visited = new Set()) => {
         if (visited.has(name)) return;
         visited.add(name);
-        assert.ok(!['直连', 'DIRECT', 'PASS', 'COMPATIBLE'].includes(name), `direct escape via ${name}`);
+        assert.ok(!['Direct', 'DIRECT', 'PASS', 'COMPATIBLE'].includes(name), `direct escape via ${name}`);
         assert.notEqual(nodes.get(name)?.type, 'direct');
         for (const member of groups.get(name)?.proxies || []) assertProxyOnly(member, visited);
       };
       for (const [provider, service] of Object.entries(services)) {
-        const target = options[service] === false ? '默认代理' : service;
+        const target = options[service] === false ? 'Proxy' : service;
         const rule = `RULE-SET,${provider},${target},no-resolve`;
         assert.equal(config.rules.filter((entry) => entry.startsWith(`RULE-SET,${provider},`)).length, 1);
         assert.ok(config.rules.includes(rule), rule);
-        assert.ok(config.rules.indexOf(rule) < config.rules.indexOf('RULE-SET,cn_ip,直连,no-resolve'));
+        assert.ok(config.rules.indexOf(rule) < config.rules.indexOf('RULE-SET,cn_ip,Direct,no-resolve'));
         assert.equal(config['rule-providers'][provider].behavior, 'ipcidr');
         assertProxyOnly(target);
       }
-      const appleTarget = options[appleProxyGroup] === false ? '默认代理' : appleProxyGroup;
+      const appleTarget = options[appleProxyGroup] === false ? 'Proxy' : appleProxyGroup;
       const appleRule = `RULE-SET,apple_ip,${appleTarget},no-resolve`;
       assert.ok(config.rules.includes(appleRule), appleRule);
-      assert.ok(config.rules.indexOf(appleRule) < config.rules.indexOf('RULE-SET,cn_ip,直连,no-resolve'));
-      if (appleTarget === '默认代理') assertProxyOnly(appleTarget);
+      assert.ok(config.rules.indexOf(appleRule) < config.rules.indexOf('RULE-SET,cn_ip,Direct,no-resolve'));
+      if (appleTarget === 'Proxy') assertProxyOnly(appleTarget);
     }
   }
 });
@@ -1000,8 +1006,8 @@ test('required proxy IP routes survive disabled service groups without resolving
 test('dynamic IP rules preserve traffic targets and domain companion DNS policies', () => {
   const expectedTargets = {
     apple_ip: appleProxyGroup,
-    cn_ip: '直连',
-    private_ip: '直连',
+    cn_ip: 'Direct',
+    private_ip: 'Direct',
     google_ip: 'Google',
     openai_ip: 'AI',
     microsoft_ip: 'Microsoft',
@@ -1032,14 +1038,14 @@ test('dynamic IP rules preserve traffic targets and domain companion DNS policie
       if (!match || config['rule-providers'][match[1]]?.behavior !== 'ipcidr') continue;
       const [, provider, target] = match;
       assert.equal(target, expectedTargets[provider], `unexpected target for ${provider}`);
-      if (provider === 'cn_ip') assert.equal(rule, 'RULE-SET,cn_ip,直连,no-resolve');
+      if (provider === 'cn_ip') assert.equal(rule, 'RULE-SET,cn_ip,Direct,no-resolve');
       else assert.equal(rule.split(',').at(-1), 'no-resolve', `${provider} must not trigger DNS resolution`);
       // IP-CIDR providers have no DNS names; their domain companion carries the DNS policy.
       assert.equal(policyForRuleSet(config, provider), undefined);
       routes.set(provider, target);
     }
-    const privateIpIndex = config.rules.indexOf('RULE-SET,private_ip,直连,no-resolve');
-    const cnIpIndex = config.rules.indexOf('RULE-SET,cn_ip,直连,no-resolve');
+    const privateIpIndex = config.rules.indexOf('RULE-SET,private_ip,Direct,no-resolve');
+    const cnIpIndex = config.rules.indexOf('RULE-SET,cn_ip,Direct,no-resolve');
     for (const provider of routes.keys()) {
       const index = config.rules.findIndex((rule) => rule.startsWith(`RULE-SET,${provider},${routes.get(provider)}`));
       if (provider === 'apple_ip') assert.ok(index < privateIpIndex && index < cnIpIndex);
@@ -1072,7 +1078,7 @@ test('dynamic IP rules preserve traffic targets and domain companion DNS policie
     if (routes.has('apple_ip')) {
       assert.ok(
         config.rules.indexOf(`RULE-SET,apple_ip,${appleProxyGroup},no-resolve`) <
-          config.rules.indexOf('RULE-SET,cn_ip,直连,no-resolve'),
+          config.rules.indexOf('RULE-SET,cn_ip,Direct,no-resolve'),
       );
       assert.ok(config.rules.includes(`RULE-SET,apple,${appleProxyGroup}`));
       assert.ok(policyForRuleSet(config, 'apple').every((dns) => dnsRouteFor(dns) === siriAiGroup));
@@ -1090,7 +1096,7 @@ test('unsupported UDP/443 proxy routes reject globally before lower-priority dir
   for (const subscription of [undefined, clean()]) {
     const config = build({
       subscription,
-      settings: { options: { 拦截代理QUIC: false } },
+      settings: { options: { 'Block Proxy QUIC': false } },
     }).config;
     for (const route of groupRoutes) {
       const index = config.rules.indexOf(route);
@@ -1102,7 +1108,7 @@ test('unsupported UDP/443 proxy routes reject globally before lower-priority dir
         `${route} must fail closed before lower rules`,
       );
     }
-    const direct = config.rules.indexOf('RULE-SET,domestic_custom_domains,直连');
+    const direct = config.rules.indexOf('RULE-SET,domestic_custom_domains,Direct');
     assert.ok(direct >= 0);
     assert.notEqual(
       config.rules[direct + 1],
@@ -1124,7 +1130,7 @@ test('global QUIC rejection covers Siri and preserves direct exceptions and DNS'
   const providers = ['apple_siri_domains', 'apple_icloud_content', 'apple_siri_regex'];
   for (const subscription of [undefined, clean()]) {
     const off = build({ subscription }).config;
-    const config = build({ subscription, settings: { options: { 拦截代理QUIC: true } } }).config;
+    const config = build({ subscription, settings: { options: { 'Block Proxy QUIC': true } } }).config;
     const quic = config.rules.indexOf(rejectRule);
     assert.equal(quic, 2);
     assert.equal(config.rules.filter((rule) => rule === rejectRule).length, 1);
@@ -1140,8 +1146,8 @@ test('global QUIC rejection covers Siri and preserves direct exceptions and DNS'
     ])
       assert.ok(payload.includes(`(RULE-SET,${provider})`), `missing QUIC exemption for ${provider}`);
     assert.ok(!payload.includes('apple_download_direct_cdn_regex'));
-    for (const rule of config.rules.filter((rule) => /,直连(?:,no-resolve)?$/.test(rule)))
-      assert.ok(payload.includes(`(${rule.replace(/,直连(?=,no-resolve$|$)/, '')})`), rule);
+    for (const rule of config.rules.filter((rule) => /,Direct(?:,no-resolve)?$/.test(rule)))
+      assert.ok(payload.includes(`(${rule.replace(/,Direct(?=,no-resolve$|$)/, '')})`), rule);
     assert.equal(config['rule-providers'].apple_other_domains, undefined);
     assert.equal(policyForRuleSet(config, 'block_foreign_quic'), undefined);
     for (const provider of providers) {
@@ -1162,7 +1168,9 @@ test('global QUIC rejection covers Siri and preserves direct exceptions and DNS'
 
     const noAppleDirect = build({
       subscription,
-      settings: { options: { [appleBulkDirectOption]: false, 国内服务优先直连: false, 拦截代理QUIC: true } },
+      settings: {
+        options: { [appleBulkDirectOption]: false, 'Direct Domestic Services': false, 'Block Proxy QUIC': true },
+      },
     }).config;
     assert.doesNotMatch(providerPayload(noAppleDirect, 'block_foreign_quic')[0], /apple_bulk_direct/);
 
@@ -1170,10 +1178,10 @@ test('global QUIC rejection covers Siri and preserves direct exceptions and DNS'
       subscription,
       settings: {
         options: {
-          微软大流量直连: false,
-          海外游戏大流量直连: false,
-          PikPak大流量直连: false,
-          拦截代理QUIC: true,
+          'Microsoft Bulk Direct': false,
+          'Games Bulk Direct': false,
+          'PikPak Bulk Direct': false,
+          'Block Proxy QUIC': true,
         },
       },
     }).config;
@@ -1183,11 +1191,11 @@ test('global QUIC rejection covers Siri and preserves direct exceptions and DNS'
 
     const siriOff = build({
       subscription,
-      settings: { options: { [siriAiOption]: false, 拦截代理QUIC: true } },
+      settings: { options: { [siriAiOption]: false, 'Block Proxy QUIC': true } },
     }).config;
     assert.ok(siriOff.rules.includes(rejectRule));
   }
-  const legacy = build({ settings: { options: { 拦截代理QUIC: true, 拦截SiriQUIC: false } } });
+  const legacy = build({ settings: { options: { 'Block Proxy QUIC': true, 拦截SiriQUIC: false } } });
   assert.ok(legacy.config.rules.includes(rejectRule));
   assert.ok(!Object.hasOwn(YAML.parse(legacy.text)['x-myProxyRules'].options, '拦截SiriQUIC'));
 });
@@ -1196,7 +1204,7 @@ test('shared iCloud endpoints use Siri Ai/Apple Intelligence and matching DNS', 
   for (const subscription of [undefined, clean()]) {
     const config = build({
       subscription,
-      settings: { options: { 拦截代理QUIC: true } },
+      settings: { options: { 'Block Proxy QUIC': true } },
     }).config;
     const rule = `RULE-SET,apple_siri_domains,${siriAiGroup}`;
     const routeIndex = config.rules.indexOf(rule);
@@ -1213,7 +1221,7 @@ test('shared iCloud endpoints use Siri Ai/Apple Intelligence and matching DNS', 
     assert.ok(!config.rules.some((entry) => entry.includes('apple_other_domains')));
     assert.ok(config.dns['fake-ip-filter'].includes('rule-set:apple_siri_domains'));
     assert.ok(!config['proxy-groups'].some((entry) => entry.name === 'Other Apple Service'));
-    assert.equal(config['proxy-groups'].find((entry) => entry.name === appleBulkDirectGroup).proxies[0], '直连');
+    assert.equal(config['proxy-groups'].find((entry) => entry.name === appleBulkDirectGroup).proxies[0], 'Direct');
     graph(config);
     encryptedDns(config);
     const disabled = build({
@@ -1228,7 +1236,7 @@ test('international iCloud content suffix shares priority routing and DNS while 
   for (const subscription of [undefined, clean()]) {
     const config = build({
       subscription,
-      settings: { options: { 拦截代理QUIC: true } },
+      settings: { options: { 'Block Proxy QUIC': true } },
     }).config;
     graph(config);
     encryptedDns(config);
@@ -1267,8 +1275,8 @@ test('proxy node hostname bootstrap uses mainland encrypted DNS before proxies a
     'https://doh.pub/dns-query#DIRECT',
   ]);
   assert.deepEqual(dns.nameserver, [
-    'https://cloudflare-dns.com/dns-query#自动选择ex(大陆%26香港)',
-    'https://dns.google/dns-query#自动选择ex(大陆%26香港)',
+    'https://cloudflare-dns.com/dns-query#Auto (ex CN%26HK)',
+    'https://dns.google/dns-query#Auto (ex CN%26HK)',
   ]);
 });
 test('strict script output discards unsafe airport DNS settings instead of blocking import', () => {
@@ -1295,8 +1303,8 @@ test('strict script output discards unsafe airport DNS settings instead of block
     const config = build({ subscription }).config;
     encryptedDns(config);
     assert.deepEqual(config.dns.nameserver, [
-      'https://cloudflare-dns.com/dns-query#自动选择ex(大陆%26香港)',
-      'https://dns.google/dns-query#自动选择ex(大陆%26香港)',
+      'https://cloudflare-dns.com/dns-query#Auto (ex CN%26HK)',
+      'https://dns.google/dns-query#Auto (ex CN%26HK)',
     ]);
     assert.deepEqual(config.dns['proxy-server-nameserver'], [
       'https://dns.alidns.com/dns-query#DIRECT',
@@ -1330,12 +1338,12 @@ test('each boolean option is accepted, takes part in generation and leaves valid
   const defaults = load().ruleOptionsEnable;
   for (const [key, value] of Object.entries(defaults)) {
     const settings = { options: { [key]: !value } };
-    if (key === '链式代理') settings.customProxies = [{ ...clean().proxies[0], name: '自建 日本' }];
+    if (key === 'Chain Proxy') settings.customProxies = [{ ...clean().proxies[0], name: '自建 日本' }];
     for (const subscription of [undefined, clean()]) {
       const result = build({ settings, subscription });
       graph(result.config);
       assert.equal(YAML.parse(result.text)['x-myProxyRules'].options[key], !value);
-      if (key !== '严格DNS校验') encryptedDns(result.config);
+      if (key !== 'Strict DNS Check') encryptedDns(result.config);
     }
   }
 });
@@ -1346,10 +1354,10 @@ test('Apple/CDN/PCDN/IPv6/TUN/LAN switches change their advertised behavior', ()
         [siriAiOption]: false,
         [appleProxyGroup]: false,
         [appleBulkDirectOption]: false,
-        PCDN拦截: false,
+        'Block PCDN': false,
         IPv6: false,
         TUN: false,
-        局域网访问: true,
+        'Allow LAN': true,
       },
     },
   }).config;
@@ -1376,7 +1384,7 @@ test('default YAML is deterministic, commented and contains no template credenti
   assert.equal(fs.readFileSync('Config/mihomoConfig.yaml', 'utf8'), text);
   assert.deepEqual(YAML.parse(text).dns, config.dns);
   assert.match(text, /Mihomo 不执行 x-myProxyRules/);
-  assert.match(text, /Apple智能分流: true #/);
+  assert.match(text, /Apple Intelligence: true #/);
   assert.equal(text, build().text);
   const metadata = YAML.parse(text)['x-myProxyRules'];
   assert.equal(text, build({ settings: metadata }).text);
@@ -1403,7 +1411,7 @@ test('provider cleanup preserves nested route, Fake-IP, DNS policy and inline DN
     format: 'text',
     payload: ['AND,((RULE-SET,cleanup_dns_predicate_full),(NOT,((RULE-SET,cleanup_dns_predicate_noncn))))'],
   };
-  newConfig.rules.push('RULE-SET,cleanup_nested_route,默认代理,no-resolve');
+  newConfig.rules.push('RULE-SET,cleanup_nested_route,Proxy,no-resolve');
   newConfig.dns['fake-ip-filter'].push('rule-set:cleanup_fake_ip');
   newConfig.dns['nameserver-policy']['rule-set:cleanup_dns_policy'] = 'rcode://success';
   newConfig.dns['nameserver-policy']['rule-set:cleanup_dns_predicate'] = 'rcode://success';
@@ -1430,15 +1438,15 @@ test('provider cleanup preserves nested route, Fake-IP, DNS policy and inline DN
 test('combined group switches and custom chain stay acyclic', () => {
   const settings = {
     options: {
-      链式代理: true,
-      手动选择: false,
-      自动选择: false,
+      'Chain Proxy': true,
+      Manual: false,
+      'Auto (ex CN&HK)': false,
       负载均衡: false,
-      地区测速组: false,
-      倍率节点组: false,
-      家宽节点组: false,
-      服务组含全节点: true,
-      过滤高倍率: true,
+      'Region Auto Groups': false,
+      'Rate Node Groups': false,
+      'Residential Node Group': false,
+      'All Nodes in Service Groups': true,
+      'Filter High Rate': true,
     },
     customProxies: [{ ...clean().proxies[0], name: '日本 自建 住宅' }],
   };
@@ -1449,8 +1457,8 @@ test('AppleProxy and Apple product endpoints share one regional group; overseas 
   const defaults = build().config;
   const products = defaults['proxy-groups'].find((group) => group.name === appleProxyGroup);
   assert.ok(products);
-  assert.equal(products.proxies[0], '美国');
-  assert.ok(products.proxies.includes('直连'));
+  assert.equal(products.proxies[0], '🇺🇸 United States');
+  assert.ok(products.proxies.includes('Direct'));
   assert.ok(defaults.rules.includes(`RULE-SET,apple_proxy_custom,${appleProxyGroup}`));
   assert.ok(policyForRuleSet(defaults, 'apple_proxy_custom')?.every((dns) => dnsRouteFor(dns) === siriAiGroup));
   for (const domain of [
@@ -1568,9 +1576,9 @@ test('AppleProxy and Apple product endpoints share one regional group; overseas 
     assert.ok(!defaults['proxy-groups'].some((group) => group.name === oldName));
   const off = build({ settings: { options: { [appleProxyGroup]: false } } }).config;
   assert.ok(!off['proxy-groups'].some((group) => group.name === appleProxyGroup));
-  assert.ok(off.rules.includes('RULE-SET,apple_ip,默认代理,no-resolve'));
-  assert.ok(off.rules.includes('RULE-SET,apple,默认代理'));
-  assert.ok(off.rules.includes('RULE-SET,apple_cdn_regex,默认代理'));
+  assert.ok(off.rules.includes('RULE-SET,apple_ip,Proxy,no-resolve'));
+  assert.ok(off.rules.includes('RULE-SET,apple,Proxy'));
+  assert.ok(off.rules.includes('RULE-SET,apple_cdn_regex,Proxy'));
   assert.ok(!off['rule-providers'].apple_proxy);
   assert.ok(!off['rule-providers'].apple_proxy_custom);
   assert.ok(!off['rule-providers'].apple_tv);
@@ -1594,19 +1602,19 @@ test('modular and inline domain rule-sets honor mainland DNS and service-specifi
       const isRepoRuleSet = provider?.type === 'http' && provider.url?.startsWith(REPO_RULES_PREFIX);
       if (!isInlineDomain && !isRepoRuleSet) continue;
       const group = groups.get(target);
-      if (target !== '直连' && !group) continue;
+      if (target !== 'Direct' && !group) continue;
       const isBulkDirect = [
         'apple_bulk_direct',
         'microsoft_bulk_direct',
         'overseas_games_bulk_direct',
         'pikpak_bulk_direct',
       ].includes(providerName);
-      const dnsTarget = isBulkDirect ? '直连' : /^apple(?:_|$)/.test(providerName) ? siriAiGroup : target;
+      const dnsTarget = isBulkDirect ? 'Direct' : /^apple(?:_|$)/.test(providerName) ? siriAiGroup : target;
       const dnsGroup = groups.get(dnsTarget);
       const policy = policyForRuleSet(config, providerName);
       assert.ok(policy, `missing nameserver-policy for ${rule}`);
       checked++;
-      if (['直连', 'Microsoft', 'FCM'].includes(dnsTarget)) {
+      if (['Direct', 'Microsoft', 'FCM'].includes(dnsTarget)) {
         assert.deepEqual(policy, domesticDnsResolvers, `${rule} must use mainland DNS`);
       } else if (
         dnsGroup?.proxies.length &&
@@ -1642,7 +1650,7 @@ test('Apple domain rule-sets share Siri DNS except download direct and retain th
       assert.deepEqual(policyForRuleSet(config, provider), expectedDns, provider);
     }
     assert.equal(config['rule-providers'].apple_other_domains, undefined);
-    assert.equal(config['proxy-groups'].find((entry) => entry.name === appleBulkDirectGroup).proxies[0], '直连');
+    assert.equal(config['proxy-groups'].find((entry) => entry.name === appleBulkDirectGroup).proxies[0], 'Direct');
     assert.equal(policyForRuleSet(config, 'apple_ip'), undefined);
   }
 });
@@ -1663,7 +1671,7 @@ test('Active Apple DNS policies retain the Siri selector with Siri and AppleProx
 test('Apple download direct retains domestic DNS while proxy Apple routes fail closed when no eligible Siri region exists', () => {
   const config = build({ subscription: { proxies: [proxy('香港 测试')] } }).config;
   assert.deepEqual(config['proxy-groups'].find((group) => group.name === siriAiGroup).proxies, ['REJECT']);
-  assert.equal(config['proxy-groups'].find((group) => group.name === appleBulkDirectGroup).proxies[0], '直连');
+  assert.equal(config['proxy-groups'].find((group) => group.name === appleBulkDirectGroup).proxies[0], 'Direct');
   assert.deepEqual(policyForRuleSet(config, 'apple_bulk_direct'), domesticDnsResolvers, 'apple_bulk_direct');
   for (const provider of [
     'apple',
@@ -1734,32 +1742,61 @@ test('legacy Apple group switches migrate to consolidated names and removed swit
   assert.ok(!explicit['proxy-groups'].some((group) => group.name === appleBulkDirectGroup));
 });
 
-test('renamed option keys migrate to their short names and explicit short names win', () => {
+test('renamed option keys migrate to their English names and explicit English names win', () => {
   const aliases = {
-    '自动选择ex(大陆&香港)': '排除大陆香港自动选',
-    'Siri Ai/Apple Intelligence': 'Apple智能分流',
-    苹果上传下载直连: '苹果大流量直连',
-    Apple下载直连: '苹果大流量直连',
-    Apple模型下载直连: '苹果大流量直连',
-    Steam: '海外游戏',
-    严格加密DNS: '严格DNS校验',
-    代理IPV4优先: '节点IPv4优先',
-    代理IPV6优先: '节点IPv6优先',
-    生成地区自动选择组: '地区测速组',
-    隐藏地区手动选择组: '隐藏地区手选组',
-    生成高低倍率组: '倍率节点组',
-    生成家宽节点组: '家宽节点组',
-    分流组添加所有节点: '服务组含全节点',
-    过滤低倍率节点: '过滤低倍率',
-    过滤高倍率节点: '过滤高倍率',
-    过滤非地区节点: '过滤公告信息项',
-    屏蔽代理QUIC流量: '拦截代理QUIC',
+    手动选择: 'Manual',
+    排除大陆香港自动选: 'Auto (ex CN&HK)',
+    自动选择: 'Auto (ex CN&HK)',
+    '自动选择ex(大陆&香港)': 'Auto (ex CN&HK)',
+    海外游戏: 'Games',
+    Steam: 'Games',
+    Apple智能分流: 'Apple Intelligence',
+    'Siri Ai/Apple Intelligence': 'Apple Intelligence',
+    苹果大流量直连: 'Apple Bulk Direct',
+    苹果上传下载直连: 'Apple Bulk Direct',
+    Apple下载直连: 'Apple Bulk Direct',
+    Apple模型下载直连: 'Apple Bulk Direct',
+    微软大流量直连: 'Microsoft Bulk Direct',
+    海外游戏大流量直连: 'Games Bulk Direct',
+    PikPak大流量直连: 'PikPak Bulk Direct',
+    严格DNS校验: 'Strict DNS Check',
+    严格加密DNS: 'Strict DNS Check',
+    国内服务优先直连: 'Direct Domestic Services',
+    域名嗅探: 'Domain Sniffing',
+    局域网访问: 'Allow LAN',
+    PCDN拦截: 'Block PCDN',
+    地区测速组: 'Region Auto Groups',
+    生成地区自动选择组: 'Region Auto Groups',
+    隐藏地区手选组: 'Hide Manual Region Groups',
+    隐藏地区手动选择组: 'Hide Manual Region Groups',
+    倍率节点组: 'Rate Node Groups',
+    生成高低倍率组: 'Rate Node Groups',
+    家宽节点组: 'Residential Node Group',
+    生成家宽节点组: 'Residential Node Group',
+    服务组含全节点: 'All Nodes in Service Groups',
+    分流组添加所有节点: 'All Nodes in Service Groups',
+    过滤低倍率: 'Filter Low Rate',
+    过滤低倍率节点: 'Filter Low Rate',
+    过滤高倍率: 'Filter High Rate',
+    过滤高倍率节点: 'Filter High Rate',
+    过滤公告信息项: 'Filter Info Nodes',
+    过滤非地区节点: 'Filter Info Nodes',
+    拦截代理QUIC: 'Block Proxy QUIC',
+    屏蔽代理QUIC流量: 'Block Proxy QUIC',
+    节点IPv4优先: 'Prefer IPv4 Nodes',
+    代理IPV4优先: 'Prefer IPv4 Nodes',
+    节点IPv6优先: 'Prefer IPv6 Nodes',
+    代理IPV6优先: 'Prefer IPv6 Nodes',
+    链式代理: 'Chain Proxy',
   };
   const defaults = YAML.parse(build().text)['x-myProxyRules'].options;
 
   for (const [oldName, newName] of Object.entries(aliases)) {
     const migratedValue = !defaults[newName];
-    const migrated = build({ settings: { options: { [oldName]: migratedValue } } });
+    const customProxies = newName === 'Chain Proxy' ? [{ ...clean().proxies[0], name: 'Custom JP' }] : undefined;
+    const migrated = build({
+      settings: { options: { [oldName]: migratedValue }, ...(customProxies ? { customProxies } : {}) },
+    });
     const migratedOptions = YAML.parse(migrated.text)['x-myProxyRules'].options;
     assert.equal(migratedOptions[newName], migratedValue, `${oldName} should migrate to ${newName}`);
 
@@ -1772,7 +1809,7 @@ test('renamed option keys migrate to their short names and explicit short names 
 });
 
 test('AppleFlow PCC and Siri endpoints use the eligible selector with US default after global QUIC rejection', () => {
-  const config = build({ subscription: clean(), settings: { options: { 拦截代理QUIC: true } } }).config;
+  const config = build({ subscription: clean(), settings: { options: { 'Block Proxy QUIC': true } } }).config;
   const expectedSiriDomains = [
     '+.issuer.apple.com',
     '+.ropes.apple.com',
@@ -1808,29 +1845,33 @@ test('AppleFlow PCC and Siri endpoints use the eligible selector with US default
     assert.ok(providerPayload(config, 'apple_siri_domains').includes(domain), `missing real-IP Siri domain ${domain}`);
   }
   for (const name of ['AI', siriAiGroup]) {
-    assert.deepEqual(config['proxy-groups'].find((group) => group.name === name).proxies, ['美国']);
+    assert.deepEqual(config['proxy-groups'].find((group) => group.name === name).proxies, ['🇺🇸 United States']);
   }
-  assert.equal(config['proxy-groups'].find((group) => group.name === appleProxyGroup).proxies[0], '美国');
-  const usGroup = config['proxy-groups'].find((group) => group.name === '美国');
-  assert.ok(usGroup.proxies.includes('美国-自动选择'));
-  assert.ok(config['proxy-groups'].find((group) => group.name === '美国-自动选择').proxies.includes('🇺🇸 美国 测试'));
+  assert.equal(config['proxy-groups'].find((group) => group.name === appleProxyGroup).proxies[0], '🇺🇸 United States');
+  const usGroup = config['proxy-groups'].find((group) => group.name === '🇺🇸 United States');
+  assert.ok(usGroup.proxies.includes('🇺🇸 United States-Auto'));
   assert.ok(
-    !config.rules.some((rule) => /,(直连|DIRECT)$/.test(rule) && /guzzoni|siri\.apple|dejavu|sequoia|smoot/.test(rule)),
+    config['proxy-groups'].find((group) => group.name === '🇺🇸 United States-Auto').proxies.includes('🇺🇸 美国 测试'),
+  );
+  assert.ok(
+    !config.rules.some(
+      (rule) => /,(Direct|DIRECT)$/.test(rule) && /guzzoni|siri\.apple|dejavu|sequoia|smoot/.test(rule),
+    ),
   );
 });
 
 test('region-restricted service routes fail closed when no eligible country candidate exists', () => {
   const subscription = { proxies: [{ ...clean().proxies[0], name: 'Unlabelled node' }] };
   const config = build({ subscription }).config;
-  assert.ok(!config['proxy-groups'].some((group) => group.name === '美国'));
+  assert.ok(!config['proxy-groups'].some((group) => group.name === '🇺🇸 United States'));
   for (const name of ['AI', siriAiGroup]) {
     const group = config['proxy-groups'].find((entry) => entry.name === name);
     assert.deepEqual(group.proxies, ['REJECT']);
   }
   const products = config['proxy-groups'].find((group) => group.name === appleProxyGroup);
   assert.ok(products);
-  assert.equal(products.proxies[0], '默认代理');
-  assert.ok(products.proxies.includes('直连'));
+  assert.equal(products.proxies[0], 'Proxy');
+  assert.ok(products.proxies.includes('Direct'));
 });
 
 test('AI, Google, TikTok, Meta and Siri AI expose only eligible country groups and default to US', () => {
@@ -1847,7 +1888,7 @@ test('AI, Google, TikTok, Meta and Siri AI expose only eligible country groups a
     ].map((name) => proxy(name)),
   };
   const serviceNames = ['AI', 'Google', 'TikTok', 'Meta', siriAiGroup];
-  const allowed = new Set(['日本', '美国', '新加坡', '台湾']);
+  const allowed = new Set(['🇯🇵 Japan', '🇺🇸 United States', '🇸🇬 Singapore', '🇹🇼 Taiwan']);
 
   const config = build({ subscription }).config;
   const groups = new Map(config['proxy-groups'].map((group) => [group.name, group]));
@@ -1855,7 +1896,7 @@ test('AI, Google, TikTok, Meta and Siri AI expose only eligible country groups a
     const group = groups.get(name);
     assert.ok(group, `missing ${name}`);
     assert.deepEqual(new Set(group.proxies), allowed, `${name} should expose only eligible country groups`);
-    assert.equal(group.proxies[0], '美国', `${name} should default to the US`);
+    assert.equal(group.proxies[0], '🇺🇸 United States', `${name} should default to the US`);
   }
 
   for (const [provider, target] of [
@@ -1878,7 +1919,7 @@ test('domestic DNS policy covers explicit direct routes, geolocation-cn and defa
     const config = build({
       subscription,
       settings: {
-        options: { Microsoft: false, 海外游戏: false, 国内服务优先直连: false },
+        options: { Microsoft: false, Games: false, 'Direct Domestic Services': false },
       },
     }).config;
     graph(config);
@@ -1900,7 +1941,7 @@ test('domestic DNS policy covers explicit direct routes, geolocation-cn and defa
       assert.ok(provider, `missing default whitelist provider ${name}`);
       assert.equal(provider.type, 'http');
       assert.equal(provider.interval, 86400);
-      assert.ok(config.rules.includes(`RULE-SET,${name},直连`), `default ${name} should add a direct route`);
+      assert.ok(config.rules.includes(`RULE-SET,${name},Direct`), `default ${name} should add a direct route`);
       assert.deepEqual(policyForRuleSet(config, name), domesticResolvers);
     }
     for (const name of serviceBulkDirectProviders) {
@@ -1945,7 +1986,7 @@ test('domestic DNS policy covers explicit direct routes, geolocation-cn and defa
     assert.deepEqual(policyForRuleSet(config, provider), domesticResolvers, `rule-set:${provider}`);
   const directDomainProviders = new Set();
   for (const rule of config.rules) {
-    const match = /^RULE-SET,([^,]+),直连(?:,|$)/.exec(rule);
+    const match = /^RULE-SET,([^,]+),Direct(?:,|$)/.exec(rule);
     if (!match || match[1] === 'private' || /^apple(?:_|$)/.test(match[1])) continue;
     const provider = config['rule-providers'][match[1]];
     if (provider && ['domain', 'classical'].includes(provider.behavior)) directDomainProviders.add(match[1]);
@@ -1978,7 +2019,7 @@ test('every routed domain rule-set uses its configured DNS egress group', () => 
       'overseas_games_bulk_direct',
       'pikpak_bulk_direct',
     ].includes(providerName)
-      ? '直连'
+      ? 'Direct'
       : /^apple(?:_|$)/.test(providerName)
         ? siriAiGroup
         : target;
@@ -1988,7 +2029,7 @@ test('every routed domain rule-set uses its configured DNS egress group', () => 
       dnsTargetGroup.proxies.every((proxy) => ['REJECT', 'REJECT-DROP', 'PASS'].includes(proxy))
     ) {
       assert.equal(dns, 'rcode://name_error');
-    } else if (['直连', 'Microsoft', 'FCM'].includes(dnsTarget)) {
+    } else if (['Direct', 'Microsoft', 'FCM'].includes(dnsTarget)) {
       assert.deepEqual(dns, domesticDnsResolvers);
     } else {
       for (const resolver of Array.isArray(dns) ? dns : [dns]) assert.equal(dnsRouteFor(resolver), dnsTarget);
@@ -2378,7 +2419,7 @@ test('service CDN CNAME regex providers cover anchored variants with strict boun
     ['telegram_cdn_regex', 'Telegram', ['telegram.org.cdn.cloudflare.net'], ['nottelegram.org.cdn.cloudflare.net']],
     [
       'overseas_games_cdn_regex',
-      '海外游戏',
+      'Games',
       [
         'store.steampowered.com.edgesuite.net',
         'store.epicgames.com.edgesuite.net',
@@ -2482,7 +2523,7 @@ test('public service endpoints and supplemental Tracker provider preserve scoped
       assert.equal(policyForRuleSet(config, provider), undefined);
     }
   }
-  const { config } = build({ settings: { options: { 国内服务优先直连: false } } });
+  const { config } = build({ settings: { options: { 'Direct Domestic Services': false } } });
   assert.equal(config['rule-providers'].apple_cn_regex, undefined);
   assert.equal(policyForRuleSet(config, 'apple_cn_regex'), undefined);
 });
@@ -2495,17 +2536,17 @@ test('node UDP declarations pass through unchanged with global QUIC blocking dis
     const actual = config.proxies.find((proxy) => proxy.name.includes('UDP fixture'));
     assert.equal(actual.udp, udp);
   }
-  assert.equal(load().ruleOptionsEnable['拦截代理QUIC'], false);
+  assert.equal(load().ruleOptionsEnable['Block Proxy QUIC'], false);
 });
 test('provider IP preference and both rate filters preserve ordinary region groups', () => {
   const config = build({
-    settings: { options: { 节点IPv4优先: true, 过滤高倍率: true, 过滤低倍率: true } },
+    settings: { options: { 'Prefer IPv4 Nodes': true, 'Filter High Rate': true, 'Filter Low Rate': true } },
   }).config;
-  assert.equal(config['proxy-providers'].订阅.override['ip-version'], 'ipv4-prefer');
-  assert.ok(config['proxy-groups'].some((g) => g.name === '香港'));
-  const both = build({ settings: { options: { 节点IPv4优先: true, 节点IPv6优先: true } } }).config;
-  assert.ok(!('ip-version' in both['proxy-providers'].订阅.override));
-  assert.ok(both['proxy-providers'].订阅.override['proxy-name']);
+  assert.equal(config['proxy-providers'].Subscription.override['ip-version'], 'ipv4-prefer');
+  assert.ok(config['proxy-groups'].some((g) => g.name === '🇭🇰 Hong Kong'));
+  const both = build({ settings: { options: { 'Prefer IPv4 Nodes': true, 'Prefer IPv6 Nodes': true } } }).config;
+  assert.ok(!('ip-version' in both['proxy-providers'].Subscription.override));
+  assert.ok(both['proxy-providers'].Subscription.override['proxy-name']);
 });
 test('airport fake-IP filters, DNS policies, and extra DNS settings never leak into generated output', () => {
   const subscription = clean();
@@ -2553,7 +2594,7 @@ test('CLI applies edited booleans and preserves the subscription URL from a sett
   try {
     const settings = YAML.parse(build().text);
     settings['x-myProxyRules'].options[siriAiOption] = false;
-    settings['proxy-providers'].订阅.url = 'https://subscription.example.test/fixture';
+    settings['proxy-providers'].Subscription.url = 'https://subscription.example.test/fixture';
     const input = path.join(dir, 'settings.yaml');
     const output = path.join(dir, 'output.yaml');
     fs.writeFileSync(input, YAML.stringify(settings));
@@ -2562,7 +2603,7 @@ test('CLI applies edited booleans and preserves the subscription URL from a sett
     });
     assert.equal(result.status, 0, result.stderr);
     const generated = YAML.parse(fs.readFileSync(output, 'utf8'));
-    assert.equal(generated['proxy-providers'].订阅.url, settings['proxy-providers'].订阅.url);
+    assert.equal(generated['proxy-providers'].Subscription.url, settings['proxy-providers'].Subscription.url);
     assert.ok(generated['proxy-groups'].some((group) => group.name === siriAiGroup));
     assert.ok(policyForRuleSet(generated, 'apple').every((dns) => dnsRouteFor(dns) === siriAiGroup));
   } finally {
@@ -2604,7 +2645,7 @@ test('CLI refuses private subscription output inside tracked repository paths', 
     assert.notEqual(result.status, 0);
     assert.match(result.stderr, /只能输出到仓库内 .local/);
     const settings = YAML.parse(build().text);
-    settings['proxy-providers'].订阅.url = 'https://subscription.example.test/private-fixture';
+    settings['proxy-providers'].Subscription.url = 'https://subscription.example.test/private-fixture';
     const input = path.join(dir, 'private-settings.yaml');
     fs.writeFileSync(input, YAML.stringify(settings));
     const withUrl = spawnSync(
@@ -2648,38 +2689,37 @@ test('anti-DNS-leak hardening blocks DoT/DoQ 853, Firefox DoH canary, aligns STU
     assert.ok(!config.rules.some((rule) => rule.includes('DST-PORT,3478') || rule.includes('DST-PORT,19302')));
     assert.ok(!Object.hasOwn(config.dns['nameserver-policy'], '+.stun.l.google.com'));
     assert.ok(config['rule-providers']['category-stun']);
-    assert.ok(config.rules.includes('RULE-SET,category-stun,默认代理'));
+    assert.ok(config.rules.includes('RULE-SET,category-stun,Proxy'));
     assert.ok(
-      config.rules.indexOf('RULE-SET,cn_tld,直连') < config.rules.indexOf('RULE-SET,category-stun,默认代理'),
+      config.rules.indexOf('RULE-SET,cn_tld,Direct') < config.rules.indexOf('RULE-SET,category-stun,Proxy'),
       'category-stun must stay after domestic domains so mainland STUN stays direct',
     );
     assert.ok(
-      config.rules.indexOf('RULE-SET,category-stun,默认代理') <
-        config.rules.indexOf('RULE-SET,geolocation-!cn,默认代理'),
+      config.rules.indexOf('RULE-SET,category-stun,Proxy') < config.rules.indexOf('RULE-SET,geolocation-!cn,Proxy'),
       'category-stun must precede geolocation-!cn',
     );
-    assert.ok(!config.rules.includes('RULE-SET,dns_microsoft_cdn,直连'));
-    assert.ok(!config.rules.includes('RULE-SET,game_platforms_download_cn,直连'));
+    assert.ok(!config.rules.includes('RULE-SET,dns_microsoft_cdn,Direct'));
+    assert.ok(!config.rules.includes('RULE-SET,game_platforms_download_cn,Direct'));
     for (const [groupName, providerName, optionName, targetRules] of [
       [
-        '微软大流量直连',
+        'Microsoft Bulk Direct',
         'microsoft_bulk_direct',
-        '微软大流量直连',
-        ['RULE-SET,microsoft_cn,直连', 'RULE-SET,microsoft,Microsoft'],
+        'Microsoft Bulk Direct',
+        ['RULE-SET,microsoft_cn,Direct', 'RULE-SET,microsoft,Microsoft'],
       ],
       [
-        '海外游戏大流量直连',
+        'Games Bulk Direct',
         'overseas_games_bulk_direct',
-        '海外游戏大流量直连',
-        ['RULE-SET,microsoft_cn,直连', 'RULE-SET,microsoft,Microsoft', 'RULE-SET,overseas_games,海外游戏'],
+        'Games Bulk Direct',
+        ['RULE-SET,microsoft_cn,Direct', 'RULE-SET,microsoft,Microsoft', 'RULE-SET,overseas_games,Games'],
       ],
-      ['PikPak大流量直连', 'pikpak_bulk_direct', 'PikPak大流量直连', ['RULE-SET,pikpak,PikPak']],
+      ['PikPak Bulk Direct', 'pikpak_bulk_direct', 'PikPak Bulk Direct', ['RULE-SET,pikpak,PikPak']],
     ]) {
-      assert.equal(config['proxy-groups'].find((g) => g.name === groupName).proxies[0], '直连');
+      assert.equal(config['proxy-groups'].find((g) => g.name === groupName).proxies[0], 'Direct');
       const rule = `RULE-SET,${providerName},${groupName}`;
       assert.ok(config.rules.includes(rule), `missing ${rule}`);
       assert.ok(config.rules.indexOf('RULE-SET,category-ads-all,AdBlock') < config.rules.indexOf(rule));
-      assert.ok(config.rules.indexOf('RULE-SET,private,直连') < config.rules.indexOf(rule));
+      assert.ok(config.rules.indexOf('RULE-SET,private,Direct') < config.rules.indexOf(rule));
       for (const targetRule of targetRules) {
         assert.ok(config.rules.indexOf(rule) < config.rules.indexOf(targetRule), `${rule} must precede ${targetRule}`);
       }
@@ -2701,14 +2741,13 @@ test('anti-DNS-leak hardening blocks DoT/DoQ 853, Firefox DoH canary, aligns STU
     assert.ok(config.rules.includes('RULE-SET,httpdns,AdBlock'));
     assert.equal(policyForRuleSet(config, 'httpdns'), 'rcode://name_error');
     assert.ok(config.rules.includes('RULE-SET,openai_ip,AI,no-resolve'));
-    assert.ok(config.rules.includes('RULE-SET,dns_domestic_cdn,直连'));
-    assert.ok(config.rules.includes('RULE-SET,cn_tld,直连'));
+    assert.ok(config.rules.includes('RULE-SET,dns_domestic_cdn,Direct'));
+    assert.ok(config.rules.includes('RULE-SET,cn_tld,Direct'));
     assert.deepEqual(providerPayload(config, 'cn_tld'), ['+.cn']);
-    assert.ok(config.rules.indexOf('RULE-SET,geolocation-cn,直连') < config.rules.indexOf('RULE-SET,cn_tld,直连'));
-    assert.ok(config.rules.indexOf('RULE-SET,cn_tld,直连') < config.rules.indexOf('RULE-SET,geolocation-!cn,默认代理'));
+    assert.ok(config.rules.indexOf('RULE-SET,geolocation-cn,Direct') < config.rules.indexOf('RULE-SET,cn_tld,Direct'));
+    assert.ok(config.rules.indexOf('RULE-SET,cn_tld,Direct') < config.rules.indexOf('RULE-SET,geolocation-!cn,Proxy'));
     assert.ok(
-      config.rules.indexOf('RULE-SET,dns_domestic_cdn,直连') <
-        config.rules.indexOf('RULE-SET,geolocation-!cn,默认代理'),
+      config.rules.indexOf('RULE-SET,dns_domestic_cdn,Direct') < config.rules.indexOf('RULE-SET,geolocation-!cn,Proxy'),
       'dns_domestic_cdn must precede geolocation-!cn',
     );
     assert.deepEqual(policyForRuleSet(config, 'cn_tld'), domesticDnsResolvers);
@@ -2728,8 +2767,8 @@ test('anti-DNS-leak hardening blocks DoT/DoQ 853, Firefox DoH canary, aligns STU
       'cn_tld DNS policy must precede geolocation-!cn',
     );
     assert.deepEqual(policyForRuleSet(config, 'category-stun'), policyForRuleSet(config, 'geolocation-!cn'));
-    assert.ok(config.rules.includes('RULE-SET,geolocation-!cn,默认代理'));
-    assert.ok(config.rules.includes('RULE-SET,cn_ip,直连,no-resolve'));
+    assert.ok(config.rules.includes('RULE-SET,geolocation-!cn,Proxy'));
+    assert.ok(config.rules.includes('RULE-SET,cn_ip,Direct,no-resolve'));
     assert.deepEqual(policyForRuleSet(config, 'microsoft'), domesticDnsResolvers);
     assert.deepEqual(policyForRuleSet(config, 'googlefcm'), domesticDnsResolvers);
   }
