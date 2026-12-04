@@ -47,6 +47,7 @@ DOMAIN,apptrailers.itunes.apple.com
 DOMAIN,misc-assets.itunes.apple.com
 DOMAIN,pd.itunes.apple.com
 DOMAIN,pd-nk.itunes.apple.com
+DOMAIN,dd-cdn.origin-apple.com.akadns.net
 
 # --- iCloud 照片/Drive/备份大流量数据面（不含其余 icloud-content.com、sharedstreams、GCS 与控制面元数据）---
 DOMAIN-SUFFIX,blobstore.apple.com

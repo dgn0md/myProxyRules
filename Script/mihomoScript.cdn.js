@@ -4,11 +4,11 @@
  * 来源：最初基于 AIsouler/MyClash（commit 4861619be366c7bacabfed6d581bb8c450de1ca1），现由本项目独立维护。
  * 许可：MIT License；Copyright (c) 2026 dgn0md、AIsouler。
  *
- * 最新 Raw SHA-256：e85c37e4e8a8d22081ee5837dee3a91b0273fc93c284446255b9d8e2c26c7f48
+ * 最新 Raw SHA-256：76a5e839e549c770c9a1e9d8d9867e16cba38a79d521e0482a67fd2136b89231
  * Raw 脚本：https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Script/mihomoScript.js
  * CDN 脚本：https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Script/mihomoScript.cdn.js
  *
- * 缓存 CDN SHA-256：34b8c6fc445e10a67809a1a473fe5aaca27b7b7835c846a1c05d3e6773b4febe
+ * 缓存 CDN SHA-256：59f42038740d1bb8cfd87c08a6bb2d86fca1dda81fe070edd9de4ecf6c718c6d
  */
 
 // --- 静态配置区域 ---
@@ -18,6 +18,9 @@ const Compatible_With_Bettbox = { ruleOptionsEnable: true };
 const appleAiGroupName = 'Siri Ai/Apple Intelligence';
 const appleProxyGroupName = 'AppleProxy';
 const appleBulkDirectGroupName = '苹果大流量直连';
+const microsoftBulkDirectGroupName = '微软大流量直连';
+const overseasGamesBulkDirectGroupName = '海外游戏大流量直连';
+const pikpakBulkDirectGroupName = 'PikPak大流量直连';
 const autoSelectExMainlandHongKongGroupName = '自动选择ex(大陆&香港)';
 const autoSelectExMainlandHongKongOptionName = '排除大陆香港自动选';
 
@@ -39,7 +42,7 @@ const ruleOptionsEnable = {
   GitHub: true, // GitHub代码托管平台
   Microsoft: true, // Microsoft服务
   Telegram: true, // Telegram通讯软件
-  海外游戏: true, // 海外游戏平台与服务（含国内下载直连集）
+  海外游戏: true, // 海外游戏平台与服务
   TikTok: true, // TikTok视频平台
   Twitter: true, // Twitter社交平台
   Meta: true, // Meta服务
@@ -59,6 +62,9 @@ const ruleOptionsEnable = {
   Apple智能分流: true, // PCC、Apple Intelligence、Siri、地区检测及部分共享端点，默认美国；无允许地区候选时拒绝
   AppleProxy: true, // AppleProxy 精确/动态集合、通用 Apple 兜底与 Apple IP，默认美国并可选直连
   苹果大流量直连: true, // 通过 Rules/apple_bulk_direct.list 独立维护 OS/App Store/Apple TV/iTunes/Apple Music 大文件下载与 iCloud 纯数据面（含区域 icloud-content.com 分片节点与 cvws）及全球/大陆 CDN CNAME 直连
+  微软大流量直连: true, // 通过 Rules/microsoft_bulk_direct.list 独立维护 Windows/Office/PRSS/Store 下载数据面直连
+  海外游戏大流量直连: true, // 通过 Rules/overseas_games_bulk_direct.list 独立维护 Steam/Xbox/Epic/PSN/主流游戏下载 CDN 直连
+  PikPak大流量直连: true, // 通过 Rules/pikpak_bulk_direct.list 独立维护 PikPak 动态下载 CDN 直连
   严格DNS校验: true, // 校验脚本生成的加密 DNS；不从机场配置继承 DNS
   国内服务优先直连: true, // 保留 13 组国内厂商、+.cn 及非 Apple 国内直连集（与 Apple 分流解绑）
   TUN: true, // 接管 DNS 所必需；关闭仅适合上级路由器已经接管 DNS 的环境
@@ -470,9 +476,49 @@ const baseGroups = [
   },
 ];
 
+// 各服务大流量纯数据面直连组（独立于对应控制域代理组，仓库单独维护并模块化引用）
+const serviceBulkDirectDefinitions = [
+  {
+    name: microsoftBulkDirectGroupName,
+    option: microsoftBulkDirectGroupName,
+    provider: 'microsoft_bulk_direct',
+    icon: `${iconBaseUrl}common/Microsoft.svg`,
+  },
+  {
+    name: overseasGamesBulkDirectGroupName,
+    option: overseasGamesBulkDirectGroupName,
+    provider: 'overseas_games_bulk_direct',
+    icon: `${iconBaseUrl}common/Game.svg`,
+  },
+  {
+    name: pikpakBulkDirectGroupName,
+    option: pikpakBulkDirectGroupName,
+    provider: 'pikpak_bulk_direct',
+    icon: `${iconBaseUrl}common/PikPak.svg`,
+  },
+];
+const allBulkDirectGroupSpecs = [
+  {
+    name: appleBulkDirectGroupName,
+    option: appleBulkDirectGroupName,
+    provider: 'apple_bulk_direct',
+  },
+  ...serviceBulkDirectDefinitions,
+];
+
 // 定义分流策略组配置
 const serviceConfigs = [
   ...baseGroups,
+  ...serviceBulkDirectDefinitions.map(({ name, option, provider, icon }) => ({
+    name,
+    option,
+    baseOption: selectBaseOption,
+    direct: true,
+    defaultSelected: '直连',
+    providers: { [provider]: repoRuleProvider(provider) },
+    icon,
+    rules: [`RULE-SET,${provider},${name}`],
+  })),
   {
     name: 'FCM',
     baseOption: selectBaseOption,
@@ -564,14 +610,9 @@ const serviceConfigs = [
     providers: {
       overseas_games: geositeProvider('category-games-!cn', 'overseas_games'),
       overseas_games_cdn_regex: repoRuleProvider('overseas_games_cdn_regex'),
-      game_platforms_download_cn: geositeProvider('category-game-platforms-download@cn', 'game_platforms_download_cn'),
     },
     icon: `${iconBaseUrl}common/Game.svg`,
-    rules: [
-      'RULE-SET,game_platforms_download_cn,直连',
-      'RULE-SET,overseas_games,海外游戏',
-      'RULE-SET,overseas_games_cdn_regex,海外游戏',
-    ],
+    rules: ['RULE-SET,overseas_games,海外游戏', 'RULE-SET,overseas_games_cdn_regex,海外游戏'],
   },
   {
     name: 'TikTok',
@@ -1780,14 +1821,6 @@ function applyDnsPolicies(config, options, { specialRules, specialIpRules, apple
       url: 'https://ruleset.skk.moe/Clash/non_ip/domestic_cdn.txt',
       path: './ruleset/dns_domestic_cdn.list',
     },
-    dns_microsoft_cdn: {
-      type: 'http',
-      behavior: 'classical',
-      format: 'text',
-      interval: 86400,
-      url: 'https://ruleset.skk.moe/Clash/non_ip/microsoft_cdn.txt',
-      path: './ruleset/dns_microsoft_cdn.list',
-    },
   };
 
   // 默认加载直连 CDN 规则集（路由直连与国内 DNS 一体化）。
@@ -1803,16 +1836,18 @@ function applyDnsPolicies(config, options, { specialRules, specialIpRules, apple
   while (usedNames.has(dnsOutbound)) dnsOutbound = `my-${dnsOutbound}`;
   config.proxies.push({ name: dnsOutbound, type: 'dns' });
   const safetyRules = [`DST-PORT,53,${dnsOutbound}`, 'DST-PORT,853,REJECT'];
-  const directPrefixCdnRules = ['RULE-SET,dns_microsoft_cdn,直连'];
   const directDomesticCdnRules = ['RULE-SET,dns_domestic_cdn,直连'];
 
   const specialRuleSet = new Set(specialRules);
   const specialIpRuleSet = new Set(specialIpRules);
-  const allPrefixRuleSet = new Set(prefixRules);
+  const serviceBulkDirectRules = serviceBulkDirectDefinitions
+    .filter(({ option }) => options[option])
+    .map(({ name, provider }) => `RULE-SET,${provider},${name}`);
+  const serviceBulkDirectRuleSet = new Set(serviceBulkDirectRules);
   const domesticPrefixRuleSet = new Set(prefixRules.slice(1));
   const remainingRules = [];
   for (const rule of config.rules) {
-    if (specialRuleSet.has(rule) || specialIpRuleSet.has(rule)) continue;
+    if (specialRuleSet.has(rule) || specialIpRuleSet.has(rule) || serviceBulkDirectRuleSet.has(rule)) continue;
     if (
       !options.国内服务优先直连 &&
       (domesticPrefixRuleSet.has(rule) || rule === geolocationCnRule || rule === cnSuffixDirectRule)
@@ -1820,11 +1855,11 @@ function applyDnsPolicies(config, options, { specialRules, specialIpRules, apple
       continue;
     remainingRules.push(rule);
   }
-  let prefixInsertIndex = 0;
-  for (let i = 0; i < remainingRules.length; i++) {
-    if (allPrefixRuleSet.has(remainingRules[i])) prefixInsertIndex = i + 1;
+  if (serviceBulkDirectRules.length) {
+    // 置于 private 之后、microsoft_cn 与各代理服务组之前，确保切线时不被国内微软集或通用服务组截走。
+    const privateRuleIndex = remainingRules.indexOf('RULE-SET,private,直连');
+    remainingRules.splice(privateRuleIndex >= 0 ? privateRuleIndex + 1 : 0, 0, ...serviceBulkDirectRules);
   }
-  remainingRules.splice(prefixInsertIndex, 0, ...directPrefixCdnRules);
   if (directDomesticCdnRules.length || appleTailRules.length) {
     const domesticInsertIndex = remainingRules.findIndex(
       (rule) =>
@@ -1883,13 +1918,15 @@ function applyDnsPolicies(config, options, { specialRules, specialIpRules, apple
   if (options.拦截代理QUIC) {
     // Refuse UDP/443 before proxy routes while keeping the generated direct rules usable.
     const directTarget = /,直连(?=,no-resolve$|$)/;
-    const appleBulkDirectGroup = groups.find((group) => group.name === appleBulkDirectGroupName);
-    const appleBulkDirectDefaultsDirect = Boolean(
-      options[appleBulkDirectGroupName] && appleBulkDirectGroup?.proxies?.[0] === '直连',
-    );
+    const bulkDirectExceptions = allBulkDirectGroupSpecs
+      .filter(({ name, option }) => {
+        const group = groups.find((entry) => entry.name === name);
+        return Boolean(options[option] && group?.proxies?.[0] === '直连');
+      })
+      .map(({ provider }) => `RULE-SET,${provider}`);
     const exceptions = [
       'RULE-SET,cn',
-      ...(appleBulkDirectDefaultsDirect ? ['RULE-SET,apple_bulk_direct'] : []),
+      ...bulkDirectExceptions,
       ...config.rules.filter((rule) => directTarget.test(rule)).map((rule) => rule.replace(directTarget, '')),
     ];
     const directMatches = exceptions.map((rule) => `(${rule})`).join(',');
@@ -1922,10 +1959,11 @@ function applyDnsPolicies(config, options, { specialRules, specialIpRules, apple
     }
   }
 
-  // 非下载/上传传输类的 Apple 域名集合共享 Siri 的 DNS 选择器；大流量直连集合随 苹果大流量直连 首项就近或跟随代理组解析。
-  const isAppleBulkDirectProvider = (name) => name === 'apple_bulk_direct';
+  // 非下载/上传传输类的 Apple 域名集合共享 Siri 的 DNS 选择器；各大流量直连集合随对应组首项就近或跟随代理组解析。
+  const bulkDirectProviderSet = new Set(allBulkDirectGroupSpecs.map(({ provider }) => provider));
+  const isBulkDirectProvider = (name) => bulkDirectProviderSet.has(name);
   const isAppleProxyDnsProvider = (name) =>
-    (name === 'apple' || name.startsWith('apple_')) && !isAppleBulkDirectProvider(name);
+    (name === 'apple' || name.startsWith('apple_')) && name !== 'apple_bulk_direct';
   if (
     [...domainRuleSetEgress.keys()].some(isAppleProxyDnsProvider) &&
     !groups.some((group) => group.name === appleAiGroupName)
@@ -1973,12 +2011,12 @@ function applyDnsPolicies(config, options, { specialRules, specialIpRules, apple
   orderedDnsPolicyEntries.push(...literalEntries.entries());
 
   // Mihomo 按 policy 顺序匹配，与 rules 优先级保持一致：
-  // private → Apple 下载直连与精确例外 → 广告/HTTPDNS → 前置直连与下载 CDN → 明确海外服务集合 → 通用 Apple 集合 → 国内 CDN / 国内厂商 / geolocation-cn / .cn → STUN / geolocation-!cn。
+  // private → Apple/微软/海外游戏/PikPak 大流量直连与 Apple 精确例外 → 广告/HTTPDNS → 前置直连 → 明确海外服务集合 → 通用 Apple 集合 → 国内 CDN / 国内厂商 / geolocation-cn / .cn → STUN / geolocation-!cn。
   if (Object.hasOwn(existingDnsPolicy, 'rule-set:private')) {
     orderedDnsPolicyEntries.push(['rule-set:private', existingDnsPolicy['rule-set:private']]);
   }
   const resolveProviderDns = (providerName, target) => {
-    if (isAppleBulkDirectProvider(providerName)) {
+    if (isBulkDirectProvider(providerName)) {
       if (target === '直连' || groupByName.get(target)?.proxies?.[0] === '直连') {
         return [...chinaDNS];
       }

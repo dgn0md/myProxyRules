@@ -273,11 +273,7 @@ async function verifySniffing({ binary, rulesDir, temp }) {
               host: 'www.microsoft.com',
               protocol: 'TLS',
               expected: 'Microsoft',
-              payload: [
-                'microsoft',
-                'AND,((RULE-SET,microsoft),(NOT,((RULE-SET,dns_microsoft_cdn))))',
-                '((RuleSet,microsoft) && (NOT,(!(RuleSet,dns_microsoft_cdn))))',
-              ],
+              payload: ['microsoft'],
             },
           ]
         : [{ host: 'github.com', protocol: 'TLS', expected: 'Microsoft', payload: 'microsoft_ip' }];

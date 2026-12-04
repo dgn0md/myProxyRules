@@ -1,8 +1,8 @@
 # myProxyRules Stash profile
 # Raw profile: https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Config/stash/profile.yaml
 # CDN profile: https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Config/stash/profile.cdn.yaml
-# Raw SHA-256: 19a71895d1d7221f6fb09b009605cc91268f1c20cb9eaa040da422ff20ec81d7
-# CDN SHA-256: d11241e49e1d6c98679470f7561f44e58991a1740230bf68df627a5696cf1d07
+# Raw SHA-256: dd8641c1396213841ee40bf9587e8f6b7adf17908c5d277b4b997c8237e37c8e
+# CDN SHA-256: 2636c328f2c0801bbc0bc17c24d5b4e3b38925cbb668f23a566f7a1b7682e117
 dns:
   enable: true
   ipv6: true
@@ -38,7 +38,7 @@ dns:
       - https://cloudflare-dns.com/dns-query#Siri Ai/Apple Intelligence
       - https://dns.google/dns-query#Siri Ai/Apple Intelligence
     rule-set:category-ads-all,httpdns: rcode://name_error
-    rule-set:synology,nvidia_cn,microsoft_cn,domestic_custom_domains,dns_microsoft_cdn,googlefcm,googlefcm_device:
+    rule-set:microsoft_bulk_direct,overseas_games_bulk_direct,pikpak_bulk_direct,synology,nvidia_cn,microsoft_cn,domestic_custom_domains,googlefcm,googlefcm_device:
       - https://dns.alidns.com/dns-query#DIRECT
       - https://doh.pub/dns-query#DIRECT
     rule-set:youtube:
@@ -59,9 +59,6 @@ dns:
     rule-set:telegram,telegram_cdn_regex:
       - https://cloudflare-dns.com/dns-query#Telegram
       - https://dns.google/dns-query#Telegram
-    rule-set:game_platforms_download_cn:
-      - https://dns.alidns.com/dns-query#DIRECT
-      - https://doh.pub/dns-query#DIRECT
     rule-set:overseas_games,overseas_games_cdn_regex:
       - https://cloudflare-dns.com/dns-query#海外游戏
       - https://dns.google/dns-query#海外游戏
@@ -196,6 +193,9 @@ proxy-groups:
       - 默认代理
       - 手动选择
       - 自动选择ex(大陆&香港)
+      - 微软大流量直连
+      - 海外游戏大流量直连
+      - PikPak大流量直连
       - FCM
       - YouTube
       - AI
@@ -348,6 +348,132 @@ proxy-groups:
     name: 自动选择ex(大陆&香港)
     exclude-filter: (?i)(🇭🇰|香港|\b(H​*K|H​*K​*G)\b|hong\s*kong|🇨🇳|大陆|内地|\b(C​*N|C​*H​*N|P​*R​*C)\b|\bChina\b|\bMainland\b|(官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z]+(\/\S*)?))
     include-all-providers: true
+  - timeout: 5000
+    url: https://www.apple.com/library/test/success.html
+    max-failed-times: 3
+    empty-fallback: REJECT
+    type: select
+    name: 微软大流量直连
+    icon: https://fastly.jsdelivr.net/gh/dgn0md/myProxyRules@main/Icons/svg/common/Microsoft.svg
+    proxies:
+      - 直连
+      - 默认代理
+      - 手动选择
+      - 自动选择ex(大陆&香港)
+      - 香港
+      - 日本
+      - 美国
+      - 新加坡
+      - 台湾
+      - 韩国
+      - 澳大利亚
+      - 印度尼西亚
+      - 印度
+      - 加拿大
+      - 德国
+      - 英国
+      - 法国
+      - 荷兰
+      - 西班牙
+      - 俄罗斯
+      - 乌克兰
+      - 土耳其
+      - 挪威
+      - 瑞士
+      - 瑞典
+      - 爱尔兰
+      - 菲律宾
+      - 越南
+      - 泰国
+      - 马来西亚
+      - 低倍率节点
+      - 高倍率节点
+      - 家宽节点
+      - 其他节点
+  - timeout: 5000
+    url: https://www.apple.com/library/test/success.html
+    max-failed-times: 3
+    empty-fallback: REJECT
+    type: select
+    name: 海外游戏大流量直连
+    icon: https://fastly.jsdelivr.net/gh/dgn0md/myProxyRules@main/Icons/svg/common/Game.svg
+    proxies:
+      - 直连
+      - 默认代理
+      - 手动选择
+      - 自动选择ex(大陆&香港)
+      - 香港
+      - 日本
+      - 美国
+      - 新加坡
+      - 台湾
+      - 韩国
+      - 澳大利亚
+      - 印度尼西亚
+      - 印度
+      - 加拿大
+      - 德国
+      - 英国
+      - 法国
+      - 荷兰
+      - 西班牙
+      - 俄罗斯
+      - 乌克兰
+      - 土耳其
+      - 挪威
+      - 瑞士
+      - 瑞典
+      - 爱尔兰
+      - 菲律宾
+      - 越南
+      - 泰国
+      - 马来西亚
+      - 低倍率节点
+      - 高倍率节点
+      - 家宽节点
+      - 其他节点
+  - timeout: 5000
+    url: https://www.apple.com/library/test/success.html
+    max-failed-times: 3
+    empty-fallback: REJECT
+    type: select
+    name: PikPak大流量直连
+    icon: https://fastly.jsdelivr.net/gh/dgn0md/myProxyRules@main/Icons/svg/common/PikPak.svg
+    proxies:
+      - 直连
+      - 默认代理
+      - 手动选择
+      - 自动选择ex(大陆&香港)
+      - 香港
+      - 日本
+      - 美国
+      - 新加坡
+      - 台湾
+      - 韩国
+      - 澳大利亚
+      - 印度尼西亚
+      - 印度
+      - 加拿大
+      - 德国
+      - 英国
+      - 法国
+      - 荷兰
+      - 西班牙
+      - 俄罗斯
+      - 乌克兰
+      - 土耳其
+      - 挪威
+      - 瑞士
+      - 瑞典
+      - 爱尔兰
+      - 菲律宾
+      - 越南
+      - 泰国
+      - 马来西亚
+      - 低倍率节点
+      - 高倍率节点
+      - 家宽节点
+      - 其他节点
   - timeout: 5000
     url: https://www.apple.com/library/test/success.html
     max-failed-times: 3
@@ -2366,6 +2492,27 @@ rule-providers:
     behavior: classical
     url: https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Rules/apple_siri_domains.list
     path: ./ruleset/apple_siri_domains.list
+  microsoft_bulk_direct:
+    type: http
+    format: text
+    interval: 86400
+    behavior: classical
+    url: https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Rules/microsoft_bulk_direct.list
+    path: ./ruleset/microsoft_bulk_direct.list
+  overseas_games_bulk_direct:
+    type: http
+    format: text
+    interval: 86400
+    behavior: classical
+    url: https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Rules/overseas_games_bulk_direct.list
+    path: ./ruleset/overseas_games_bulk_direct.list
+  pikpak_bulk_direct:
+    type: http
+    format: text
+    interval: 86400
+    behavior: classical
+    url: https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Rules/pikpak_bulk_direct.list
+    path: ./ruleset/pikpak_bulk_direct.list
   googlefcm:
     type: http
     format: mrs
@@ -2504,14 +2651,6 @@ rule-providers:
     behavior: classical
     url: https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Rules/overseas_games_cdn_regex.list
     path: ./ruleset/overseas_games_cdn_regex.list
-  game_platforms_download_cn:
-    type: http
-    format: mrs
-    interval: 86400
-    behavior: domain
-    url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geosite/category-game-platforms-download@cn.mrs
-    path: ./ruleset/game_platforms_download_cn.mrs
-    path-in-bundle: geo/geosite/category-game-platforms-download@cn.mrs
   tiktok:
     type: http
     format: mrs
@@ -3070,13 +3209,6 @@ rule-providers:
     interval: 86400
     url: https://ruleset.skk.moe/Clash/non_ip/domestic_cdn.txt
     path: ./ruleset/dns_domestic_cdn.list
-  dns_microsoft_cdn:
-    type: http
-    behavior: classical
-    format: text
-    interval: 86400
-    url: https://ruleset.skk.moe/Clash/non_ip/microsoft_cdn.txt
-    path: ./ruleset/dns_microsoft_cdn.list
 rules:
   - DST-PORT,53,内置DNS
   - DST-PORT,853,REJECT
@@ -3101,11 +3233,16 @@ rules:
   - RULE-SET,httpdns,AdBlock
   - AND,((RULE-SET,httpdns),(NETWORK,UDP),(DST-PORT,443)),REJECT
   - RULE-SET,private,直连
+  - RULE-SET,microsoft_bulk_direct,微软大流量直连
+  - AND,((RULE-SET,microsoft_bulk_direct),(NETWORK,UDP),(DST-PORT,443)),REJECT
+  - RULE-SET,overseas_games_bulk_direct,海外游戏大流量直连
+  - AND,((RULE-SET,overseas_games_bulk_direct),(NETWORK,UDP),(DST-PORT,443)),REJECT
+  - RULE-SET,pikpak_bulk_direct,PikPak大流量直连
+  - AND,((RULE-SET,pikpak_bulk_direct),(NETWORK,UDP),(DST-PORT,443)),REJECT
   - RULE-SET,synology,直连
   - RULE-SET,nvidia_cn,直连
   - RULE-SET,microsoft_cn,直连
   - RULE-SET,domestic_custom_domains,直连
-  - RULE-SET,dns_microsoft_cdn,直连
   - RULE-SET,googlefcm,FCM
   - AND,((RULE-SET,googlefcm),(NETWORK,UDP),(DST-PORT,443)),REJECT
   - RULE-SET,googlefcm_device,FCM
@@ -3130,7 +3267,6 @@ rules:
   - AND,((RULE-SET,telegram),(NETWORK,UDP),(DST-PORT,443)),REJECT
   - RULE-SET,telegram_cdn_regex,Telegram
   - AND,((RULE-SET,telegram_cdn_regex),(NETWORK,UDP),(DST-PORT,443)),REJECT
-  - RULE-SET,game_platforms_download_cn,直连
   - RULE-SET,overseas_games,海外游戏
   - AND,((RULE-SET,overseas_games),(NETWORK,UDP),(DST-PORT,443)),REJECT
   - RULE-SET,overseas_games_cdn_regex,海外游戏

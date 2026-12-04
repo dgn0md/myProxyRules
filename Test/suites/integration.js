@@ -150,8 +150,10 @@ function runIntegrationTests(h, api, fx, loadScript, scriptFile) {
     h.assert(!out.dns['nameserver-policy']['rule-set:cn']);
     const policyKeys = Object.keys(out.dns['nameserver-policy']);
     h.assert(policyKeys.some((k) => k.startsWith('rule-set:') && k.includes('dns_domestic_cdn')));
-    h.assert(policyKeys.some((k) => k.startsWith('rule-set:') && k.includes('dns_microsoft_cdn')));
-    h.assert(policyKeys.some((k) => k.startsWith('rule-set:') && k.includes('game_platforms_download_cn')));
+    h.assert(policyKeys.some((k) => k.startsWith('rule-set:') && k.includes('microsoft_bulk_direct')));
+    h.assert(policyKeys.some((k) => k.startsWith('rule-set:') && k.includes('overseas_games_bulk_direct')));
+    h.assert(policyKeys.some((k) => k.startsWith('rule-set:') && k.includes('pikpak_bulk_direct')));
+    h.assert(!policyKeys.some((k) => k.includes('dns_microsoft_cdn') || k.includes('game_platforms_download_cn')));
   });
   h.test('节点 hosts 映射改写为 server，不再复制 hosts', () => {
     const out = api.main(fx.typicalSubscription());

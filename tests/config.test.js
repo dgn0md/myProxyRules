@@ -453,7 +453,12 @@ test('domestic vendor DNS policies follow the route toggle and match domestic se
       }).config;
       for (const field of ['nameserver', 'default-nameserver', 'proxy-server-nameserver', 'fake-ip-filter'])
         assert.deepEqual(config.dns[field], baseline.dns[field]);
-      for (const provider of ['dns_domestic_cdn', 'dns_microsoft_cdn'])
+      for (const provider of [
+        'dns_domestic_cdn',
+        'microsoft_bulk_direct',
+        'overseas_games_bulk_direct',
+        'pikpak_bulk_direct',
+      ])
         assert.deepEqual(policyForRuleSet(config, provider), policyForRuleSet(baseline, provider));
       const enabled = options.国内服务优先直连 !== false;
       const vendorsRule = 'RULE-SET,domestic_vendors,直连';
@@ -1127,7 +1132,13 @@ test('global QUIC rejection covers Siri and preserves direct exceptions and DNS'
     const [payload] = providerPayload(config, 'block_foreign_quic');
     assert.ok(payload.startsWith('AND,((NETWORK,UDP),(DST-PORT,443),(NOT,'));
     assert.ok(payload.includes('(RULE-SET,cn)'));
-    assert.ok(payload.includes('(RULE-SET,apple_bulk_direct)'));
+    for (const provider of [
+      'apple_bulk_direct',
+      'microsoft_bulk_direct',
+      'overseas_games_bulk_direct',
+      'pikpak_bulk_direct',
+    ])
+      assert.ok(payload.includes(`(RULE-SET,${provider})`), `missing QUIC exemption for ${provider}`);
     assert.ok(!payload.includes('apple_download_direct_cdn_regex'));
     for (const rule of config.rules.filter((rule) => /,直连(?:,no-resolve)?$/.test(rule)))
       assert.ok(payload.includes(`(${rule.replace(/,直连(?=,no-resolve$|$)/, '')})`), rule);
@@ -1154,6 +1165,21 @@ test('global QUIC rejection covers Siri and preserves direct exceptions and DNS'
       settings: { options: { [appleBulkDirectOption]: false, 国内服务优先直连: false, 拦截代理QUIC: true } },
     }).config;
     assert.doesNotMatch(providerPayload(noAppleDirect, 'block_foreign_quic')[0], /apple_bulk_direct/);
+
+    const noServiceBulkDirect = build({
+      subscription,
+      settings: {
+        options: {
+          微软大流量直连: false,
+          海外游戏大流量直连: false,
+          PikPak大流量直连: false,
+          拦截代理QUIC: true,
+        },
+      },
+    }).config;
+    const noServiceBulkPayload = providerPayload(noServiceBulkDirect, 'block_foreign_quic')[0];
+    assert.doesNotMatch(noServiceBulkPayload, /microsoft_bulk_direct|overseas_games_bulk_direct|pikpak_bulk_direct/);
+    assert.match(noServiceBulkPayload, /apple_bulk_direct/);
 
     const siriOff = build({
       subscription,
@@ -1569,8 +1595,13 @@ test('modular and inline domain rule-sets honor mainland DNS and service-specifi
       if (!isInlineDomain && !isRepoRuleSet) continue;
       const group = groups.get(target);
       if (target !== '直连' && !group) continue;
-      const isAppleBulkDirect = providerName === 'apple_bulk_direct';
-      const dnsTarget = isAppleBulkDirect ? '直连' : /^apple(?:_|$)/.test(providerName) ? siriAiGroup : target;
+      const isBulkDirect = [
+        'apple_bulk_direct',
+        'microsoft_bulk_direct',
+        'overseas_games_bulk_direct',
+        'pikpak_bulk_direct',
+      ].includes(providerName);
+      const dnsTarget = isBulkDirect ? '直连' : /^apple(?:_|$)/.test(providerName) ? siriAiGroup : target;
       const dnsGroup = groups.get(dnsTarget);
       const policy = policyForRuleSet(config, providerName);
       assert.ok(policy, `missing nameserver-policy for ${rule}`);
@@ -1841,7 +1872,8 @@ test('AI, Google, TikTok, Meta and Siri AI expose only eligible country groups a
 
 test('domestic DNS policy covers explicit direct routes, geolocation-cn and default dynamic whitelists', () => {
   const domesticResolvers = domesticDnsResolvers;
-  const defaultWhitelists = ['dns_domestic_cdn', 'dns_microsoft_cdn'];
+  const defaultWhitelists = ['dns_domestic_cdn'];
+  const serviceBulkDirectProviders = ['microsoft_bulk_direct', 'overseas_games_bulk_direct', 'pikpak_bulk_direct'];
   for (const subscription of [undefined, clean()]) {
     const config = build({
       subscription,
@@ -1852,7 +1884,14 @@ test('domestic DNS policy covers explicit direct routes, geolocation-cn and defa
     graph(config);
     assert.equal(config.dns['direct-nameserver'], undefined);
     assert.equal(config.dns['direct-nameserver-follow-policy'], undefined);
-    for (const provider of ['cn', 'douyin', 'microsoft_cn', 'apple_cn', 'game_platforms_download_cn'])
+    for (const provider of [
+      'cn',
+      'douyin',
+      'microsoft_cn',
+      'apple_cn',
+      'dns_microsoft_cdn',
+      'game_platforms_download_cn',
+    ])
       assert.equal(policyForRuleSet(config, provider), undefined, `${provider} must not retain a stale policy`);
     assert.deepEqual(policyForRuleSet(config, 'geolocation-cn'), domesticResolvers);
     assert.ok(!config.dns['fake-ip-filter'].includes('rule-set:cn'));
@@ -1864,15 +1903,24 @@ test('domestic DNS policy covers explicit direct routes, geolocation-cn and defa
       assert.ok(config.rules.includes(`RULE-SET,${name},直连`), `default ${name} should add a direct route`);
       assert.deepEqual(policyForRuleSet(config, name), domesticResolvers);
     }
+    for (const name of serviceBulkDirectProviders) {
+      assert.ok(config['rule-providers'][name], `missing bulk-direct provider ${name}`);
+      assert.deepEqual(policyForRuleSet(config, name), domesticResolvers);
+    }
   }
   const config = build().config;
+  assert.equal(config['rule-providers'].dns_microsoft_cdn, undefined);
+  assert.equal(config['rule-providers'].game_platforms_download_cn, undefined);
   const keys = Object.keys(config.dns['nameserver-policy']);
-  const msCdnKey = policyKeyForRuleSet(config, 'dns_microsoft_cdn');
-  const gameDownloadCnKey = policyKeyForRuleSet(config, 'game_platforms_download_cn');
+  const msBulkKey = policyKeyForRuleSet(config, 'microsoft_bulk_direct');
+  const gameBulkKey = policyKeyForRuleSet(config, 'overseas_games_bulk_direct');
+  const pikpakBulkKey = policyKeyForRuleSet(config, 'pikpak_bulk_direct');
   const domesticCdnKey = policyKeyForRuleSet(config, 'dns_domestic_cdn');
-  assert.ok(keys.indexOf(policyKeyForRuleSet(config, 'apple_siri_domains')) < keys.indexOf(msCdnKey));
-  assert.ok(keys.indexOf(msCdnKey) < keys.indexOf(policyKeyForRuleSet(config, 'microsoft')));
-  assert.ok(keys.indexOf(gameDownloadCnKey) < keys.indexOf(policyKeyForRuleSet(config, 'overseas_games')));
+  assert.ok(keys.indexOf(policyKeyForRuleSet(config, 'apple_siri_domains')) < keys.indexOf(msBulkKey));
+  assert.ok(keys.indexOf(msBulkKey) < keys.indexOf(policyKeyForRuleSet(config, 'microsoft')));
+  assert.ok(keys.indexOf(gameBulkKey) < keys.indexOf(policyKeyForRuleSet(config, 'microsoft')));
+  assert.ok(keys.indexOf(gameBulkKey) < keys.indexOf(policyKeyForRuleSet(config, 'overseas_games')));
+  assert.ok(keys.indexOf(pikpakBulkKey) < keys.indexOf(policyKeyForRuleSet(config, 'pikpak')));
   assert.ok(keys.indexOf(policyKeyForRuleSet(config, 'google')) < keys.indexOf(domesticCdnKey));
   assert.ok(keys.indexOf(policyKeyForRuleSet(config, 'ai')) < keys.indexOf(domesticCdnKey));
   assert.ok(keys.indexOf(domesticCdnKey) < keys.indexOf(policyKeyForRuleSet(config, 'geolocation-!cn')));
@@ -1885,8 +1933,9 @@ test('domestic DNS policy covers explicit direct routes, geolocation-cn and defa
       keys.indexOf(policyKeyForRuleSet(config, 'geolocation-cn')),
   );
   for (const provider of [
-    'dns_microsoft_cdn',
-    'game_platforms_download_cn',
+    'microsoft_bulk_direct',
+    'overseas_games_bulk_direct',
+    'pikpak_bulk_direct',
     'dns_domestic_cdn',
     'domestic_vendors',
     'geolocation-cn',
@@ -1922,12 +1971,17 @@ test('every routed domain rule-set uses its configured DNS egress group', () => 
   for (const [providerName, target] of expectedPolicies) {
     const dns = policyForRuleSet(config, providerName);
     assert.ok(dns, `missing DNS egress for rule-set:${providerName} → ${target}`);
-    const dnsTarget =
-      providerName === 'apple_bulk_direct' || providerName === 'apple_download_direct_cdn_regex'
-        ? '直连'
-        : /^apple(?:_|$)/.test(providerName)
-          ? siriAiGroup
-          : target;
+    const dnsTarget = [
+      'apple_bulk_direct',
+      'apple_download_direct_cdn_regex',
+      'microsoft_bulk_direct',
+      'overseas_games_bulk_direct',
+      'pikpak_bulk_direct',
+    ].includes(providerName)
+      ? '直连'
+      : /^apple(?:_|$)/.test(providerName)
+        ? siriAiGroup
+        : target;
     const dnsTargetGroup = config['proxy-groups'].find((group) => group.name === dnsTarget);
     if (
       dnsTargetGroup?.proxies.length &&
@@ -2604,17 +2658,44 @@ test('anti-DNS-leak hardening blocks DoT/DoQ 853, Firefox DoH canary, aligns STU
         config.rules.indexOf('RULE-SET,geolocation-!cn,默认代理'),
       'category-stun must precede geolocation-!cn',
     );
-    assert.ok(config.rules.includes('RULE-SET,dns_microsoft_cdn,直连'));
-    assert.ok(
-      config.rules.indexOf('RULE-SET,dns_microsoft_cdn,直连') < config.rules.indexOf('RULE-SET,microsoft,Microsoft'),
-      'dns_microsoft_cdn must precede Microsoft so direct CDN downloads short-circuit first',
-    );
-    assert.ok(config.rules.includes('RULE-SET,game_platforms_download_cn,直连'));
-    assert.ok(
-      config.rules.indexOf('RULE-SET,game_platforms_download_cn,直连') <
-        config.rules.indexOf('RULE-SET,overseas_games,海外游戏'),
-      'game_platforms_download_cn must precede overseas_games so mainland game downloads short-circuit first',
-    );
+    assert.ok(!config.rules.includes('RULE-SET,dns_microsoft_cdn,直连'));
+    assert.ok(!config.rules.includes('RULE-SET,game_platforms_download_cn,直连'));
+    for (const [groupName, providerName, optionName, targetRules] of [
+      [
+        '微软大流量直连',
+        'microsoft_bulk_direct',
+        '微软大流量直连',
+        ['RULE-SET,microsoft_cn,直连', 'RULE-SET,microsoft,Microsoft'],
+      ],
+      [
+        '海外游戏大流量直连',
+        'overseas_games_bulk_direct',
+        '海外游戏大流量直连',
+        ['RULE-SET,microsoft_cn,直连', 'RULE-SET,microsoft,Microsoft', 'RULE-SET,overseas_games,海外游戏'],
+      ],
+      ['PikPak大流量直连', 'pikpak_bulk_direct', 'PikPak大流量直连', ['RULE-SET,pikpak,PikPak']],
+    ]) {
+      assert.equal(config['proxy-groups'].find((g) => g.name === groupName).proxies[0], '直连');
+      const rule = `RULE-SET,${providerName},${groupName}`;
+      assert.ok(config.rules.includes(rule), `missing ${rule}`);
+      assert.ok(config.rules.indexOf('RULE-SET,category-ads-all,AdBlock') < config.rules.indexOf(rule));
+      assert.ok(config.rules.indexOf('RULE-SET,private,直连') < config.rules.indexOf(rule));
+      for (const targetRule of targetRules) {
+        assert.ok(config.rules.indexOf(rule) < config.rules.indexOf(targetRule), `${rule} must precede ${targetRule}`);
+      }
+      assert.equal(config['rule-providers'][providerName].type, 'http');
+      assert.equal(config['rule-providers'][providerName].format, 'text');
+      assert.equal(config['rule-providers'][providerName].behavior, 'classical');
+      assert.equal(
+        config['rule-providers'][providerName].url,
+        `https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Rules/${providerName}.list`,
+      );
+      const disabled = build({ settings: { options: { [optionName]: false } } }).config;
+      assert.ok(!disabled['proxy-groups'].some((g) => g.name === groupName));
+      assert.ok(!disabled.rules.includes(rule));
+      assert.equal(disabled['rule-providers'][providerName], undefined);
+      assert.equal(policyForRuleSet(disabled, providerName), undefined);
+    }
     assert.ok(config.rules.includes('RULE-SET,tracker,BT/PT'));
     assert.ok(config.rules.includes('RULE-SET,category-ads-all,AdBlock'));
     assert.ok(config.rules.includes('RULE-SET,httpdns,AdBlock'));

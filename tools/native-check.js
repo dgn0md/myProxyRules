@@ -186,7 +186,14 @@ async function run() {
       ['swcdn.apple.com', '美国', 'apple_bulk_direct'],
       ['updates.cdn-apple.com', '美国', 'apple_bulk_direct'],
     ];
-    for (const [host] of [...CASES, ...appleTrialCases]) config.hosts[host] = '127.0.0.1';
+    const serviceBulkTrialCases = [
+      ['officecdn.microsoft.com', '美国', 'microsoft_bulk_direct'],
+      ['download.windowsupdate.com', '美国', 'microsoft_bulk_direct'],
+      ['assets1.xboxlive.cn', '美国', 'overseas_games_bulk_direct'],
+      ['xvcf1.xboxlive.com', '美国', 'overseas_games_bulk_direct'],
+      ['dl-a10b-probe.mypikpak.com', '美国', 'pikpak_bulk_direct'],
+    ];
+    for (const [host] of [...CASES, ...appleTrialCases, ...serviceBulkTrialCases]) config.hosts[host] = '127.0.0.1';
     config.hosts[appleTvSample] = '127.0.0.1';
     for (const host of appleProxy.hosts) config.hosts[host] = '127.0.0.1';
     for (const host of publicTrackerCandidates) config.hosts[host] = '127.0.0.1';
@@ -300,6 +307,9 @@ async function run() {
       assert.equal(proxies.AppleProxy.now, '美国');
       assert.equal(proxies['Siri Ai/Apple Intelligence'].now, '美国');
       assert.equal(proxies['苹果大流量直连'].now, '直连');
+      assert.equal(proxies['微软大流量直连'].now, '直连');
+      assert.equal(proxies['海外游戏大流量直连'].now, '直连');
+      assert.equal(proxies['PikPak大流量直连'].now, '直连');
       assert.equal(proxies.Microsoft.now, '默认代理');
       assert.equal(proxies.FCM.now, '默认代理');
       assert.equal(proxies.Google.now, '美国');
@@ -354,6 +364,23 @@ async function run() {
         ],
       });
       assert.equal(downloadFallbackRoutes.length, 2);
+      const serviceBulkOff = build({
+        settings: { options: { 微软大流量直连: false, 海外游戏大流量直连: false, PikPak大流量直连: false } },
+      }).config;
+      await reloadRules(serviceBulkOff.rules, 'service bulk direct disabled fallback');
+      const serviceBulkFallbackRoutes = await verifyRouting({
+        port: proxyPort,
+        sinkPort: local.sinkPort,
+        track: local.track,
+        api,
+        cases: [
+          ['officecdn-microsoft-com.akamaized.net', 'Microsoft', 'microsoft'],
+          ['epicgames-download1.akamaized.net', '海外游戏', 'overseas_games_cdn_regex'],
+          ['cache1-sha1.steamcontent.com', '海外游戏', 'overseas_games'],
+          ['dl-a10b-probe.mypikpak.com', 'PikPak', 'pikpak'],
+        ],
+      });
+      assert.equal(serviceBulkFallbackRoutes.length, 4);
       await reloadRules(config.rules, 'default Apple download routing');
       for (const [group, member] of selections) {
         if (!proxies[group]?.all?.includes(member)) throw new Error(`${group} 不包含 ${member}`);
@@ -409,12 +436,28 @@ async function run() {
         api,
         cases: appleTrialCases,
       });
+      for (const bulkGroup of ['微软大流量直连', '海外游戏大流量直连', 'PikPak大流量直连']) {
+        const res = await fetch(`http://127.0.0.1:${port}/proxies/${encodeURIComponent(bulkGroup)}`, {
+          method: 'PUT',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ name: '美国' }),
+        });
+        assert.equal(res.status, 204, `cannot select ${bulkGroup} proxy for trial`);
+      }
+      const serviceBulkTrial = await verifyRouting({
+        port: proxyPort,
+        sinkPort: local.sinkPort,
+        track: local.track,
+        api,
+        cases: serviceBulkTrialCases,
+      });
       const dnsPolicies = await verifyAppleDnsPolicy(api);
       fs.writeFileSync(path.join(temp, 'routes.json'), JSON.stringify(routes, null, 2));
       fs.writeFileSync(path.join(temp, 'public-tracker.json'), JSON.stringify(publicTrackerRoutes, null, 2));
       fs.writeFileSync(path.join(temp, 'apple-tv.json'), JSON.stringify(appleTvRoute, null, 2));
       fs.writeFileSync(path.join(temp, 'apple-proxy.json'), JSON.stringify(appleProxyRoute, null, 2));
       fs.writeFileSync(path.join(temp, 'apple-trial.json'), JSON.stringify(appleTrial, null, 2));
+      fs.writeFileSync(path.join(temp, 'service-bulk-trial.json'), JSON.stringify(serviceBulkTrial, null, 2));
       fs.writeFileSync(path.join(temp, 'dns-policies.json'), JSON.stringify(dnsPolicies, null, 2));
       fs.writeFileSync(path.join(temp, 'providers.json'), JSON.stringify(providers, null, 2));
       console.log(

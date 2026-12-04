@@ -1,0 +1,34 @@
+# myProxyRules 自维护微软大流量直连规则集
+# 合并原 Sukka microsoft_cdn 并补齐 Windows ISO / Office C2R / Visual Studio / 符号包与 Akamai CNAME 下载数据面。
+# 严格剔除 OneDrive/SharePoint 国际版（GFW 阻断）、Azure 全局 Blob、更新元数据目录（fe3*.delivery.mp.microsoft.com）、商店目录与登录认证域。
+
+# --- Windows Update / Delivery Optimization / Store / 通用软件下载 ---
+DOMAIN-SUFFIX,download.windowsupdate.com
+DOMAIN-SUFFIX,ctldl.windowsupdate.com
+DOMAIN-SUFFIX,dl.delivery.mp.microsoft.com
+DOMAIN,download.microsoft.com
+DOMAIN,msdl.microsoft.com
+DOMAIN-SUFFIX,storeedge.microsoft.com
+DOMAIN,storeedgefd.dsx.mp.microsoft.com
+DOMAIN-SUFFIX,sdx.microsoft.com
+
+# --- Microsoft PRSS（Windows ISO / VSCode / Surface / MSDN 等官方二进制下载）& Visual Studio ---
+DOMAIN-SUFFIX,download.prss.microsoft.com
+DOMAIN-SUFFIX,downloads.prss.microsoft.com
+DOMAIN-SUFFIX,download.visualstudio.microsoft.com
+
+# --- Office Click-to-Run / Teams 静态与安装包 CDN ---
+DOMAIN-SUFFIX,officecdn.microsoft.com
+DOMAIN,officecdn-microsoft-com.akamaized.net
+DOMAIN-SUFFIX,b.c2r.ts.cdn.office.net
+DOMAIN-SUFFIX,f.c2r.ts.cdn.office.net
+DOMAIN,res.cdn.office.net
+DOMAIN,res-1.cdn.office.net
+DOMAIN,res-2.cdn.office.net
+DOMAIN,res-h3.public.cdn.office.net
+DOMAIN,shell.cdn.office.net
+DOMAIN,statics.teams.cdn.office.net
+
+# --- Microsoft 下载 CDN Akamai CNAME 正则 ---
+DOMAIN-REGEX,^(?:officecdn|download)\.(?:microsoft|windowsupdate)\.com\.(?:edgesuite|edgekey|akamaized|akadns)\.net$
+DOMAIN-REGEX,^(?:[a-z0-9-]+\.)?dl\.delivery\.mp\.microsoft\.com\.(?:edgesuite|edgekey|akamaized|akadns)\.net$

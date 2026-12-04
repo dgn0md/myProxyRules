@@ -204,6 +204,9 @@ test('inline domain rule-sets expand into native client rules and Quantumult X D
     assert.ok(!text.includes('apple_cn.conf'));
     assert.ok(!text.includes('Other Apple Service'));
     assert.match(text, /^苹果大流量直连 = select, 直连,/m);
+    assert.match(text, /^微软大流量直连 = select, 直连,/m);
+    assert.match(text, /^海外游戏大流量直连 = select, 直连,/m);
+    assert.match(text, /^PikPak大流量直连 = select, 直连,/m);
     for (const host of siriApiHosts)
       assert.ok(text.includes(`DOMAIN,${host},Siri Ai/Apple Intelligence`), `${host} missing from native rules`);
     for (const host of appleProxyHosts)
@@ -213,6 +216,14 @@ test('inline domain rule-sets expand into native client rules and Quantumult X D
     assert.ok(text.includes('DOMAIN-SUFFIX,blobstore.apple.com,苹果大流量直连'));
     assert.ok(text.includes('DOMAIN,cvws.icloud-content.com,苹果大流量直连'));
     assert.ok(text.includes('DOMAIN,cvws.apple-dns.net,苹果大流量直连'));
+    assert.ok(text.includes('DOMAIN,dd-cdn.origin-apple.com.akadns.net,苹果大流量直连'));
+    assert.ok(text.includes('DOMAIN-SUFFIX,download.windowsupdate.com,微软大流量直连'));
+    assert.ok(text.includes('DOMAIN-SUFFIX,download.prss.microsoft.com,微软大流量直连'));
+    assert.ok(text.includes('DOMAIN,officecdn-microsoft-com.akamaized.net,微软大流量直连'));
+    assert.ok(text.includes('DOMAIN-SUFFIX,steamcontent.com,海外游戏大流量直连'));
+    assert.ok(text.includes('DOMAIN,xvcf1.xboxlive.com,海外游戏大流量直连'));
+    assert.ok(text.includes('DOMAIN-SUFFIX,dl.playstation.net,海外游戏大流量直连'));
+    assert.ok(text.includes('DOMAIN,download.epicgames.com,海外游戏大流量直连'));
     assert.ok(!text.includes('DOMAIN,is1-ssl.mzstatic.com,'));
     assert.ok(!text.includes('DOMAIN,p156-acsegateway.icloud.com,'));
     assert.ok(text.includes('DOMAIN-SUFFIX,issuer.apple.com,Siri Ai/Apple Intelligence'));
@@ -228,11 +239,17 @@ test('inline domain rule-sets expand into native client rules and Quantumult X D
   for (const text of [surge, shadowrocket, qx]) {
     assert.doesNotMatch(text, /COMPATIBILITY: omitted: block_foreign_quic /);
     assert.match(text, /COMPATIBILITY: omitted: apple_bulk_direct regex CNAME rules /);
+    assert.match(text, /COMPATIBILITY: omitted: microsoft_bulk_direct regex CNAME rules /);
+    assert.match(text, /COMPATIBILITY: omitted: overseas_games_bulk_direct regex CNAME rules /);
+    assert.match(text, /COMPATIBILITY: omitted: pikpak_bulk_direct regex CNAME rules /);
     assert.doesNotMatch(text, /^RULE-SET,block_foreign_quic,/m);
   }
   assert.ok(!qx.includes('apple_cn.conf'));
   assert.ok(!qx.includes('Other Apple Service'));
   assert.match(qx, /^static = 苹果大流量直连, 直连,/m);
+  assert.match(qx, /^static = 微软大流量直连, 直连,/m);
+  assert.match(qx, /^static = 海外游戏大流量直连, 直连,/m);
+  assert.match(qx, /^static = PikPak大流量直连, 直连,/m);
   for (const host of siriApiHosts)
     assert.ok(qx.includes(`host, ${host}, Siri Ai/Apple Intelligence`), `${host} missing from QX rules`);
   for (const host of appleProxyHosts)
@@ -242,6 +259,14 @@ test('inline domain rule-sets expand into native client rules and Quantumult X D
   assert.ok(qx.includes('host-suffix, blobstore.apple.com, 苹果大流量直连'));
   assert.ok(qx.includes('host, cvws.icloud-content.com, 苹果大流量直连'));
   assert.ok(qx.includes('host, cvws.apple-dns.net, 苹果大流量直连'));
+  assert.ok(qx.includes('host, dd-cdn.origin-apple.com.akadns.net, 苹果大流量直连'));
+  assert.ok(qx.includes('host-suffix, download.windowsupdate.com, 微软大流量直连'));
+  assert.ok(qx.includes('host-suffix, download.prss.microsoft.com, 微软大流量直连'));
+  assert.ok(qx.includes('host, officecdn-microsoft-com.akamaized.net, 微软大流量直连'));
+  assert.ok(qx.includes('host-suffix, steamcontent.com, 海外游戏大流量直连'));
+  assert.ok(qx.includes('host, xvcf1.xboxlive.com, 海外游戏大流量直连'));
+  assert.ok(qx.includes('host-suffix, dl.playstation.net, 海外游戏大流量直连'));
+  assert.ok(qx.includes('host, download.epicgames.com, 海外游戏大流量直连'));
   assert.ok(qx.includes('host-suffix, icloud-content.com, Siri Ai/Apple Intelligence'));
   assert.ok(qx.includes('/Apple/Apple.list, force-policy=AppleProxy, enabled=true'));
   assert.ok(!qx.includes('host, is1-ssl.mzstatic.com,'));

@@ -1,7 +1,7 @@
 # myProxyRules Mihomo 全量静态配置
 # 来源：最初基于 AIsouler/MyClash（commit 4861619be366c7bacabfed6d581bb8c450de1ca1），现由本项目独立维护。
 # 许可：MIT License；Copyright (c) 2026 dgn0md、AIsouler。
-# 最新 Raw SHA-256：6f485ff214f5a28ccb45dd1cbb2a502f44312bd9a84c9bfaae6c8bdaa1800c00
+# 最新 Raw SHA-256：36d45ab643f2dffe7919a9ca5c73959440a47b56b5b904c649b9c59e31d96506
 # Raw 配置：https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Config/mihomoConfig.yaml
 # CDN 配置：https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Config/mihomoConfig.cdn.yaml
 # 仅适用于 Mihomo。关闭客户端 DNS 覆写。第一次使用请填 proxy-providers.订阅.url。
@@ -21,7 +21,7 @@ x-myProxyRules:
     GitHub: true # GitHub代码托管平台
     Microsoft: true # Microsoft服务
     Telegram: true # Telegram通讯软件
-    海外游戏: true # 海外游戏平台与服务（含国内下载直连集）
+    海外游戏: true # 海外游戏平台与服务
     TikTok: true # TikTok视频平台
     Twitter: true # Twitter社交平台
     Meta: true # Meta服务
@@ -39,6 +39,9 @@ x-myProxyRules:
     Apple智能分流: true # PCC、Apple Intelligence、Siri、地区检测及部分共享端点，默认美国；无允许地区候选时拒绝
     AppleProxy: true # AppleProxy 精确/动态集合、通用 Apple 兜底与 Apple IP，默认美国并可选直连
     苹果大流量直连: true # 通过 Rules/apple_bulk_direct.list 独立维护 OS/App Store/Apple TV/iTunes/Apple Music 大文件下载与 iCloud 纯数据面（含区域 icloud-content.com 分片节点与 cvws）及全球/大陆 CDN CNAME 直连
+    微软大流量直连: true # 通过 Rules/microsoft_bulk_direct.list 独立维护 Windows/Office/PRSS/Store 下载数据面直连
+    海外游戏大流量直连: true # 通过 Rules/overseas_games_bulk_direct.list 独立维护 Steam/Xbox/Epic/PSN/主流游戏下载 CDN 直连
+    PikPak大流量直连: true # 通过 Rules/pikpak_bulk_direct.list 独立维护 PikPak 动态下载 CDN 直连
     严格DNS校验: true # 校验脚本生成的加密 DNS；不从机场配置继承 DNS
     国内服务优先直连: true # 保留 13 组国内厂商、+.cn 及非 Apple 国内直连集（与 Apple 分流解绑）
     TUN: true # 接管 DNS 所必需；关闭仅适合上级路由器已经接管 DNS 的环境
@@ -60,7 +63,7 @@ x-myProxyRules:
     链式代理: false # 是否启用链式代理（自定义节点作为落地节点，经“链式中转”策略组中转）
   customProxies: []
 dns:
-  # DNS：显式直连域名规则、苹果大流量直连（默认直连时）、geolocation-cn、国内服务 AND NOT 海外子集、.cn 后缀直连规则、白名单和代理节点域名引导使用阿里/腾讯 DoH；非下载/上传传输类 Apple 域名随 Siri 组解析，其他服务组目标经对应组选择出口；普通默认查询使用 Cloudflare 和 Google 的 HTTPS/TCP DoH。厂商与 .cn DNS policy 随国内服务优先直连开关启停。default-nameserver 使用阿里/腾讯 IP DoH 仅作域名端点启动解析。
+  # DNS：显式直连域名规则、各大流量直连组（苹果/微软/海外游戏/PikPak，默认直连时）、geolocation-cn、国内服务 AND NOT 海外子集、.cn 后缀直连规则、白名单和代理节点域名引导使用阿里/腾讯 DoH；非下载/上传传输类 Apple 域名随 Siri 组解析，其他服务组目标经对应组选择出口；普通默认查询使用 Cloudflare 和 Google 的 HTTPS/TCP DoH。厂商与 .cn DNS policy 随国内服务优先直连开关启停。default-nameserver 使用阿里/腾讯 IP DoH 仅作域名端点启动解析。
   enable: true
   ipv6: true
   use-hosts: true
@@ -95,7 +98,7 @@ dns:
       - https://cloudflare-dns.com/dns-query#Siri Ai/Apple Intelligence
       - https://dns.google/dns-query#Siri Ai/Apple Intelligence
     rule-set:category-ads-all,httpdns: rcode://name_error
-    rule-set:synology,nvidia_cn,microsoft_cn,domestic_custom_domains,dns_microsoft_cdn,googlefcm,googlefcm_device:
+    rule-set:microsoft_bulk_direct,overseas_games_bulk_direct,pikpak_bulk_direct,synology,nvidia_cn,microsoft_cn,domestic_custom_domains,googlefcm,googlefcm_device:
       - https://dns.alidns.com/dns-query#DIRECT
       - https://doh.pub/dns-query#DIRECT
     rule-set:youtube:
@@ -116,9 +119,6 @@ dns:
     rule-set:telegram,telegram_cdn_regex:
       - https://cloudflare-dns.com/dns-query#Telegram
       - https://dns.google/dns-query#Telegram
-    rule-set:game_platforms_download_cn:
-      - https://dns.alidns.com/dns-query#DIRECT
-      - https://doh.pub/dns-query#DIRECT
     rule-set:overseas_games,overseas_games_cdn_regex:
       - https://cloudflare-dns.com/dns-query#海外游戏
       - https://dns.google/dns-query#海外游戏
@@ -256,6 +256,9 @@ proxy-groups:
       - 默认代理
       - 手动选择
       - 自动选择ex(大陆&香港)
+      - 微软大流量直连
+      - 海外游戏大流量直连
+      - PikPak大流量直连
       - FCM
       - YouTube
       - AI
@@ -408,6 +411,132 @@ proxy-groups:
     name: 自动选择ex(大陆&香港)
     exclude-filter: (?i)(🇭🇰|香港|\b(H​*K|H​*K​*G)\b|hong\s*kong|🇨🇳|大陆|内地|\b(C​*N|C​*H​*N|P​*R​*C)\b|\bChina\b|\bMainland\b|(官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z]+(\/\S*)?))
     include-all-providers: true
+  - timeout: 5000
+    url: https://www.apple.com/library/test/success.html
+    max-failed-times: 3
+    empty-fallback: REJECT
+    type: select
+    name: 微软大流量直连
+    icon: https://fastly.jsdelivr.net/gh/dgn0md/myProxyRules@main/Icons/svg/common/Microsoft.svg
+    proxies:
+      - 直连
+      - 默认代理
+      - 手动选择
+      - 自动选择ex(大陆&香港)
+      - 香港
+      - 日本
+      - 美国
+      - 新加坡
+      - 台湾
+      - 韩国
+      - 澳大利亚
+      - 印度尼西亚
+      - 印度
+      - 加拿大
+      - 德国
+      - 英国
+      - 法国
+      - 荷兰
+      - 西班牙
+      - 俄罗斯
+      - 乌克兰
+      - 土耳其
+      - 挪威
+      - 瑞士
+      - 瑞典
+      - 爱尔兰
+      - 菲律宾
+      - 越南
+      - 泰国
+      - 马来西亚
+      - 低倍率节点
+      - 高倍率节点
+      - 家宽节点
+      - 其他节点
+  - timeout: 5000
+    url: https://www.apple.com/library/test/success.html
+    max-failed-times: 3
+    empty-fallback: REJECT
+    type: select
+    name: 海外游戏大流量直连
+    icon: https://fastly.jsdelivr.net/gh/dgn0md/myProxyRules@main/Icons/svg/common/Game.svg
+    proxies:
+      - 直连
+      - 默认代理
+      - 手动选择
+      - 自动选择ex(大陆&香港)
+      - 香港
+      - 日本
+      - 美国
+      - 新加坡
+      - 台湾
+      - 韩国
+      - 澳大利亚
+      - 印度尼西亚
+      - 印度
+      - 加拿大
+      - 德国
+      - 英国
+      - 法国
+      - 荷兰
+      - 西班牙
+      - 俄罗斯
+      - 乌克兰
+      - 土耳其
+      - 挪威
+      - 瑞士
+      - 瑞典
+      - 爱尔兰
+      - 菲律宾
+      - 越南
+      - 泰国
+      - 马来西亚
+      - 低倍率节点
+      - 高倍率节点
+      - 家宽节点
+      - 其他节点
+  - timeout: 5000
+    url: https://www.apple.com/library/test/success.html
+    max-failed-times: 3
+    empty-fallback: REJECT
+    type: select
+    name: PikPak大流量直连
+    icon: https://fastly.jsdelivr.net/gh/dgn0md/myProxyRules@main/Icons/svg/common/PikPak.svg
+    proxies:
+      - 直连
+      - 默认代理
+      - 手动选择
+      - 自动选择ex(大陆&香港)
+      - 香港
+      - 日本
+      - 美国
+      - 新加坡
+      - 台湾
+      - 韩国
+      - 澳大利亚
+      - 印度尼西亚
+      - 印度
+      - 加拿大
+      - 德国
+      - 英国
+      - 法国
+      - 荷兰
+      - 西班牙
+      - 俄罗斯
+      - 乌克兰
+      - 土耳其
+      - 挪威
+      - 瑞士
+      - 瑞典
+      - 爱尔兰
+      - 菲律宾
+      - 越南
+      - 泰国
+      - 马来西亚
+      - 低倍率节点
+      - 高倍率节点
+      - 家宽节点
+      - 其他节点
   - timeout: 5000
     url: https://www.apple.com/library/test/success.html
     max-failed-times: 3
@@ -2427,6 +2556,27 @@ rule-providers:
     behavior: classical
     url: https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Rules/apple_siri_domains.list
     path: ./ruleset/apple_siri_domains.list
+  microsoft_bulk_direct:
+    type: http
+    format: text
+    interval: 86400
+    behavior: classical
+    url: https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Rules/microsoft_bulk_direct.list
+    path: ./ruleset/microsoft_bulk_direct.list
+  overseas_games_bulk_direct:
+    type: http
+    format: text
+    interval: 86400
+    behavior: classical
+    url: https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Rules/overseas_games_bulk_direct.list
+    path: ./ruleset/overseas_games_bulk_direct.list
+  pikpak_bulk_direct:
+    type: http
+    format: text
+    interval: 86400
+    behavior: classical
+    url: https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Rules/pikpak_bulk_direct.list
+    path: ./ruleset/pikpak_bulk_direct.list
   googlefcm:
     type: http
     format: mrs
@@ -2565,14 +2715,6 @@ rule-providers:
     behavior: classical
     url: https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Rules/overseas_games_cdn_regex.list
     path: ./ruleset/overseas_games_cdn_regex.list
-  game_platforms_download_cn:
-    type: http
-    format: mrs
-    interval: 86400
-    behavior: domain
-    url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geosite/category-game-platforms-download@cn.mrs
-    path: ./ruleset/game_platforms_download_cn.mrs
-    path-in-bundle: geo/geosite/category-game-platforms-download@cn.mrs
   tiktok:
     type: http
     format: mrs
@@ -3131,15 +3273,8 @@ rule-providers:
     interval: 86400
     url: https://ruleset.skk.moe/Clash/non_ip/domestic_cdn.txt
     path: ./ruleset/dns_domestic_cdn.list
-  dns_microsoft_cdn:
-    type: http
-    behavior: classical
-    format: text
-    interval: 86400
-    url: https://ruleset.skk.moe/Clash/non_ip/microsoft_cdn.txt
-    path: ./ruleset/dns_microsoft_cdn.list
 rules:
-  # 顺序：DNS 接管 → 代理 QUIC 拒绝（豁免国内、显式直连与默认直连的 苹果大流量直连）→ 苹果大流量直连/Siri/AppleProxy 精确入口 → 广告/国内前置直连/服务域名 → 通用 Apple 兜底（AppleProxy）→ 国内 CDN/国内厂商/海外域名 → Apple IP → 私网 IP → 其他服务 IP → CN IP → 兜底。
+  # 顺序：DNS 接管 → 代理 QUIC 拒绝（豁免国内、显式直连与默认直连的大流量直连组）→ 苹果大流量直连/Siri/AppleProxy 精确入口 → 广告 → 私网 → 微软/海外游戏/PikPak大流量直连 → 国内前置直连/服务域名 → 通用 Apple 兜底（AppleProxy）→ 国内 CDN/国内厂商/海外域名 → Apple IP → 私网 IP → 其他服务 IP → CN IP → 兜底。
   - DST-PORT,53,内置DNS
   - DST-PORT,853,REJECT
   - RULE-SET,apple_bulk_direct,苹果大流量直连
@@ -3163,11 +3298,16 @@ rules:
   - RULE-SET,httpdns,AdBlock
   - AND,((RULE-SET,httpdns),(NETWORK,UDP),(DST-PORT,443)),REJECT
   - RULE-SET,private,直连
+  - RULE-SET,microsoft_bulk_direct,微软大流量直连
+  - AND,((RULE-SET,microsoft_bulk_direct),(NETWORK,UDP),(DST-PORT,443)),REJECT
+  - RULE-SET,overseas_games_bulk_direct,海外游戏大流量直连
+  - AND,((RULE-SET,overseas_games_bulk_direct),(NETWORK,UDP),(DST-PORT,443)),REJECT
+  - RULE-SET,pikpak_bulk_direct,PikPak大流量直连
+  - AND,((RULE-SET,pikpak_bulk_direct),(NETWORK,UDP),(DST-PORT,443)),REJECT
   - RULE-SET,synology,直连
   - RULE-SET,nvidia_cn,直连
   - RULE-SET,microsoft_cn,直连
   - RULE-SET,domestic_custom_domains,直连
-  - RULE-SET,dns_microsoft_cdn,直连
   - RULE-SET,googlefcm,FCM
   - AND,((RULE-SET,googlefcm),(NETWORK,UDP),(DST-PORT,443)),REJECT
   - RULE-SET,googlefcm_device,FCM
@@ -3192,7 +3332,6 @@ rules:
   - AND,((RULE-SET,telegram),(NETWORK,UDP),(DST-PORT,443)),REJECT
   - RULE-SET,telegram_cdn_regex,Telegram
   - AND,((RULE-SET,telegram_cdn_regex),(NETWORK,UDP),(DST-PORT,443)),REJECT
-  - RULE-SET,game_platforms_download_cn,直连
   - RULE-SET,overseas_games,海外游戏
   - AND,((RULE-SET,overseas_games),(NETWORK,UDP),(DST-PORT,443)),REJECT
   - RULE-SET,overseas_games_cdn_regex,海外游戏

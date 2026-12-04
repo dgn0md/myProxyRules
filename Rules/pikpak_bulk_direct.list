@@ -1,0 +1,5 @@
+# myProxyRules 自维护 PikPak 大流量直连规则集
+# 仅覆盖动态下载加速 CDN 子域（如阿里云 dl-a10b-*、BytePlus dl-z01a-*）。
+# 严格剔除控制域与地区限制检测域（mypikpak.com / mypikpak.net / pikpakdrive.com / access.* / api-drive.* / user.* / config.*），均保留在 PikPak 代理组。
+DOMAIN-REGEX,^dl-[a-z0-9-]+\.mypikpak\.(?:com|net|me)$
+DOMAIN-REGEX,^dl-[a-z0-9-]+\.pikpakdrive\.com$

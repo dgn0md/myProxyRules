@@ -265,7 +265,6 @@ async function verifyDnsWhitelist({ binary, rulesDir, temp, snapshotReader }) {
   const configProviders = defaultConfig['rule-providers'];
   const reader = snapshotReader || createSnapshotReader({ binary, rulesDir, temp, providers: configProviders });
   const geolocationCn = reader.read('geolocation-cn');
-  const gameDownloadCn = reader.read('game_platforms_download_cn');
   const domesticDnsSamples = readDomesticDnsSamples(reader, defaultConfig);
   const copiedRulesDir = path.join(temp, 'dns-rules');
   fs.mkdirSync(copiedRulesDir, { recursive: true });
@@ -285,6 +284,10 @@ async function verifyDnsWhitelist({ binary, rulesDir, temp, snapshotReader }) {
     { name: 'provider', options: {} },
     { name: 'expanded', options: {}, expanded: true },
     { name: 'overseas-games-off', options: { 海外游戏: false } },
+    {
+      name: 'bulk-direct-off',
+      options: { 微软大流量直连: false, 海外游戏大流量直连: false, PikPak大流量直连: false },
+    },
     { name: 'domestic-route-off', options: { 国内服务优先直连: false } },
     {
       name: 'domestic-vendor-alibaba-policy',
@@ -415,17 +418,26 @@ async function verifyDnsWhitelist({ binary, rulesDir, temp, snapshotReader }) {
               ['i0.hdslb.com', true],
               ['qhimgs7.com', true],
               ['res.cdn.office.net', true],
+              ['software-static.download.prss.microsoft.com', true],
               [
                 'dl.steam.clngaa.com',
-                (options.海外游戏 !== false && matchesDomain(gameDownloadCn, 'dl.steam.clngaa.com')) ||
-                  matchesDomain(geolocationCn, 'dl.steam.clngaa.com'),
+                options.海外游戏大流量直连 !== false || matchesDomain(geolocationCn, 'dl.steam.clngaa.com'),
               ],
               [
                 'alibaba.cdn.steampipe.steamcontent.com',
-                (options.海外游戏 !== false &&
-                  matchesDomain(gameDownloadCn, 'alibaba.cdn.steampipe.steamcontent.com')) ||
+                options.海外游戏大流量直连 !== false ||
                   matchesDomain(geolocationCn, 'alibaba.cdn.steampipe.steamcontent.com'),
               ],
+              ['cache1-sha1.steamcontent.com', options.海外游戏大流量直连 !== false],
+              ['epicgames-download1.akamaized.net', options.海外游戏大流量直连 !== false],
+              ['gs2.ww.prod.dl.playstation.net', options.海外游戏大流量直连 !== false],
+              ['dl-a10b-probe.mypikpak.com', options.PikPak大流量直连 !== false],
+              ['api-drive.mypikpak.com', false],
+              ['access.mypikpak.com', false],
+              ['atum.hac.lp1.d4c.nintendo.net', false],
+              ['dl.google.com', false],
+              ['objects.githubusercontent.com', false],
+              ['audio-ak-spotify-com.akamaized.net', false],
               ['ugc.steamusercontent.com', false],
               ['api.steamserver.net', false],
               ['store.steampowered.com', false],

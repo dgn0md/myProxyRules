@@ -106,6 +106,9 @@ async function fixtures() {
 const APPLE_AI_GROUP = 'Siri Ai/Apple Intelligence';
 const APPLE_PROXY_GROUP = 'AppleProxy';
 const APPLE_BULK_DIRECT_GROUP = '苹果大流量直连';
+const MICROSOFT_BULK_DIRECT_GROUP = '微软大流量直连';
+const OVERSEAS_GAMES_BULK_DIRECT_GROUP = '海外游戏大流量直连';
+const PIKPAK_BULK_DIRECT_GROUP = 'PikPak大流量直连';
 // 仅保留精确例外、AND NOT 排除与跨规则集优先级边界用例；普通规则集成员由 native-check.js 动态抽样覆盖。
 const CASES = [
   // Apple AI / Siri 精确与内联正则例外（不依赖外部规则集）
@@ -292,16 +295,55 @@ const CASES = [
   ['p42-uploadphotosws.icloud.com', APPLE_BULK_DIRECT_GROUP, 'apple_bulk_direct'],
   ['p42-backupws.icloud.com', APPLE_BULK_DIRECT_GROUP, 'apple_bulk_direct'],
   ['us-west-2.blobstore.apple.com', APPLE_BULK_DIRECT_GROUP, 'apple_bulk_direct'],
+  ['dd-cdn.origin-apple.com.akadns.net', APPLE_BULK_DIRECT_GROUP, 'apple_bulk_direct'],
   ['gcs-us-00003.content-storage-upload.googleapis.com', 'Google'],
   ['p31-ckdatabasews.icloud.com', APPLE_PROXY_GROUP],
   ['p31-drivews.icloud.com', APPLE_PROXY_GROUP],
   ['p42-sharedstreams.icloud.com', APPLE_PROXY_GROUP],
   ['music.apple.com', APPLE_PROXY_GROUP, 'apple'],
-  // AND NOT 排除边界（Microsoft / 海外游戏国内下载）
+  // 微软 / 海外游戏 / PikPak 大流量直连与对应控制域边界
   ['www.microsoft.com', 'Microsoft'],
-  ['res.cdn.office.net', '直连'],
+  ['res.cdn.office.net', MICROSOFT_BULK_DIRECT_GROUP, 'microsoft_bulk_direct'],
+  ['software-static.download.prss.microsoft.com', MICROSOFT_BULK_DIRECT_GROUP, 'microsoft_bulk_direct'],
+  ['officecdn-microsoft-com.akamaized.net', MICROSOFT_BULK_DIRECT_GROUP, 'microsoft_bulk_direct'],
+  ['officecdn.microsoft.com', MICROSOFT_BULK_DIRECT_GROUP, 'microsoft_bulk_direct'],
+  ['download.windowsupdate.com', MICROSOFT_BULK_DIRECT_GROUP, 'microsoft_bulk_direct'],
+  ['dl.delivery.mp.microsoft.com', MICROSOFT_BULK_DIRECT_GROUP, 'microsoft_bulk_direct'],
+  ['download.microsoft.com', MICROSOFT_BULK_DIRECT_GROUP, 'microsoft_bulk_direct'],
+  ['msdl.microsoft.com', MICROSOFT_BULK_DIRECT_GROUP, 'microsoft_bulk_direct'],
+  ['officecdn.microsoft.com.edgesuite.net', MICROSOFT_BULK_DIRECT_GROUP, 'microsoft_bulk_direct'],
+  ['user.auth.xboxlive.com', 'Microsoft'],
+  ['fe3.delivery.mp.microsoft.com', 'Microsoft'],
+  ['onedrive.live.com', 'Microsoft'],
   ['store.steampowered.com', '海外游戏'],
-  ['dl.steam.clngaa.com', '直连', 'game_platforms_download_cn'],
+  ['steamcommunity.com', '海外游戏'],
+  ['atum.hac.lp1.d4c.nintendo.net', '海外游戏'],
+  ['dl.steam.clngaa.com', OVERSEAS_GAMES_BULK_DIRECT_GROUP, 'overseas_games_bulk_direct'],
+  ['cache1-sha1.steamcontent.com', OVERSEAS_GAMES_BULK_DIRECT_GROUP, 'overseas_games_bulk_direct'],
+  ['st.dl.pinyuncloud.com', OVERSEAS_GAMES_BULK_DIRECT_GROUP, 'overseas_games_bulk_direct'],
+  ['steampipe.akamaized.net', OVERSEAS_GAMES_BULK_DIRECT_GROUP, 'overseas_games_bulk_direct'],
+  ['xvcf1.xboxlive.com', OVERSEAS_GAMES_BULK_DIRECT_GROUP, 'overseas_games_bulk_direct'],
+  ['assets1.xboxlive.cn', OVERSEAS_GAMES_BULK_DIRECT_GROUP, 'overseas_games_bulk_direct'],
+  ['epicgames-download1.akamaized.net', OVERSEAS_GAMES_BULK_DIRECT_GROUP, 'overseas_games_bulk_direct'],
+  ['download.epicgames.com', OVERSEAS_GAMES_BULK_DIRECT_GROUP, 'overseas_games_bulk_direct'],
+  ['egdownload.fastly-edge.com', OVERSEAS_GAMES_BULK_DIRECT_GROUP, 'overseas_games_bulk_direct'],
+  ['gs2.ww.prod.dl.playstation.net', OVERSEAS_GAMES_BULK_DIRECT_GROUP, 'overseas_games_bulk_direct'],
+  ['gs2.ww.prod.dl.playstation.net.edgesuite.net', OVERSEAS_GAMES_BULK_DIRECT_GROUP, 'overseas_games_bulk_direct'],
+  ['blzddist1-a.akamaihd.net', OVERSEAS_GAMES_BULK_DIRECT_GROUP, 'overseas_games_bulk_direct'],
+  ['origin-a.akamaihd.net', OVERSEAS_GAMES_BULK_DIRECT_GROUP, 'overseas_games_bulk_direct'],
+  ['ubistatic1-a.akamaihd.net', OVERSEAS_GAMES_BULK_DIRECT_GROUP, 'overseas_games_bulk_direct'],
+  ['gamedownloads-rockstargames-com.akamaized.net', OVERSEAS_GAMES_BULK_DIRECT_GROUP, 'overseas_games_bulk_direct'],
+  ['gog-cdn.akamaized.net', OVERSEAS_GAMES_BULK_DIRECT_GROUP, 'overseas_games_bulk_direct'],
+  ['riotgamespatcher-a.akamaihd.net', OVERSEAS_GAMES_BULK_DIRECT_GROUP, 'overseas_games_bulk_direct'],
+  ['dl-a10b-probe.mypikpak.com', PIKPAK_BULK_DIRECT_GROUP, 'pikpak_bulk_direct'],
+  ['dl-z01a-probe.mypikpak.net', PIKPAK_BULK_DIRECT_GROUP, 'pikpak_bulk_direct'],
+  ['dl-a10b-probe.pikpakdrive.com', PIKPAK_BULK_DIRECT_GROUP, 'pikpak_bulk_direct'],
+  ['api-drive.mypikpak.com', 'PikPak'],
+  ['access.mypikpak.com', 'PikPak'],
+  ['mypikpak.com', 'PikPak'],
+  ['dl.google.com', 'Google'],
+  ['objects.githubusercontent.com', 'GitHub'],
+  ['audio-ak-spotify-com.akamaized.net', 'Spotify'],
   // AI 优先于 Google（避免 Google AI 域名被 Google 组截胡）与补充 AI 端点及 CDN CNAME 正则
   ['gemini.google.com', 'AI', 'ai'],
   ['aistudio.google.com', 'AI', 'ai'],
@@ -334,7 +376,6 @@ const CASES = [
   ['unrelated-tenant.blob.core.windows.net', 'Microsoft', 'microsoft'],
   ['telegram.org.cdn.cloudflare.net', 'Telegram', 'telegram_cdn_regex'],
   ['store.steampowered.com.edgesuite.net', '海外游戏', 'overseas_games_cdn_regex'],
-  ['epicgames-download1.akamaized.net', '海外游戏'],
   ['api.x.com.cdn.cloudflare.net', 'Twitter', 'twitter_cdn_regex'],
   ['abs.twimg.com.akamaized.net', 'Twitter', 'twitter_cdn_regex'],
   ['p19-tiktokcdn-com.akamaized.net', 'TikTok', 'tiktok_custom'],
