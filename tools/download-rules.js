@@ -93,6 +93,13 @@ async function run() {
           .map((line) => line.trim())
           .filter((line) => line && !line.startsWith('#'));
         const validTextLine = (line) => {
+          if (name === 'microsoft_bulk_direct') {
+            const cache =
+              /^AND,\(\(NETWORK,TCP\),\(DST-PORT,80\),\(IP-CIDR,([\d.]+)\/32,no-resolve\),\(NOT,\(\(DOMAIN-REGEX,\.\+\)\)\)\)$/.exec(
+                line,
+              );
+            if (cache) return require('node:net').isIPv4(cache[1]);
+          }
           if (/^DOMAIN(?:-SUFFIX)?,[a-z0-9.-]+$/i.test(line) || /^DOMAIN-WILDCARD,[a-z0-9.*?-]+$/i.test(line))
             return true;
           if (/^DOMAIN-KEYWORD,[^\s,]+$/i.test(line)) return true;

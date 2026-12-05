@@ -1911,6 +1911,22 @@ test('AI, Google, TikTok, Meta and Siri AI expose only eligible country groups a
   assert.ok(policyForRuleSet(config, 'apple_siri_regex').every((dns) => dnsRouteFor(dns) === siriAiGroup));
 });
 
+test('Microsoft cache IP exception stays in the optional download provider', () => {
+  const rule = 'AND,((NETWORK,TCP),(DST-PORT,80),(IP-CIDR,206.206.82.204/32,no-resolve),(NOT,((DOMAIN-REGEX,.+))))';
+  for (const enabled of [true, false]) {
+    const config = build({ settings: { options: { 'Microsoft Bulk Direct': enabled } } }).config;
+    assert.equal(config.rules.includes('RULE-SET,microsoft_bulk_direct,Microsoft Bulk Direct'), enabled);
+    assert.ok(!config.rules.some((entry) => entry.includes('206.206.82.204')));
+    if (enabled) {
+      const entries = providerPayload(config, 'microsoft_bulk_direct');
+      assert.deepEqual(
+        entries.filter((entry) => entry.includes('IP-CIDR')),
+        [rule],
+      );
+    }
+  }
+});
+
 test('domestic DNS policy covers explicit direct routes, geolocation-cn and default dynamic whitelists', () => {
   const domesticResolvers = domesticDnsResolvers;
   const defaultWhitelists = ['dns_domestic_cdn'];

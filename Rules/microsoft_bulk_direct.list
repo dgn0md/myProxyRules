@@ -3,6 +3,9 @@
 # 严格剔除 OneDrive/SharePoint 国际版（GFW 阻断）、Azure 全局 Blob、更新元数据目录（fe3*.delivery.mp.microsoft.com）、商店目录与登录认证域。
 
 # --- Windows Update / Delivery Optimization / Store / 通用软件下载 ---
+# 传递优化可能直接访问缓存 IP，缺少可匹配的 Host。仅覆盖该地址的 TCP/80，
+# 不触发 DNS 解析，已知域名仍按原规则分流。缓存地址变更或转租时应移除此项。
+AND,((NETWORK,TCP),(DST-PORT,80),(IP-CIDR,206.206.82.204/32,no-resolve),(NOT,((DOMAIN-REGEX,.+))))
 DOMAIN-SUFFIX,download.windowsupdate.com
 DOMAIN-SUFFIX,ctldl.windowsupdate.com
 DOMAIN-SUFFIX,dl.delivery.mp.microsoft.com

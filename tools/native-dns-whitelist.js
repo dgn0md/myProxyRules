@@ -230,6 +230,11 @@ async function verifyProxyNodeBootstrapDns({ binary, temp, domestic, foreign, lo
       socket.write('CONNECT 192.0.2.1:443 HTTP/1.1\r\nHost: 192.0.2.1:443\r\n\r\n');
       const response = await responsePromise;
       assert.match(response.toString(), /200 Connection established/i, logs);
+      // Mihomo can acknowledge CONNECT before resolving the upstream node.
+      const deadline = Date.now() + 5000;
+      while (Date.now() < deadline && !domestic.queries.some((query) => query.host === nodeHost)) {
+        await new Promise((resolve) => setTimeout(resolve, 25));
+      }
       const { connections } = await (await fetch(`http://127.0.0.1:${controllerPort}/connections`)).json();
       const connection = (connections || []).find(
         (entry) => String(entry.metadata.sourcePort) === String(socket.localPort),

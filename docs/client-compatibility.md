@@ -1,5 +1,7 @@
 # 多客户端配置与兼容性
 
+Mihomo 的微软下载模块在原有规则集位置匹配 Windows 传递优化缓存。仅当域名缺失、目标为 `206.206.82.204/32` 且使用 TCP 80 时，连接才通过这条例外进入 `Microsoft Bulk Direct`。它不主动解析域名，也不依赖进程识别。其他应用访问相同端点也可能命中，地址用途变化时应移除。Surge、Shadowrocket 和 Quantumult X 的展开配置跳过该组合规则。
+
 唯一功能源是 `Script/mihomoScript.js`。Stash 沿用 Mihomo 风格配置；Surge、Shadowrocket 与 Quantumult X 由 `tools/build-targets.js` 从同一配置对象生成原生 `.conf`。所有跟踪产物仅含 `example.invalid` 占位 URL，不含真实节点或凭证。
 
 ## 1. 客户端产物与订阅入口
