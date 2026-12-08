@@ -64,16 +64,21 @@ try {
             return @(
                 [pscustomobject] @{ FileId = 'active'; Status = 'Downloading'; CacheHost = '1.0.0.1'; BytesFromCacheServer = 10 },
                 [pscustomobject] @{ FileId = 'changed'; Status = 'Downloading'; CacheHost = '8.8.8.8'; BytesFromCacheServer = 10 },
-                [pscustomobject] @{ FileId = 'private'; Status = 'Downloading'; CacheHost = '10.0.0.1'; BytesFromCacheServer = 10 }
+                [pscustomobject] @{ FileId = 'private'; Status = 'Downloading'; CacheHost = '10.0.0.1'; BytesFromCacheServer = 10 },
+                [pscustomobject] @{ Status = 'Caching'; CacheHost = '8.8.4.4'; BytesFromCacheServer = 0 },
+                [pscustomobject] @{ Status = 'Caching'; CacheHost = '192.168.1.1'; BytesFromCacheServer = 10 }
             )
         }
         return @(
             [pscustomobject] @{ FileId = 'active'; Status = 'Downloading'; CacheHost = '1.0.0.1'; BytesFromCacheServer = 20 },
             [pscustomobject] @{ FileId = 'changed'; Status = 'Downloading'; CacheHost = '1.0.0.1'; BytesFromCacheServer = 20 },
-            [pscustomobject] @{ FileId = 'paused'; Status = 'Paused'; CacheHost = '8.8.8.8'; BytesFromCacheServer = 20 }
+            [pscustomobject] @{ FileId = 'paused'; Status = 'Paused'; CacheHost = '8.8.8.8'; BytesFromCacheServer = 20 },
+            [pscustomobject] @{ Status = 'Caching'; CacheHost = '8.8.4.4'; BytesFromCacheServer = 0 }
         )
     }
-    $before = Get-MccSnapshot
+    $caching = $null
+    $before = Get-MccSnapshot ([ref] $caching)
+    Assert-True ($caching.Count -eq 1 -and $caching.Contains('8.8.4.4/32')) 'Caching hosts were not collected independently of file ID and byte count'
     $global:mccPhase = 1
     $after = Get-MccSnapshot
     $found = Find-MccObserved $before $after
@@ -168,6 +173,14 @@ try {
     $declined = Read-MccPending (Join-Path $declinedDir 'pending.list')
     Assert-True ($declined.Count -eq 1 -and $global:mccSubmitted.Count -eq 0) 'Declined IP was submitted or discarded'
 
+    # Cached hosts become candidates even with no growth, but do not count as an active day.
+    function Get-DeliveryOptimizationStatus { return [pscustomobject] @{ Status = 'Caching'; CacheHost = '8.8.4.4'; BytesFromCacheServer = 0 } }
+    $cachedDir = Join-Path $dir 'cached'
+    Start-MccMonitor $cachedDir
+    $cachedPending = Read-MccPending (Join-Path $cachedDir 'pending.list')
+    $cachedActivity = Get-Content -LiteralPath (Join-Path $cachedDir 'activity.json') -Raw | ConvertFrom-Json
+    Assert-True ($cachedPending.Contains('8.8.4.4/32') -and $cachedActivity.dayCount -eq 0 -and $global:mccSubmitted.Count -eq 0) 'Cached candidate was lost, treated as an active day, or submitted without consent'
+
     # A stale host is removed only after an explicit confirmation.
     $staleDir = Join-Path $dir 'stale'
     [void] (New-Item -ItemType Directory -Force -Path $staleDir)
@@ -231,8 +244,8 @@ try {
     }
     Start-MccMonitor (Join-Path $dir 'background-question')
     Assert-True ($global:mccPhase -ge 4 -and $global:mccSubmitted.Count -eq 0) 'Background confirmation stopped polling or submitted without consent'
-    Assert-True (($global:mccStatusLines -join "`n") -match '状态读取正常；本轮观察到 1 个缓存地址；待确认 1 个；远端列表可用') 'Monitor did not show a useful successful polling status'
-    Assert-True (($global:mccStatusLines -join "`n") -match '本轮观察：1\.0\.0\.1/32\s+本机待确认：1\.0\.0\.1/32\s+远端项目列表：8\.8\.8\.8/32') 'Monitor did not show observed, pending and remote IPs separately'
+    Assert-True (($global:mccStatusLines -join "`n") -match '状态读取正常；本轮观察到 1 个增长地址；Caching 地址 0 个；待确认 1 个；远端列表可用') 'Monitor did not show a useful successful polling status'
+    Assert-True (($global:mccStatusLines -join "`n") -match '本轮增长：1\.0\.0\.1/32\s+Caching 地址：无\s+本机待确认：1\.0\.0\.1/32\s+远端项目列表：8\.8\.8\.8/32') 'Monitor did not show observed, pending and remote IPs separately'
     $script:Watch = $false
     Remove-Item Function:Start-MccQuestion, Function:Receive-Job, Function:Remove-Job
     # A transient state-file failure must retain observations and retry on recovery.

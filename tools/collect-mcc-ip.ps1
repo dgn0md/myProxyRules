@@ -73,7 +73,9 @@ function Read-MccList {
 }
 
 function Get-MccSnapshot {
+    param([ref] $CachingHosts)
     $result = @{}
+    $cached = Read-MccList ''
     $conflicts = New-Object 'System.Collections.Generic.HashSet[string]' ([StringComparer]::Ordinal)
     foreach ($job in @(Get-DeliveryOptimizationStatus -ErrorAction Stop)) {
         if ($null -eq $job) { continue }
@@ -81,6 +83,10 @@ function Get-MccSnapshot {
         $hostProp = $job.PSObject.Properties['CacheHost']
         $bytesProp = $job.PSObject.Properties['BytesFromCacheServer']
         $statusProp = $job.PSObject.Properties['Status']
+        if ($hostProp -and $statusProp -and [string] $statusProp.Value -eq 'Caching') {
+            $cachedHost = ([string] $hostProp.Value).Trim()
+            if (Test-MccPublicIPv4 $cachedHost) { [void] $cached.Add("$cachedHost/32") }
+        }
         if (-not $idProp -or -not $hostProp -or -not $bytesProp -or -not $statusProp) { continue }
         $id = [string] $idProp.Value
         $hostValue = ([string] $hostProp.Value).Trim()
@@ -96,6 +102,7 @@ function Get-MccSnapshot {
         }
         $result[$id] = @{ Address = $hostValue; Bytes = $count }
     }
+    if ($null -ne $CachingHosts) { $CachingHosts.Value = $cached }
     return $result
 }
 
@@ -357,7 +364,7 @@ function Remove-MccWatcher {
 function Start-MccSetup {
     param([string] $Root)
     Write-Host 'myProxyRules MCC 缓存 IP 监测'
-    Write-Host '只记录下载中缓存字节持续增长的公网 IPv4；无域名 TCP/80 规则公开同步前会逐批询问。'
+    Write-Host '记录 Caching 状态的公网 IPv4 和下载中缓存字节增长的公网 IPv4；公开同步前会逐批询问。'
     if ($env:OS -ne 'Windows_NT' -or $PSVersionTable.PSVersion -lt [version] '5.1') {
         throw '[MCC-E006] 请在支持 Delivery Optimization 的 Windows 10/11 上使用 Windows PowerShell 5.1。'
     }
@@ -455,7 +462,8 @@ function Start-MccMonitor {
             Start-Sleep -Seconds $PollSeconds
             try {
                 try {
-                    $current = Get-MccSnapshot
+                    $caching = Read-MccList ''
+                    $current = Get-MccSnapshot ([ref] $caching)
                     $observed = Find-MccObserved $previous $current
                     $previous = $current
                     $snapshotOk = $true
@@ -465,6 +473,7 @@ function Start-MccMonitor {
                     $snapshotOk = $false
                     if (-not $Watch) { throw }
                     $observed = Read-MccList ''
+                    $caching = Read-MccList ''
                     if ([DateTime]::UtcNow -ge $nextSnapshotWarning) {
                         Show-MccBackgroundWarning '[MCC-E009] 暂时无法读取 Windows 传递优化状态，采集将继续重试。已保存的候选和同步任务不受影响；请检查服务及读取权限。'
                         $nextSnapshotWarning = [DateTime]::UtcNow.AddHours(24)
@@ -474,6 +483,7 @@ function Start-MccMonitor {
                     [void] $unwritten.Add($entry)
                     [void] $unrecorded.Add($entry)
                 }
+                foreach ($entry in $caching) { [void] $unwritten.Add($entry) }
                 $pending = Read-MccPending $pendingFile
                 if ([DateTime]::UtcNow -ge $nextRemoteCheck) {
                     try {
@@ -592,7 +602,7 @@ function Start-MccMonitor {
                     [DateTime]::UtcNow -ge $nextPrompt) {
                     $batch = @($pending | Sort-Object | Select-Object -First $script:MaxBatch)
                     $message = "发现 MCC 缓存 IP：$($batch -join ', ')`n`n" +
-                        '同步会把这些地址写入公开仓库，规则只覆盖无域名的 TCP/80。共享或重新分配的 IP 可能影响其他连接。确认适合直连并同步吗？'
+                        'Caching 可能是历史记录，不代表当前正在下载。同步会把地址写入公开仓库，规则只覆盖无域名的 TCP/80。共享或重新分配的 IP 可能影响其他连接。确认适合直连并同步吗？'
                     if ($Watch) {
                         $questionBatch = $batch
                         $questionOperation = 'add'
@@ -634,11 +644,12 @@ function Start-MccMonitor {
                     $snapshotStatus = if ($snapshotOk) { '状态读取正常' } else { '状态读取失败，正在重试' }
                     $remoteStatus = if ($null -ne $remote) { '远端列表可用' } else { '远端列表不可用，正在重试' }
                     $syncStatus = if ([System.IO.File]::Exists($runFile)) { '同步任务待核查' } else { '无进行中的同步任务' }
-                    Write-MccStatus "$snapshotStatus；本轮观察到 $($observed.Count) 个缓存地址；待确认 $($pending.Count) 个；$remoteStatus；$syncStatus。"
+                    Write-MccStatus "$snapshotStatus；本轮观察到 $($observed.Count) 个增长地址；Caching 地址 $($caching.Count) 个；待确认 $($pending.Count) 个；$remoteStatus；$syncStatus。"
                     $observedText = if ($observed.Count) { (@($observed | Sort-Object) -join ', ') } else { '无' }
                     $pendingText = if ($pending.Count) { (@($pending | Sort-Object) -join ', ') } else { '无' }
+                    $cachingText = if ($caching.Count) { (@($caching | Sort-Object) -join ', ') } else { '无' }
                     $remoteText = if ($null -eq $remote) { '暂不可用' } elseif ($remote.Count) { (@($remote | Sort-Object) -join ', ') } else { '空' }
-                    Write-MccStatus "本轮观察：$observedText`n  本机待确认：$pendingText`n  远端项目列表：$remoteText"
+                    Write-MccStatus "本轮增长：$observedText`n  Caching 地址：$cachingText`n  本机待确认：$pendingText`n  远端项目列表：$remoteText"
                 }
                 $nextCycleWarning = [DateTime]::MinValue
             } catch {
