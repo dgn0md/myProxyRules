@@ -1,0 +1,3 @@
+# Microsoft Connected Cache ISP nodes observed during active downloads.
+# Only confirmed public IPv4 hosts, one exact /32 per line; no other data.
+206.206.82.204/32

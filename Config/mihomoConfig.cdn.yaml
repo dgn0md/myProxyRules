@@ -1,10 +1,10 @@
 # myProxyRules Mihomo 全量静态配置
 # 来源：最初基于 AIsouler/MyClash（commit 4861619be366c7bacabfed6d581bb8c450de1ca1），现由本项目独立维护。
 # 许可：MIT License；Copyright (c) 2026 dgn0md、AIsouler。
-# 最新 Raw SHA-256：93acec44d7d9e25e612f3c3d4dbdf41171879a30f43f118ace27965202522a6d
+# 最新 Raw SHA-256：41cab332903a304a62212394652222139d618092c34f856a3b632918c979e63f
 # Raw 配置：https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Config/mihomoConfig.yaml
 # CDN 配置：https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Config/mihomoConfig.cdn.yaml
-# 缓存 CDN SHA-256：6b3b68f8a362b4da7f40bb6688e6f7a67f2e4bdcd05d674f809fcd415202370b
+# 缓存 CDN SHA-256：aed3e0e0584415a84aa7bb578de464f8a50a52ada2674f955a3275987f7dcd42
 # 仅适用于 Mihomo。关闭客户端 DNS 覆写。第一次使用请填 proxy-providers.Subscription.url。
 # 此 YAML 的开关由生成器读取，Mihomo 不执行 x-myProxyRules。修改开关并推送后由 GitHub Actions 重新生成。
 # 机场非节点设置不会继承；需处理实际节点与节点 hosts 映射时使用 --subscription .local/subscription.yaml。
@@ -40,7 +40,7 @@ x-myProxyRules:
     Apple Intelligence: true # PCC、Apple Intelligence、Siri、地区检测及部分共享端点，默认美国；无允许地区候选时拒绝
     AppleProxy: true # AppleProxy 精确/动态集合、通用 Apple 兜底与 Apple IP，默认美国并可选直连
     Apple Bulk Direct: true # 通过 Rules/apple_bulk_direct.list 独立维护 OS/App Store/Apple TV/iTunes/Apple Music 大文件下载与 iCloud 纯数据面（含区域 icloud-content.com 分片节点与 cvws）及全球/大陆 CDN CNAME 直连
-    Microsoft Bulk Direct: true # 通过 Rules/microsoft_bulk_direct.list 独立维护 Windows/Office/PRSS/Store 下载数据面直连
+    Microsoft Bulk Direct: true # Windows/Office/Store 下载域名与已确认的 MCC 缓存 IP，共用此策略组
     Games Bulk Direct: true # 通过 Rules/overseas_games_bulk_direct.list 独立维护 Steam/Xbox/Epic/PSN/主流游戏下载 CDN 直连
     PikPak Bulk Direct: true # 通过 Rules/pikpak_bulk_direct.list 独立维护 PikPak 动态下载 CDN 直连
     Strict DNS Check: true # 校验脚本生成的加密 DNS；不从机场配置继承 DNS
@@ -2564,6 +2564,13 @@ rule-providers:
     behavior: classical
     url: https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Rules/microsoft_bulk_direct.list
     path: ./ruleset/microsoft_bulk_direct.list
+  mcc_ip:
+    type: http
+    format: text
+    interval: 86400
+    behavior: ipcidr
+    url: https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Rules/mcc_ip.list
+    path: ./ruleset/mcc_ip.list
   overseas_games_bulk_direct:
     type: http
     format: text
@@ -3275,7 +3282,7 @@ rule-providers:
     url: https://ruleset.skk.moe/Clash/non_ip/domestic_cdn.txt
     path: ./ruleset/dns_domestic_cdn.list
 rules:
-  # 顺序：DNS 接管 → 代理 QUIC 拒绝（豁免国内、显式直连与默认 Direct 的 Bulk Direct 组）→ Apple Bulk Direct/Siri/AppleProxy 精确入口 → 广告 → 私网 → Microsoft/Games/PikPak Bulk Direct → 国内前置直连/服务域名 → 通用 Apple 兜底（AppleProxy）→ 国内 CDN/国内厂商/海外域名 → Apple IP → 私网 IP → 其他服务 IP → CN IP → 兜底。
+  # 顺序：DNS 接管 → 代理 QUIC 拒绝（豁免国内、显式直连与默认 Direct 的 Bulk Direct 组）→ Apple Bulk Direct/Siri/AppleProxy 精确入口 → 广告 → 私网 → Microsoft/Games/PikPak Bulk Direct → 国内前置直连/服务域名 → 通用 Apple 兜底（AppleProxy）→ 国内 CDN/国内厂商/海外域名 → Apple IP → 私网 IP → MCC 无域名 TCP/80 IP → 其他服务 IP → CN IP → 兜底。
   - DST-PORT,53,Built-in DNS
   - DST-PORT,853,REJECT
   - RULE-SET,apple_bulk_direct,Apple Bulk Direct
@@ -3404,6 +3411,7 @@ rules:
   - RULE-SET,apple_ip,AppleProxy,no-resolve
   - AND,((RULE-SET,apple_ip),(NETWORK,UDP),(DST-PORT,443)),REJECT
   - RULE-SET,private_ip,Direct,no-resolve
+  - AND,((NETWORK,TCP),(DST-PORT,80),(RULE-SET,mcc_ip,no-resolve),(NOT,((DOMAIN-REGEX,.+)))),Microsoft Bulk Direct
   - RULE-SET,openai_ip,AI,no-resolve
   - AND,((RULE-SET,openai_ip),(NETWORK,UDP),(DST-PORT,443)),REJECT
   - RULE-SET,google_ip,Google,no-resolve

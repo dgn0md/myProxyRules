@@ -415,7 +415,7 @@ const CASES = [
 ];
 async function verifyRouting({ port, sinkPort, track, api, cases = CASES, skipMissingConnection = false }) {
   const evidence = [];
-  for (const [host, expected, payload, excluded] of cases) {
+  for (const [host, expected, payload, excluded, destinationPort = sinkPort] of cases) {
     const socket = track(net.connect(port, '127.0.0.1'));
     let closed = false;
     socket.once('close', () => {
@@ -424,7 +424,7 @@ async function verifyRouting({ port, sinkPort, track, api, cases = CASES, skipMi
     try {
       await once(socket, 'connect');
       const sourcePort = String(socket.localPort);
-      socket.write(`CONNECT ${host}:${sinkPort} HTTP/1.1\r\nHost: ${host}:${sinkPort}\r\n\r\n`);
+      socket.write(`CONNECT ${host}:${destinationPort} HTTP/1.1\r\nHost: ${host}:${destinationPort}\r\n\r\n`);
       let connectTimer;
       let response;
       try {

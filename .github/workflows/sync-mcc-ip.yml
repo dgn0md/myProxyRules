@@ -1,0 +1,109 @@
+name: Validate and sync MCC IPs
+run-name: MCC IP ${{ inputs.request_id }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      candidates:
+        description: Confirmed public MCC ISP IPv4 addresses, comma separated
+        required: true
+        type: string
+      request_id:
+        description: Collector request identifier
+        required: true
+        type: string
+
+permissions: {}
+concurrency:
+  group: sync-mcc-ip-main
+  cancel-in-progress: false
+
+jobs:
+  windows-collector:
+    if: github.ref == 'refs/heads/main'
+    runs-on: windows-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ github.sha }}
+      - name: Verify the collector on Windows PowerShell 5.1
+        shell: powershell
+        run: ./tests/mcc-collector.test.ps1
+  validate-and-push:
+    if: github.ref == 'refs/heads/main'
+    needs: windows-collector
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ github.sha }}
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24.19.0'
+          cache: npm
+      - name: Merge validated host addresses
+        id: merge
+        env:
+          MCC_CANDIDATES: ${{ inputs.candidates }}
+          MCC_REQUEST_ID: ${{ inputs.request_id }}
+        run: |
+          set -euo pipefail
+          [[ "$MCC_REQUEST_ID" =~ ^[0-9a-fA-F-]{36}$ ]]
+          node tools/mcc-ip.js
+          if git diff --quiet -- Rules/mcc_ip.list; then
+            echo 'changed=false' >> "$GITHUB_OUTPUT"
+          else
+            echo 'changed=true' >> "$GITHUB_OUTPUT"
+          fi
+      - name: Install locked dependencies
+        if: steps.merge.outputs.changed == 'true'
+        run: npm ci
+      - name: Create the candidate commit
+        if: steps.merge.outputs.changed == 'true'
+        run: |
+          set -euo pipefail
+          test "$(git status --porcelain | wc -l | tr -d ' ')" = 1
+          test "$(git status --porcelain -- Rules/mcc_ip.list)" = ' M Rules/mcc_ip.list'
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -- Rules/mcc_ip.list
+          git commit -m 'chore: add confirmed MCC cache hosts'
+      - name: Verify generated artifacts
+        if: steps.merge.outputs.changed == 'true'
+        run: |
+          set -euo pipefail
+          node tools/script-sha.js --update
+          node tools/build-cdn-script.js
+          npm run build
+          npm test
+          npm run check
+          git diff --exit-code -- Script Config
+      - name: Download and verify pinned Mihomo
+        if: steps.merge.outputs.changed == 'true'
+        run: |
+          set -euo pipefail
+          read -r URL SHA256 <<EOF
+          $(node -e 'const l = require("./tools/mihomo.lock.json"), s = l.platforms["linux-x64"]; console.log(`${l.release}/${s.archive} ${s.sha256}`);')
+          EOF
+          curl -fsSL --retry 3 "$URL" -o /tmp/mihomo.gz
+          printf '%s  /tmp/mihomo.gz\n' "$SHA256" | sha256sum -c -
+          gzip -d /tmp/mihomo.gz
+          chmod +x /tmp/mihomo
+      - name: Validate rules and native routing
+        if: steps.merge.outputs.changed == 'true'
+        run: |
+          set -euo pipefail
+          node tools/download-rules.js .local/rules
+          node tools/native-check.js /tmp/mihomo .local/rules
+      - name: Push the validated commit
+        if: steps.merge.outputs.changed == 'true'
+        run: |
+          set -euo pipefail
+          test -z "$(git status --porcelain)"
+          git push origin HEAD:main

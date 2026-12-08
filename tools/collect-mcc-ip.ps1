@@ -1,0 +1,451 @@
+﻿<#
+.SYNOPSIS
+    Collect confirmed Windows Delivery Optimization MCC ISP cache hosts.
+.DESCRIPTION
+    The watcher records only public IPv4 /32 addresses in its own local state.
+    A user-confirmed batch is sent to the repository's gated GitHub workflow.
+    No subscription, URL, peer list, device ID, or download log is saved.
+#>
+[CmdletBinding()]
+param(
+    [switch] $Install,
+    [switch] $Uninstall,
+    [switch] $Watch,
+    [ValidateRange(2, 300)] [int] $PollSeconds = 10,
+    [string] $StateRoot
+)
+
+Set-StrictMode -Version Latest
+$ErrorActionPreference = 'Stop'
+Import-Module Microsoft.PowerShell.Management -ErrorAction Stop
+Import-Module Microsoft.PowerShell.Utility -ErrorAction Stop
+$script:Repository = 'dgn0md/myProxyRules'
+$script:Workflow = 'sync-mcc-ip.yml'
+$script:RemoteListUrl = 'https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Rules/mcc_ip.list'
+$script:MaxBatch = 50
+$script:Utf8 = New-Object System.Text.UTF8Encoding($false)
+if ($env:OS -eq 'Windows_NT') {
+    [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
+}
+
+function Test-MccPublicIPv4 {
+    param([string] $Value)
+    if ($Value -notmatch '^\d{1,3}(\.\d{1,3}){3}$') { return $false }
+    $address = $null
+    if (-not [System.Net.IPAddress]::TryParse($Value, [ref] $address)) { return $false }
+    if ($address.AddressFamily -ne [System.Net.Sockets.AddressFamily]::InterNetwork -or $address.ToString() -ne $Value) {
+        return $false
+    }
+    $octets = $address.GetAddressBytes()
+    $a, $b, $c = $octets[0], $octets[1], $octets[2]
+    return -not (
+        $a -eq 0 -or $a -eq 10 -or $a -eq 127 -or $a -ge 224 -or
+        ($a -eq 100 -and $b -ge 64 -and $b -le 127) -or
+        ($a -eq 169 -and $b -eq 254) -or
+        ($a -eq 172 -and $b -ge 16 -and $b -le 31) -or
+        ($a -eq 192 -and $b -eq 0 -and ($c -eq 0 -or $c -eq 2)) -or
+        ($a -eq 192 -and $b -eq 88 -and $c -eq 99) -or
+        ($a -eq 192 -and $b -eq 168) -or
+        ($a -eq 198 -and ($b -eq 18 -or $b -eq 19)) -or
+        ($a -eq 198 -and $b -eq 51 -and $c -eq 100) -or
+        ($a -eq 203 -and $b -eq 0 -and $c -eq 113)
+    )
+}
+
+function Read-MccList {
+    param([string] $Text)
+    $items = New-Object 'System.Collections.Generic.HashSet[string]' ([StringComparer]::Ordinal)
+    foreach ($raw in ($Text -split "`r?`n")) {
+        $line = $raw.Trim()
+        if (-not $line -or $line.StartsWith('#')) { continue }
+        if ($line -notmatch '^(\d{1,3}(?:\.\d{1,3}){3})/32$' -or -not (Test-MccPublicIPv4 $Matches[1])) {
+            throw 'MCC list contains an invalid or non-public IPv4 /32.'
+        }
+        if (-not $items.Add($line)) { throw 'MCC list contains a duplicate address.' }
+    }
+    return ,$items
+}
+
+function Get-MccSnapshot {
+    $result = @{}
+    $conflicts = New-Object 'System.Collections.Generic.HashSet[string]' ([StringComparer]::Ordinal)
+    foreach ($job in @(Get-DeliveryOptimizationStatus -ErrorAction Stop)) {
+        if ($null -eq $job) { continue }
+        $idProp = $job.PSObject.Properties['FileId']
+        $hostProp = $job.PSObject.Properties['CacheHost']
+        $bytesProp = $job.PSObject.Properties['BytesFromCacheServer']
+        $statusProp = $job.PSObject.Properties['Status']
+        if (-not $idProp -or -not $hostProp -or -not $bytesProp -or -not $statusProp) { continue }
+        $id = [string] $idProp.Value
+        $hostValue = ([string] $hostProp.Value).Trim()
+        $count = [uint64] 0
+        if (-not $id -or [string] $statusProp.Value -ne 'Downloading' -or
+            -not (Test-MccPublicIPv4 $hostValue) -or
+            -not [uint64]::TryParse([string] $bytesProp.Value, [ref] $count)) { continue }
+        if ($conflicts.Contains($id)) { continue }
+        if ($result.ContainsKey($id)) {
+            $result.Remove($id)
+            [void] $conflicts.Add($id)
+            continue
+        }
+        $result[$id] = @{ Address = $hostValue; Bytes = $count }
+    }
+    return $result
+}
+
+function Find-MccObserved {
+    param([hashtable] $Previous, [hashtable] $Current)
+    $found = New-Object 'System.Collections.Generic.HashSet[string]' ([StringComparer]::Ordinal)
+    foreach ($id in $Current.Keys) {
+        if (-not $Previous.ContainsKey($id)) { continue }
+        $before, $after = $Previous[$id], $Current[$id]
+        if ($before.Address -eq $after.Address -and $after.Bytes -gt $before.Bytes) {
+            [void] $found.Add("$($after.Address)/32")
+        }
+    }
+    return ,$found
+}
+
+function Write-MccAtomic {
+    param([string] $Path, [string] $Content)
+    if ([System.IO.File]::Exists($Path) -and [System.IO.File]::ReadAllText($Path) -ceq $Content) { return }
+    $temp = "$Path.$([guid]::NewGuid().ToString('N')).tmp"
+    $backup = "$temp.bak"
+    try {
+        [System.IO.File]::WriteAllText($temp, $Content, $script:Utf8)
+        if ([System.IO.File]::Exists($Path)) {
+            [System.IO.File]::Replace($temp, $Path, $backup)
+        } else {
+            [System.IO.File]::Move($temp, $Path)
+        }
+    } finally {
+        if ([System.IO.File]::Exists($temp)) { [System.IO.File]::Delete($temp) }
+        if ([System.IO.File]::Exists($backup)) { [System.IO.File]::Delete($backup) }
+    }
+}
+
+function Remove-MccTemporaryFiles {
+    param([string] $Root)
+    foreach ($file in @(Get-ChildItem -LiteralPath $Root -File -ErrorAction SilentlyContinue)) {
+        if ($file.Name -match '^(pending\.list|mcc_ip\.list|pending-run\.json)\.[a-f0-9]{32}\.tmp(\.bak)?$') {
+            Remove-Item -LiteralPath $file.FullName -Force
+        }
+    }
+}
+
+function Read-MccPending {
+    param([string] $Path)
+    if (-not [System.IO.File]::Exists($Path)) { return ,(Read-MccList '') }
+    return ,(Read-MccList ([System.IO.File]::ReadAllText($Path)))
+}
+
+function Write-MccPending {
+    param([string] $Path, [System.Collections.Generic.HashSet[string]] $Items)
+    $lines = @($Items | Sort-Object)
+    $content = "# Locally observed MCC ISP cache addresses pending synchronization.`n"
+    if ($lines.Count) { $content += ($lines -join "`n") + "`n" }
+    Write-MccAtomic $Path $content
+}
+
+function Write-MccMirror {
+    param(
+        [string] $Path,
+        [System.Collections.Generic.HashSet[string]] $Pending,
+        [object] $Remote
+    )
+    $combined = if ($null -eq $Remote) { Read-MccPending $Path } else { Read-MccList '' }
+    if ($null -ne $Remote) { foreach ($entry in $Remote) { [void] $combined.Add($entry) } }
+    foreach ($entry in $Pending) { [void] $combined.Add($entry) }
+    $content = "# Local mirror of the repository MCC list and pending observations.`n"
+    $lines = @($combined | Sort-Object)
+    if ($lines.Count) { $content += ($lines -join "`n") + "`n" }
+    Write-MccAtomic $Path $content
+}
+
+function Get-MccRemoteList {
+    $uri = $script:RemoteListUrl + '?v=' + [guid]::NewGuid().ToString('N')
+    $response = Invoke-WebRequest -Uri $uri -UseBasicParsing -TimeoutSec 20 -ErrorAction Stop
+    return ,(Read-MccList ([string] $response.Content))
+}
+
+function Invoke-MccGh {
+    param([string[]] $Arguments)
+    $command = Get-MccGhPath
+    if (-not $command) { throw '未找到 GitHub CLI。请重新打开 MCC 安装向导并安装或登录 GitHub CLI；候选 IP 已保存在本机。' }
+    $preference = $ErrorActionPreference
+    try {
+        # Native stderr is not a terminating error in Windows PowerShell 5.1.
+        # Keep it out of JSON output and use the process exit code instead.
+        $ErrorActionPreference = 'Continue'
+        $output = & $command @Arguments 2>$null
+        $exitCode = $LASTEXITCODE
+    } finally {
+        $ErrorActionPreference = $preference
+    }
+    if ($exitCode -ne 0) { throw 'GitHub 请求失败。请重新打开 MCC 安装向导检查登录，并检查网络及仓库写入权限；候选 IP 已保留。' }
+    return ($output -join "`n")
+}
+
+function Get-MccGhPath {
+    $command = Get-Command gh -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
+    if ($command) { return $command.Source }
+    if ($env:ProgramFiles) {
+        $installed = Join-Path $env:ProgramFiles 'GitHub CLI\gh.exe'
+        if ([System.IO.File]::Exists($installed)) { return $installed }
+    }
+    return $null
+}
+
+function Show-MccMessage {
+    param([string] $Message, [switch] $Question)
+    if ($Watch) {
+        Add-Type -AssemblyName System.Windows.Forms
+        if ($Question) {
+            return [System.Windows.Forms.MessageBox]::Show(
+                $Message, 'myProxyRules MCC', 'YesNo', 'Question'
+            ) -eq [System.Windows.Forms.DialogResult]::Yes
+        }
+        [void] [System.Windows.Forms.MessageBox]::Show($Message, 'myProxyRules MCC', 'OK', 'Information')
+        return
+    }
+    if ($Question) { return (Read-Host "$Message [y/N]") -match '^(y|yes)$' }
+    Write-Host $Message
+}
+
+function Start-MccSync {
+    param([string[]] $Batch, [string] $RunFile)
+    if ($Batch.Count -lt 1 -or $Batch.Count -gt $script:MaxBatch) { throw 'Invalid MCC batch size.' }
+    foreach ($entry in $Batch) { [void] (Read-MccList $entry) }
+    [void] (Invoke-MccGh @('api', 'user', '--jq', '.login'))
+    $requestId = [guid]::NewGuid().ToString()
+    $addresses = @($Batch | ForEach-Object { $_.Substring(0, $_.Length - 3) }) -join ','
+    [void] (Invoke-MccGh @('workflow', 'run', $script:Workflow, '--repo', $script:Repository,
+        '--ref', 'main', '-f', "candidates=$addresses", '-f', "request_id=$requestId"))
+    $run = @{ requestId = $requestId; candidates = @($Batch); createdUtc = [DateTime]::UtcNow.ToString('o') }
+    Write-MccAtomic $RunFile (($run | ConvertTo-Json -Compress) + "`n")
+}
+
+function Get-MccRunStatus {
+    param([object] $Run)
+    $raw = Invoke-MccGh @('run', 'list', '--repo', $script:Repository, '--workflow', $script:Workflow,
+        '--event', 'workflow_dispatch', '--limit', '50', '--json', 'displayTitle,status,conclusion')
+    foreach ($item in @($raw | ConvertFrom-Json)) {
+        if ($item.displayTitle -eq "MCC IP $($Run.requestId)") {
+            if ($item.status -ne 'completed') { return 'running' }
+            if ($item.conclusion -eq 'success') { return 'success' }
+            return 'failed'
+        }
+    }
+    return 'pending'
+}
+
+function Install-MccWatcher {
+    param([string] $Root)
+    if (-not $env:WINDIR) { throw 'Automatic startup is available only on Windows.' }
+    [void] (New-Item -ItemType Directory -Force -Path $Root)
+    $destination = Join-Path $Root 'collect-mcc-ip.ps1'
+    if ([System.IO.Path]::GetFullPath($PSCommandPath) -ne [System.IO.Path]::GetFullPath($destination)) {
+        Copy-Item -LiteralPath $PSCommandPath -Destination $destination -Force
+    }
+    $startup = [Environment]::GetFolderPath('Startup')
+    if (-not $startup) { throw 'Windows startup folder is unavailable.' }
+    $shell = New-Object -ComObject WScript.Shell
+    $shortcut = $shell.CreateShortcut((Join-Path $startup 'myProxyRules MCC.lnk'))
+    $shortcut.TargetPath = Join-Path $env:WINDIR 'System32\WindowsPowerShell\v1.0\powershell.exe'
+    $shortcut.Arguments = "-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File `"$destination`" -Watch"
+    $shortcut.WorkingDirectory = $Root
+    $shortcut.Save()
+    $existing = $null
+    if ([System.Threading.Mutex]::TryOpenExisting('Local\myProxyRules-MCC-Watcher', [ref] $existing)) {
+        $existing.Dispose()
+        Write-Host 'MCC 监测已在运行，更新后的脚本将在下次登录 Windows 时生效。'
+    } else {
+        Start-Process -FilePath $shortcut.TargetPath -ArgumentList $shortcut.Arguments -WindowStyle Hidden
+        Write-Host '已启动 MCC 监测，以后每次登录 Windows 后自动运行。'
+    }
+    Write-Host '请开始商店或系统更新下载。发现新缓存地址时，窗口会先询问是否公开同步。'
+}
+
+function Remove-MccWatcher {
+    $startup = [Environment]::GetFolderPath('Startup')
+    if (-not $startup) { throw 'Windows startup folder is unavailable.' }
+    $shortcut = Join-Path $startup 'myProxyRules MCC.lnk'
+    if (Test-Path -LiteralPath $shortcut) { Remove-Item -LiteralPath $shortcut }
+    Write-Host '已移除开机启动快捷方式；已经运行的监测进程会在注销时结束。'
+}
+
+function Start-MccSetup {
+    param([string] $Root)
+    Write-Host 'myProxyRules MCC 缓存 IP 监测'
+    Write-Host '只记录下载中缓存字节持续增长的公网 IPv4；无域名 TCP/80 规则公开同步前会逐批询问。'
+    if ($env:OS -ne 'Windows_NT' -or $PSVersionTable.PSVersion -lt [version] '5.1') {
+        throw '请在支持 Delivery Optimization 的 Windows 10/11 上使用 Windows PowerShell 5.1。'
+    }
+    if (-not (Get-Command Get-DeliveryOptimizationStatus -ErrorAction SilentlyContinue)) {
+        throw '未找到 Windows Delivery Optimization 组件。请检查系统版本和该 Windows 功能，启用后重试。'
+    }
+    try {
+        Get-DeliveryOptimizationStatus -ErrorAction Stop | Out-Null
+    } catch {
+        throw '无法读取 Windows 传递优化状态。请检查传递优化服务和当前用户的读取权限，再重试。'
+    }
+
+    $ghPath = Get-MccGhPath
+    if (-not $ghPath) {
+        Write-Host '缺少 GitHub CLI；它用于登录 GitHub 并在你确认后同步地址。'
+        $winget = Get-Command winget -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
+        if ($winget -and (Show-MccMessage '是否使用 Windows 软件包管理器安装 GitHub CLI？' -Question)) {
+            & $winget.Source install --id GitHub.cli --exact --source winget
+            if ($LASTEXITCODE -ne 0) { Write-Host '自动安装未完成。' }
+            $env:Path = [Environment]::GetEnvironmentVariable('Path', 'Machine') + ';' +
+                [Environment]::GetEnvironmentVariable('Path', 'User')
+            $ghPath = Get-MccGhPath
+        }
+        if (-not $ghPath) {
+            Write-Host '请从 https://cli.github.com/ 安装 GitHub CLI，然后重新运行本向导。'
+            Write-Host '仍可先启用监测；安装并登录前，发现的地址只保存在本机。'
+        }
+    }
+    if ($ghPath) {
+        $signedIn = $false
+        try { [void] (Invoke-MccGh @('api', 'user', '--jq', '.login')); $signedIn = $true } catch { }
+        if (-not $signedIn) {
+            Write-Host '尚未确认 GitHub 登录状态；请同时确保网络可用。'
+            if (Show-MccMessage '是否现在打开 GitHub 登录？' -Question) {
+                & $ghPath auth login --hostname github.com --web --git-protocol https
+                if ($LASTEXITCODE -ne 0) { Write-Host '登录未完成。可稍后重新运行本向导。' }
+            }
+        } else {
+            Write-Host 'GitHub CLI 已登录。'
+        }
+    }
+    if (Show-MccMessage '是否启用登录后自动监测，并立即开始？' -Question) {
+        Install-MccWatcher $Root
+    } elseif (Show-MccMessage '是否只运行一次约 10 秒的检测？' -Question) {
+        Start-MccMonitor $Root
+    } else {
+        Write-Host '未启用自动监测。需要时可再次运行本向导。'
+    }
+}
+
+function Start-MccMonitor {
+    param([string] $Root)
+    [void] (New-Item -ItemType Directory -Force -Path $Root)
+    $mutex = New-Object System.Threading.Mutex($false, 'Local\myProxyRules-MCC-Watcher')
+    $locked = $false
+    try {
+        $locked = $mutex.WaitOne(0)
+        if (-not $locked) { throw 'The MCC watcher is already running for this user.' }
+        Remove-MccTemporaryFiles $Root
+        $pendingFile = Join-Path $Root 'pending.list'
+        $mirrorFile = Join-Path $Root 'mcc_ip.list'
+        $runFile = Join-Path $Root 'pending-run.json'
+        $previous = @{}
+        try { $previous = Get-MccSnapshot } catch { if (-not $Watch) { throw } }
+        $nextPrompt = [DateTime]::MinValue
+        $nextRunCheck = [DateTime]::MinValue
+        $nextRemoteCheck = [DateTime]::MinValue
+        $remote = $null
+        do {
+            Start-Sleep -Seconds $PollSeconds
+            try {
+                $current = Get-MccSnapshot
+            } catch {
+                $previous = @{}
+                if (-not $Watch) { throw }
+                continue
+            }
+            $observed = Find-MccObserved $previous $current
+            $previous = $current
+            $pending = Read-MccPending $pendingFile
+            if ([DateTime]::UtcNow -ge $nextRemoteCheck) {
+                try {
+                    $remote = Get-MccRemoteList
+                    $nextRemoteCheck = [DateTime]::UtcNow.AddMinutes(5)
+                } catch {
+                    $remote = $null
+                    $nextRemoteCheck = [DateTime]::UtcNow.AddMinutes(1)
+                }
+            }
+            foreach ($entry in $observed) {
+                if ($null -eq $remote -or -not $remote.Contains($entry)) { [void] $pending.Add($entry) }
+            }
+            if ($null -ne $remote -and -not [System.IO.File]::Exists($runFile)) {
+                foreach ($entry in @($pending)) { if ($remote.Contains($entry)) { [void] $pending.Remove($entry) } }
+            }
+            Write-MccPending $pendingFile $pending
+
+            if ([System.IO.File]::Exists($runFile) -and [DateTime]::UtcNow -ge $nextRunCheck) {
+                $nextRunCheck = [DateTime]::UtcNow.AddSeconds(60)
+                try {
+                    $run = Get-Content -LiteralPath $runFile -Raw | ConvertFrom-Json
+                    $status = Get-MccRunStatus $run
+                    if ($status -eq 'success') {
+                        $verified = Get-MccRemoteList
+                        $remote = $verified
+                        $nextRemoteCheck = [DateTime]::UtcNow.AddMinutes(5)
+                        foreach ($entry in @($run.candidates)) {
+                            if ($verified.Contains($entry)) { [void] $pending.Remove($entry) }
+                        }
+                        Write-MccPending $pendingFile $pending
+                        Remove-Item -LiteralPath $runFile
+                        Show-MccMessage 'MCC 同步工作流已成功；尚未在远端列表确认的地址仍保留在本机。'
+                    } elseif ($status -eq 'failed') {
+                        Remove-Item -LiteralPath $runFile
+                        $nextPrompt = [DateTime]::UtcNow.AddHours(24)
+                        Show-MccMessage 'MCC 同步失败，候选地址仍保留在本机。请检查 GitHub Actions 的运行结果。'
+                    } elseif ($status -eq 'pending' -and [DateTime]::UtcNow -gt ([DateTime] $run.createdUtc).ToUniversalTime().AddMinutes(10)) {
+                        Remove-Item -LiteralPath $runFile
+                        $nextPrompt = [DateTime]::UtcNow.AddHours(24)
+                        Show-MccMessage '未找到本次 MCC 工作流，候选地址仍保留在本机。请检查 GitHub Actions。'
+                    }
+                } catch {
+                    # Keep the in-flight record and retry: an offline check is not a failed run.
+                }
+            }
+            if ($pending.Count -and $null -ne $remote -and -not [System.IO.File]::Exists($runFile) -and
+                [DateTime]::UtcNow -ge $nextPrompt) {
+                $batch = @($pending | Sort-Object | Select-Object -First $script:MaxBatch)
+                $message = "发现 MCC 缓存 IP：$($batch -join ', ')`n`n" +
+                    '同步会把这些地址写入公开仓库，规则只覆盖无域名的 TCP/80。共享或重新分配的 IP 可能影响其他连接。确认适合直连并同步吗？'
+                if (Show-MccMessage $message -Question) {
+                    try {
+                        Start-MccSync $batch $runFile
+                        Show-MccMessage '已开始 MCC 同步。GitHub 将先运行项目门禁，通过后才会推送。'
+                    } catch {
+                        Show-MccMessage $_.Exception.Message
+                        $nextPrompt = [DateTime]::UtcNow.AddHours(24)
+                    }
+                } else {
+                    $nextPrompt = [DateTime]::UtcNow.AddHours(24)
+                }
+            }
+            if (-not $Watch -and -not $observed.Count -and -not $pending.Count) {
+                Show-MccMessage '本次未发现新增 MCC IP；请在商店或系统更新下载期间重试。'
+            } elseif (-not $Watch -and $pending.Count -and $null -eq $remote) {
+                Show-MccMessage '候选 IP 已保存，但暂时无法读取远端列表；联网后可再次运行。'
+            }
+            Write-MccMirror $mirrorFile $pending $remote
+        } while ($Watch)
+    } finally {
+        if ($locked) { $mutex.ReleaseMutex() }
+        $mutex.Dispose()
+    }
+}
+
+if ($MyInvocation.InvocationName -ne '.') {
+    try {
+        if (-not $StateRoot) {
+            if (-not $env:LOCALAPPDATA) { throw 'LOCALAPPDATA is unavailable.' }
+            $StateRoot = Join-Path $env:LOCALAPPDATA 'myProxyRules\MCC'
+        }
+        if ($Install -and $Uninstall) { throw '请只选择安装或移除其中一项。' }
+        if ($Install) { Install-MccWatcher $StateRoot }
+        elseif ($Uninstall) { Remove-MccWatcher }
+        elseif ($Watch) { Start-MccMonitor $StateRoot }
+        else { Start-MccSetup $StateRoot }
+    } catch {
+        Show-MccMessage $_.Exception.Message
+        exit 1
+    }
+}

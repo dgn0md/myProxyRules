@@ -1003,6 +1003,36 @@ test('required proxy IP routes survive disabled service groups without resolving
   }
 });
 
+test('MCC IPs share the Microsoft bulk group and only affect hostless TCP/80 while enabled', () => {
+  const mccRule =
+    'AND,((NETWORK,TCP),(DST-PORT,80),(RULE-SET,mcc_ip,no-resolve),(NOT,((DOMAIN-REGEX,.+)))),Microsoft Bulk Direct';
+  for (const subscription of [undefined, clean()]) {
+    for (const blockQuic of [false, true]) {
+      const config = build({ subscription, settings: { options: { 'Block Proxy QUIC': blockQuic } } }).config;
+      const group = config['proxy-groups'].find((item) => item.name === 'Microsoft Bulk Direct');
+      assert.equal(group.proxies[0], 'Direct');
+      assert.deepEqual(config['rule-providers'].mcc_ip, {
+        type: 'http',
+        format: 'text',
+        interval: 86400,
+        behavior: 'ipcidr',
+        url: `${REPO_RULES_PREFIX}mcc_ip.list`,
+        path: './ruleset/mcc_ip.list',
+      });
+      const index = config.rules.indexOf(mccRule);
+      assert.ok(index > config.rules.indexOf('RULE-SET,private_ip,Direct,no-resolve'));
+      assert.ok(index < config.rules.indexOf('RULE-SET,microsoft_ip,Microsoft,no-resolve'));
+      assert.equal(policyForRuleSet(config, 'mcc_ip'), undefined);
+      assert.equal(config.rules.filter((rule) => rule.includes('mcc_ip')).length, 1);
+      assert.ok(providerPayload(config, 'microsoft_bulk_direct').every((entry) => !entry.includes('IP-CIDR')));
+      if (blockQuic) assert.doesNotMatch(config['rule-providers'].block_foreign_quic.payload.join('\n'), /mcc_ip/);
+      const off = build({ subscription, settings: { options: { 'Microsoft Bulk Direct': false } } }).config;
+      assert.equal(off['rule-providers'].mcc_ip, undefined);
+      assert.ok(!off.rules.some((rule) => rule.includes('mcc_ip')));
+    }
+  }
+});
+
 test('dynamic IP rules preserve traffic targets and domain companion DNS policies', () => {
   const expectedTargets = {
     apple_ip: appleProxyGroup,
@@ -1909,22 +1939,6 @@ test('AI, Google, TikTok, Meta and Siri AI expose only eligible country groups a
   }
   assert.ok(policyForRuleSet(config, 'apple_siri_domains').every((dns) => dnsRouteFor(dns) === siriAiGroup));
   assert.ok(policyForRuleSet(config, 'apple_siri_regex').every((dns) => dnsRouteFor(dns) === siriAiGroup));
-});
-
-test('Microsoft cache IP exception stays in the optional download provider', () => {
-  const rule = 'AND,((NETWORK,TCP),(DST-PORT,80),(IP-CIDR,206.206.82.204/32,no-resolve),(NOT,((DOMAIN-REGEX,.+))))';
-  for (const enabled of [true, false]) {
-    const config = build({ settings: { options: { 'Microsoft Bulk Direct': enabled } } }).config;
-    assert.equal(config.rules.includes('RULE-SET,microsoft_bulk_direct,Microsoft Bulk Direct'), enabled);
-    assert.ok(!config.rules.some((entry) => entry.includes('206.206.82.204')));
-    if (enabled) {
-      const entries = providerPayload(config, 'microsoft_bulk_direct');
-      assert.deepEqual(
-        entries.filter((entry) => entry.includes('IP-CIDR')),
-        [rule],
-      );
-    }
-  }
 });
 
 test('domestic DNS policy covers explicit direct routes, geolocation-cn and default dynamic whitelists', () => {

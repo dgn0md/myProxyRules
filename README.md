@@ -24,6 +24,8 @@ myProxyRules 以 **Mihomo** 为唯一功能源和主支持客户端，提供全�
 | **协议与 IP 规则**     | TUN 默认 `mips` 栈并开启 HTTP/TLS/QUIC 域名嗅探（`Domain Sniffing`）。`Block Proxy QUIC` 默认关闭，放行支持 UDP 的代理目标 UDP/443（遇到不支持 UDP 的出口仍按原匹配条件拒绝 UDP/443，避免请求继续落到后续直连规则）；开启后拒绝代理目标的 UDP/443（含 Siri），并保留国内和显式直连例外。STUN 通过 `category-stun` 动态分流。`apple_ip`、私网 IP、常用代理服务 IP 与末端 `cn_ip` 均带 `no-resolve`，避免 Fake-IP 下额外本地解析。 [Apple 分流](docs/apple-routing.md) |
 | **可选扩展配置**       | 支持自定义节点（`Custom Nodes`）与链式代理（`Chain Proxy`：`Chain Relay` / `Chain Exit`）、IPv4/IPv6 偏好、`Hide Manual Region Groups` 等开关，详见 [功能目录](docs/feature-matrix.md)。 |
 
+Windows 商店或系统更新若直接访问 MCC 缓存 IP，可按 [Windows MCC 采集与同步](docs/mcc-ip.md) 使用无参数向导。确认后的地址并入 `Microsoft Bulk Direct`，共享和重分配风险需逐批判断。
+
 ## 下载入口
 
 ### Mihomo / Stash（主支持）
@@ -61,6 +63,7 @@ myProxyRules 以 **Mihomo** 为唯一功能源和主支持客户端，提供全�
 | 文档                                           | 内容                                                                                   |
 | ---------------------------------------------- | -------------------------------------------------------------------------------------- |
 | [功能目录](docs/feature-matrix.md)             | 全部脚本开关、默认值、静态 provider 与本地展开模式说明                                 |
+| [Windows MCC 缓存 IP](docs/mcc-ip.md) | 首次安装、逐批确认同步、路由与共享 IP 风险 |
 | [Apple 路由说明](docs/apple-routing.md)        | `Apple Bulk Direct`、Siri/PCC、`AppleProxy` 边界与 DNS 策略                               |
 | [国内 DNS 白名单原则](docs/dns-whitelist.md)   | DNS 解析器分工、匹配优先级与维护边界                                                   |
 | [规则来源说明](docs/rule-sources.md)           | 上游规则集来源、厂商模块覆盖关系与依赖优先级                                           |

@@ -16,6 +16,8 @@
 | **广告、STUN、游戏与 Tracker** | `AdBlock` 拦截 `category-ads-all` + `httpdns`。`Games` 负责商店、社区、账号与任天堂下载域，游戏大文件 CDN 由前置 `Games Bulk Direct` 承接。`BT/PT` 同时读取 `tracker` 与 `category-public-tracker`。STUN 由 `category-stun` 动态分流，Google STUN 归 `Google`。 | [规则来源说明](rule-sources.md)         |
 | **控制面与本地诊断**           | 发布配置默认不开启外部控制 API 或自动下载 Web UI；提供本地回环 `diagnose` 命令探查规则与策略链。                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              | [验证说明](validation.md)               |
 
+`Microsoft Bulk Direct` 另接入用户确认的 MCC 缓存公网 IPv4 集合；采集、同步及共享 IP 风险见 [Windows MCC 说明](mcc-ip.md)。
+
 ## 2. 内核与常规默认参数
 
 | 类别             | 默认配置                                                                                                                                                                        | 说明                                                                           |
@@ -23,7 +25,7 @@
 | **默认策略首项** | `GLOBAL` / `Google` / `AI` / `TikTok` / `Meta` / `AppleProxy` / Siri → `🇺🇸 United States`；`Apple Bulk Direct` / `Microsoft Bulk Direct` / `Games Bulk Direct` / `PikPak Bulk Direct` → `Direct`；`Proxy` → `Auto (ex CN&HK)`；`Microsoft` / `FCM` → `Proxy` | 仅在候选组存在时生效；已有客户端选择缓存优先。                                 |
 | **测速配置**     | `https://www.apple.com/library/test/success.html`，期望状态码 `200`，间隔 `600s`，容差 `50ms`                                                                                   | 经被测节点发起 HTTPS 请求，只校验状态码；不新增全局 `www.apple.com` 代理例外。 |
 | **TUN 与网络栈** | `tun.stack: mips`、`unified-delay: true`、`tcp-concurrent: true`、`disable-keep-alive: true`                                                                                    | `dns-mode` 沿用平台默认（Win/Linux `hijack`，macOS `disabled`）。              |
-| **IP 规则顺序**  | `apple_ip` → `private_ip` → Google/OpenAI/Microsoft/Telegram/TikTok/Twitter/Meta/Netflix/Spotify IP → `cn_ip`                                                                   | 全部带 `no-resolve`；关闭服务组时必代理服务 IP 回退 `Proxy`。               |
+| **IP 规则顺序**  | `apple_ip` → `private_ip` → `mcc_ip`（仅无域名 TCP/80，`Microsoft Bulk Direct`）→ Google/OpenAI/Microsoft/Telegram/TikTok/Twitter/Meta/Netflix/Spotify IP → `cn_ip`                                                                   | 全部带 `no-resolve`；关闭服务组时必代理服务 IP 回退 `Proxy`。               |
 
 ## 3. 配置使用模式对比
 

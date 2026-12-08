@@ -4,6 +4,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { createHash } = require('node:crypto');
 const { nativeRuleProviders } = require('./native-rule-providers');
+const { readList } = require('./mcc-ip');
 const YAML = require('yaml');
 const RETRYABLE_STATUSES = new Set([403, 408, 425, 429, 500, 502, 503, 504]);
 const JSDELIVR_RULES_PREFIX = 'https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/';
@@ -86,6 +87,10 @@ async function run() {
         // MRS is Zstandard-compressed; semantic validation is done by native-check.js with Mihomo.
         if (bytes.length < 16 || bytes.subarray(0, 4).toString('hex') !== '28b52ffd')
           throw new Error(`${name}: invalid compressed MRS header`);
+      } else if (name === 'mcc_ip' && spec.format === 'text' && spec.behavior === 'ipcidr') {
+        // The initially empty, comment-only list is intentional. Every later entry
+        // must remain a unique public IPv4 /32; never weaken other providers.
+        readList(new TextDecoder('utf-8', { fatal: true }).decode(bytes));
       } else if (spec.format === 'text' && spec.behavior === 'classical') {
         const lines = new TextDecoder('utf-8', { fatal: true })
           .decode(bytes)
@@ -93,13 +98,6 @@ async function run() {
           .map((line) => line.trim())
           .filter((line) => line && !line.startsWith('#'));
         const validTextLine = (line) => {
-          if (name === 'microsoft_bulk_direct') {
-            const cache =
-              /^AND,\(\(NETWORK,TCP\),\(DST-PORT,80\),\(IP-CIDR,([\d.]+)\/32,no-resolve\),\(NOT,\(\(DOMAIN-REGEX,\.\+\)\)\)\)$/.exec(
-                line,
-              );
-            if (cache) return require('node:net').isIPv4(cache[1]);
-          }
           if (/^DOMAIN(?:-SUFFIX)?,[a-z0-9.-]+$/i.test(line) || /^DOMAIN-WILDCARD,[a-z0-9.*?-]+$/i.test(line))
             return true;
           if (/^DOMAIN-KEYWORD,[^\s,]+$/i.test(line)) return true;

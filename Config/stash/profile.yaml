@@ -1,7 +1,7 @@
 # myProxyRules Stash profile
 # Raw profile: https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Config/stash/profile.yaml
 # CDN profile: https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Config/stash/profile.cdn.yaml
-# Raw SHA-256: 1d2c39278e25ad96f70e81d6d630797110747dcd44467d8a68f37691f0b4c707
+# Raw SHA-256: d967fc49e60b58847d7534617746b6f5e56277729b08123e2c9367e07dbff17c
 dns:
   enable: true
   ipv6: true
@@ -2498,6 +2498,13 @@ rule-providers:
     behavior: classical
     url: https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Rules/microsoft_bulk_direct.list
     path: ./ruleset/microsoft_bulk_direct.list
+  mcc_ip:
+    type: http
+    format: text
+    interval: 86400
+    behavior: ipcidr
+    url: https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Rules/mcc_ip.list
+    path: ./ruleset/mcc_ip.list
   overseas_games_bulk_direct:
     type: http
     format: text
@@ -3337,6 +3344,7 @@ rules:
   - RULE-SET,apple_ip,AppleProxy,no-resolve
   - AND,((RULE-SET,apple_ip),(NETWORK,UDP),(DST-PORT,443)),REJECT
   - RULE-SET,private_ip,Direct,no-resolve
+  - AND,((NETWORK,TCP),(DST-PORT,80),(RULE-SET,mcc_ip,no-resolve),(NOT,((DOMAIN-REGEX,.+)))),Microsoft Bulk Direct
   - RULE-SET,openai_ip,AI,no-resolve
   - AND,((RULE-SET,openai_ip),(NETWORK,UDP),(DST-PORT,443)),REJECT
   - RULE-SET,google_ip,Google,no-resolve

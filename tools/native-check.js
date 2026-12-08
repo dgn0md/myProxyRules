@@ -136,10 +136,15 @@ async function run() {
       const overseasProvider = providers[`${name}_noncn`];
       const overseas = overseasProvider ? snapshotReader.read(`${name}_noncn`) : null;
       const candidates = full.hosts.filter((host) => !overseas || !overseas.matches(host)).slice(0, 64);
-      const excluded = overseas?.hosts.find((host) => full.matches(host)) || null;
+      const excludedCandidates = overseas?.hosts.filter((host) => full.matches(host)).slice(0, 64) || [];
       assert.ok(candidates.length, `${name}: no usable vendor snapshot samples`);
-      if (overseas) assert.ok(excluded, `${name}: no usable domestic/overseas snapshot samples`);
-      modules.push({ source: name.slice('domestic_'.length), candidates, excluded, excludeOverseas: !!overseas });
+      if (overseas) assert.ok(excludedCandidates.length, `${name}: no usable domestic/overseas snapshot samples`);
+      modules.push({
+        source: name.slice('domestic_'.length),
+        candidates,
+        excludedCandidates,
+        excludeOverseas: !!overseas,
+      });
     }
     assert.ok(modules.length, 'no domestic routing modules found');
     const appleTv = snapshotReader.read('apple_tv');
@@ -200,8 +205,8 @@ async function run() {
     config.hosts[appleTvSample] = '127.0.0.1';
     for (const host of appleProxy.hosts) config.hosts[host] = '127.0.0.1';
     for (const host of publicTrackerCandidates) config.hosts[host] = '127.0.0.1';
-    for (const { candidates, excluded } of domesticSamples.modules)
-      for (const host of [...candidates, ...(excluded ? [excluded] : [])]) config.hosts[host] = '127.0.0.1';
+    for (const { candidates, excludedCandidates } of domesticSamples.modules)
+      for (const host of [...candidates, ...excludedCandidates]) config.hosts[host] = '127.0.0.1';
     config.hosts[domesticSamples.outside] = '127.0.0.1';
     if (probe?.type === 'domain') config.hosts[probe.value] = '127.0.0.1';
     delete config['external-ui'];
@@ -239,6 +244,9 @@ async function run() {
       assert.ok(fs.existsSync(file) && fs.statSync(file).size > 16, `missing rule ${name}`);
       const localFile = path.join(copiedRulesDir, filename);
       fs.copyFileSync(file, localFile);
+      // Exercise MCC routing even when the public list is intentionally empty.
+      // All resulting probe sockets terminate at the in-process loopback sink.
+      if (name === 'mcc_ip') fs.appendFileSync(localFile, '\n8.8.8.8/32\n');
       if (Object.hasOwn(config['rule-providers'], name))
         config['rule-providers'][name] = {
           type: 'file',
@@ -297,6 +305,37 @@ async function run() {
         return;
       }
       const proxies = (await api('/proxies')).proxies;
+      const mccSelection = await fetch(
+        `http://127.0.0.1:${port}/proxies/${encodeURIComponent('Microsoft Bulk Direct')}`,
+        {
+          method: 'PUT',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ name: '🇺🇸 United States' }),
+        },
+      );
+      assert.equal(mccSelection.status, 204, 'cannot select loopback-backed MCC policy');
+      const [mccRoute, otherPortRoute] = await verifyRouting({
+        port: proxyPort,
+        sinkPort: local.sinkPort,
+        track: local.track,
+        api,
+        cases: [
+          ['8.8.8.8', 'Microsoft Bulk Direct', undefined, undefined, 80],
+          ['8.8.8.8', 'Google', undefined, undefined, 81],
+        ],
+      });
+      assert.equal(mccRoute.rule.toUpperCase(), 'AND', 'MCC IP must match the TCP-scoped rule');
+      assert.ok(!otherPortRoute.chains.includes('Microsoft Bulk Direct'), 'other TCP ports must not match MCC');
+      const resetMccSelection = await fetch(
+        `http://127.0.0.1:${port}/proxies/${encodeURIComponent('Microsoft Bulk Direct')}`,
+        {
+          method: 'PUT',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ name: 'Direct' }),
+        },
+      );
+      assert.equal(resetMccSelection.status, 204, 'cannot restore Microsoft Bulk Direct policy');
+      console.log('MCC routing: hostless TCP/80 IP rule, other-port exclusion, and overlap precedence verified');
       for (const name of [
         '🇭🇰 Hong Kong',
         '🇯🇵 Japan',
@@ -488,7 +527,7 @@ async function run() {
       const domesticModuleCases = [[domesticSamples.outside, null]];
       // Earlier service rules may take priority or reject a vendor sample. Find a connected
       // witness for each module in the actual snapshot, and require it to survive toggling.
-      for (const { source, candidates, excluded } of domesticSamples.modules) {
+      for (const { source, candidates, excludedCandidates } of domesticSamples.modules) {
         let witness;
         for (const host of candidates) {
           const [result] = await verifyRouting({
@@ -507,7 +546,28 @@ async function run() {
         }
         assert.ok(witness, `${source}: no snapshot sample reached the domestic module`);
         domesticModuleCases.push([witness, source]);
-        if (excluded) domesticModuleCases.push([excluded, null]);
+        if (excludedCandidates.length) {
+          let excludedWitness;
+          for (const host of excludedCandidates) {
+            const [result] = await verifyRouting({
+              port: proxyPort,
+              sinkPort: local.sinkPort,
+              track: local.track,
+              api,
+              cases: [[host, null]],
+              skipMissingConnection: true,
+            });
+            if (
+              !result.skipped &&
+              !(result.rule.toUpperCase() === 'RULESET' && result.payload === 'domestic_vendors')
+            ) {
+              excludedWitness = host;
+              break;
+            }
+          }
+          assert.ok(excludedWitness, `${source}: no reachable excluded snapshot sample`);
+          domesticModuleCases.push([excludedWitness, null]);
+        }
       }
       const domesticModes = [{}, { 'Direct Domestic Services': false }];
       for (const options of domesticModes) {

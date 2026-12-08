@@ -40,8 +40,20 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  mcc-windows:
+    if: github.ref == 'refs/heads/main'
+    runs-on: windows-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v6
+      - name: Verify the collector on Windows PowerShell 5.1
+        shell: powershell
+        run: ./tests/mcc-collector.test.ps1
   generate:
     if: github.ref == 'refs/heads/main'
+    needs: mcc-windows
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:

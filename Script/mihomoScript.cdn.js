@@ -4,11 +4,11 @@
  * 来源：最初基于 AIsouler/MyClash（commit 4861619be366c7bacabfed6d581bb8c450de1ca1），现由本项目独立维护。
  * 许可：MIT License；Copyright (c) 2026 dgn0md、AIsouler。
  *
- * 最新 Raw SHA-256：d22e3cbac0313c7c5b88cabb12dd0e92df0764cfedb3b2b6b7713b50aa50e2c6
+ * 最新 Raw SHA-256：f12c4497da4099e41250c346d7a88dfaf7c5a37490cf5d2429824e6a104375b3
  * Raw 脚本：https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Script/mihomoScript.js
  * CDN 脚本：https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Script/mihomoScript.cdn.js
  *
- * 缓存 CDN SHA-256：ee418ace8d9ab8bb47d1b09ceceeeb8a8035a6f913304637f822255ca5e319c2
+ * 缓存 CDN SHA-256：9979625c7e18f3ccd3e68a053c40ac22a45363cf99c4c056be0634a980879398
  */
 
 // --- 静态配置区域 ---
@@ -62,7 +62,7 @@ const ruleOptionsEnable = {
   'Apple Intelligence': true, // PCC、Apple Intelligence、Siri、地区检测及部分共享端点，默认美国；无允许地区候选时拒绝
   AppleProxy: true, // AppleProxy 精确/动态集合、通用 Apple 兜底与 Apple IP，默认美国并可选直连
   'Apple Bulk Direct': true, // 通过 Rules/apple_bulk_direct.list 独立维护 OS/App Store/Apple TV/iTunes/Apple Music 大文件下载与 iCloud 纯数据面（含区域 icloud-content.com 分片节点与 cvws）及全球/大陆 CDN CNAME 直连
-  'Microsoft Bulk Direct': true, // 通过 Rules/microsoft_bulk_direct.list 独立维护 Windows/Office/PRSS/Store 下载数据面直连
+  'Microsoft Bulk Direct': true, // Windows/Office/Store 下载域名与已确认的 MCC 缓存 IP，共用此策略组
   'Games Bulk Direct': true, // 通过 Rules/overseas_games_bulk_direct.list 独立维护 Steam/Xbox/Epic/PSN/主流游戏下载 CDN 直连
   'PikPak Bulk Direct': true, // 通过 Rules/pikpak_bulk_direct.list 独立维护 PikPak 动态下载 CDN 直连
   'Strict DNS Check': true, // 校验脚本生成的加密 DNS；不从机场配置继承 DNS
@@ -373,6 +373,16 @@ function repoRuleProvider(name) {
   };
 }
 
+// MCC ISP 缓存由 Windows 本机确认并维护；它是 IP 数据而不是域名集合。
+function repoIpRuleProvider(name) {
+  return {
+    ...ruleProviderCommonIpcidr,
+    format: 'text',
+    url: `${repoRuleSetBaseUrl}${name}.list`,
+    path: `./ruleset/${name}.list`,
+  };
+}
+
 function inlineDomainProvider(payload) {
   return {
     type: 'inline',
@@ -538,9 +548,17 @@ const serviceConfigs = [
     baseOption: selectBaseOption,
     direct: true,
     defaultSelected: 'Direct',
-    providers: { [provider]: repoRuleProvider(provider) },
+    providers: {
+      [provider]: repoRuleProvider(provider),
+      ...(name === microsoftBulkDirectGroupName ? { mcc_ip: repoIpRuleProvider('mcc_ip') } : {}),
+    },
     icon,
     rules: [`RULE-SET,${provider},${name}`],
+    ...(name === microsoftBulkDirectGroupName
+      ? {
+          ipRules: [`AND,((NETWORK,TCP),(DST-PORT,80),(RULE-SET,mcc_ip,no-resolve),(NOT,((DOMAIN-REGEX,.+)))),${name}`],
+        }
+      : {}),
   })),
   {
     name: 'FCM',
@@ -1672,7 +1690,10 @@ function main(config) {
   newConfig['rule-providers'] = finalRuleProviders;
 
   const appleIpRules = functionalIpRules.filter((rule) => rule.startsWith('RULE-SET,apple_ip,'));
-  const otherFunctionalIpRules = functionalIpRules.filter((rule) => !rule.startsWith('RULE-SET,apple_ip,'));
+  const mccIpRules = functionalIpRules.filter((rule) => rule.includes('(RULE-SET,mcc_ip,no-resolve)'));
+  const otherFunctionalIpRules = functionalIpRules.filter(
+    (rule) => !rule.startsWith('RULE-SET,apple_ip,') && !rule.includes('(RULE-SET,mcc_ip,no-resolve)'),
+  );
   const domesticServiceRules = buildDomesticServiceRoutes(finalRuleProviders);
   // Keep Apple and service-specific IP exits ahead of the generic CN IP fallback; private IPs remain direct first.
   newConfig['rules'] = [
@@ -1686,6 +1707,7 @@ function main(config) {
     'RULE-SET,geolocation-!cn,Proxy',
     ...appleIpRules,
     'RULE-SET,private_ip,Direct,no-resolve',
+    ...mccIpRules,
     ...otherFunctionalIpRules,
     'RULE-SET,cn_ip,Direct,no-resolve',
     'MATCH,Final',
@@ -1933,7 +1955,12 @@ function applyDnsPolicies(config, options, { specialRules, specialIpRules, apple
       );
     }
     withUdp443Fallback.push(rule);
-    if (proxyTargets.has(target) && target !== 'Direct' && !rule.startsWith('MATCH,'))
+    if (
+      proxyTargets.has(target) &&
+      target !== 'Direct' &&
+      !rule.startsWith('MATCH,') &&
+      !rule.startsWith('AND,((NETWORK,TCP),')
+    )
       withUdp443Fallback.push(udp443RejectFallback(rule, target, noResolve));
   }
   config.rules = withUdp443Fallback;
