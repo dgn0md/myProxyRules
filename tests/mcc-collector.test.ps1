@@ -30,6 +30,26 @@ try {
     Assert-Throws { Read-MccList "1.0.0.1/32`n1.0.0.1/32`n" } 'Duplicate accepted'
     Assert-Throws { Read-MccList '1.0.0.0/24' } 'Network range accepted'
 
+    $activityFile = Join-Path $dir 'activity.json'
+    $known = Read-MccList "1.0.0.1/32`n8.8.8.8/32`n"
+    $both = Read-MccList "1.0.0.1/32`n8.8.8.8/32`n"
+    $firstOnly = Read-MccList '1.0.0.1/32'
+    $date = [datetime]::new(2026, 1, 1)
+    [void] (Update-MccActivity $activityFile $known $both $date.ToString('yyyy-MM-dd'))
+    for ($i = 1; $i -le 89; $i++) {
+        $expired = Update-MccActivity $activityFile $known $firstOnly $date.AddDays($i).ToString('yyyy-MM-dd')
+    }
+    Assert-True ($expired.Count -eq 0) 'Address expired before 90 valid days'
+    $expired = Update-MccActivity $activityFile $known $firstOnly $date.AddDays(90).ToString('yyyy-MM-dd')
+    Assert-True ($expired.Count -eq 1 -and $expired[0] -eq '8.8.8.8/32') 'Address did not expire after 90 valid days'
+    $savedExpiredActivity = [IO.File]::ReadAllText($activityFile)
+    $expired = Update-MccActivity $activityFile $known $both $date.AddDays(90).ToString('yyyy-MM-dd')
+    Assert-True ($expired.Count -eq 0) 'Observed address stayed expired'
+    $noActivity = Read-MccList ''
+    [void] (Update-MccActivity $activityFile $known $noActivity $date.AddDays(200).ToString('yyyy-MM-dd'))
+    $state = Get-Content -LiteralPath $activityFile -Raw | ConvertFrom-Json
+    Assert-True ($state.dayCount -eq 91) 'Inactive dates counted as monitoring days'
+
     $global:mccPhase = 0
     function Get-DeliveryOptimizationStatus {
         if ($global:mccPhase -eq 0) {
@@ -92,6 +112,9 @@ try {
     Assert-True ($global:mccGhCalls.Count -eq 2) 'GitHub CLI was not called as expected'
     Assert-True (($global:mccGhCalls[1] -join ' ') -match 'candidates=1\.0\.0\.1') 'Workflow did not receive host'
     Assert-Throws { Start-MccSync @('10.0.0.1/32') $runFile } 'Invalid batch submitted'
+    Start-MccSync @('1.0.0.1/32') $runFile 'remove'
+    $removal = Get-Content -LiteralPath $runFile -Raw | ConvertFrom-Json
+    Assert-True ($removal.operation -eq 'remove' -and (($global:mccGhCalls[-1] -join ' ') -match 'operation=remove')) 'Removal operation was not submitted'
 
     # Exercise the standalone monitoring flow without network access or Windows services.
     $global:mccPhase = 0
@@ -100,7 +123,7 @@ try {
     function Start-Sleep { param([int] $Seconds) }
     function Get-MccRemoteList { return ,(Read-MccList "# existing`n8.8.8.8/32`n") }
     function Show-MccMessage { param([string] $Message, [switch] $Question); if ($Question) { return $global:mccConfirmed } }
-    function Start-MccSync { param([string[]] $Batch, [string] $RunFile); $global:mccSubmitted += $Batch }
+    function Start-MccSync { param([string[]] $Batch, [string] $RunFile, [string] $Operation = 'add'); $global:mccSubmitted += $Operation }
     function Get-DeliveryOptimizationStatus {
         $global:mccPhase++
         return @(
@@ -114,7 +137,7 @@ try {
     $mirror = Read-MccPending (Join-Path $approvedDir 'mcc_ip.list')
     Assert-True ($approved.Count -eq 1 -and $approved.Contains('1.0.0.1/32')) 'Monitor failed to compare with remote'
     Assert-True ($mirror.Count -eq 2 -and $mirror.Contains('1.0.0.1/32') -and $mirror.Contains('8.8.8.8/32')) 'Local mirror is incomplete'
-    Assert-True ($global:mccSubmitted.Count -eq 1 -and $global:mccSubmitted[0] -eq '1.0.0.1/32') 'Approved IP was not submitted'
+    Assert-True ($global:mccSubmitted.Count -eq 1 -and $global:mccSubmitted[0] -eq 'add') 'Approved IP was not submitted'
 
     $global:mccConfirmed = $false
     $global:mccSubmitted = @()
@@ -122,6 +145,24 @@ try {
     Start-MccMonitor $declinedDir
     $declined = Read-MccPending (Join-Path $declinedDir 'pending.list')
     Assert-True ($declined.Count -eq 1 -and $global:mccSubmitted.Count -eq 0) 'Declined IP was submitted or discarded'
+
+    # A stale host is removed only after an explicit confirmation.
+    $staleDir = Join-Path $dir 'stale'
+    [void] (New-Item -ItemType Directory -Force -Path $staleDir)
+    [IO.File]::WriteAllText((Join-Path $staleDir 'activity.json'), $savedExpiredActivity)
+    function Get-MccRemoteList { return ,(Read-MccList "1.0.0.1/32`n8.8.8.8/32`n") }
+    function Get-DeliveryOptimizationStatus {
+        $global:mccPhase++
+        return [pscustomobject] @{ FileId = 'new'; Status = 'Downloading'; CacheHost = '1.0.0.1'; BytesFromCacheServer = $global:mccPhase }
+    }
+    $global:mccConfirmed = $false
+    $global:mccSubmitted = @()
+    Start-MccMonitor $staleDir
+    Assert-True ($global:mccSubmitted.Count -eq 0) 'Declined removal was submitted'
+    $global:mccConfirmed = $true
+    Start-MccMonitor $staleDir
+    Assert-True ($global:mccSubmitted.Count -eq 1 -and $global:mccSubmitted[0] -eq 'remove') 'Confirmed removal was not submitted'
+    function Get-MccRemoteList { return ,(Read-MccList "# existing`n8.8.8.8/32`n") }
 
     # Offline operation keeps the last remote mirror and adds pending observations.
     $offlineMirror = Join-Path $dir 'offline-mirror.list'

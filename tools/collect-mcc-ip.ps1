@@ -127,7 +127,7 @@ function Write-MccAtomic {
 function Remove-MccTemporaryFiles {
     param([string] $Root)
     foreach ($file in @(Get-ChildItem -LiteralPath $Root -File -ErrorAction SilentlyContinue)) {
-        if ($file.Name -match '^(pending\.list|mcc_ip\.list|pending-run\.json)\.[a-f0-9]{32}\.tmp(\.bak)?$') {
+        if ($file.Name -match '^(pending\.list|mcc_ip\.list|pending-run\.json|activity\.json)\.[a-f0-9]{32}\.tmp(\.bak)?$') {
             Remove-Item -LiteralPath $file.FullName -Force
         }
     }
@@ -160,6 +160,40 @@ function Write-MccMirror {
     $lines = @($combined | Sort-Object)
     if ($lines.Count) { $content += ($lines -join "`n") + "`n" }
     Write-MccAtomic $Path $content
+}
+
+function Update-MccActivity {
+    param([string] $Path, [object] $Remote, [object] $Observed, [string] $Day)
+    $state = @{ version = 1; dayCount = 0; lastDay = ''; hosts = @{} }
+    if ([System.IO.File]::Exists($Path)) {
+        $old = Get-Content -LiteralPath $Path -Raw | ConvertFrom-Json
+        if ($old.version -ne 1 -or $old.dayCount -lt 0 -or ($old.lastDay -and $old.lastDay -notmatch '^\d{4}-\d{2}-\d{2}$') -or $null -eq $old.hosts) {
+            throw 'MCC activity state is invalid; automatic expiry is disabled.'
+        }
+        $state.dayCount = [int] $old.dayCount
+        $state.lastDay = [string] $old.lastDay
+        foreach ($entry in $old.hosts.PSObject.Properties) {
+            [void] (Read-MccList $entry.Name)
+            if ($entry.Value -lt 0 -or $entry.Value -gt $state.dayCount) { throw 'MCC activity counter is invalid.' }
+            $state.hosts[$entry.Name] = [int] $entry.Value
+        }
+    }
+    foreach ($entry in $Remote) {
+        if (-not $state.hosts.ContainsKey($entry)) { $state.hosts[$entry] = $state.dayCount }
+    }
+    foreach ($entry in @($state.hosts.Keys)) {
+        if (-not $Remote.Contains($entry)) { $state.hosts.Remove($entry) }
+    }
+    if ($Observed.Count -and (!$state.lastDay -or [string]::CompareOrdinal($Day, $state.lastDay) -gt 0)) {
+        $state.dayCount++
+        $state.lastDay = $Day
+    }
+    foreach ($entry in $Observed) {
+        if ($state.hosts.ContainsKey($entry)) { $state.hosts[$entry] = $state.dayCount }
+    }
+    $expired = @($Remote | Where-Object { $state.dayCount - $state.hosts[$_] -ge 90 } | Sort-Object)
+    Write-MccAtomic $Path (($state | ConvertTo-Json -Depth 5 -Compress) + "`n")
+    return ,$expired
 }
 
 function Get-MccRemoteList {
@@ -227,15 +261,15 @@ function Show-MccBackgroundWarning {
 }
 
 function Start-MccSync {
-    param([string[]] $Batch, [string] $RunFile)
+    param([string[]] $Batch, [string] $RunFile, [ValidateSet('add', 'remove')] [string] $Operation = 'add')
     if ($Batch.Count -lt 1 -or $Batch.Count -gt $script:MaxBatch) { throw 'Invalid MCC batch size.' }
     foreach ($entry in $Batch) { [void] (Read-MccList $entry) }
     [void] (Invoke-MccGh @('api', 'user', '--jq', '.login'))
     $requestId = [guid]::NewGuid().ToString()
     $addresses = @($Batch | ForEach-Object { $_.Substring(0, $_.Length - 3) }) -join ','
     [void] (Invoke-MccGh @('workflow', 'run', $script:Workflow, '--repo', $script:Repository,
-        '--ref', 'main', '-f', "candidates=$addresses", '-f', "request_id=$requestId"))
-    $run = @{ requestId = $requestId; candidates = @($Batch); createdUtc = [DateTime]::UtcNow.ToString('o') }
+        '--ref', 'main', '-f', "candidates=$addresses", '-f', "request_id=$requestId", '-f', "operation=$Operation"))
+    $run = @{ requestId = $requestId; operation = $Operation; candidates = @($Batch); createdUtc = [DateTime]::UtcNow.ToString('o') }
     Write-MccAtomic $RunFile (($run | ConvertTo-Json -Compress) + "`n")
 }
 
@@ -354,12 +388,14 @@ function Start-MccMonitor {
         $pendingFile = Join-Path $Root 'pending.list'
         $mirrorFile = Join-Path $Root 'mcc_ip.list'
         $runFile = Join-Path $Root 'pending-run.json'
+        $activityFile = Join-Path $Root 'activity.json'
         $previous = @{}
         try { $previous = Get-MccSnapshot } catch { if (-not $Watch) { throw } }
         $nextPrompt = [DateTime]::MinValue
         $nextRunCheck = [DateTime]::MinValue
         $nextRemoteCheck = [DateTime]::MinValue
         $nextSnapshotWarning = [DateTime]::MinValue
+        $nextExpiryPrompt = [DateTime]::MinValue
         $remote = $null
         do {
             Start-Sleep -Seconds $PollSeconds
@@ -394,6 +430,17 @@ function Start-MccMonitor {
                 foreach ($entry in @($pending)) { if ($remote.Contains($entry)) { [void] $pending.Remove($entry) } }
             }
             Write-MccPending $pendingFile $pending
+            $expired = @()
+            if ($null -ne $remote) {
+                try {
+                    $expired = Update-MccActivity $activityFile $remote $observed ([DateTime]::Now.ToString('yyyy-MM-dd'))
+                } catch {
+                    if ([DateTime]::UtcNow -ge $nextExpiryPrompt) {
+                        Show-MccBackgroundWarning 'MCC 活动记录异常，已暂停过期剔除；请检查本机 activity.json。其他采集和同步继续运行。'
+                        $nextExpiryPrompt = [DateTime]::UtcNow.AddHours(24)
+                    }
+                }
+            }
 
             if ([System.IO.File]::Exists($runFile) -and [DateTime]::UtcNow -ge $nextRunCheck) {
                 $nextRunCheck = [DateTime]::UtcNow.AddSeconds(60)
@@ -404,8 +451,9 @@ function Start-MccMonitor {
                         $verified = Get-MccRemoteList
                         $remote = $verified
                         $nextRemoteCheck = [DateTime]::UtcNow.AddMinutes(5)
+                        $removing = $run.PSObject.Properties['operation'] -and $run.operation -eq 'remove'
                         foreach ($entry in @($run.candidates)) {
-                            if ($verified.Contains($entry)) { [void] $pending.Remove($entry) }
+                            if (-not $removing -and $verified.Contains($entry)) { [void] $pending.Remove($entry) }
                         }
                         Write-MccPending $pendingFile $pending
                         Remove-Item -LiteralPath $runFile
@@ -439,6 +487,19 @@ function Start-MccMonitor {
                 } else {
                     $nextPrompt = [DateTime]::UtcNow.AddHours(24)
                 }
+            }
+            if ($expired.Count -and $null -ne $remote -and -not [System.IO.File]::Exists($runFile) -and
+                [DateTime]::UtcNow -ge $nextExpiryPrompt) {
+                $batch = @($expired | Select-Object -First $script:MaxBatch)
+                $message = "以下 MCC 地址已连续 90 个有效监测日未出现：$($batch -join ', ')`n`n" +
+                    '其他设备或网络可能仍在使用这些地址。确认从公开规则列表删除并同步吗？'
+                if (Show-MccMessage $message -Question) {
+                    try {
+                        Start-MccSync $batch $runFile 'remove'
+                        Show-MccMessage '已开始同步删除。GitHub 将先运行项目门禁，通过后才会推送。'
+                    } catch { Show-MccMessage $_.Exception.Message }
+                }
+                $nextExpiryPrompt = [DateTime]::UtcNow.AddHours(24)
             }
             if (-not $Watch -and -not $observed.Count -and -not $pending.Count) {
                 Show-MccMessage '本次未发现新增 MCC IP；请在商店或系统更新下载期间重试。'

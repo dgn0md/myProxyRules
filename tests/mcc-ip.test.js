@@ -4,7 +4,7 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const { isPublicIpv4, normalizeHost, readList, mergeList } = require('../tools/mcc-ip');
+const { isPublicIpv4, normalizeHost, readList, mergeList, removeList } = require('../tools/mcc-ip');
 
 test('MCC list accepts only unique public IPv4 host prefixes', () => {
   assert.doesNotThrow(() => readList(fs.readFileSync(path.join(__dirname, '../Rules/mcc_ip.list'), 'utf8')));
@@ -34,6 +34,16 @@ test('MCC list accepts only unique public IPv4 host prefixes', () => {
   assert.throws(() => normalizeHost('1.0.0.0/24'));
   assert.throws(() => readList('1.0.0.1/32\n1.0.0.1/32\n'));
   assert.throws(() => readList('1.0.0.1\n'));
+});
+
+test('MCC removal only removes confirmed exact hosts and preserves comments', () => {
+  const content = '# caches\n1.0.0.1/32\n8.8.8.8/32\n';
+  assert.deepEqual(removeList(content, ['1.0.0.1', '1.0.0.1/32']), {
+    content: '# caches\n8.8.8.8/32\n',
+    removed: ['1.0.0.1/32'],
+  });
+  assert.equal(removeList(content, ['9.9.9.9']).content, content);
+  assert.throws(() => removeList(content, ['1.0.0.1', '10.0.0.1']));
 });
 
 test('MCC batch merge keeps existing content and adds each new host once', () => {

@@ -12,6 +12,12 @@ on:
         description: Collector request identifier
         required: true
         type: string
+      operation:
+        description: Add or remove confirmed cache hosts
+        required: true
+        default: add
+        type: choice
+        options: [add, remove]
 
 permissions: {}
 concurrency:
@@ -52,6 +58,7 @@ jobs:
         env:
           MCC_CANDIDATES: ${{ inputs.candidates }}
           MCC_REQUEST_ID: ${{ inputs.request_id }}
+          MCC_OPERATION: ${{ inputs.operation }}
         run: |
           set -euo pipefail
           [[ "$MCC_REQUEST_ID" =~ ^[0-9a-fA-F-]{36}$ ]]
@@ -73,7 +80,7 @@ jobs:
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git add -- Rules/mcc_ip.list
-          git commit -m 'chore: add confirmed MCC cache hosts'
+          git commit -m 'chore: update confirmed MCC cache hosts'
       - name: Verify generated artifacts
         if: steps.merge.outputs.changed == 'true'
         run: |

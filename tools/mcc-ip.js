@@ -63,13 +63,31 @@ function mergeList(content, candidates) {
   return { content: `${prefix}${added.join('\n')}\n`, added };
 }
 
+function removeList(content, candidates) {
+  if (!Array.isArray(candidates) || candidates.length > MAX_CANDIDATES) throw new Error('Invalid MCC candidate batch');
+  const existing = readList(content);
+  const requested = new Set(candidates.map(normalizeHost));
+  const removed = [...requested].filter((item) => existing.has(item));
+  if (!removed.length) return { content, removed };
+  return {
+    content: content
+      .split(/\r?\n/)
+      .filter((line) => !requested.has(line.trim()))
+      .join('\n'),
+    removed,
+  };
+}
+
 function cli() {
   const input = process.env.MCC_CANDIDATES || '';
   const candidates = input ? input.split(',') : [];
   const original = fs.readFileSync(LIST_PATH, 'utf8');
-  const result = mergeList(original, candidates);
-  if (result.added.length) fs.writeFileSync(LIST_PATH, result.content, 'utf8');
-  console.log(`MCC list: ${result.added.length} new exact hosts`);
+  const operation = process.env.MCC_OPERATION || 'add';
+  if (!['add', 'remove'].includes(operation)) throw new Error('Invalid MCC operation');
+  const result = operation === 'add' ? mergeList(original, candidates) : removeList(original, candidates);
+  const changed = operation === 'add' ? result.added : result.removed;
+  if (changed.length) fs.writeFileSync(LIST_PATH, result.content, 'utf8');
+  console.log(`MCC list: ${changed.length} exact hosts ${operation === 'add' ? 'added' : 'removed'}`);
 }
 
 if (require.main === module) {
@@ -81,4 +99,4 @@ if (require.main === module) {
   }
 }
 
-module.exports = { isPublicIpv4, normalizeHost, readList, mergeList };
+module.exports = { isPublicIpv4, normalizeHost, readList, mergeList, removeList };
