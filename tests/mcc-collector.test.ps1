@@ -218,6 +218,8 @@ try {
     $script:Watch = $true
     $global:mccPhase = 0
     $global:mccSubmitted = @()
+    $global:mccStatusLines = @()
+    function Write-MccStatus { param([string] $Message); $global:mccStatusLines += $Message }
     $global:mccFakeJob = [pscustomobject] @{ State = 'Running' }
     function Start-MccQuestion { param([string] $Message); return $global:mccFakeJob }
     function Receive-Job { param($Job); $script:Watch = $false; return $false }
@@ -229,6 +231,8 @@ try {
     }
     Start-MccMonitor (Join-Path $dir 'background-question')
     Assert-True ($global:mccPhase -ge 4 -and $global:mccSubmitted.Count -eq 0) 'Background confirmation stopped polling or submitted without consent'
+    Assert-True (($global:mccStatusLines -join "`n") -match '状态读取正常；本轮观察到 1 个缓存地址；待确认 1 个；远端列表可用') 'Monitor did not show a useful successful polling status'
+    Assert-True (($global:mccStatusLines -join "`n") -match '本轮观察：1\.0\.0\.1/32\s+本机待确认：1\.0\.0\.1/32\s+远端项目列表：8\.8\.8\.8/32') 'Monitor did not show observed, pending and remote IPs separately'
     $script:Watch = $false
     Remove-Item Function:Start-MccQuestion, Function:Receive-Job, Function:Remove-Job
     # A transient state-file failure must retain observations and retry on recovery.
@@ -291,6 +295,6 @@ try {
     }
     Write-Host 'MCC PowerShell synthetic collector checks passed'
 } finally {
-    Remove-Variable mccPhase, mccGhCalls, mccConfirmed, mccSubmitted, mccInstalled, mccPrompts, mccGhFixture, mccWarnings, mccRunFile, mccDispatchFail, mccFakeJob, mccFailedWrite, mccFailedCleanup -Scope Global -ErrorAction SilentlyContinue
+    Remove-Variable mccPhase, mccGhCalls, mccConfirmed, mccSubmitted, mccInstalled, mccPrompts, mccGhFixture, mccWarnings, mccRunFile, mccDispatchFail, mccFakeJob, mccFailedWrite, mccFailedCleanup, mccStatusLines -Scope Global -ErrorAction SilentlyContinue
     if (Test-Path -LiteralPath $dir) { Remove-Item -LiteralPath $dir -Recurse -Force }
 }

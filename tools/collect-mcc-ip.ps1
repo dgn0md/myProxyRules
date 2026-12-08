@@ -273,6 +273,7 @@ function Start-MccQuestion {
 
 function Show-MccBackgroundWarning {
     param([string] $Message)
+    Write-MccStatus $Message
     # A modal dialog in the watcher would also stop synchronization until dismissed.
     $safeMessage = $Message.Replace("'", "''")
     $command = "Add-Type -AssemblyName System.Windows.Forms; [void][System.Windows.Forms.MessageBox]::Show('$safeMessage', 'myProxyRules MCC')"
@@ -283,6 +284,11 @@ function Show-MccBackgroundWarning {
     } catch {
         # Notification failure must not stop monitoring or synchronization.
     }
+}
+
+function Write-MccStatus {
+    param([string] $Message)
+    Write-Host "[$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss')] $Message"
 }
 
 function Start-MccSync {
@@ -326,18 +332,18 @@ function Install-MccWatcher {
     $shell = New-Object -ComObject WScript.Shell
     $shortcut = $shell.CreateShortcut((Join-Path $startup 'myProxyRules MCC.lnk'))
     $shortcut.TargetPath = Join-Path $env:WINDIR 'System32\WindowsPowerShell\v1.0\powershell.exe'
-    $shortcut.Arguments = "-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File `"$destination`" -Watch"
+    $shortcut.Arguments = "-NoProfile -ExecutionPolicy Bypass -File `"$destination`" -Watch"
     $shortcut.WorkingDirectory = $Root
     $shortcut.Save()
     $existing = $null
     if ([System.Threading.Mutex]::TryOpenExisting('Local\myProxyRules-MCC-Watcher', [ref] $existing)) {
         $existing.Dispose()
-        Write-Host 'MCC 监测已在运行，更新后的脚本将在下次登录 Windows 时生效。'
+        Write-Host 'MCC 监测已在运行；如当前没有监测窗口，注销并重新登录 Windows 后将显示更新后的窗口。'
     } else {
-        Start-Process -FilePath $shortcut.TargetPath -ArgumentList $shortcut.Arguments -WindowStyle Hidden
-        Write-Host '已启动 MCC 监测，以后每次登录 Windows 后自动运行。'
+        Start-Process -FilePath $shortcut.TargetPath -ArgumentList $shortcut.Arguments
+        Write-Host '已请求启动 MCC 监测窗口，以后每次登录 Windows 后自动运行。请查看该窗口确认监测状态。'
     }
-    Write-Host '请开始商店或系统更新下载。发现新缓存地址时，窗口会先询问是否公开同步。'
+    Write-Host '请保持监测窗口打开，并开始商店或系统更新下载。发现新缓存地址时，会先询问是否公开同步。'
 }
 
 function Remove-MccWatcher {
@@ -416,6 +422,7 @@ function Start-MccMonitor {
             $locked = $true
         }
         if (-not $locked) { throw '[MCC-E008] 当前用户的 MCC 监测已在运行。' }
+        if ($Watch) { Write-MccStatus "监测已启动，每 $PollSeconds 秒检查一次。关闭此窗口会停止本次监测；下次登录后重新启动。" }
         $nextCleanupWarning = [DateTime]::MinValue
         $nextCycleWarning = [DateTime]::MinValue
         $unwritten = Read-MccList ''
@@ -451,9 +458,11 @@ function Start-MccMonitor {
                     $current = Get-MccSnapshot
                     $observed = Find-MccObserved $previous $current
                     $previous = $current
+                    $snapshotOk = $true
                     $nextSnapshotWarning = [DateTime]::MinValue
                 } catch {
                     $previous = @{}
+                    $snapshotOk = $false
                     if (-not $Watch) { throw }
                     $observed = Read-MccList ''
                     if ([DateTime]::UtcNow -ge $nextSnapshotWarning) {
@@ -621,6 +630,16 @@ function Start-MccMonitor {
                     Show-MccMessage '[MCC-E014] 候选 IP 已保存，但暂时无法读取远端列表；联网后可再次运行。'
                 }
                 Write-MccMirror $mirrorFile $pending $remote
+                if ($Watch) {
+                    $snapshotStatus = if ($snapshotOk) { '状态读取正常' } else { '状态读取失败，正在重试' }
+                    $remoteStatus = if ($null -ne $remote) { '远端列表可用' } else { '远端列表不可用，正在重试' }
+                    $syncStatus = if ([System.IO.File]::Exists($runFile)) { '同步任务待核查' } else { '无进行中的同步任务' }
+                    Write-MccStatus "$snapshotStatus；本轮观察到 $($observed.Count) 个缓存地址；待确认 $($pending.Count) 个；$remoteStatus；$syncStatus。"
+                    $observedText = if ($observed.Count) { (@($observed | Sort-Object) -join ', ') } else { '无' }
+                    $pendingText = if ($pending.Count) { (@($pending | Sort-Object) -join ', ') } else { '无' }
+                    $remoteText = if ($null -eq $remote) { '暂不可用' } elseif ($remote.Count) { (@($remote | Sort-Object) -join ', ') } else { '空' }
+                    Write-MccStatus "本轮观察：$observedText`n  本机待确认：$pendingText`n  远端项目列表：$remoteText"
+                }
                 $nextCycleWarning = [DateTime]::MinValue
             } catch {
                 if (-not $Watch) { throw }
