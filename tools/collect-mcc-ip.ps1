@@ -298,6 +298,88 @@ function Write-MccStatus {
     Write-Host "[$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss')] $Message"
 }
 
+function Show-MccDashboard {
+    param([string] $Summary, [string] $Addresses, [string] $Work)
+    Clear-Host
+    Write-Host 'myProxyRules MCC 缓存 IP 监测（关闭窗口停止本次监测）'
+    Write-Host "[$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss')] $Summary"
+    Write-Host $Addresses
+    Write-Host "当前工作：$Work"
+}
+
+function Set-MccWork {
+    param([string] $Work)
+    if ($Watch) { Show-MccDashboard $script:mccSummary $script:mccAddresses $Work }
+}
+
+function Invoke-MccGit {
+    param([string] $RepositoryRoot, [string[]] $GitArguments)
+    $preference = $ErrorActionPreference
+    try {
+        $ErrorActionPreference = 'Continue'
+        $output = & git -C $RepositoryRoot @GitArguments 2>$null
+        $code = $LASTEXITCODE
+    } finally { $ErrorActionPreference = $preference }
+    if ($code -ne 0) { throw 'Git 命令失败' }
+    return ($output -join "`n").Trim()
+}
+
+function Test-MccRepository {
+    param([string] $RepositoryRoot)
+    try {
+        if (-not $RepositoryRoot -or -not (Get-Command git -CommandType Application -ErrorAction SilentlyContinue)) { return $false }
+        $root = Invoke-MccGit $RepositoryRoot @('rev-parse', '--show-toplevel')
+        $origin = Invoke-MccGit $RepositoryRoot @('remote', 'get-url', 'origin')
+        $expected = [IO.Path]::GetFullPath($RepositoryRoot).TrimEnd('\', '/')
+        $actual = [IO.Path]::GetFullPath($root).TrimEnd('\', '/')
+        return $expected -ieq $actual -and $origin -match '^(https://github\.com/|git@github\.com:)dgn0md/myProxyRules(\.git)?/?$'
+    } catch { return $false }
+}
+
+function Sync-MccRepository {
+    param([string] $RepositoryRoot, [object] $Remote)
+    if (-not $RepositoryRoot) { return '未关联本地仓库' }
+    if (-not (Test-MccRepository $RepositoryRoot)) { return '本地仓库或 origin 不匹配，已停止对齐' }
+    try {
+        if ((Invoke-MccGit $RepositoryRoot @('branch', '--show-current')) -ne 'main') { return '本地仓库不在 main，已跳过对齐' }
+        if (Invoke-MccGit $RepositoryRoot @('status', '--porcelain')) { return '本地工作区有改动，已跳过对齐' }
+        $local = Read-MccPending (Join-Path $RepositoryRoot 'Rules/mcc_ip.list')
+        if ($local.SetEquals($Remote)) { return '本地 MCC 列表已对齐' }
+        Set-MccWork '获取远端 main，检查是否能安全快进本地仓库。'
+        [void] (Invoke-MccGit $RepositoryRoot @('fetch', 'origin', 'main'))
+        [void] (Invoke-MccGit $RepositoryRoot @('merge-base', '--is-ancestor', 'HEAD', 'origin/main'))
+        $changes = Invoke-MccGit $RepositoryRoot @('diff', '--name-only', 'HEAD', 'origin/main')
+        if ($changes -cne 'Rules/mcc_ip.list') { return '远端含其他变更或列表未更新，已跳过对齐' }
+        $commits = Invoke-MccGit $RepositoryRoot @('log', '--format=%an%x09%s', 'HEAD..origin/main')
+        foreach ($commit in ($commits -split "`n")) {
+            if ($commit.TrimEnd("`r") -cne "github-actions[bot]`tchore: update confirmed MCC cache hosts") {
+                return '远端包含非 MCC 自动更新提交，已跳过对齐'
+            }
+        }
+        if (Invoke-MccGit $RepositoryRoot @('status', '--porcelain')) { return '本地工作区有改动，已跳过对齐' }
+        [void] (Invoke-MccGit $RepositoryRoot @('merge', '--ff-only', 'origin/main'))
+        return '本地 MCC 列表已快进对齐'
+    } catch { return '本地仓库无法安全快进，稍后重试' }
+}
+
+function Set-MccRepository {
+    param([string] $Root)
+    $pathFile = Join-Path $Root 'repository.txt'
+    $candidate = Split-Path -Parent $PSScriptRoot
+    if (Test-MccRepository $candidate) {
+        Write-MccAtomic $pathFile ([IO.Path]::GetFullPath($candidate) + "`n")
+        Write-Host '已关联本地 myProxyRules 仓库；工作区干净且可安全快进时自动对齐 MCC 列表。'
+    } elseif ([IO.File]::Exists($pathFile)) {
+        Write-Host '沿用此前关联的本地仓库；工作区干净且可安全快进时自动对齐 MCC 列表。'
+    } else {
+        $candidate = Read-Host '如需自动对齐本地仓库，请输入 myProxyRules 仓库根目录；没有仓库请直接回车'
+        if ($candidate -and (Test-MccRepository $candidate.Trim())) {
+            Write-MccAtomic $pathFile ([IO.Path]::GetFullPath($candidate.Trim()) + "`n")
+            Write-Host '已关联本地仓库；工作区干净且可安全快进时自动对齐 MCC 列表。'
+        } elseif ($candidate) { Write-Host '未关联：路径不是本项目仓库或 origin 不匹配。可稍后重新运行向导。' }
+    }
+}
+
 function Start-MccSync {
     param([string[]] $Batch, [string] $RunFile, [ValidateSet('add', 'remove')] [string] $Operation = 'add')
     if ($Batch.Count -lt 1 -or $Batch.Count -gt $script:MaxBatch) { throw '[MCC-E002] MCC 批次必须包含 1 至 50 个地址。' }
@@ -314,11 +396,23 @@ function Start-MccSync {
 
 function Get-MccRunStatus {
     param([object] $Run)
+    $script:mccRunDetail = ''
     $raw = Invoke-MccGh @('run', 'list', '--repo', $script:Repository, '--workflow', $script:Workflow,
-        '--event', 'workflow_dispatch', '--limit', '50', '--json', 'displayTitle,status,conclusion')
+        '--event', 'workflow_dispatch', '--limit', '50', '--json', 'databaseId,displayTitle,status,conclusion')
     foreach ($item in @($raw | ConvertFrom-Json)) {
         if ($item.displayTitle -eq "MCC IP $($Run.requestId)") {
-            if ($item.status -ne 'completed') { return 'running' }
+            if ($item.status -ne 'completed') {
+                try {
+                    $detail = Invoke-MccGh @('run', 'view', [string] $item.databaseId, '--repo', $script:Repository, '--json', 'jobs') | ConvertFrom-Json
+                    $job = @($detail.jobs | Where-Object { $_.status -eq 'in_progress' } | Select-Object -First 1)
+                    if ($job.Count) {
+                        $step = @($job[0].steps | Where-Object { $_.status -eq 'in_progress' } | Select-Object -First 1)
+                        $script:mccRunDetail = if ($step.Count) { "$($job[0].name) / $($step[0].name)" } else { "$($job[0].name)（等待步骤状态）" }
+                        $script:mccRunDetail = $script:mccRunDetail -replace '[\r\n\x00-\x1f]', ' '
+                    } else { $script:mccRunDetail = '等待 GitHub 分配任务或更新步骤' }
+                } catch { $script:mccRunDetail = '无法读取具体步骤，将继续核查' }
+                return 'running'
+            }
             if ($item.conclusion -eq 'success') { return 'success' }
             return 'failed'
         }
@@ -330,6 +424,7 @@ function Install-MccWatcher {
     param([string] $Root)
     if (-not $env:WINDIR) { throw '[MCC-E006] 自动启动仅支持 Windows。' }
     [void] (New-Item -ItemType Directory -Force -Path $Root)
+    Set-MccRepository $Root
     $destination = Join-Path $Root 'collect-mcc-ip.ps1'
     if ([System.IO.Path]::GetFullPath($PSCommandPath) -ne [System.IO.Path]::GetFullPath($destination)) {
         Copy-Item -LiteralPath $PSCommandPath -Destination $destination -Force
@@ -429,7 +524,11 @@ function Start-MccMonitor {
             $locked = $true
         }
         if (-not $locked) { throw '[MCC-E008] 当前用户的 MCC 监测已在运行。' }
-        if ($Watch) { Write-MccStatus "监测已启动，每 $PollSeconds 秒检查一次。关闭此窗口会停止本次监测；下次登录后重新启动。" }
+        $script:mccSummary = '监测已启动，等待首次读取。'
+        $script:mccAddresses = "本轮增长：尚未读取`nCaching 地址：尚未读取`n本机待确认：尚未读取`n远端项目列表：尚未读取"
+        $syncDescription = '尚未核查同步任务'
+        $script:mccRunDetail = ''
+        Set-MccWork '读取 Windows 传递优化的初始状态。'
         $nextCleanupWarning = [DateTime]::MinValue
         $nextCycleWarning = [DateTime]::MinValue
         $unwritten = Read-MccList ''
@@ -438,6 +537,10 @@ function Start-MccMonitor {
         $mirrorFile = Join-Path $Root 'mcc_ip.list'
         $runFile = Join-Path $Root 'pending-run.json'
         $activityFile = Join-Path $Root 'activity.json'
+        $repositoryFile = Join-Path $Root 'repository.txt'
+        $repositoryRoot = if ([IO.File]::Exists($repositoryFile)) { [IO.File]::ReadAllText($repositoryFile).Trim() } else { '' }
+        $repositoryStatus = if ($repositoryRoot) { '等待检查本地仓库' } else { '未关联本地仓库' }
+        $nextRepositoryCheck = [DateTime]::MinValue
         $previous = @{}
         try { $previous = Get-MccSnapshot } catch { if (-not $Watch) { throw } }
         $nextPrompt = [DateTime]::MinValue
@@ -450,6 +553,7 @@ function Start-MccMonitor {
         $nextExpiryPrompt = [DateTime]::MinValue
         $remote = $null
         do {
+            Set-MccWork "等待下一次采样（间隔 $PollSeconds 秒）。"
             try {
                 Remove-MccTemporaryFiles $Root
                 $nextCleanupWarning = [DateTime]::MinValue
@@ -462,6 +566,7 @@ function Start-MccMonitor {
             Start-Sleep -Seconds $PollSeconds
             try {
                 try {
+                    Set-MccWork '读取 Windows 传递优化状态并比较缓存字节。'
                     $caching = Read-MccList ''
                     $current = Get-MccSnapshot ([ref] $caching)
                     $observed = Find-MccObserved $previous $current
@@ -487,6 +592,7 @@ function Start-MccMonitor {
                 $pending = Read-MccPending $pendingFile
                 if ([DateTime]::UtcNow -ge $nextRemoteCheck) {
                     try {
+                        Set-MccWork '下载远端 MCC 列表，准备对比本机候选。'
                         $remote = Get-MccRemoteList
                         $nextRemoteWarning = [DateTime]::MinValue
                         $nextRemoteCheck = [DateTime]::UtcNow.AddMinutes(5)
@@ -502,9 +608,10 @@ function Start-MccMonitor {
                 foreach ($entry in $unwritten) {
                     if ($null -eq $remote -or -not $remote.Contains($entry)) { [void] $pending.Add($entry) }
                 }
-                if ($null -ne $remote -and -not [System.IO.File]::Exists($runFile)) {
+                if ($null -ne $remote) {
                     foreach ($entry in @($pending)) { if ($remote.Contains($entry)) { [void] $pending.Remove($entry) } }
                 }
+                Set-MccWork '对比远端结果并更新本机待确认列表。'
                 Write-MccPending $pendingFile $pending
                 $unwritten.Clear()
                 $expired = @()
@@ -524,9 +631,18 @@ function Start-MccMonitor {
                 if ([System.IO.File]::Exists($runFile) -and [DateTime]::UtcNow -ge $nextRunCheck) {
                     $nextRunCheck = [DateTime]::UtcNow.AddSeconds(60)
                     try {
+                        Set-MccWork '查询 GitHub 工作流状态和结果。'
                         $run = Get-Content -LiteralPath $runFile -Raw | ConvertFrom-Json
                         $status = Get-MccRunStatus $run
+                        $checkedAt = Get-Date -Format 'HH:mm:ss'
+                        $syncDescription = switch ($status) {
+                            'pending' { "GitHub 尚未列出本次工作流；$checkedAt 核查，约 60 秒后重试" }
+                            'running' { "GitHub 工作流：$($script:mccRunDetail)；$checkedAt 核查，约 60 秒后重试" }
+                            'success' { "GitHub 工作流已成功；$checkedAt 核查，正在核对远端列表" }
+                            'failed' { "GitHub 工作流未成功；$checkedAt 核查" }
+                        }
                         if ($status -eq 'success') {
+                            Set-MccWork '工作流已成功；重新下载远端列表核对每个地址。'
                             $verified = Get-MccRemoteList
                             $remote = $verified
                             $nextRemoteCheck = [DateTime]::UtcNow.AddMinutes(5)
@@ -538,12 +654,15 @@ function Start-MccMonitor {
                             $unverified = @($run.candidates | Where-Object {
                                 if ($removing) { $verified.Contains($_) } else { -not $verified.Contains($_) }
                             })
-                            Remove-Item -LiteralPath $runFile
                             if ($unverified.Count) {
-                                $nextPrompt = [DateTime]::UtcNow.AddHours(24)
-                                $nextExpiryPrompt = [DateTime]::UtcNow.AddHours(24)
-                                Show-MccMessage '[MCC-E015] MCC 工作流已完成，但远端列表尚未反映全部操作；请检查远端列表和 GitHub Actions。未确认的候选仍保留在本机。'
+                                $syncDescription = "工作流已成功，远端尚未反映全部结果；$checkedAt 核查，约 60 秒后重试"
+                                if ([DateTime]::UtcNow -ge $nextRunWarning) {
+                                    Show-MccMessage '[MCC-E015] MCC 工作流已完成，但远端列表尚未反映全部操作；脚本会继续核查，未确认的候选仍保留在本机。'
+                                    $nextRunWarning = [DateTime]::UtcNow.AddHours(24)
+                                }
                             } else {
+                                Remove-Item -LiteralPath $runFile
+                                $nextRunWarning = [DateTime]::MinValue
                                 Show-MccMessage 'MCC 同步工作流已成功，远端列表已确认。'
                             }
                         } elseif ($status -eq 'failed') {
@@ -557,8 +676,9 @@ function Start-MccMonitor {
                             $nextExpiryPrompt = [DateTime]::UtcNow.AddHours(24)
                             Show-MccMessage '[MCC-E012] 未找到本次 MCC 工作流，候选地址仍保留在本机。请检查 GitHub Actions。'
                         }
-                        $nextRunWarning = [DateTime]::MinValue
+                        if ($status -ne 'success' -or -not $unverified.Count) { $nextRunWarning = [DateTime]::MinValue }
                     } catch {
+                        $syncDescription = "工作流或本机任务记录核查失败；$(Get-Date -Format 'HH:mm:ss')，约 60 秒后重试"
                         # Keep the in-flight record and retry: an offline check is not a failed run.
                         if ([DateTime]::UtcNow -ge $nextRunWarning) {
                             Show-MccBackgroundWarning '[MCC-E016] 无法核查同步任务或本机任务记录；已保留记录并继续重试，请检查网络、登录和 pending-run.json。'
@@ -640,16 +760,26 @@ function Start-MccMonitor {
                     Show-MccMessage '[MCC-E014] 候选 IP 已保存，但暂时无法读取远端列表；联网后可再次运行。'
                 }
                 Write-MccMirror $mirrorFile $pending $remote
+                if ($null -ne $remote -and $repositoryRoot -and [DateTime]::UtcNow -ge $nextRepositoryCheck) {
+                    Set-MccWork '检查本地仓库并对比远端 MCC 列表。'
+                    $repositoryStatus = Sync-MccRepository $repositoryRoot $remote
+                    $nextRepositoryCheck = [DateTime]::UtcNow.AddSeconds(30)
+                }
+                if (($pending.Count -or [System.IO.File]::Exists($runFile)) -and $nextRemoteCheck -gt [DateTime]::UtcNow.AddSeconds(30)) {
+                    $nextRemoteCheck = [DateTime]::UtcNow.AddSeconds(30)
+                }
                 if ($Watch) {
                     $snapshotStatus = if ($snapshotOk) { '状态读取正常' } else { '状态读取失败，正在重试' }
                     $remoteStatus = if ($null -ne $remote) { '远端列表可用' } else { '远端列表不可用，正在重试' }
-                    $syncStatus = if ([System.IO.File]::Exists($runFile)) { '同步任务待核查' } else { '无进行中的同步任务' }
-                    Write-MccStatus "$snapshotStatus；本轮观察到 $($observed.Count) 个增长地址；Caching 地址 $($caching.Count) 个；待确认 $($pending.Count) 个；$remoteStatus；$syncStatus。"
+                    $syncStatus = if ([System.IO.File]::Exists($runFile)) { $syncDescription } else { '无进行中的同步任务' }
+                    $summary = "$snapshotStatus；本轮观察到 $($observed.Count) 个增长地址；Caching 地址 $($caching.Count) 个；待确认 $($pending.Count) 个；$remoteStatus；$syncStatus。"
                     $observedText = if ($observed.Count) { (@($observed | Sort-Object) -join ', ') } else { '无' }
                     $pendingText = if ($pending.Count) { (@($pending | Sort-Object) -join ', ') } else { '无' }
                     $cachingText = if ($caching.Count) { (@($caching | Sort-Object) -join ', ') } else { '无' }
                     $remoteText = if ($null -eq $remote) { '暂不可用' } elseif ($remote.Count) { (@($remote | Sort-Object) -join ', ') } else { '空' }
-                    Write-MccStatus "本轮增长：$observedText`n  Caching 地址：$cachingText`n  本机待确认：$pendingText`n  远端项目列表：$remoteText"
+                    $script:mccSummary = $summary
+                    $script:mccAddresses = "本轮增长：$observedText`nCaching 地址：$cachingText`n本机待确认：$pendingText`n远端项目列表：$remoteText`n本地仓库：$repositoryStatus"
+                    Set-MccWork "本轮完成；$PollSeconds 秒后读取下一次状态。"
                 }
                 $nextCycleWarning = [DateTime]::MinValue
             } catch {

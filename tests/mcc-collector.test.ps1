@@ -27,6 +27,40 @@ try {
     }
     Assert-True ((Format-MccError 'disk error') -match '^\[MCC-E099\]') 'Unexpected errors lack a diagnostic code'
     Assert-True ((Format-MccError '[MCC-E005] request failed') -match '^\[MCC-E005\]') 'Known diagnostic code was not preserved'
+    # Repository synchronization must never overwrite local work or absorb unrelated commits.
+    $fixtureRepo = Join-Path $dir 'repository'
+    [void] (New-Item -ItemType Directory -Force -Path (Join-Path $fixtureRepo 'Rules'))
+    Write-MccPending (Join-Path $fixtureRepo 'Rules/mcc_ip.list') (Read-MccList '1.0.0.1/32')
+    $originalRepoTest = ${function:Test-MccRepository}
+    $originalGit = ${function:Invoke-MccGit}
+    $global:mccGitMode = 'dirty'
+    $global:mccGitCalls = @()
+    function Test-MccRepository { param([string] $RepositoryRoot); return $true }
+    function Invoke-MccGit {
+        param([string] $RepositoryRoot, [string[]] $GitArguments)
+        $global:mccGitCalls += ,($GitArguments -join ' ')
+        switch ($GitArguments[0]) {
+            'branch' { return 'main' }
+            'status' { if ($global:mccGitMode -eq 'dirty') { return ' M local-file' }; return '' }
+            'diff' { if ($global:mccGitMode -eq 'other') { return 'README.md' }; return 'Rules/mcc_ip.list' }
+            'log' { if ($global:mccGitMode -eq 'untrusted') { return "someone`tchore: update confirmed MCC cache hosts" }; return "github-actions[bot]`tchore: update confirmed MCC cache hosts" }
+            default { return '' }
+        }
+    }
+    $repoRemote = Read-MccList "1.0.0.1/32`n8.8.8.8/32"
+    $result = Sync-MccRepository $fixtureRepo $repoRemote
+    Assert-True ($result -match '有改动' -and $global:mccGitCalls -notcontains 'merge --ff-only origin/main') 'Dirty repository was merged'
+    $global:mccGitMode = 'other'; $global:mccGitCalls = @()
+    $result = Sync-MccRepository $fixtureRepo $repoRemote
+    Assert-True ($result -match '其他变更' -and $global:mccGitCalls -notcontains 'merge --ff-only origin/main') 'Unrelated remote changes were merged'
+    $global:mccGitMode = 'untrusted'; $global:mccGitCalls = @()
+    $result = Sync-MccRepository $fixtureRepo $repoRemote
+    Assert-True ($result -match '非 MCC' -and $global:mccGitCalls -notcontains 'merge --ff-only origin/main') 'Non-workflow commit was merged'
+    $global:mccGitMode = 'clean'; $global:mccGitCalls = @()
+    $result = Sync-MccRepository $fixtureRepo $repoRemote
+    Assert-True ($result -match '快进对齐' -and $global:mccGitCalls -contains 'merge --ff-only origin/main') 'Approved workflow update did not fast-forward'
+    Set-Item Function:Test-MccRepository $originalRepoTest
+    Set-Item Function:Invoke-MccGit $originalGit
     $items = Read-MccList "# comment`n1.0.0.1/32`n"
     Assert-True ($items.Count -eq 1 -and $items.Contains('1.0.0.1/32')) 'Valid list did not parse'
     Assert-Throws { Read-MccList "1.0.0.1/32`n1.0.0.1/32`n" } 'Duplicate accepted'
@@ -143,6 +177,14 @@ try {
     $removal = Get-Content -LiteralPath $runFile -Raw | ConvertFrom-Json
     Assert-True ($removal.operation -eq 'remove' -and (($global:mccGhCalls[-1] -join ' ') -match 'operation=remove')) 'Removal operation was not submitted'
 
+    $originalGh = ${function:Invoke-MccGh}
+    function Invoke-MccGh([string[]] $Arguments) {
+        if ($Arguments[1] -eq 'list') { return '[{"databaseId":123,"displayTitle":"MCC IP sample","status":"in_progress","conclusion":""}]' }
+        return '{"jobs":[{"name":"validate-and-push","status":"in_progress","steps":[{"name":"Verify generated artifacts","status":"in_progress"}]}]}'
+    }
+    Assert-True ((Get-MccRunStatus ([pscustomobject] @{ requestId = 'sample' })) -eq 'running' -and $script:mccRunDetail -eq 'validate-and-push / Verify generated artifacts') 'Running workflow step was not shown'
+    Set-Item Function:Invoke-MccGh $originalGh
+
     # Exercise the standalone monitoring flow without network access or Windows services.
     $global:mccPhase = 0
     $global:mccConfirmed = $true
@@ -180,6 +222,25 @@ try {
     $cachedPending = Read-MccPending (Join-Path $cachedDir 'pending.list')
     $cachedActivity = Get-Content -LiteralPath (Join-Path $cachedDir 'activity.json') -Raw | ConvertFrom-Json
     Assert-True ($cachedPending.Contains('8.8.4.4/32') -and $cachedActivity.dayCount -eq 0 -and $global:mccSubmitted.Count -eq 0) 'Cached candidate was lost, treated as an active day, or submitted without consent'
+
+    # A completed workflow may become visible in the remote list after a delay.
+    $syncDir = Join-Path $dir 'sync-reconcile'
+    [void] (New-Item -ItemType Directory -Force -Path $syncDir)
+    $syncRun = Join-Path $syncDir 'pending-run.json'
+    Write-MccPending (Join-Path $syncDir 'pending.list') (Read-MccList '8.8.4.4/32')
+    [IO.File]::WriteAllText($syncRun, '{"requestId":"test","operation":"add","candidates":["8.8.4.4/32"],"createdUtc":"2026-01-01T00:00:00Z"}')
+    function Get-MccRunStatus { param($Run); return 'success' }
+    Start-MccMonitor $syncDir
+    Assert-True ((Test-Path -LiteralPath $syncRun) -and (Read-MccPending (Join-Path $syncDir 'pending.list')).Contains('8.8.4.4/32')) 'Unreflected successful sync was not retained for retry'
+    function Get-MccRemoteList { return ,(Read-MccList "8.8.8.8/32`n8.8.4.4/32`n") }
+    function Get-MccRunStatus { param($Run); return 'running' }
+    Start-MccMonitor $syncDir
+    Assert-True ((Test-Path -LiteralPath $syncRun) -and -not (Read-MccPending (Join-Path $syncDir 'pending.list')).Contains('8.8.4.4/32')) 'Remote confirmation was ignored while a sync is running'
+    function Get-MccRunStatus { param($Run); return 'success' }
+    Start-MccMonitor $syncDir
+    Assert-True (-not (Test-Path -LiteralPath $syncRun) -and -not (Read-MccPending (Join-Path $syncDir 'pending.list')).Contains('8.8.4.4/32')) 'Remote confirmation did not clear the pending candidate'
+    Remove-Item Function:Get-MccRunStatus
+    function Get-MccRemoteList { return ,(Read-MccList "# existing`n8.8.8.8/32`n") }
 
     # A stale host is removed only after an explicit confirmation.
     $staleDir = Join-Path $dir 'stale'
@@ -232,7 +293,7 @@ try {
     $global:mccPhase = 0
     $global:mccSubmitted = @()
     $global:mccStatusLines = @()
-    function Write-MccStatus { param([string] $Message); $global:mccStatusLines += $Message }
+    function Show-MccDashboard { param([string] $Summary, [string] $Addresses, [string] $Work); $global:mccStatusLines += "$Summary`n$Addresses`n当前工作：$Work" }
     $global:mccFakeJob = [pscustomobject] @{ State = 'Running' }
     function Start-MccQuestion { param([string] $Message); return $global:mccFakeJob }
     function Receive-Job { param($Job); $script:Watch = $false; return $false }
@@ -246,6 +307,7 @@ try {
     Assert-True ($global:mccPhase -ge 4 -and $global:mccSubmitted.Count -eq 0) 'Background confirmation stopped polling or submitted without consent'
     Assert-True (($global:mccStatusLines -join "`n") -match '状态读取正常；本轮观察到 1 个增长地址；Caching 地址 0 个；待确认 1 个；远端列表可用') 'Monitor did not show a useful successful polling status'
     Assert-True (($global:mccStatusLines -join "`n") -match '本轮增长：1\.0\.0\.1/32\s+Caching 地址：无\s+本机待确认：1\.0\.0\.1/32\s+远端项目列表：8\.8\.8\.8/32') 'Monitor did not show observed, pending and remote IPs separately'
+    Assert-True (($global:mccStatusLines -join "`n") -match '当前工作：读取 Windows 传递优化状态' -and ($global:mccStatusLines -join "`n") -match '当前工作：本轮完成') 'Monitor did not show the actual work and completion'
     $script:Watch = $false
     Remove-Item Function:Start-MccQuestion, Function:Receive-Job, Function:Remove-Job
     # A transient state-file failure must retain observations and retry on recovery.
@@ -308,6 +370,6 @@ try {
     }
     Write-Host 'MCC PowerShell synthetic collector checks passed'
 } finally {
-    Remove-Variable mccPhase, mccGhCalls, mccConfirmed, mccSubmitted, mccInstalled, mccPrompts, mccGhFixture, mccWarnings, mccRunFile, mccDispatchFail, mccFakeJob, mccFailedWrite, mccFailedCleanup, mccStatusLines -Scope Global -ErrorAction SilentlyContinue
+    Remove-Variable mccPhase, mccGhCalls, mccConfirmed, mccSubmitted, mccInstalled, mccPrompts, mccGhFixture, mccWarnings, mccRunFile, mccDispatchFail, mccFakeJob, mccFailedWrite, mccFailedCleanup, mccStatusLines, mccGitMode, mccGitCalls -Scope Global -ErrorAction SilentlyContinue
     if (Test-Path -LiteralPath $dir) { Remove-Item -LiteralPath $dir -Recurse -Force }
 }
