@@ -79,6 +79,8 @@ try {
         function Get-MccGhPath { return $global:mccGhFixture }
         Assert-True ((Invoke-MccGh @('success')).Trim() -eq 'ok') 'Native stderr polluted or failed a successful gh request'
         Assert-Throws { Invoke-MccGh @('fail') } 'Native gh failure was accepted'
+        # GitHub Actions propagates LASTEXITCODE after a successful PowerShell script.
+        $global:LASTEXITCODE = 0
     }
 
     $global:mccGhCalls = @()
