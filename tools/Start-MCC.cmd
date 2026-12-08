@@ -1,5 +1,7 @@
 @echo off
 setlocal
+rem Remove old interrupted downloads without touching a concurrent setup.
+powershell.exe -NoProfile -ExecutionPolicy Bypass -Command "$cutoff=[DateTime]::UtcNow.AddHours(-24); Get-ChildItem -LiteralPath $env:TEMP -Filter 'myProxyRules-MCC-*.ps1' -File -ErrorAction SilentlyContinue | Where-Object { $_.Name -match '^myProxyRules-MCC-[0-9]+-[0-9]+\.ps1$' -and $_.LastWriteTimeUtc -lt $cutoff } | Remove-Item -Force -ErrorAction SilentlyContinue"
 set "MCC_SCRIPT=%~dp0collect-mcc-ip.ps1"
 if exist "%MCC_SCRIPT%" goto run
 
@@ -17,7 +19,7 @@ set "MCC_RESULT=%ERRORLEVEL%"
 goto cleanup
 
 :failed
-echo Download failed. Check your network and try again.
+echo [MCC-E001] Download failed. Check your network and try again.
 set "MCC_RESULT=1"
 
 :cleanup

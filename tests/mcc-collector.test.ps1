@@ -25,6 +25,8 @@ try {
             '2001:db8::1', 'example.com')) {
         Assert-True (-not (Test-MccPublicIPv4 $address)) "Invalid IP accepted: $address"
     }
+    Assert-True ((Format-MccError 'disk error') -match '^\[MCC-E099\]') 'Unexpected errors lack a diagnostic code'
+    Assert-True ((Format-MccError '[MCC-E005] request failed') -match '^\[MCC-E005\]') 'Known diagnostic code was not preserved'
     $items = Read-MccList "# comment`n1.0.0.1/32`n"
     Assert-True ($items.Count -eq 1 -and $items.Contains('1.0.0.1/32')) 'Valid list did not parse'
     Assert-Throws { Read-MccList "1.0.0.1/32`n1.0.0.1/32`n" } 'Duplicate accepted'
@@ -49,6 +51,12 @@ try {
     [void] (Update-MccActivity $activityFile $known $noActivity $date.AddDays(200).ToString('yyyy-MM-dd'))
     $state = Get-Content -LiteralPath $activityFile -Raw | ConvertFrom-Json
     Assert-True ($state.dayCount -eq 91) 'Inactive dates counted as monitoring days'
+    # An offline observation must refresh the host and never propose removals.
+    [IO.File]::WriteAllText($activityFile, $savedExpiredActivity)
+    $offlineExpired = Update-MccActivity $activityFile $null $both $date.AddDays(91).ToString('yyyy-MM-dd')
+    Assert-True ($offlineExpired.Count -eq 0) 'Offline activity proposed a removal'
+    $afterOffline = Update-MccActivity $activityFile $known $noActivity $date.AddDays(92).ToString('yyyy-MM-dd')
+    Assert-True ($afterOffline.Count -eq 0) 'Offline observation was lost and could cause an incorrect expiry'
 
     $global:mccPhase = 0
     function Get-DeliveryOptimizationStatus {
@@ -104,14 +112,28 @@ try {
     }
 
     $global:mccGhCalls = @()
-    function Invoke-MccGh([string[]] $Arguments) { $global:mccGhCalls += ,$Arguments; return '' }
-    $runFile = Join-Path $dir 'pending-run.json'
+    $global:mccRunFile = Join-Path $dir 'pending-run.json'
+    $global:mccDispatchFail = $false
+    function Invoke-MccGh([string[]] $Arguments) {
+        $global:mccGhCalls += ,$Arguments
+        if ($Arguments[0] -eq 'workflow') {
+            Assert-True ([IO.File]::Exists($global:mccRunFile)) 'Dispatch preceded durable approved request'
+            if ($global:mccDispatchFail) { throw 'Synthetic lost dispatch response' }
+        }
+        return ''
+    }
+    $runFile = $global:mccRunFile
     Start-MccSync @('1.0.0.1/32') $runFile
     $run = Get-Content -LiteralPath $runFile -Raw | ConvertFrom-Json
     Assert-True ($run.candidates.Count -eq 1 -and $run.candidates[0] -eq '1.0.0.1/32') 'Run state missing candidate'
     Assert-True ($global:mccGhCalls.Count -eq 2) 'GitHub CLI was not called as expected'
     Assert-True (($global:mccGhCalls[1] -join ' ') -match 'candidates=1\.0\.0\.1') 'Workflow did not receive host'
     Assert-Throws { Start-MccSync @('10.0.0.1/32') $runFile } 'Invalid batch submitted'
+    $global:mccDispatchFail = $true
+    Assert-Throws { Start-MccSync @('1.0.0.1/32') $runFile } 'Lost dispatch response was ignored'
+    $uncertainRun = Get-Content -LiteralPath $runFile -Raw | ConvertFrom-Json
+    Assert-True ($uncertainRun.candidates[0] -eq '1.0.0.1/32') 'Uncertain dispatch lost the approved request'
+    $global:mccDispatchFail = $false
     Start-MccSync @('1.0.0.1/32') $runFile 'remove'
     $removal = Get-Content -LiteralPath $runFile -Raw | ConvertFrom-Json
     Assert-True ($removal.operation -eq 'remove' -and (($global:mccGhCalls[-1] -join ' ') -match 'operation=remove')) 'Removal operation was not submitted'
@@ -170,6 +192,12 @@ try {
     Write-MccMirror $offlineMirror $declined $null
     $offline = Read-MccPending $offlineMirror
     Assert-True ($offline.Count -eq 2 -and $offline.Contains('1.0.0.1/32') -and $offline.Contains('8.8.8.8/32')) 'Offline mirror lost addresses'
+    $orphan = Join-Path $dir ('pending.list.' + ('a' * 32) + '.tmp')
+    $backup = $orphan + '.bak'
+    [IO.File]::WriteAllText($orphan, 'interrupted')
+    [IO.File]::WriteAllText($backup, 'interrupted')
+    Remove-MccTemporaryFiles $dir
+    Assert-True (-not [IO.File]::Exists($orphan) -and -not [IO.File]::Exists($backup)) 'Interrupted atomic write was not cleaned'
     Assert-True (@(Get-ChildItem -LiteralPath $dir -Recurse -Filter '*.tmp').Count -eq 0) 'Temporary files were not cleaned'
 
     # A broken Delivery Optimization service must not block already saved candidates.
@@ -177,6 +205,7 @@ try {
     $global:mccWarnings = 0
     function Get-DeliveryOptimizationStatus { throw 'Synthetic service failure' }
     function Show-MccBackgroundWarning { param([string] $Message); $global:mccWarnings++ }
+    function Start-MccQuestion { param([string] $Message); $script:Watch = $false; return $null }
     function Show-MccMessage {
         param([string] $Message, [switch] $Question)
         if ($Question) { $script:Watch = $false; return $false }
@@ -184,6 +213,58 @@ try {
     Start-MccMonitor $declinedDir
     $afterFailure = Read-MccPending (Join-Path $declinedDir 'pending.list')
     Assert-True ($global:mccWarnings -eq 1 -and $afterFailure.Contains('1.0.0.1/32')) 'Service failure blocked pending candidates or missed the warning'
+    # An unanswered background confirmation must not stop collection, and declining
+    # it must not submit anything after multiple monitoring iterations.
+    $script:Watch = $true
+    $global:mccPhase = 0
+    $global:mccSubmitted = @()
+    $global:mccFakeJob = [pscustomobject] @{ State = 'Running' }
+    function Start-MccQuestion { param([string] $Message); return $global:mccFakeJob }
+    function Receive-Job { param($Job); $script:Watch = $false; return $false }
+    function Remove-Job { param($Job, [switch] $Force) }
+    function Get-DeliveryOptimizationStatus {
+        $global:mccPhase++
+        if ($global:mccPhase -ge 4) { $global:mccFakeJob.State = 'Completed' }
+        return [pscustomobject] @{ FileId = 'new'; Status = 'Downloading'; CacheHost = '1.0.0.1'; BytesFromCacheServer = $global:mccPhase }
+    }
+    Start-MccMonitor (Join-Path $dir 'background-question')
+    Assert-True ($global:mccPhase -ge 4 -and $global:mccSubmitted.Count -eq 0) 'Background confirmation stopped polling or submitted without consent'
+    $script:Watch = $false
+    Remove-Item Function:Start-MccQuestion, Function:Receive-Job, Function:Remove-Job
+    # A transient state-file failure must retain observations and retry on recovery.
+    $script:Watch = $true
+    $global:mccPhase = 0
+    $global:mccFailedWrite = $false
+    $global:mccFailedCleanup = $false
+    $originalCleanup = ${function:Remove-MccTemporaryFiles}
+    function Remove-MccTemporaryFiles {
+        param([string] $Root)
+        if (-not $global:mccFailedCleanup) { $global:mccFailedCleanup = $true; throw 'Synthetic cleanup failure' }
+        & $originalCleanup $Root
+    }
+    $originalWriteMccPending = ${function:Write-MccPending}
+    function Write-MccPending {
+        param([string] $Path, [System.Collections.Generic.HashSet[string]] $Items)
+        if (-not $global:mccFailedWrite) { $global:mccFailedWrite = $true; throw 'Synthetic write failure' }
+        & $originalWriteMccPending $Path $Items
+    }
+    function Start-MccQuestion { param([string] $Message); return $null }
+    function Get-DeliveryOptimizationStatus {
+        $global:mccPhase++
+        if ($global:mccPhase -ge 3) { $script:Watch = $false }
+        return [pscustomobject] @{ FileId = 'new'; Status = 'Downloading'; CacheHost = '1.0.0.1'; BytesFromCacheServer = $global:mccPhase }
+    }
+    $recoveredDir = Join-Path $dir 'recovered-write'
+    [void] (New-Item -ItemType Directory -Force -Path $recoveredDir)
+    $recoveredOrphan = Join-Path $recoveredDir ('pending.list.' + ('b' * 32) + '.tmp')
+    [IO.File]::WriteAllText($recoveredOrphan, 'interrupted')
+    Start-MccMonitor $recoveredDir
+    $recovered = Read-MccPending (Join-Path $recoveredDir 'pending.list')
+    Assert-True ($global:mccFailedWrite -and $recovered.Contains('1.0.0.1/32')) 'Transient write failure lost an observation'
+    Assert-True ($global:mccFailedCleanup -and -not [IO.File]::Exists($recoveredOrphan)) 'Cleanup did not recover after a temporary failure'
+    Set-Item Function:Remove-MccTemporaryFiles $originalCleanup
+    Set-Item Function:Write-MccPending $originalWriteMccPending
+    Remove-Item Function:Start-MccQuestion
     # Restore a working synthetic command for the setup checks below.
     function Get-DeliveryOptimizationStatus { return @() }
 
@@ -210,6 +291,6 @@ try {
     }
     Write-Host 'MCC PowerShell synthetic collector checks passed'
 } finally {
-    Remove-Variable mccPhase, mccGhCalls, mccConfirmed, mccSubmitted, mccInstalled, mccPrompts, mccGhFixture, mccWarnings -Scope Global -ErrorAction SilentlyContinue
+    Remove-Variable mccPhase, mccGhCalls, mccConfirmed, mccSubmitted, mccInstalled, mccPrompts, mccGhFixture, mccWarnings, mccRunFile, mccDispatchFail, mccFakeJob, mccFailedWrite, mccFailedCleanup -Scope Global -ErrorAction SilentlyContinue
     if (Test-Path -LiteralPath $dir) { Remove-Item -LiteralPath $dir -Recurse -Force }
 }
