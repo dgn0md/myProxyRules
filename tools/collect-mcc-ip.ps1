@@ -212,6 +212,20 @@ function Show-MccMessage {
     Write-Host $Message
 }
 
+function Show-MccBackgroundWarning {
+    param([string] $Message)
+    # A modal dialog in the watcher would also stop synchronization until dismissed.
+    $safeMessage = $Message.Replace("'", "''")
+    $command = "Add-Type -AssemblyName System.Windows.Forms; [void][System.Windows.Forms.MessageBox]::Show('$safeMessage', 'myProxyRules MCC')"
+    $encoded = [Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($command))
+    try {
+        $powershell = Join-Path $env:WINDIR 'System32\WindowsPowerShell\v1.0\powershell.exe'
+        Start-Process -FilePath $powershell -ArgumentList "-NoProfile -WindowStyle Hidden -EncodedCommand $encoded" -WindowStyle Hidden
+    } catch {
+        # Notification failure must not stop monitoring or synchronization.
+    }
+}
+
 function Start-MccSync {
     param([string[]] $Batch, [string] $RunFile)
     if ($Batch.Count -lt 1 -or $Batch.Count -gt $script:MaxBatch) { throw 'Invalid MCC batch size.' }
@@ -345,18 +359,24 @@ function Start-MccMonitor {
         $nextPrompt = [DateTime]::MinValue
         $nextRunCheck = [DateTime]::MinValue
         $nextRemoteCheck = [DateTime]::MinValue
+        $nextSnapshotWarning = [DateTime]::MinValue
         $remote = $null
         do {
             Start-Sleep -Seconds $PollSeconds
             try {
                 $current = Get-MccSnapshot
+                $observed = Find-MccObserved $previous $current
+                $previous = $current
+                $nextSnapshotWarning = [DateTime]::MinValue
             } catch {
                 $previous = @{}
                 if (-not $Watch) { throw }
-                continue
+                $observed = Read-MccList ''
+                if ([DateTime]::UtcNow -ge $nextSnapshotWarning) {
+                    Show-MccBackgroundWarning '暂时无法读取 Windows 传递优化状态，采集将继续重试。已保存的候选和同步任务不受影响；请检查服务及读取权限。'
+                    $nextSnapshotWarning = [DateTime]::UtcNow.AddHours(24)
+                }
             }
-            $observed = Find-MccObserved $previous $current
-            $previous = $current
             $pending = Read-MccPending $pendingFile
             if ([DateTime]::UtcNow -ge $nextRemoteCheck) {
                 try {

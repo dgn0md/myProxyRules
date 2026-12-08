@@ -131,6 +131,21 @@ try {
     Assert-True ($offline.Count -eq 2 -and $offline.Contains('1.0.0.1/32') -and $offline.Contains('8.8.8.8/32')) 'Offline mirror lost addresses'
     Assert-True (@(Get-ChildItem -LiteralPath $dir -Recurse -Filter '*.tmp').Count -eq 0) 'Temporary files were not cleaned'
 
+    # A broken Delivery Optimization service must not block already saved candidates.
+    $script:Watch = $true
+    $global:mccWarnings = 0
+    function Get-DeliveryOptimizationStatus { throw 'Synthetic service failure' }
+    function Show-MccBackgroundWarning { param([string] $Message); $global:mccWarnings++ }
+    function Show-MccMessage {
+        param([string] $Message, [switch] $Question)
+        if ($Question) { $script:Watch = $false; return $false }
+    }
+    Start-MccMonitor $declinedDir
+    $afterFailure = Read-MccPending (Join-Path $declinedDir 'pending.list')
+    Assert-True ($global:mccWarnings -eq 1 -and $afterFailure.Contains('1.0.0.1/32')) 'Service failure blocked pending candidates or missed the warning'
+    # Restore a working synthetic command for the setup checks below.
+    function Get-DeliveryOptimizationStatus { return @() }
+
     # First-run setup needs no arguments and still enables local monitoring without gh.
     $previousOs = $env:OS
     $env:OS = 'Windows_NT'
@@ -154,6 +169,6 @@ try {
     }
     Write-Host 'MCC PowerShell synthetic collector checks passed'
 } finally {
-    Remove-Variable mccPhase, mccGhCalls, mccConfirmed, mccSubmitted, mccInstalled, mccPrompts, mccGhFixture -Scope Global -ErrorAction SilentlyContinue
+    Remove-Variable mccPhase, mccGhCalls, mccConfirmed, mccSubmitted, mccInstalled, mccPrompts, mccGhFixture, mccWarnings -Scope Global -ErrorAction SilentlyContinue
     if (Test-Path -LiteralPath $dir) { Remove-Item -LiteralPath $dir -Recurse -Force }
 }

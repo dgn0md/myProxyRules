@@ -10,7 +10,7 @@ Windows 传递优化可能直接从 Microsoft Connected Cache（MCC）节点的 
 
 入口和登录后的后台进程只对各自的 PowerShell 进程使用 `ExecutionPolicy Bypass`，不修改系统执行策略。安装仅为当前用户创建启动文件，不需要 FlClash 访问项目工作区。向导验证 Windows 传递优化组件能否读取；若系统缺少组件或权限不足，按提示修复后重新运行。登录和联网不是本地观察的前提，但同步前必须满足。
 
-脚本比较同一下载任务的两次状态，只接受 `Downloading` 状态下 `CacheHost` 未变化且 `BytesFromCacheServer` 增长的公网 IPv4；不从普通对等节点采集，也不接受域名、IPv6、私有地址或网段。它定期读取远端列表去重，将本机候选写入 `%LOCALAPPDATA%\myProxyRules\MCC\pending.list`，将远端列表与本机候选的合并副本写入同目录 `mcc_ip.list`。不保存任务标识、下载链接、传输计数、对等节点或设备日志。
+脚本比较同一下载任务的两次状态，只接受 `Downloading` 状态下 `CacheHost` 未变化且 `BytesFromCacheServer` 增长的公网 IPv4；不从普通对等节点采集，也不接受域名、IPv6、私有地址或网段。它定期读取远端列表去重，将本机候选写入 `%LOCALAPPDATA%\myProxyRules\MCC\pending.list`，将远端列表与本机候选的合并副本写入同目录 `mcc_ip.list`。不保存任务标识、下载链接、传输计数、对等节点或设备日志。传递优化状态暂时不可读取时，脚本会限频提醒并重试，已保存候选仍可继续处理。
 
 用户确认后，GitHub CLI 启动仓库工作流。工作流验证地址、运行 Windows 采集测试和项目构建、测试及 Mihomo 原生门禁，全部成功后才以非强制方式推送 `main`。脚本在确认远端列表出现地址后才清除本机待同步记录；权限、网络或门禁失败时保留候选并提示。每次最多确认 50 个地址。客户端通过 HTTP provider 每 86400 秒检查规则更新，也可在客户端手动更新规则集。
 
