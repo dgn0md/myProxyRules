@@ -199,6 +199,9 @@ async function run() {
       ['download.windowsupdate.com', '🇺🇸 United States', 'microsoft_bulk_direct'],
       ['assets1.xboxlive.cn', '🇺🇸 United States', 'overseas_games_bulk_direct'],
       ['xvcf1.xboxlive.com', '🇺🇸 United States', 'overseas_games_bulk_direct'],
+      ['cloudflare.epicgamescdn.com', '🇺🇸 United States', 'overseas_games_bulk_direct'],
+      ['gog-cdn-fastly-cp77.gog.com', '🇺🇸 United States', 'overseas_games_bulk_direct'],
+      ['download.cdp.bethesda.net', '🇺🇸 United States', 'overseas_games_bulk_direct'],
       ['dl-a10b-probe.mypikpak.com', '🇺🇸 United States', 'pikpak_bulk_direct'],
     ];
     for (const [host] of [...CASES, ...appleTrialCases, ...serviceBulkTrialCases]) config.hosts[host] = '127.0.0.1';
@@ -430,10 +433,13 @@ async function run() {
           ['officecdn-microsoft-com.akamaized.net', 'Microsoft', 'microsoft'],
           ['epicgames-download1.akamaized.net', 'Games', 'overseas_games_cdn_regex'],
           ['cache1-sha1.steamcontent.com', 'Games', 'overseas_games'],
+          ['cloudflare.epicgamescdn.com', 'Games', 'overseas_games'],
+          ['gog-cdn-fastly-cp77.gog.com', 'Games', 'overseas_games'],
+          ['download.cdp.bethesda.net', 'Microsoft', 'microsoft'],
           ['dl-a10b-probe.mypikpak.com', 'PikPak', 'pikpak'],
         ],
       });
-      assert.equal(serviceBulkFallbackRoutes.length, 4);
+      assert.equal(serviceBulkFallbackRoutes.length, 7);
       await reloadRules(config.rules, 'default Apple download routing');
       for (const [group, member] of selections) {
         if (!proxies[group]?.all?.includes(member)) throw new Error(`${group} 不包含 ${member}`);

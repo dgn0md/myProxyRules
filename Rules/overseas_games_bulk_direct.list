@@ -41,6 +41,7 @@ DOMAIN,download2.epicgames.com
 DOMAIN,download3.epicgames.com
 DOMAIN,download4.epicgames.com
 DOMAIN,fastly-download.epicgames.com
+DOMAIN,cloudflare.epicgamescdn.com
 DOMAIN,egdownload.fastly-edge.com
 DOMAIN-REGEX,^epicgames-download[0-9]+\.akamaized\.net$
 
@@ -79,8 +80,12 @@ DOMAIN,gamedownloads-rockstargames-com.akamaized.net
 DOMAIN,patches.rockstargames.com
 DOMAIN,gog-cdn.akamaized.net
 DOMAIN,gog-cdn-fastly.gog.com
+DOMAIN,gog-cdn-fastly-cp77.gog.com
 DOMAIN,gog-cdn-lumen.secure2.footprint.net
 DOMAIN,gog.qtlglb.com
 DOMAIN,riotgamespatcher-a.akamaihd.net
 DOMAIN,l3cdn.riotgames.com
 DOMAIN,ks-foundation.dyn.riotcdn.net
+
+# --- Bethesda 游戏安装器与内容下载 ---
+DOMAIN,download.cdp.bethesda.net

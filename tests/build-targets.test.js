@@ -230,6 +230,8 @@ test('inline domain rule-sets expand into native client rules and Quantumult X D
     assert.ok(text.includes('DOMAIN,xvcf1.xboxlive.com,Games Bulk Direct'));
     assert.ok(text.includes('DOMAIN-SUFFIX,dl.playstation.net,Games Bulk Direct'));
     assert.ok(text.includes('DOMAIN,download.epicgames.com,Games Bulk Direct'));
+    for (const host of ['cloudflare.epicgamescdn.com', 'gog-cdn-fastly-cp77.gog.com', 'download.cdp.bethesda.net'])
+      assert.ok(text.includes(`DOMAIN,${host},Games Bulk Direct`), `${host} missing from native download rules`);
     assert.ok(!text.includes('DOMAIN,is1-ssl.mzstatic.com,'));
     assert.ok(!text.includes('DOMAIN,p156-acsegateway.icloud.com,'));
     assert.ok(text.includes('DOMAIN-SUFFIX,issuer.apple.com,Siri Ai/Apple Intelligence'));
@@ -273,6 +275,8 @@ test('inline domain rule-sets expand into native client rules and Quantumult X D
   assert.ok(qx.includes('host, xvcf1.xboxlive.com, Games Bulk Direct'));
   assert.ok(qx.includes('host-suffix, dl.playstation.net, Games Bulk Direct'));
   assert.ok(qx.includes('host, download.epicgames.com, Games Bulk Direct'));
+  for (const host of ['cloudflare.epicgamescdn.com', 'gog-cdn-fastly-cp77.gog.com', 'download.cdp.bethesda.net'])
+    assert.ok(qx.includes(`host, ${host}, Games Bulk Direct`), `${host} missing from QX download rules`);
   assert.ok(qx.includes('host-suffix, icloud-content.com, Siri Ai/Apple Intelligence'));
   assert.ok(qx.includes('/Apple/Apple.list, force-policy=AppleProxy, enabled=true'));
   assert.ok(!qx.includes('host, is1-ssl.mzstatic.com,'));
