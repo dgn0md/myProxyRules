@@ -1,18 +1,34 @@
-# 🧪 测试说明
+# 测试说明
+
+[文档首页](../README.md) / 测试说明
+
+项目测试覆盖脚本、生成配置及 Mihomo 原生行为。推送前的完整命令顺序和验证能力边界见[开发与验证](../docs/validation.md)。
+
+## 运行测试
+
+在项目根目录运行完整 Node.js 测试套件：
 
 ```sh
 ./tools/npmw test
-# 仅运行节点、ES2026 和 QuickJS 测试
+```
+
+仅运行脚本的节点、ES2026 和 QuickJS 测试：
+
+```sh
 ./tools/nodew Test/run-tests.js
 ```
 
-| 套件 | 范围 |
-| --- | --- |
-| `Test/run-tests.js` | 节点过滤、补旗、去重、分类、hosts 与订阅隔离；ES2026 和 QuickJS。 |
-| `tests/*.test.js` | 配置图、服务路由、Apple、国内模块、DNS、MCC 规则和构建一致性。 |
-| `tests/mcc-collector.test.ps1` | Windows PowerShell 5.1 下的合成采集、确认、去重与引导；由 Windows CI 运行。 |
-| `tools/native-check.js` | Mihomo 语法和隔离回环；实际快照抽样、DNS、HTTP/TLS/QUIC 嗅探及健康检查。 |
+## 套件范围
 
-新增测试时，从公开快照抽样动态集合并用合成 `.invalid` 域名检查排除边界；分别断言路由和 DNS。快照及临时证据留在忽略目录，不使用真实订阅或节点。
+| 套件                           | 覆盖内容                                                                                                                |
+| ------------------------------ | ----------------------------------------------------------------------------------------------------------------------- |
+| `Test/run-tests.js`            | 节点过滤、补旗、去重、分类、hosts 与订阅隔离；ES2026 和 QuickJS 兼容性。                                                |
+| `tests/*.test.js`              | 配置图、服务路由、Apple、国内模块、DNS、MCC 规则和构建一致性。                                                          |
+| `tests/mcc-collector.test.ps1` | Windows PowerShell 5.1 下的合成采集、确认、去重和向导；由 Windows CI 运行。                                             |
+| `tools/native-check.js`        | Mihomo 语法和隔离回环；公开快照抽样、DNS、HTTP / TLS / QUIC 嗅探及健康检查。通过 `./tools/npmw run native:check` 运行。 |
 
-本地/CI 的合成验证不等于真实设备和运营商网络实测。完整门禁见 [验证说明](../docs/validation.md)。
+## 添加回归样本
+
+从公开快照抽样动态集合，并用合成 `.invalid` 域名检查集合外的排除边界。路由与 DNS 应分别断言；涉及开关时覆盖相关组合。
+
+快照和临时证据留在忽略目录，不使用真实订阅或节点。每次测试后清理产生的临时文件。本地或 CI 的合成验证不等于真实设备与运营商网络实测。

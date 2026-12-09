@@ -1,61 +1,88 @@
 # 功能与默认值
 
-`Script/mihomoScript.js` 是唯一功能源；静态 YAML 从该脚本生成。规则细节见 [规则来源](rule-sources.md)。
+[文档首页](../README.md) / 功能与默认值
 
-## 🎛️ 默认策略
+本页说明策略组的默认选择、主要开关和配置生成方式。分流功能以 [`Script/mihomoScript.js`](../Script/mihomoScript.js) 为准；静态 YAML 由同一脚本生成。
 
-| 功能 | 默认值 | 说明 |
-| --- | --- | --- |
-| `Apple Bulk Direct` | `Direct` | Apple 系统、媒体及限定 iCloud 数据面；[边界](apple-routing.md)。 |
-| `Microsoft Bulk Direct` | `Direct` | Windows、Office、Store 下载及经确认的 MCC 地址。 |
-| `Games Bulk Direct` | `Direct` | 已列入规则的海外游戏下载 CDN；商店、社区与任天堂下载不在此组。 |
-| `PikPak Bulk Direct` | `Direct` | 匹配限定的 `dl-*` 下载域；控制域仍走 `PikPak`。 |
-| Siri / `AppleProxy` | `🇺🇸 United States` | Siri 无合格候选时拒绝；`AppleProxy` 可切换 `Direct`。 |
-| `Google` / `AI` / `TikTok` / `Meta` | `🇺🇸 United States` | 受限地区组有筛选；选择缓存可能优先。 |
-| `Proxy` | `Auto (ex CN&HK)` | 按名称排除大陆和香港，保留台湾；不是出口归属地检测。 |
-| `Microsoft` / `FCM` | `Proxy` | `microsoft_cn` 前置直连，FCM 配套域按专用规则解析。 |
+## 默认策略
 
-四个大流量组均可独立切换；组首项为 `Direct` 时使用国内 DoH。规则仅覆盖指定数据面，实际可用性依赖网络。
+策略组的默认项是生成配置时的初始选择。客户端保存的历史选择可能优先于该默认值；地区组根据节点名称识别，不检测实际出口位置。
 
-## 🌍 服务分组
+| 策略组                           | 默认选择          | 用途                                                                        |
+| -------------------------------- | ----------------- | --------------------------------------------------------------------------- |
+| `Apple Bulk Direct`              | `Direct`          | Apple 系统、媒体和限定的 iCloud 传输；详见 [Apple 路由](apple-routing.md)。 |
+| `Microsoft Bulk Direct`          | `Direct`          | Windows、Office、Store 下载及经确认的 MCC 地址。                            |
+| `Games Bulk Direct`              | `Direct`          | 已列入规则的海外游戏下载 CDN；不包含商店、社区及任天堂下载。                |
+| `PikPak Bulk Direct`             | `Direct`          | 限定的 `dl-*` 下载域；控制域仍按 `PikPak` 处理。                            |
+| `Siri Ai/Apple Intelligence`     | 优先美国地区组    | 只使用合格地区候选；没有候选时为 `REJECT`。                                 |
+| `AppleProxy`                     | 优先美国地区组    | Apple 产品及通用服务；可选 `Direct`，无美国候选时回退 `Proxy`。             |
+| `Google`、`AI`、`TikTok`、`Meta` | 优先美国地区组    | 仅使用合格地区候选；没有候选时为 `REJECT`。                                 |
+| `Proxy`                          | `Auto (ex CN&HK)` | 按名称排除大陆和香港节点，保留台湾节点。                                    |
+| `Microsoft`、`FCM`               | `Proxy`           | `microsoft_cn` 默认前置直连；两组有专门的 DNS 处理。                        |
 
-| 类别 | 策略组 |
-| --- | --- |
-| 信息与开发 | `Google`、`AI`、`YouTube`、`GitHub`、`Microsoft`、`FCM` |
-| 通讯与社交 | `Telegram`、`TikTok`、`Twitter`、`Meta`、`Line` |
+四个大流量组可以分别在客户端选择出口。其 DNS policy 在生成时依据策略组**首项**确定：首项为 `Direct` 时使用国内 DoH。客户端之后切换组内选择不会重新生成 DNS policy；详见 [DNS 分工](dns-whitelist.md#大流量组的-dns)。
+
+## 服务分组
+
+| 类别       | 策略组                                                              |
+| ---------- | ------------------------------------------------------------------- |
+| 信息与开发 | `Google`、`AI`、`YouTube`、`GitHub`、`Microsoft`、`FCM`             |
+| 通讯与社交 | `Telegram`、`TikTok`、`Twitter`、`Meta`、`Line`                     |
 | 内容与工具 | `Netflix`、`Emby`、`PikPak`、`Spotify`、`BT/PT`、`Games`、`EHentai` |
-| 交易与赞助 | `Crypto`、`PayPal`、`Patreon` |
-| 广告 | `AdBlock`：广告与 HTTPDNS 集合。 |
+| 交易与赞助 | `Crypto`、`PayPal`、`Patreon`                                       |
+| 广告       | `AdBlock`，处理广告与 HTTPDNS 集合                                  |
 
-## 🧩 功能开关
+## 功能开关
 
-| 默认开启 | 默认关闭 |
-| --- | --- |
-| 服务组、`Strict DNS Check`、`Direct Domestic Services` | `Block Proxy QUIC`、`Allow LAN`、`Chain Proxy` |
-| `TUN`、`Domain Sniffing`、`IPv6`、`Block PCDN` | `Filter Low Rate`、`Filter High Rate` |
-| `Region Auto Groups`、`Rate Node Groups`、`Residential Node Group`、`Filter Info Nodes` | `Hide Manual Region Groups`、`All Nodes in Service Groups`、`Prefer IPv4 Nodes`、`Prefer IPv6 Nodes` |
+开关使用布尔值 `true` 或 `false`。脚本模式在脚本的 `ruleOptionsEnable` 中配置；静态配置的开关位于 `x-myProxyRules.options`，修改后须由构建器重新生成，直接修改该字段不会改变 Mihomo 当前执行的规则。
 
-13 组国内厂商的 `AND NOT @!cn` 和 `.cn` 路由受 `Direct Domestic Services` 控制，独立于 Apple 和常驻 `dns_domestic_cdn`。`Block Proxy QUIC` 关闭时，不支持 UDP 的代理出口仍按相同条件拒绝 UDP/443，避免落入后续直连规则。
+| 类型       | 默认开启                                                                                                             | 默认关闭                                                                                                                                    |
+| ---------- | -------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| 分流       | 服务组、四个大流量组、`Direct Domestic Services`                                                                     | `Block Proxy QUIC`                                                                                                                          |
+| 网络       | `Strict DNS Check`、`TUN`、`Domain Sniffing`、`IPv6`、`Block PCDN`                                                   | `Allow LAN`、`Chain Proxy`                                                                                                                  |
+| 节点与分组 | `Manual`、`Auto (ex CN&HK)`、`Region Auto Groups`、`Rate Node Groups`、`Residential Node Group`、`Filter Info Nodes` | `Hide Manual Region Groups`、`All Nodes in Service Groups`、`Filter Low Rate`、`Filter High Rate`、`Prefer IPv4 Nodes`、`Prefer IPv6 Nodes` |
 
-| 其他特性 | 行为 |
-| --- | --- |
-| 节点处理 | 过滤公告、补旗、去重和修复 `dialer-proxy`；按地区、倍率与家宽分类。 |
-| 订阅隔离 | 覆写/展开仅处理节点；机场 DNS、规则、策略组与控制面不继承；符合条件的 hosts 可用于改写节点 `server`。 |
-| 控制面 | 默认关闭外部控制 API，不自动下载 Web UI。 |
-| TUN / 嗅探 | 默认 `mips` 栈；HTTP/TLS/QUIC 纯 IP 嗅探可改写目标，不解密 HTTPS。 |
-| 测速 | Apple HTTPS 测速地址，期望 `200`，间隔 600 秒，容差 50 毫秒。 |
-| 节点 IP 偏好 | IPv4 与 IPv6 偏好同时开启时均不应用；自定义/直连节点不受影响。 |
+`Direct Domestic Services` 控制 13 组国内厂商、`.cn` 及相关国内直连路由；它不控制 Apple 分流、四个大流量组或常驻的 `dns_domestic_cdn`。关闭后，`geolocation-cn` 路由移除，但对应 DNS policy 保留。
+
+`Block Proxy QUIC` 默认关闭；代理出口不支持 UDP 时，同条件的拒绝规则仍会阻止 UDP/443 落入后续直连规则。开启该开关时，首项为 `Direct` 的大流量组在生成配置时进入豁免集合；客户端之后切换组内选择不会动态更新该集合。
+
+| 其他行为   | 说明                                                                                                     |
+| ---------- | -------------------------------------------------------------------------------------------------------- |
+| 节点处理   | 过滤公告、补旗、去重和修复 `dialer-proxy`；按地区、倍率与家宽分类。                                      |
+| 订阅隔离   | 覆写或展开时只处理节点；不继承机场 DNS、路由、策略组与控制面。符合条件的 hosts 可用于改写节点 `server`。 |
+| 控制面     | 默认不启用外部控制 API，也不自动下载 Web UI。                                                            |
+| TUN 与嗅探 | 默认使用 `mips` 栈；HTTP、TLS 和 QUIC 嗅探可为纯 IP 连接补充域名，不解密 HTTPS。                         |
+| 自动测速   | 使用 Apple HTTPS 测速地址，期望状态 `200`；间隔 600 秒，自动选择组容差为 50 毫秒。                       |
+| IP 偏好    | `Prefer IPv4 Nodes` 和 `Prefer IPv6 Nodes` 同时开启时均不应用；自定义及直连节点不受影响。                |
 
 ## 配置模式
 
-| 模式 | 输入 | 关键边界 |
-| --- | --- | --- |
-| 脚本覆写 | 含 `proxies` 的订阅 + `mihomoScript.js` | 需要客户端支持 `main(config)`；完整处理节点和符合条件的 hosts。 |
-| 静态 YAML | 配置中的 `proxy-providers.Subscription.url` | 内核直接拉取订阅；看不到构建期远端节点或机场 hosts。`x-myProxyRules` 仅供构建器读取，修改后需重建。 |
-| 本地展开 | 本地选项 YAML + `--subscription` | 完整处理实际节点和 hosts；订阅变化后需重建，输出须放 `.local/` 或显式指定的仓库外临时目录。 |
+| 模式      | 输入                                    | 节点处理与更新                                              |
+| --------- | --------------------------------------- | ----------------------------------------------------------- |
+| 脚本覆写  | 含 `proxies` 的订阅与 `mihomoScript.js` | 客户端执行 `main(config)`，处理实际节点与符合条件的 hosts。 |
+| 静态 YAML | `proxy-providers.Subscription.url`      | 内核直接拉取订阅；生成时看不到远端节点名或机场 hosts。      |
+| 本地展开  | 选项 YAML 与已解析的订阅 YAML           | 处理实际节点与符合条件的 hosts；订阅变化后需要重新展开。    |
+
+### 修改静态配置的开关
+
+1. 获取项目仓库并[初始化环境](validation.md#准备环境)，将 `Config/mihomoConfig.yaml` 复制到 `.local/settings.yaml`。
+2. 编辑副本中的 `x-myProxyRules.options`，按需填写 `proxy-providers.Subscription.url`。
+3. 运行以下命令，然后在客户端导入生成的 `.local/my-config.yaml`：
+
+```sh
+./tools/nodew tools/build.js --settings .local/settings.yaml --output .local/my-config.yaml
+```
+
+配置副本和生成结果可能包含订阅地址或自定义节点，不要提交或分享。
+
+### 在本地展开订阅
+
+本地展开示例：先将含 `proxies` 的订阅 YAML 保存到 `.local/subscription.yaml`，再运行：
 
 ```sh
 ./tools/nodew tools/build.js --settings Config/mihomoConfig.yaml --subscription .local/subscription.yaml --output .local/expanded.yaml
 ```
 
-展开文件包含真实节点，应留在本机；不要提交或分享。旧键 `x-myClashRules` 需迁移为 `x-myProxyRules`。
+生成文件包含实际节点，只能保存在 `.local/` 或显式指定的仓库外临时目录，不要提交或分享。静态配置中的旧键 `x-myClashRules` 需要迁移为 `x-myProxyRules`。
+
+有关构建工具和验证命令，参见[开发与验证](validation.md)。

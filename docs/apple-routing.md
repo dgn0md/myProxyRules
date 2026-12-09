@@ -1,33 +1,45 @@
-# 🍎 Apple 路由
+# Apple 路由
 
-按传输用途与服务控制面分流；路由不会改变 Apple 账号地区、设备资格或服务端判定。国区 Apple ID 或云上贵州场景请在客户端切换直连模式。
+[文档首页](../README.md) / Apple 路由
+
+Apple 流量按传输用途、Siri 与产品服务分别处理。路由配置不会改变 Apple 账号地区、设备资格或服务端判定。国区 Apple ID 或云上贵州场景，请在客户端切换直连模式。
 
 ## 策略组
 
-| 组 | 默认出口 | 用途与边界 |
-| --- | --- | --- |
-| `Apple Bulk Direct` | `Direct` | 系统更新、App Store、Apple 媒体下载，以及限定的 iCloud 照片/Drive/备份数据面。可手动选代理。 |
-| `Siri Ai/Apple Intelligence` | `🇺🇸 United States` | Siri、Apple Intelligence、PCC、中继、国际 iCloud 和部分配置端点；无合格候选时拒绝。 |
-| `AppleProxy` | `🇺🇸 United States` | 产品入口、普通 Apple 域名及 `apple_ip` 兜底，可选直连。 |
+| 策略组                       | 默认选择       | 范围                                                                                              |
+| ---------------------------- | -------------- | ------------------------------------------------------------------------------------------------- |
+| `Apple Bulk Direct`          | `Direct`       | 系统更新、App Store、Apple 媒体传输，以及限定的 iCloud 照片、Drive 和备份数据面；可手动选择代理。 |
+| `Siri Ai/Apple Intelligence` | 优先美国地区组 | Siri、Apple Intelligence、PCC、中继、国际 iCloud 和部分配置端点；没有合格地区候选时拒绝。         |
+| `AppleProxy`                 | 优先美国地区组 | Apple 产品入口、通用 Apple 域名及 `apple_ip` 兜底；可选 `Direct`，无美国候选时回退 `Proxy`。      |
 
-大流量组由 [apple_bulk_direct.list](../Rules/apple_bulk_direct.list) 维护，包含指定 OS/资源、App Store、Apple TV/iTunes/Apple Music 下载域和 CDN CNAME，及 `blobstore.apple.com`、`p*-content`、`p*-uploadphotosws`、`p*-backupws`、区域存储分片与 `cvws` 等限定 iCloud 数据面。
+默认值是配置生成时的初始选择。客户端可能恢复已保存的选择，地区标签也不代表实际出口位置。
 
-| 不纳入大流量直连 | 原因 |
-| --- | --- |
-| `gateway`、`setup`、`drivews`、`ckdatabasews`、`acsegateway` 等 | 控制面或元数据。 |
-| `gsa`、`gsas`、`ls`、`gs-loc`、`smoot`、`ocsp2`、`cstat` | 认证、定位、搜索、校验或遥测。 |
-| 其余 `icloud-content.com`、`sharedstreams`、Google 存储域及非传输 `.cn` 域 | 保持对应服务组或 Apple 代理边界。 |
+## 大流量传输边界
 
-Siri 精确域与 CNAME 范围由 [apple_siri_domains.list](../Rules/apple_siri_domains.list)、[apple_icloud_content.list](../Rules/apple_icloud_content.list) 和 [apple_siri_regex.list](../Rules/apple_siri_regex.list) 维护；包括 `gateway.icloud.com`、`setup.icloud.com`、`api-siri-prod.apple.com`、`gateway.fe*.apple-dns.net` 等。产品入口与通用兜底见 [apple_proxy_custom.list](../Rules/apple_proxy_custom.list)、`apple` 和 [apple_cdn_regex.list](../Rules/apple_cdn_regex.list)。完整匹配以规则文件为准。
+[`apple_bulk_direct.list`](../Rules/apple_bulk_direct.list) 收录指定的系统与资源更新、App Store 安装包、Apple TV / iTunes / Apple Music 音视频传输，以及相关 CDN CNAME。iCloud 部分仅覆盖 `blobstore.apple.com`、`p*-content`、`p*-uploadphotosws`、`p*-backupws`、限定区域存储分片和 `cvws` 等数据面。
 
-## DNS 与顺序
+以下范围不纳入大流量直连：
 
-| 项目 | 行为 |
-| --- | --- |
-| 大流量组 DNS | 跟随组首项；默认直连时使用阿里/腾讯 DoH，切为代理时跟随目标组。 |
-| 其他 Apple 域名 DNS | 统一使用 Siri 组出口；没有合格 Siri 候选时返回 `name_error`。 |
-| 匹配优先级 | 大流量 → Siri → Apple 精确产品域 → 广告 → 通用 Apple 兜底 → 国内规则。 |
-| Fake-IP | Siri 精确规则免 Fake-IP；大流量及 AppleProxy 规则不因此自动豁免。 |
-| UDP/443 | 默认允许支持 UDP 的代理；出口不支持时按相同条件拒绝回退。开启 `Block Proxy QUIC` 可拒绝代理 QUIC，同时保留直连例外。 |
+| 排除范围                                                                        | 原因                              |
+| ------------------------------------------------------------------------------- | --------------------------------- |
+| `gateway`、`setup`、`drivews`、`ckdatabasews`、`acsegateway` 等                 | 控制面或元数据。                  |
+| `gsa`、`gsas`、`ls`、`gs-loc`、`smoot`、`ocsp2`、`cstat`                        | 认证、定位、搜索、校验或遥测。    |
+| 其他 `icloud-content.com` 子域、`sharedstreams`、Google 存储域和非传输 `.cn` 域 | 保持对应服务组或 Apple 代理边界。 |
 
-账号状态、真实出口位置和运营商网络仍需自行实测。参见 [DNS 分工](dns-whitelist.md) 和 [验证说明](validation.md)。
+## Siri 与通用 Apple 服务
+
+Siri 精确域与 CNAME 由 [`apple_siri_domains.list`](../Rules/apple_siri_domains.list)、[`apple_icloud_content.list`](../Rules/apple_icloud_content.list) 和 [`apple_siri_regex.list`](../Rules/apple_siri_regex.list) 维护，包含 `gateway.icloud.com`、`setup.icloud.com`、`api-siri-prod.apple.com`、`gateway.fe*.apple-dns.net` 等范围。
+
+产品入口与通用兜底使用 [`apple_proxy_custom.list`](../Rules/apple_proxy_custom.list)、上游 `apple` 集合及 [`apple_cdn_regex.list`](../Rules/apple_cdn_regex.list)。完整匹配以规则文件和上游集合为准。
+
+## DNS、Fake-IP 与优先级
+
+| 项目                | 行为                                                                                                                                            |
+| ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| 大流量组 DNS        | 配置生成时根据组首项决定；默认首项为 `Direct`，使用阿里/腾讯 DoH。客户端切换组内选择不会动态重写 policy。                                       |
+| 其他 Apple 域名 DNS | 使用 Siri 组出口；没有合格 Siri 候选时返回 `name_error`。                                                                                       |
+| 路由优先级          | Apple 大流量 → Siri → Apple 精确产品域 → 广告 → 通用 Apple 兜底 → 国内规则。                                                                    |
+| Fake-IP             | Siri 精确规则免 Fake-IP；大流量和 AppleProxy 规则不因此自动豁免。                                                                               |
+| UDP/443             | 默认允许支持 UDP 的代理；出口不支持时按相同条件拒绝回退。开启 `Block Proxy QUIC` 时，大流量组的豁免依据生成时的组首项，不随客户端选择动态变化。 |
+
+有关解析顺序和运行时切换的限制，参见 [DNS 分工](dns-whitelist.md)。设备、账号与运营商网络仍需[实机检查](validation.md#实际网络检查)。

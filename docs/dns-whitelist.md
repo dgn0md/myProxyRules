@@ -1,36 +1,47 @@
-# 🌐 DNS 分工与白名单
+# DNS 分工与白名单
 
-本页与 [开发原则](development-principles.md) 共同约束 Mihomo 的解析边界。DNS policy 与路由须分别验证。
+[文档首页](../README.md) / DNS 分工与白名单
+
+Mihomo 的路由规则决定连接走向，`nameserver-policy` 决定匹配域名使用的解析器。两者需要分别检查；相同域名的解析结果与实际连接出口也可能受 Fake-IP 和客户端环境影响。
 
 ## 解析器分工
 
-| 查询 | 默认解析方式 |
-| --- | --- |
-| 启动加密 DNS 端点 | 阿里/腾讯 IP DoH，仅用于引导解析。 |
-| 代理节点域名 | 阿里/腾讯 DoH `#DIRECT`，避免启动时依赖代理。 |
-| 显式直连、国内集合、默认直连的大流量组、`Microsoft` / `FCM` 指定集合 | 阿里/腾讯 DoH；大流量组改变首项时随目标组变化。 |
-| 代理服务组 | Cloudflare / Google HTTPS DoH，经对应策略组。 |
-| 非下载/上传传输类 Apple 域名 | 经 Siri 组；无合格候选时返回 `name_error`。 |
-| 其他查询 | Cloudflare / Google HTTPS DoH，经 `Auto (ex CN&HK)`；该组关闭时经 `Proxy`。 |
-| 私网 / 拦截 | 严格模式下 `private` 返回 `rcode://success`；广告、HTTPDNS 与浏览器 DoH 探测域按配置返回 `name_error`。 |
+| 查询范围                               | 默认解析方式                                                                           |
+| -------------------------------------- | -------------------------------------------------------------------------------------- |
+| 加密 DNS 端点的启动解析                | 阿里/腾讯 IP DoH，用于引导域名形式的加密 DNS 端点。                                    |
+| 代理节点域名                           | 阿里/腾讯 DoH，使用 `#DIRECT`，避免节点引导依赖代理。                                  |
+| 显式直连、国内集合、默认直连的大流量组 | 阿里/腾讯 DoH。                                                                        |
+| `Microsoft` / `FCM` 指定集合           | 阿里/腾讯 DoH；代理时 Fake-IP 可由远端继续解析。                                       |
+| 其他代理服务组                         | Cloudflare / Google HTTPS DoH，经对应策略组。                                          |
+| 非下载、上传传输类 Apple 域名          | 经 Siri 组；没有合格候选时返回 `name_error`。                                          |
+| 其他查询                               | Cloudflare / Google HTTPS DoH，经 `Auto (ex CN&HK)`；该组关闭时经 `Proxy`。            |
+| 私网 / 拦截集合                        | 私网返回 `rcode://success`；广告、HTTPDNS 和浏览器 DoH 探测域按配置返回 `name_error`。 |
 
-## 匹配顺序
+### 大流量组的 DNS
 
-| 顺序 | 主要规则 |
-| --- | --- |
-| 1 | 私网与 `use-application-dns.net`。 |
-| 2 | Apple 大流量 → Siri → Apple 精确产品域 / Apple TV / Apple proxy → 广告 / HTTPDNS。 |
-| 3 | Microsoft、游戏、PikPak 大流量 → 前置直连与服务组 → 通用 Apple 兜底。 |
-| 4 | `dns_domestic_cdn` → 13 组国内厂商 `AND NOT @!cn` → `geolocation-cn` → `.cn`。 |
-| 5 | `category-stun` → `geolocation-!cn` → 默认解析器。 |
+生成配置时，四个大流量组的 DNS policy 根据组的首项确定。默认首项为 `Direct`，因此对应集合使用阿里/腾讯 DoH；如果生成时首项不是 `Direct`，则使用目标组的解析路径。
 
-`Direct Domestic Services` 控制国内厂商和 `.cn`，不控制常驻 `dns_domestic_cdn` / `geolocation-cn`，也不控制四个大流量组。海外子集只反映上游标注，不能证明剩余域名全部位于大陆。
+在客户端将组内选择从 `Direct` 切换为代理，只会改变连接的策略选择，不会重新生成已有的 DNS policy。排查解析问题时，应同时检查当前配置中的 `nameserver-policy`、客户端选择和 Fake-IP 行为。
 
-## 🔒 维护边界
+## DNS policy 匹配顺序
 
-- 不配置通用 `direct-nameserver`；仅因 IP 兜底直连的域名不自动切换国内 DNS，国外解析失败不静默回退国内 DNS。
-- 严格模式拒绝生成配置中的明文 DNS、`system` / `dhcp` 和跳过证书校验；不继承机场 DNS 设置。
-- 清理 provider 时同时检查 `rules`、`fake-ip-filter`、`nameserver-policy` 和内联依赖。
-- 接管 TCP/UDP 53、拒绝 853 DoT/DoQ 并处理浏览器 DoH 探测；这不证明所有设备流量已接管或“零 DNS 泄漏”。DoH 提供商仍可看到查询域名。
+下表概括主要集合的优先级，实际规则以生成配置为准。路由顺序另见[规则来源与优先级](rule-sources.md#路由顺序)。
 
-详见 [Apple 路由](apple-routing.md) · [规则来源](rule-sources.md) · [验证说明](validation.md)。
+| 顺序 | 主要范围                                                                           |
+| ---- | ---------------------------------------------------------------------------------- |
+| 1    | 私网与 `use-application-dns.net`。                                                 |
+| 2    | Apple 大流量 → Siri → Apple 精确产品域、Apple TV 和 Apple proxy → 广告 / HTTPDNS。 |
+| 3    | Microsoft、游戏和 PikPak 大流量 → 前置直连与服务组 → 通用 Apple 兜底。             |
+| 4    | `dns_domestic_cdn` → 13 组国内厂商 `AND NOT @!cn` → `geolocation-cn` → `.cn`。     |
+| 5    | `category-stun` → `geolocation-!cn` → 默认解析器。                                 |
+
+`Direct Domestic Services` 控制国内厂商和 `.cn` 路由及对应 policy，也控制 `geolocation-cn` 路由；关闭时 `geolocation-cn` 的 DNS policy 仍保留。`dns_domestic_cdn` 和四个大流量组不受该开关控制。上游海外子集只反映已标注的成员，不证明剩余域名全部位于大陆。
+
+## 安全与维护边界
+
+- 不配置通用 `direct-nameserver`：仅因 IP 兜底直连的查询不会自动切换为国内 DNS，国外解析失败也不会静默回退国内 DNS。
+- 严格检查针对脚本生成的 DNS：拒绝明文 DNS、`system` / `dhcp` 和跳过证书校验；不继承机场 DNS 设置。
+- 接管 TCP/UDP 53，拒绝 853 DoT/DoQ，并处理浏览器 DoH 探测。实际效果仍取决于系统流量是否被接管；DoH 提供商可以看到查询域名。
+- 调整或删除 provider 时，同时检查 `rules`、`fake-ip-filter`、`nameserver-policy` 和内联依赖，并分别验证路由与 DNS。
+
+参见 [Apple 路由](apple-routing.md)与[开发与验证](validation.md)。
