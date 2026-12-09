@@ -278,6 +278,11 @@ function sanitizeAirportOutbound(outbound) {
   const clean = { ...outbound };
   delete clean.name;
   for (const field of UNTRUSTED_NODE_FIELDS) delete clean[field];
+  if (clean.tls && typeof clean.tls === 'object' && 'certificate_sha256' in clean.tls) {
+    const tls = { ...clean.tls };
+    delete tls.certificate_sha256;
+    clean.tls = tls;
+  }
   if (clean.domain_resolver !== undefined) {
     const dr = clean.domain_resolver;
     const validDr =
@@ -784,10 +789,14 @@ async function operator(inputContent) {
   if (!args.name) {
     throw new Error('缺少 Sub-Store 订阅参数 #name=订阅名称');
   }
-  const rawTemplate =
-    inputContent ??
-    (typeof $content !== 'undefined' ? $content : undefined) ??
-    (typeof $files !== 'undefined' && Array.isArray($files) ? $files[0] : undefined);
+  const isFileContext = Boolean(
+    inputContent && typeof inputContent === 'object' && ('$content' in inputContent || '$files' in inputContent),
+  );
+  const rawTemplate = isFileContext
+    ? inputContent.$content || (Array.isArray(inputContent.$files) ? inputContent.$files[0] : undefined)
+    : (inputContent ??
+      (typeof $content !== 'undefined' ? $content : undefined) ??
+      (typeof $files !== 'undefined' && Array.isArray($files) ? $files[0] : undefined));
   if (typeof rawTemplate !== 'string' || !rawTemplate.trim()) {
     throw new Error('未读取到 sing-box 模板内容，请先在 Sub-Store 文件中关联 singboxTemplate.json');
   }
@@ -802,6 +811,10 @@ async function operator(inputContent) {
   const nodeList = Array.isArray(parsedOutbounds) ? parsedOutbounds : parsedOutbounds?.outbounds || [];
   const result = injectSingboxNodes(template, nodeList, typeof $arguments !== 'undefined' ? $arguments : {});
   const output = JSON.stringify(result, null, 2);
+  if (isFileContext) {
+    inputContent.$content = output;
+    return inputContent;
+  }
   if (typeof $content !== 'undefined') {
     $content = output;
   }

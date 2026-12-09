@@ -522,6 +522,11 @@ test('injectSingboxNodes strips hostile airport sing-box JSON settings, node fie
         inet6_bind_address: '::1',
         override_address: '1.2.3.4',
         override_port: 80,
+        tls: {
+          enabled: true,
+          server_name: 'example.test',
+          certificate_sha256: ['AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA='],
+        },
       },
       {
         tag: 'Direct',
@@ -573,6 +578,69 @@ test('injectSingboxNodes strips hostile airport sing-box JSON settings, node fie
   assert.equal(proxyNode.inet6_bind_address, undefined);
   assert.equal(proxyNode.override_address, undefined);
   assert.equal(proxyNode.override_port, undefined);
+  assert.equal(proxyNode.tls.enabled, true);
+  assert.equal(proxyNode.tls.server_name, 'example.test');
+  assert.equal(proxyNode.tls.certificate_sha256, undefined);
+  assert.deepEqual(hostileSub.outbounds[2].tls.certificate_sha256, ['AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=']);
   assert.equal(directNode.detour, undefined);
   assert.equal(usNode.detour, 'Proxy Node');
+});
+
+test('operator supports Sub-Store file context objects and direct string invocation', async () => {
+  const tpl = buildSingboxTemplate();
+  const tplJson = JSON.stringify(tpl);
+  const hasArguments = Object.prototype.hasOwnProperty.call(globalThis, '$arguments');
+  const prevArguments = globalThis.$arguments;
+  const hasProduceArtifact = Object.prototype.hasOwnProperty.call(globalThis, 'produceArtifact');
+  const prevProduceArtifact = globalThis.produceArtifact;
+
+  globalThis.$arguments = { name: 'airport', type: '0', mixedPort: '7890' };
+  globalThis.produceArtifact = async () => [
+    {
+      tag: 'HK 01',
+      type: 'shadowsocks',
+      server: '192.0.2.11',
+      server_port: 443,
+      method: 'aes-128-gcm',
+      password: 'pw',
+    },
+    {
+      tag: 'US 01',
+      type: 'shadowsocks',
+      server: '192.0.2.12',
+      server_port: 443,
+      method: 'aes-128-gcm',
+      password: 'pw',
+    },
+  ];
+
+  try {
+    const fileCtx = {
+      $content: tplJson,
+      $files: [tplJson],
+      $options: {},
+      $file: { name: 'myProxyRules-singbox', type: 'file' },
+    };
+    const returnedCtx = await substore.operator(fileCtx);
+    assert.equal(returnedCtx, fileCtx);
+    const parsed = JSON.parse(returnedCtx.$content);
+    validateSingboxConfig(parsed, { strictDns: true });
+    assert.equal(parsed.inbounds.find((ib) => ib.tag === 'mixed-in')?.listen_port, 7890);
+    const tags = new Set(parsed.outbounds.map((o) => o.tag));
+    assert.ok(tags.has('🇺🇸 United States'));
+    assert.ok(tags.has('🇭🇰 Hong Kong'));
+    assert.ok(tags.has('Siri AI'));
+    assert.ok(tags.has('Apple Bulk'));
+    assert.ok(!tags.has(TEMPLATE_PLACEHOLDER));
+
+    const directOutput = await substore.operator(tplJson);
+    assert.equal(typeof directOutput, 'string');
+    const directParsed = JSON.parse(directOutput);
+    assert.equal(directParsed.inbounds.find((ib) => ib.tag === 'mixed-in')?.listen_port, 7890);
+  } finally {
+    if (hasArguments) globalThis.$arguments = prevArguments;
+    else delete globalThis.$arguments;
+    if (hasProduceArtifact) globalThis.produceArtifact = prevProduceArtifact;
+    else delete globalThis.produceArtifact;
+  }
 });
