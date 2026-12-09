@@ -59,5 +59,11 @@
    - 由于 `blackmatrix7/ios_rule_script` 未官方发布 sing-box `.srs`，sing-box 版由 `apple_proxy_custom`、`apple_tv`、`apple_media_regex`（`AdBlock` 前）配合 `bett-rules@sing` 的 `apple` 与 `apple_cdn_regex`（国内兜底前）承接。
 3. **无冗余 UDP/443 回退规则**：
    - sing-box 命中路由规则后不会因节点不支持 UDP 而继续向下匹配到直连，因此无需复制每条代理规则的 UDP/443 拒绝回退。
-4. **本地离线展开**：
-   - 若不使用 Sub-Store，可通过 `./tools/nodew tools/build-singbox.js --subscription .local/sub.json --output .local/singbox-expanded.json` 在本地生成完整配置（仅输出到 `.local/` 或仓库外目录）。
+4. **本地离线展开（无需 Sub-Store，支持直接转换 Clash/Mihomo YAML 订阅）**：
+   - 将机场下载的 Clash/Mihomo YAML（或 sing-box JSON）保存至 `.local/subscription.yaml`，一条命令直接转换为可导入 SFI / SFM / Windows 的完整 sing-box `.json`（自动隔离机场 DNS、规则与策略组，并处理符合条件的节点 `hosts` 改写）：
+     ```sh
+     ./tools/nodew tools/build-singbox.js --subscription .local/subscription.yaml --output .local/singbox-expanded.json
+     ```
+   - 常用附加参数：`--cdn`（改用 jsDelivr CDN 拉取规则集）、`--mixed-port 7890`（macOS / Windows 开启本地代理端口）、`--settings .local/settings.yaml`（复用 `x-myProxyRules.options` 开关与自定义节点）。
+   - 生成文件仅允许保存在 `.local/` 或仓库外路径；在 Mac 上可直接通过 **AirDrop / iCloud Drive** 传到 iPhone/iPad，在 **sing-box (SFI)** 中选择 `Profiles → New Profile → Local → Import` 导入。
+   - 本地展开支持转换 `ss`、`vmess`、`vless`（含 Reality/Vision/gRPC）、`trojan`、`hysteria2`（含跳跃端口与 obfs）、`tuic`、`anytls`、`hysteria`、`socks5`、`http` 节点；遇到不兼容协议（如 `ssr`）会自动跳过并提示。

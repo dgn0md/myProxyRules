@@ -17,7 +17,7 @@ const EXPORT_SUFFIX = `
   domesticPrefixRules, autoGroup, siriGroup, appleProxyGroup, appleBulkGroup,
   microsoftBulkGroup, gamesBulkGroup, pikpakBulkGroup, usGroup, autoExcludeRegex,
   serviceRegionNames, directProxies, dialerProxyName, displayOrder, baseGroupSpecs,
-  excludedServiceRegionNames, invisibleCharsRegex, flagRegex
+  excludedServiceRegionNames, invisibleCharsRegex, flagRegex, rewriteSubscriptionServers
 };`;
 let compiled = null;
 
@@ -332,7 +332,7 @@ function cli(args) {
     console.log(`Generated ${output}`);
   }
 }
-module.exports = { load, build, applySettings };
+module.exports = { load, build, applySettings, readYaml };
 if (require.main === module) {
   try {
     cli(process.argv.slice(2));

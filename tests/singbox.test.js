@@ -5,7 +5,9 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const net = require('node:net');
 const path = require('node:path');
+const { execFileSync } = require('node:child_process');
 const { load: loadMihomoApi } = require('../tools/build');
+const { convertClashProxy, convertClashSubscription } = require('../tools/clash-to-singbox');
 const { listRuleFiles, listToRuleSetJson } = require('../tools/compile-srs');
 const {
   buildSingbox,
@@ -324,4 +326,170 @@ test('injectSingboxNodes applies cross-platform CLI/GUI overrides and Chain Prox
   );
   assert.ok(!overridden.route.rules.some((r) => r.rule_set?.includes('geolocation-cn')));
   assert.ok(overridden.dns.rules.some((r) => r.rule_set?.includes('geolocation-cn')));
+});
+
+test('convertClashProxy and buildSingbox expand Clash YAML subscriptions across protocols and isolate airport settings', () => {
+  const clashSub = {
+    dns: {
+      enable: true,
+      nameserver: ['114.114.114.114'],
+      listen: '127.0.0.1:53',
+      'proxy-server-nameserver': ['127.0.0.1:53'],
+    },
+    hosts: { 'relay.example.test': '192.0.2.50' },
+    rules: ['DOMAIN,evil.test,DIRECT'],
+    proxies: [
+      {
+        name: 'HK SS',
+        type: 'ss',
+        server: 'relay.example.test',
+        port: 443,
+        cipher: 'aes-128-gcm',
+        password: 'pw',
+        plugin: 'obfs',
+        'plugin-opts': { mode: 'tls', host: 'cdn.example.test' },
+      },
+      {
+        name: 'US VMess WS',
+        type: 'vmess',
+        server: '192.0.2.51',
+        port: 443,
+        uuid: '11111111-1111-1111-1111-111111111111',
+        alterId: 0,
+        cipher: 'auto',
+        tls: true,
+        servername: 'vmess.example.test',
+        network: 'ws',
+        'ws-opts': { path: '/ws?ed=2048', headers: { Host: 'vmess.example.test' } },
+      },
+      {
+        name: 'JP VLESS Reality',
+        type: 'vless',
+        server: '192.0.2.52',
+        port: 443,
+        uuid: '22222222-2222-2222-2222-222222222222',
+        flow: 'xtls-rprx-vision',
+        tls: true,
+        servername: 'apple.com',
+        'client-fingerprint': 'chrome',
+        'reality-opts': { 'public-key': 'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA', 'short-id': 'abcd' },
+      },
+      {
+        name: 'SG Trojan gRPC',
+        type: 'trojan',
+        server: '192.0.2.53',
+        port: 443,
+        password: 'tpw',
+        sni: 'trojan.example.test',
+        network: 'grpc',
+        'grpc-opts': { 'grpc-service-name': 'gun' },
+      },
+      {
+        name: 'TW Hy2',
+        type: 'hysteria2',
+        server: '192.0.2.54',
+        port: 443,
+        ports: '10000-10010',
+        password: 'hpw',
+        up: '50 Mbps',
+        down: '200 Mbps',
+        obfs: 'salamander',
+        'obfs-password': 'opw',
+        sni: 'hy2.example.test',
+      },
+      {
+        name: 'US TUIC',
+        type: 'tuic',
+        server: '192.0.2.55',
+        port: 443,
+        uuid: '33333333-3333-3333-3333-333333333333',
+        password: 'tupw',
+        'congestion-controller': 'bbr',
+        'udp-relay-mode': 'quic',
+        'reduce-rtt': true,
+        'heartbeat-interval': 10000,
+        sni: 'tuic.example.test',
+      },
+      {
+        name: 'JP AnyTLS',
+        type: 'anytls',
+        server: '192.0.2.56',
+        port: 443,
+        password: 'apw',
+        sni: 'any.example.test',
+        'dialer-proxy': 'HK SS',
+      },
+      { name: 'KR Socks', type: 'socks5', server: '192.0.2.57', port: 1080, username: 'u', password: 'p' },
+      { name: 'DE HTTP', type: 'http', server: '192.0.2.58', port: 8080, tls: true, sni: 'http.example.test' },
+      {
+        name: 'Old SSR',
+        type: 'ssr',
+        server: '192.0.2.59',
+        port: 443,
+        cipher: 'aes-256-cfb',
+        password: 'x',
+        protocol: 'origin',
+        obfs: 'plain',
+      },
+    ],
+  };
+
+  const api = loadMihomoApi();
+  const converted = convertClashSubscription(clashSub, { rewriteServers: api.rewriteSubscriptionServers });
+  assert.equal(converted.outbounds.length, 9);
+  assert.equal(converted.skipped.length, 1);
+  assert.ok(converted.skipped[0].includes('ssr'));
+
+  const ssOut = converted.outbounds.find((o) => o.tag === 'HK SS');
+  assert.equal(ssOut.server, '192.0.2.50'); // airport hosts rewritten
+  assert.equal(ssOut.plugin, 'obfs-local');
+  assert.equal(ssOut.plugin_opts, 'obfs=tls;obfs-host=cdn.example.test');
+
+  const vmessOut = converted.outbounds.find((o) => o.tag === 'US VMess WS');
+  assert.equal(vmessOut.transport.path, '/ws');
+  assert.equal(vmessOut.transport.max_early_data, 2048);
+
+  const hy2Out = converted.outbounds.find((o) => o.tag === 'TW Hy2');
+  assert.deepEqual(hy2Out.server_ports, ['10000:10010']);
+  assert.equal(hy2Out.up_mbps, 50);
+  assert.equal(hy2Out.down_mbps, 200);
+  assert.equal(hy2Out.obfs.type, 'salamander');
+
+  const { config, skipped } = buildSingbox({ subscription: clashSub });
+  assert.equal(skipped.length, 1);
+  validateSingboxConfig(config, { strictDns: true });
+
+  // Airport DNS/rules must never leak into output
+  assert.ok(!config.route.rules.some((r) => r.domain?.includes('evil.test')));
+  assert.ok(config.dns.servers.every((s) => s.server !== '114.114.114.114'));
+
+  // dialer-proxy -> detour repaired to normalized tag
+  const anyTlsNode = config.outbounds.find((o) => o.tag === '🇯🇵 JP AnyTLS');
+  assert.equal(anyTlsNode.detour, '🇭🇰 HK SS');
+
+  // CLI end-to-end test: YAML subscription -> JSON in .local/tmp
+  const tmpDir = fs.mkdtempSync(path.join(ROOT, '.local', 'tmp-clash-cli-'));
+  try {
+    const yamlPath = path.join(tmpDir, 'sub.yaml');
+    const outPath = path.join(tmpDir, 'out.json');
+    fs.writeFileSync(yamlPath, JSON.stringify(clashSub), 'utf8');
+    execFileSync(
+      process.execPath,
+      [
+        path.join(ROOT, 'tools/build-singbox.js'),
+        '--subscription',
+        yamlPath,
+        '--output',
+        outPath,
+        '--mixed-port',
+        '7890',
+      ],
+      { cwd: ROOT },
+    );
+    const written = JSON.parse(fs.readFileSync(outPath, 'utf8'));
+    assert.ok(written.outbounds.some((o) => o.tag === '🇺🇸 US VMess WS'));
+    assert.equal(written.inbounds.find((ib) => ib.type === 'mixed').listen_port, 7890);
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
 });

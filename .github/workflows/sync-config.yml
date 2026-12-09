@@ -21,6 +21,7 @@ on:
       - tools/build-cdn-config.js
       - tools/build-singbox.js
       - tools/build-cdn-singbox.js
+      - tools/clash-to-singbox.js
       - tools/compile-srs.js
       - tools/singbox-bin.js
       - tools/singbox-native-check.js

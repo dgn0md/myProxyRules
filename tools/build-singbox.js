@@ -3,7 +3,8 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const net = require('node:net');
-const { load: loadMihomoApi, applySettings } = require('./build');
+const { load: loadMihomoApi, applySettings, readYaml } = require('./build');
+const { convertClashProxy, convertClashSubscription, isClashProxy } = require('./clash-to-singbox');
 
 const ROOT = path.resolve(__dirname, '..');
 const DEFAULT_OUTPUT = path.join(ROOT, 'Config/singboxTemplate.json');
@@ -741,18 +742,51 @@ function buildSingbox({
 } = {}) {
   const template = buildSingboxTemplate({ settings, cdn, mixedPort, dnsCn, dnsForeign });
   if (!subscription) {
-    return { config: template, text: JSON.stringify(template, null, 2) + '\n' };
+    return { config: template, text: JSON.stringify(template, null, 2) + '\n', skipped: [] };
   }
+  const api = loadMihomoApi();
+  applySettings(api, settings);
+  const opts = api.ruleOptionsEnable;
   const { injectSingboxNodes } = require('../Script/substoreSingbox');
-  const rawNodes = Array.isArray(subscription) ? subscription : subscription.outbounds || subscription.proxies || [];
+
+  let rawNodes;
+  let skipped = [];
+  if (!Array.isArray(subscription) && Array.isArray(subscription.proxies) && !Array.isArray(subscription.outbounds)) {
+    const converted = convertClashSubscription(subscription, { rewriteServers: api.rewriteSubscriptionServers });
+    rawNodes = converted.outbounds;
+    skipped = converted.skipped;
+  } else if (Array.isArray(subscription) && subscription.some(isClashProxy)) {
+    const converted = convertClashSubscription({ proxies: subscription });
+    rawNodes = converted.outbounds;
+    skipped = converted.skipped;
+  } else {
+    rawNodes = Array.isArray(subscription) ? subscription : subscription.outbounds || [];
+  }
+
+  const customOutbounds = (settings.customProxies || []).map((entry) => {
+    if (!isClashProxy(entry)) return entry;
+    const res = convertClashProxy(entry);
+    if (!res.outbound) throw new Error(`自定义节点转换失败：${res.skipped || entry.name}`);
+    return res.outbound;
+  });
+
   const config = injectSingboxNodes(template, rawNodes, {
     ...(mixedPort != null ? { mixedPort } : {}),
-    ...(settings.customProxies?.length ? { customOutbounds: settings.customProxies } : {}),
+    ...(customOutbounds.length ? { customOutbounds } : {}),
+    filterLowRate: opts['Filter Low Rate'],
+    filterHighRate: opts['Filter High Rate'],
+    filterInfoNodes: opts['Filter Info Nodes'],
+    allNodesInServiceGroups: opts['All Nodes in Service Groups'],
+    regionAutoGroups: opts['Region Auto Groups'],
+    rateNodeGroups: opts['Rate Node Groups'],
+    residentialNodeGroup: opts['Residential Node Group'],
+    preferIpv4Nodes: opts['Prefer IPv4 Nodes'],
+    preferIpv6Nodes: opts['Prefer IPv6 Nodes'],
     dnsCn,
     dnsForeign,
   });
-  validateSingboxConfig(config, { strictDns: settings.options?.['Strict DNS Check'] ?? true });
-  return { config, text: JSON.stringify(config, null, 2) + '\n' };
+  validateSingboxConfig(config, { strictDns: opts['Strict DNS Check'] });
+  return { config, text: JSON.stringify(config, null, 2) + '\n', skipped };
 }
 
 function parseArgs(args) {
@@ -762,7 +796,7 @@ function parseArgs(args) {
     if (arg === '--check') flags.check = true;
     else if (arg === '--cdn') flags.cdn = true;
     else if (arg === '--mixed-port' && args[i + 1]) flags.mixedPort = Number(args[++i]);
-    else if (['--subscription', '--output', '--dns-cn', '--dns-foreign'].includes(arg) && args[i + 1]) {
+    else if (['--settings', '--subscription', '--output', '--dns-cn', '--dns-foreign'].includes(arg) && args[i + 1]) {
       flags[arg.slice(2).replace(/-([a-z])/g, (_, ch) => ch.toUpperCase())] = args[++i];
     } else {
       throw new Error(`未知或缺少值的参数：${arg}`);
@@ -773,7 +807,12 @@ function parseArgs(args) {
 
 function cli(args) {
   const flags = parseArgs(args);
-  const subscription = flags.subscription ? JSON.parse(fs.readFileSync(flags.subscription, 'utf8')) : null;
+  const input = flags.settings ? readYaml(flags.settings) : {};
+  if (Object.hasOwn(input, 'x-myClashRules')) {
+    throw new Error('不再支持 x-myClashRules，请迁移为 x-myProxyRules');
+  }
+  const settings = input['x-myProxyRules'] || input;
+  const subscription = flags.subscription ? readYaml(flags.subscription) : null;
   const output = path.resolve(
     flags.output ||
       (subscription
@@ -785,11 +824,13 @@ function cli(args) {
   const relativeOutput = path.relative(ROOT, output);
   const insideRepo =
     relativeOutput !== '' && !relativeOutput.startsWith('..' + path.sep) && !path.isAbsolute(relativeOutput);
-  if (subscription && insideRepo && relativeOutput !== '.local' && !relativeOutput.startsWith('.local' + path.sep)) {
+  const privateInput = Boolean(subscription || settings.customProxies?.length);
+  if (privateInput && insideRepo && relativeOutput !== '.local' && !relativeOutput.startsWith('.local' + path.sep)) {
     throw new Error('订阅或真实节点只能输出到仓库内 .local/，或显式指定仓库外路径');
   }
 
-  const { text } = buildSingbox({
+  const { text, skipped } = buildSingbox({
+    settings,
     subscription,
     cdn: Boolean(flags.cdn),
     mixedPort: flags.mixedPort ?? null,
@@ -805,6 +846,9 @@ function cli(args) {
   } else {
     fs.mkdirSync(path.dirname(output), { recursive: true });
     fs.writeFileSync(output, text, { mode: 0o600 });
+    if (skipped.length) {
+      console.warn(`已跳过 ${skipped.length} 个不支持的节点：${skipped.join('；')}`);
+    }
     console.log(`Generated ${output}`);
   }
 }
