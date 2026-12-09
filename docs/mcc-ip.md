@@ -2,7 +2,7 @@
 
 [文档首页](../README.md) / Windows MCC 缓存 IP
 
-Windows 传递优化可能直接通过 IP 访问 Microsoft Connected Cache（MCC）。项目将用户逐批确认的公网 IPv4 /32 保存到 [`mcc_ip.list`](../Rules/mcc_ip.list)，再交由 `Microsoft Bulk Direct` 处理。
+Windows 传递优化可能直接通过 IP 访问 Microsoft Connected Cache（MCC）。项目将用户逐批确认的公网 IPv4 /32 保存到 [`mcc_ip.list`](../Rules/mcc_ip.list)，再交由 `Microsoft Bulk` 处理。
 
 ## 启动向导
 
@@ -28,7 +28,7 @@ Windows 传递优化可能直接通过 IP 访问 Microsoft Connected Cache（MCC
 
 | 项目     | 行为与边界                                                                                                                         |
 | -------- | ---------------------------------------------------------------------------------------------------------------------------------- |
-| 路由条件 | 仅无域名 TCP/80 且匹配列表的连接进入 `Microsoft Bulk Direct`，默认选择 `Direct`。关闭该组时移除规则，不改变 DNS。                  |
+| 路由条件 | 仅无域名 TCP/80 且匹配列表的连接进入 `Microsoft Bulk`，默认选择 `Direct`。关闭该组时移除规则，不改变 DNS。                  |
 | 匹配顺序 | 位于 `apple_ip`、`private_ip` 之后，其他服务 IP 和 `cn_ip` 之前；更早的域名或安全规则可能先命中。                                  |
 | 地址风险 | IP 可能共享或重新分配，缓存记录不代表永久专用或直连可用；其他无域名 TCP/80 连接也可能受影响。                                      |
 | 过期判断 | 只有实际观察到缓存字节增长的日期算有效监测日；连续 90 个有效监测日未出现时，询问是否删除，确认后才同步。其他设备可能仍使用该地址。 |

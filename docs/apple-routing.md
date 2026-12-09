@@ -8,9 +8,9 @@ Apple 流量按传输用途、Siri 与产品服务分别处理。路由配置不
 
 | 策略组                       | 默认选择       | 范围                                                                                              |
 | ---------------------------- | -------------- | ------------------------------------------------------------------------------------------------- |
-| `Apple Bulk Direct`          | `Direct`       | 系统更新、App Store、Apple 媒体传输，以及限定的 iCloud 照片、Drive 和备份数据面；可手动选择代理。 |
-| `Siri Ai/Apple Intelligence` | 优先美国地区组 | Siri、Apple Intelligence、PCC、中继、国际 iCloud 和部分配置端点；没有合格地区候选时拒绝。         |
-| `AppleProxy`                 | 优先美国地区组 | Apple 产品入口、通用 Apple 域名及 `apple_ip` 兜底；可选 `Direct`，无美国候选时回退 `Proxy`。      |
+| `Apple Bulk`          | `Direct`       | 系统更新、App Store、Apple 媒体传输，以及限定的 iCloud 照片、Drive 和备份数据面；可手动选择代理。 |
+| `Siri AI` | 优先美国地区组 | Siri、Apple Intelligence、PCC、中继、国际 iCloud 和部分配置端点；没有合格地区候选时拒绝。         |
+| `Apple Services`                 | 优先美国地区组 | Apple 产品入口、通用 Apple 域名及 `apple_ip` 兜底；可选 `Direct`，无美国候选时回退 `Proxy`。      |
 
 默认值是配置生成时的初始选择。客户端可能恢复已保存的选择，地区标签也不代表实际出口位置。
 
@@ -39,7 +39,7 @@ Siri 精确域与 CNAME 由 [`apple_siri_domains.list`](../Rules/apple_siri_doma
 | 大流量组 DNS        | 配置生成时根据组首项决定；默认首项为 `Direct`，使用阿里/腾讯 DoH。客户端切换组内选择不会动态重写 policy。                                       |
 | 其他 Apple 域名 DNS | 使用 Siri 组出口；没有合格 Siri 候选时返回 `name_error`。                                                                                       |
 | 路由优先级          | Apple 大流量 → Siri → Apple 精确产品域 → 广告 → 通用 Apple 兜底 → 国内规则。                                                                    |
-| Fake-IP             | Siri 精确规则免 Fake-IP；大流量和 AppleProxy 规则不因此自动豁免。                                                                               |
+| Fake-IP             | Siri 精确规则免 Fake-IP；大流量和 Apple Services 规则不因此自动豁免。                                                                               |
 | UDP/443             | 默认允许支持 UDP 的代理；出口不支持时按相同条件拒绝回退。开启 `Block Proxy QUIC` 时，大流量组的豁免依据生成时的组首项，不随客户端选择动态变化。 |
 
 有关解析顺序和运行时切换的限制，参见 [DNS 分工](dns-whitelist.md)。设备、账号与运营商网络仍需[实机检查](validation.md#实际网络检查)。

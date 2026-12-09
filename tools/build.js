@@ -48,14 +48,20 @@ function readYaml(file) {
 // Index legacy keys by their canonical switch. Only listed strings can be treated as aliases.
 const OPTION_ALIASES = new Map(
   [
+    ['Google FCM', ['FCM']],
+    ['Game Services', ['Games']],
+    ['X (Twitter)', ['Twitter']],
     ['Manual', ['手动选择']],
     ['Auto (ex CN&HK)', ['排除大陆香港自动选', '自动选择', '自动选择ex(大陆&香港)']],
-    ['Games', ['海外游戏', 'Steam']],
-    ['Apple Intelligence', ['Apple智能分流', 'Siri Ai/Apple Intelligence', 'Apple智能', 'Siri', 'Apple地区检测']],
-    ['Apple Bulk Direct', ['苹果大流量直连', '苹果上传下载直连', 'Apple下载直连', 'Apple模型下载直连']],
-    ['Microsoft Bulk Direct', ['微软大流量直连']],
-    ['Games Bulk Direct', ['海外游戏大流量直连']],
-    ['PikPak Bulk Direct', ['PikPak大流量直连']],
+    ['Game Services', ['海外游戏', 'Steam']],
+    [
+      'Apple Intelligence',
+      ['Siri Ai/Apple Intelligence', 'Apple智能分流', 'Siri AI', 'Apple智能', 'Siri', 'Apple地区检测'],
+    ],
+    ['Apple Bulk', ['Apple Bulk Direct', '苹果大流量直连', '苹果上传下载直连', 'Apple下载直连', 'Apple模型下载直连']],
+    ['Microsoft Bulk', ['Microsoft Bulk Direct', '微软大流量直连']],
+    ['Games Bulk', ['Games Bulk Direct', '海外游戏大流量直连']],
+    ['PikPak Bulk', ['PikPak Bulk Direct', 'PikPak大流量直连']],
     ['Strict DNS Check', ['严格DNS校验', '严格加密DNS']],
     ['Direct Domestic Services', ['国内服务优先直连']],
     ['Domain Sniffing', ['域名嗅探']],
@@ -73,7 +79,10 @@ const OPTION_ALIASES = new Map(
     ['Prefer IPv4 Nodes', ['节点IPv4优先', '代理IPV4优先']],
     ['Prefer IPv6 Nodes', ['节点IPv6优先', '代理IPV6优先']],
     ['Chain Proxy', ['链式代理']],
-    ['AppleProxy', ['Apple Product地区', 'AppleNews', 'AppleTV', 'AppleFitness', 'AppleSports', 'AppleBooks']],
+    [
+      'Apple Services',
+      ['AppleProxy', 'Apple Product地区', 'AppleNews', 'AppleTV', 'AppleFitness', 'AppleSports', 'AppleBooks'],
+    ],
   ].flatMap(([option, aliases]) => aliases.map((alias) => [alias, option])),
 );
 
@@ -242,14 +251,14 @@ function renderYaml(config, api) {
   const options = doc.getIn(['x-myProxyRules', 'options'], true);
   for (const pair of options.items) pair.value.comment = ' ' + (descriptions[pair.key.value] || '');
   const comments = {
-    dns: 'DNS：显式直连域名规则、各大流量直连组（Apple/Microsoft/Games/PikPak Bulk Direct，默认 Direct 时）、geolocation-cn、国内服务 AND NOT 海外子集、.cn 后缀直连规则、白名单和代理节点域名引导使用阿里/腾讯 DoH；非下载/上传传输类 Apple 域名随 Siri 组解析，其他服务组目标经对应组选择出口；普通默认查询使用 Cloudflare 和 Google 的 HTTPS/TCP DoH。厂商与 .cn DNS policy 随 Direct Domestic Services 开关启停。default-nameserver 使用阿里/腾讯 IP DoH 仅作域名端点启动解析。',
+    dns: 'DNS：显式直连域名规则、各大流量直连组（Apple/Microsoft/Games/PikPak Bulk，默认 Direct 时）、geolocation-cn、国内服务 AND NOT 海外子集、.cn 后缀直连规则、白名单和代理节点域名引导使用阿里/腾讯 DoH；非下载/上传传输类 Apple 域名随 Siri 组解析，其他服务组目标经对应组选择出口；普通默认查询使用 Cloudflare 和 Google 的 HTTPS/TCP DoH。厂商与 .cn DNS policy 随 Direct Domestic Services 开关启停。default-nameserver 使用阿里/腾讯 IP DoH 仅作域名端点启动解析。',
     tun: 'TUN 接管 TCP/UDP 53；strict-route 在支持的平台防多网卡旁路。关闭 TUN 需上级 DNS 接管。',
     'proxy-providers': '填入 Clash/Mihomo 订阅 URL；静态 provider 模式不能读取机场的顶层 DNS/hosts。',
     proxies: '自定义节点与五种直连出口；链式落地须在 x-myProxyRules.customProxies 配置并重新生成。',
     'proxy-groups': '全量服务/地区/倍率/家宽组。静态地区无节点时回退 REJECT；脚本只生成有节点的组。',
     'rule-providers': '远程 MRS/文本规则每日更新；DNS 白名单独立于路由；本地 inline 规则随配置更新。',
     rules:
-      '顺序：DNS 接管 → 代理 QUIC 拒绝（豁免国内、显式直连与默认 Direct 的 Bulk Direct 组）→ Apple Bulk Direct/Siri/AppleProxy 精确入口 → 广告 → 私网 → Microsoft/Games/PikPak Bulk Direct → 国内前置直连/服务域名 → 通用 Apple 兜底（AppleProxy）→ 国内 CDN/国内厂商/海外域名 → Apple IP → 私网 IP → MCC 无域名 TCP/80 IP → 其他服务 IP → CN IP → 兜底。',
+      '顺序：DNS 接管 → 代理 QUIC 拒绝（豁免国内、显式直连与默认 Direct 的 Bulk 组）→ Apple Bulk/Siri AI/Apple Services 精确入口 → 广告 → 私网 → Microsoft/Games/PikPak Bulk → 国内前置直连/服务域名 → 通用 Apple 兜底（Apple Services）→ 国内 CDN/国内厂商/海外域名 → Apple IP → 私网 IP → MCC 无域名 TCP/80 IP → 其他服务 IP → CN IP → 兜底。',
   };
   for (const [key, comment] of Object.entries(comments)) {
     const value = doc.get(key, true);

@@ -4,23 +4,23 @@
  * 来源：最初基于 AIsouler/MyClash（commit 4861619be366c7bacabfed6d581bb8c450de1ca1），现由本项目独立维护。
  * 许可：MIT License；Copyright (c) 2026 dgn0md、AIsouler。
  *
- * 最新 Raw SHA-256：7c0ea5767c96bcb9b718b39f2574d78442012e49606361c51a39e9c551635f96
+ * 最新 Raw SHA-256：89fdd046492338e68e8ccd2847b388081bfa2d1a9fae7a1f1454f933b0d1b4b4
  * Raw 脚本：https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Script/mihomoScript.js
  * CDN 脚本：https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Script/mihomoScript.cdn.js
  *
- * 缓存 CDN SHA-256：7855b19c1e3d2d61ad0f785404ec39ab037d5711a5425fb88f32a0b5eb36a23b
+ * 缓存 CDN SHA-256：be2e379ad76a6a0c1664b4d49748fd67fc99e9b45ade86a854ae13e714624f61
  */
 
 // --- 客户端选项和节点设置 ---
 
 // 适配 Bettbox 自定义配置参数
 const Compatible_With_Bettbox = { ruleOptionsEnable: true };
-const siriGroup = 'Siri Ai/Apple Intelligence';
-const appleProxyGroup = 'AppleProxy';
-const appleBulkGroup = 'Apple Bulk Direct';
-const microsoftBulkGroup = 'Microsoft Bulk Direct';
-const gamesBulkGroup = 'Games Bulk Direct';
-const pikpakBulkGroup = 'PikPak Bulk Direct';
+const siriGroup = 'Siri AI';
+const appleProxyGroup = 'Apple Services';
+const appleBulkGroup = 'Apple Bulk';
+const microsoftBulkGroup = 'Microsoft Bulk';
+const gamesBulkGroup = 'Games Bulk';
+const pikpakBulkGroup = 'PikPak Bulk';
 const autoGroup = 'Auto (ex CN&HK)';
 const usGroup = '🇺🇸 United States';
 
@@ -33,16 +33,16 @@ const ruleOptionsEnable = {
   'Auto (ex CN&HK)': true, // 生成排除大陆与香港节点的测速组，并作为 Proxy 和默认 DoH 的首选出口
 
   // 服务路由与对应的策略组
-  FCM: true, // Firebase Cloud Messaging，连接默认走 Proxy，指定集合使用国内 DoH
+  'Google FCM': true, // Firebase Cloud Messaging，连接默认走 Proxy，指定集合使用国内 DoH
   YouTube: true, // YouTube 专用集合先于通用 Google 集合
   Google: true, // Google 服务与 STUN，优先使用美国地区组
   AI: true, // 海外 AI 服务，优先使用美国地区组，保留 OpenAI IP 代理兜底
   GitHub: true, // GitHub 与关联 CDN
   Microsoft: true, // Microsoft 服务，连接默认走 Proxy，指定集合使用国内 DoH
   Telegram: true, // Telegram 域名及 CDN，关闭组后保留 IP 代理兜底
-  Games: true, // 海外游戏平台和服务集合，可选 Direct，下载数据面另有独立组
+  'Game Services': true, // 海外游戏平台和服务集合，可选 Direct，下载数据面另有独立组
   TikTok: true, // TikTok 与补充域名，优先使用美国地区组
-  Twitter: true, // X / Twitter 域名及 CDN，关闭组后保留 IP 代理兜底
+  'X (Twitter)': true, // X / Twitter 域名及 CDN，关闭组后保留 IP 代理兜底
   Meta: true, // Meta 服务与关联 CDN，优先使用美国地区组
   Line: true, // Line 服务域名和关联 CDN
   Netflix: true, // Netflix 域名及 CDN，其专用 IP 规则随组启停
@@ -58,11 +58,11 @@ const ruleOptionsEnable = {
 
   // Apple 服务与独立大流量组
   'Apple Intelligence': true, // PCC、Apple Intelligence、Siri、地区检测及部分共享端点，默认美国；无允许地区候选时拒绝
-  AppleProxy: true, // AppleProxy 精确/动态集合、通用 Apple 兜底与 Apple IP，默认美国并可选直连
-  'Apple Bulk Direct': true, // Apple 下载和上传数据面默认直连，范围以 apple_bulk_direct.list 为准
-  'Microsoft Bulk Direct': true, // Windows/Office/Store 下载域名与已确认的 MCC 缓存 IP，共用此策略组
-  'Games Bulk Direct': true, // 列入规则的海外游戏下载数据面默认直连
-  'PikPak Bulk Direct': true, // 限定 dl-* 下载域默认直连
+  'Apple Services': true, // Apple Services 精确/动态集合、通用 Apple 兜底与 Apple IP，默认美国并可选直连
+  'Apple Bulk': true, // Apple 下载和上传数据面默认直连，范围以 apple_bulk_direct.list 为准
+  'Microsoft Bulk': true, // Windows/Office/Store 下载域名与已确认的 MCC 缓存 IP，共用此策略组
+  'Games Bulk': true, // 列入规则的海外游戏下载数据面默认直连
+  'PikPak Bulk': true, // 限定 dl-* 下载域默认直连
 
   // DNS、直连与网络行为
   'Strict DNS Check': true, // 校验脚本生成的加密 DNS；不从机场配置继承 DNS
@@ -532,7 +532,7 @@ const bulkServiceSpecs = [
 // 各组的域名 provider 按声明顺序匹配。AI 的补充域名需要优先于通用 Google 集合。
 const serviceSpecs = [
   {
-    name: 'FCM',
+    name: 'Google FCM',
     allowDirect: true,
     localDns: true,
     domains: {
@@ -599,7 +599,7 @@ const serviceSpecs = [
     ip: ipSet('telegram', 'Proxy'),
   },
   {
-    name: 'Games',
+    name: 'Game Services',
     allowDirect: true,
     domains: {
       overseas_games: geositeProvider('category-games-!cn', 'overseas_games'),
@@ -619,7 +619,7 @@ const serviceSpecs = [
     ip: ipSet('tiktok', 'Proxy'),
   },
   {
-    name: 'Twitter',
+    name: 'X (Twitter)',
     domains: {
       twitter: geositeProvider('twitter'),
       twitter_cdn_regex: repoRuleProvider('twitter_cdn_regex'),
@@ -747,7 +747,7 @@ const appleGeneralProviders = {
 };
 const appleIcon = `${iconBaseUrl}common/Apple.svg`;
 
-// Apple 精确规则先于广告。通用 Apple 兜底放在服务组之后，由 AppleProxy 或 Proxy 承接。
+// Apple 精确规则先于广告。通用 Apple 兜底放在服务组之后，由 Apple Services 或 Proxy 承接。
 const appleSpecs = [
   {
     name: appleBulkGroup,
@@ -799,8 +799,24 @@ const groupSpecs = [...baseGroupSpecs, ...bulkServiceSpecs, ...serviceSpecs, ...
 const bulkSpecs = [...appleSpecs, ...bulkServiceSpecs].filter(({ bulkProvider }) => bulkProvider);
 const optionKey = ({ name, option }) => option ?? name;
 
+const displayOrder = [
+  ...baseGroupSpecs,
+  appleSpecs[1],
+  appleSpecs[2],
+  appleSpecs[0],
+  ...serviceSpecs.flatMap((spec) => {
+    const bulk = bulkServiceSpecs.find(
+      ({ name }) =>
+        (spec.name === 'Microsoft' && name === microsoftBulkGroup) ||
+        (spec.name === 'Game Services' && name === gamesBulkGroup) ||
+        (spec.name === 'PikPak' && name === pikpakBulkGroup),
+    );
+    return bulk ? [spec, bulk] : [spec];
+  }),
+];
+
 // 策略组开关顺序同时用于 Bettbox 列表。Siri 的开关键与组名不同。
-Compatible_With_Bettbox.policyGroupOptions = groupSpecs.map(optionKey);
+Compatible_With_Bettbox.policyGroupOptions = displayOrder.map(optionKey);
 
 // --- 订阅节点分类、过滤与命名 ---
 
@@ -1195,7 +1211,9 @@ function buildPolicyGroups(filteredProxies, regionGroups, customGroup, active, o
     ...(includeNodes ? allNodeNames : []),
   ];
 
-  for (const { name, members, base = selectBaseOption, allowDirect, exclude, first, icon } of active) {
+  for (const { name, members, base = selectBaseOption, allowDirect, exclude, first, icon } of displayOrder.filter(
+    (spec) => active.includes(spec),
+  )) {
     let candidates;
     if (members === 'nodes') {
       candidates = allNodeNames.filter((node) => !exclude?.test(stripInvisible(node)));

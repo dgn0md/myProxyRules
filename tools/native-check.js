@@ -315,14 +315,11 @@ async function run() {
         return;
       }
       const proxies = (await api('/proxies')).proxies;
-      const mccSelection = await fetch(
-        `http://127.0.0.1:${port}/proxies/${encodeURIComponent('Microsoft Bulk Direct')}`,
-        {
-          method: 'PUT',
-          headers: { 'content-type': 'application/json' },
-          body: JSON.stringify({ name: '🇺🇸 United States' }),
-        },
-      );
+      const mccSelection = await fetch(`http://127.0.0.1:${port}/proxies/${encodeURIComponent('Microsoft Bulk')}`, {
+        method: 'PUT',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ name: '🇺🇸 United States' }),
+      });
       assert.equal(mccSelection.status, 204, 'cannot select loopback-backed MCC policy');
       const [mccRoute, otherPortRoute] = await verifyRouting({
         port: proxyPort,
@@ -330,21 +327,21 @@ async function run() {
         track: local.track,
         api,
         cases: [
-          ['8.8.8.8', 'Microsoft Bulk Direct', undefined, undefined, 80],
+          ['8.8.8.8', 'Microsoft Bulk', undefined, undefined, 80],
           ['8.8.8.8', 'Google', undefined, undefined, 81],
         ],
       });
       assert.equal(mccRoute.rule.toUpperCase(), 'AND', 'MCC IP must match the TCP-scoped rule');
-      assert.ok(!otherPortRoute.chains.includes('Microsoft Bulk Direct'), 'other TCP ports must not match MCC');
+      assert.ok(!otherPortRoute.chains.includes('Microsoft Bulk'), 'other TCP ports must not match MCC');
       const resetMccSelection = await fetch(
-        `http://127.0.0.1:${port}/proxies/${encodeURIComponent('Microsoft Bulk Direct')}`,
+        `http://127.0.0.1:${port}/proxies/${encodeURIComponent('Microsoft Bulk')}`,
         {
           method: 'PUT',
           headers: { 'content-type': 'application/json' },
           body: JSON.stringify({ name: 'Direct' }),
         },
       );
-      assert.equal(resetMccSelection.status, 204, 'cannot restore Microsoft Bulk Direct policy');
+      assert.equal(resetMccSelection.status, 204, 'cannot restore Microsoft Bulk policy');
       console.log('MCC routing: hostless TCP/80 IP rule, other-port exclusion, and overlap precedence verified');
       for (const name of [
         '🇭🇰 Hong Kong',
@@ -365,14 +362,14 @@ async function run() {
         proxies['Auto (ex CN&HK)'].all.includes(taiwanConflictName),
         'Taiwan node was excluded by its contradictory flag',
       );
-      assert.equal(proxies.AppleProxy.now, '🇺🇸 United States');
-      assert.equal(proxies['Siri Ai/Apple Intelligence'].now, '🇺🇸 United States');
-      assert.equal(proxies['Apple Bulk Direct'].now, 'Direct');
-      assert.equal(proxies['Microsoft Bulk Direct'].now, 'Direct');
-      assert.equal(proxies['Games Bulk Direct'].now, 'Direct');
-      assert.equal(proxies['PikPak Bulk Direct'].now, 'Direct');
+      assert.equal(proxies['Apple Services'].now, '🇺🇸 United States');
+      assert.equal(proxies['Siri AI'].now, '🇺🇸 United States');
+      assert.equal(proxies['Apple Bulk'].now, 'Direct');
+      assert.equal(proxies['Microsoft Bulk'].now, 'Direct');
+      assert.equal(proxies['Games Bulk'].now, 'Direct');
+      assert.equal(proxies['PikPak Bulk'].now, 'Direct');
       assert.equal(proxies.Microsoft.now, 'Proxy');
-      assert.equal(proxies.FCM.now, 'Proxy');
+      assert.equal(proxies['Google FCM'].now, 'Proxy');
       assert.equal(proxies.Google.now, '🇺🇸 United States');
       assert.equal(proxies.AI.now, '🇺🇸 United States');
       assert.equal(proxies.TikTok.now, '🇺🇸 United States');
@@ -395,7 +392,7 @@ async function run() {
         sinkPort: local.sinkPort,
         track: local.track,
         api,
-        cases: [[appleTvSample, 'AppleProxy', 'apple_tv']],
+        cases: [[appleTvSample, 'Apple Services', 'apple_tv']],
       });
       let appleProxyRoute;
       for (const host of appleProxy.hosts) {
@@ -406,13 +403,13 @@ async function run() {
           api,
           cases: [[host, null]],
         });
-        if (route.payload === 'apple_proxy' && route.chains.includes('AppleProxy')) {
+        if (route.payload === 'apple_proxy' && route.chains.includes('Apple Services')) {
           appleProxyRoute = [route];
           break;
         }
       }
       assert.ok(appleProxyRoute, 'no AppleProxy snapshot member reached its dynamic provider');
-      const downloadsProxied = build({ settings: { options: { 'Apple Bulk Direct': false } } }).config;
+      const downloadsProxied = build({ settings: { options: { 'Apple Bulk': false } } }).config;
       await reloadRules(downloadsProxied.rules, 'Apple download proxy routing');
       const downloadFallbackRoutes = await verifyRouting({
         port: proxyPort,
@@ -420,14 +417,14 @@ async function run() {
         track: local.track,
         api,
         cases: [
-          ['assets.cdn-apple.com', 'AppleProxy', 'apple_proxy'],
-          ['swcdn.apple.com', 'AppleProxy', 'apple'],
+          ['assets.cdn-apple.com', 'Apple Services', 'apple_proxy'],
+          ['swcdn.apple.com', 'Apple Services', 'apple'],
         ],
       });
       assert.equal(downloadFallbackRoutes.length, 2);
       const serviceBulkOff = build({
         settings: {
-          options: { 'Microsoft Bulk Direct': false, 'Games Bulk Direct': false, 'PikPak Bulk Direct': false },
+          options: { 'Microsoft Bulk': false, 'Games Bulk': false, 'PikPak Bulk': false },
         },
       }).config;
       await reloadRules(serviceBulkOff.rules, 'service bulk direct disabled fallback');
@@ -438,10 +435,10 @@ async function run() {
         api,
         cases: [
           ['officecdn-microsoft-com.akamaized.net', 'Microsoft', 'microsoft'],
-          ['epicgames-download1.akamaized.net', 'Games', 'overseas_games_cdn_regex'],
-          ['cache1-sha1.steamcontent.com', 'Games', 'overseas_games'],
-          ['cloudflare.epicgamescdn.com', 'Games', 'overseas_games'],
-          ['gog-cdn-fastly-cp77.gog.com', 'Games', 'overseas_games'],
+          ['epicgames-download1.akamaized.net', 'Game Services', 'overseas_games_cdn_regex'],
+          ['cache1-sha1.steamcontent.com', 'Game Services', 'overseas_games'],
+          ['cloudflare.epicgamescdn.com', 'Game Services', 'overseas_games'],
+          ['gog-cdn-fastly-cp77.gog.com', 'Game Services', 'overseas_games'],
           ['download.cdp.bethesda.net', 'Microsoft', 'microsoft'],
           ['dl-a10b-probe.mypikpak.com', 'PikPak', 'pikpak'],
         ],
@@ -489,7 +486,7 @@ async function run() {
             }),
         );
       }
-      const selected = await fetch(`http://127.0.0.1:${port}/proxies/${encodeURIComponent('Apple Bulk Direct')}`, {
+      const selected = await fetch(`http://127.0.0.1:${port}/proxies/${encodeURIComponent('Apple Bulk')}`, {
         method: 'PUT',
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({ name: '🇺🇸 United States' }),
@@ -502,7 +499,7 @@ async function run() {
         api,
         cases: appleTrialCases,
       });
-      for (const bulkGroup of ['Microsoft Bulk Direct', 'Games Bulk Direct', 'PikPak Bulk Direct']) {
+      for (const bulkGroup of ['Microsoft Bulk', 'Games Bulk', 'PikPak Bulk']) {
         const res = await fetch(`http://127.0.0.1:${port}/proxies/${encodeURIComponent(bulkGroup)}`, {
           method: 'PUT',
           headers: { 'content-type': 'application/json' },

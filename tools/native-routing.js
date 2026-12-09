@@ -108,12 +108,12 @@ async function createLoopbackFixtures() {
     },
   };
 }
-const APPLE_AI_GROUP = 'Siri Ai/Apple Intelligence';
-const APPLE_PROXY_GROUP = 'AppleProxy';
-const APPLE_BULK_DIRECT_GROUP = 'Apple Bulk Direct';
-const MICROSOFT_BULK_DIRECT_GROUP = 'Microsoft Bulk Direct';
-const OVERSEAS_GAMES_BULK_DIRECT_GROUP = 'Games Bulk Direct';
-const PIKPAK_BULK_DIRECT_GROUP = 'PikPak Bulk Direct';
+const APPLE_AI_GROUP = 'Siri AI';
+const APPLE_PROXY_GROUP = 'Apple Services';
+const APPLE_BULK_DIRECT_GROUP = 'Apple Bulk';
+const MICROSOFT_BULK_DIRECT_GROUP = 'Microsoft Bulk';
+const OVERSEAS_GAMES_BULK_DIRECT_GROUP = 'Games Bulk';
+const PIKPAK_BULK_DIRECT_GROUP = 'PikPak Bulk';
 // 仅保留精确例外、AND NOT 排除与跨规则集优先级边界用例；普通规则集成员由 native-check.js 动态抽样覆盖。
 const CASES = [
   // Apple AI / Siri 精确与内联正则例外（不依赖外部规则集）
@@ -320,9 +320,9 @@ const CASES = [
   ['user.auth.xboxlive.com', 'Microsoft'],
   ['fe3.delivery.mp.microsoft.com', 'Microsoft'],
   ['onedrive.live.com', 'Microsoft'],
-  ['store.steampowered.com', 'Games'],
-  ['steamcommunity.com', 'Games'],
-  ['atum.hac.lp1.d4c.nintendo.net', 'Games'],
+  ['store.steampowered.com', 'Game Services'],
+  ['steamcommunity.com', 'Game Services'],
+  ['atum.hac.lp1.d4c.nintendo.net', 'Game Services'],
   ['dl.steam.clngaa.com', OVERSEAS_GAMES_BULK_DIRECT_GROUP, 'overseas_games_bulk_direct'],
   ['cache1-sha1.steamcontent.com', OVERSEAS_GAMES_BULK_DIRECT_GROUP, 'overseas_games_bulk_direct'],
   ['st.dl.pinyuncloud.com', OVERSEAS_GAMES_BULK_DIRECT_GROUP, 'overseas_games_bulk_direct'],
@@ -380,9 +380,9 @@ const CASES = [
   ['npmregistryv2prod.blob.core.windows.net', 'GitHub'],
   ['unrelated-tenant.blob.core.windows.net', 'Microsoft', 'microsoft'],
   ['telegram.org.cdn.cloudflare.net', 'Telegram', 'telegram_cdn_regex'],
-  ['store.steampowered.com.edgesuite.net', 'Games', 'overseas_games_cdn_regex'],
-  ['api.x.com.cdn.cloudflare.net', 'Twitter', 'twitter_cdn_regex'],
-  ['abs.twimg.com.akamaized.net', 'Twitter', 'twitter_cdn_regex'],
+  ['store.steampowered.com.edgesuite.net', 'Game Services', 'overseas_games_cdn_regex'],
+  ['api.x.com.cdn.cloudflare.net', 'X (Twitter)', 'twitter_cdn_regex'],
+  ['abs.twimg.com.akamaized.net', 'X (Twitter)', 'twitter_cdn_regex'],
   ['p19-tiktokcdn-com.akamaized.net', 'TikTok', 'tiktok_custom'],
   ['tiktokv.us.edgekey.net', 'TikTok', 'tiktok_custom'],
   ['tiktokcdn.com.c.worldfcdn.com', 'TikTok', 'tiktok_custom'],
@@ -402,9 +402,9 @@ const CASES = [
   ['e-hentai.org.cdn.cloudflare.net', 'EHentai', 'ehentai_cdn_regex'],
   ['cloud.zed.dev', 'AI'],
   ['suno.com', 'AI'],
-  ['android.apis.google.com', 'FCM'],
-  ['device-provisioning.googleapis.com', 'FCM'],
-  ['firebaseinstallations.googleapis.com', 'FCM'],
+  ['android.apis.google.com', 'Google FCM'],
+  ['device-provisioning.googleapis.com', 'Google FCM'],
+  ['firebaseinstallations.googleapis.com', 'Google FCM'],
   ['fcm.googleapis.com', 'Google', 'google'],
   ['autodiscover.routing-probe.onmicrosoft.com', 'Microsoft'],
   ['routing-probe.msftidentity.com', 'Microsoft'],

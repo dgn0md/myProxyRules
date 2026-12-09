@@ -1,6 +1,6 @@
 {
   "checkedAt": "2026-11-16",
-  "scope": "Historical assessment as of checkedAt, not a current routing or availability test. The route labels Apple地区检测, Apple智能 and Siri below are historical names; current generated routing uses Siri Ai/Apple Intelligence. Provider coverage and runtime availability require separate current verification.",
+  "scope": "Historical assessment as of checkedAt, not a current routing or availability test. The route labels Apple地区检测, Apple智能 and Siri below are historical names; current generated routing uses Siri AI. Provider coverage and runtime availability require separate current verification.",
   "appleFlow": {
     "repository": "Kianuni/AppleFlow",
     "commit": "eb017c28c3a77ac1b36d0fa7c0aa7a190ffd532f",

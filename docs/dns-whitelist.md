@@ -11,7 +11,7 @@ Mihomo 的路由规则决定连接走向，`nameserver-policy` 决定匹配域�
 | 加密 DNS 端点的启动解析                | 阿里/腾讯 IP DoH，用于引导域名形式的加密 DNS 端点。                                    |
 | 代理节点域名                           | 阿里/腾讯 DoH，使用 `#DIRECT`，避免节点引导依赖代理。                                  |
 | 显式直连、国内集合、默认直连的大流量组 | 阿里/腾讯 DoH。                                                                        |
-| `Microsoft` / `FCM` 指定集合           | 阿里/腾讯 DoH；代理时 Fake-IP 可由远端继续解析。                                       |
+| `Microsoft` / `Google FCM` 指定集合           | 阿里/腾讯 DoH；代理时 Fake-IP 可由远端继续解析。                                       |
 | 其他代理服务组                         | Cloudflare / Google HTTPS DoH，经对应策略组。                                          |
 | 非下载、上传传输类 Apple 域名          | 经 Siri 组；没有合格候选时返回 `name_error`。                                          |
 | 其他查询                               | Cloudflare / Google HTTPS DoH，经 `Auto (ex CN&HK)`；该组关闭时经 `Proxy`。            |

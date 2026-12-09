@@ -15,8 +15,8 @@ const fastlyRelay = 'apple-relay.fastly-edge.com';
 // QUIC's direct exemptions include documentation IP ranges, so use the existing overseas IP fixture.
 const relayIp = '20.205.243.166';
 const directQuicCases = [
-  ['assets.cdn-apple.com', 'Apple Bulk Direct', 'apple_bulk_direct'],
-  ['swcdn.apple.com', 'Apple Bulk Direct', 'apple_bulk_direct'],
+  ['assets.cdn-apple.com', 'Apple Bulk', 'apple_bulk_direct'],
+  ['swcdn.apple.com', 'Apple Bulk', 'apple_bulk_direct'],
 ];
 async function probe({ port, api, host, protocol, expected, payload, ip = '20.205.243.166' }) {
   const socket = net.connect(port, '127.0.0.1');
@@ -202,7 +202,7 @@ async function verifySniffing({ binary, rulesDir, temp }) {
             ...quicProbe,
             host: fastlyRelay,
             destinationPort: 8443,
-            expected: 'Siri Ai/Apple Intelligence',
+            expected: 'Siri AI',
             expectedRule: 'apple_siri_regex',
           }),
           await probe({
@@ -210,7 +210,7 @@ async function verifySniffing({ binary, rulesDir, temp }) {
             api,
             host: fastlyRelay,
             protocol: 'TLS',
-            expected: 'Siri Ai/Apple Intelligence',
+            expected: 'Siri AI',
             payload: 'apple_siri_regex',
             ip: relayIp,
           }),
@@ -247,13 +247,13 @@ async function verifySniffing({ binary, rulesDir, temp }) {
             {
               host: 'api-siri-prod.apple.com',
               protocol: 'TLS',
-              expected: 'Siri Ai/Apple Intelligence',
+              expected: 'Siri AI',
               payload: 'apple_siri_domains',
             },
             {
               host: fastlyRelay,
               protocol: 'TLS',
-              expected: 'Siri Ai/Apple Intelligence',
+              expected: 'Siri AI',
               payload: 'apple_siri_regex',
               ip: relayIp,
             },
@@ -296,7 +296,7 @@ async function verifySniffing({ binary, rulesDir, temp }) {
               local,
               ip: relayIp,
               host,
-              expected: 'Siri Ai/Apple Intelligence',
+              expected: 'Siri AI',
               expectedRule,
             }),
           );

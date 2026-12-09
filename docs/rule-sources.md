@@ -42,4 +42,4 @@ IP 规则顺序为 `apple_ip` → `private_ip` → `mcc_ip` → 服务 IP → `c
 
 新增例外前，先核查上游集合及实际成员，说明范围、优先级和排除边界，并覆盖正反例。删除 provider 时，还须检查 DNS 和内联依赖；具体要求见[开发原则](development-principles.md)。
 
-`cloudflare.epicgamescdn.com`、`gog-cdn-fastly-cp77.gog.com` 和 `download.cdp.bethesda.net` 的中国大陆 DNS、SNI 与 IP 连通性尚未由本项目实测。下载异常时可以将 `Games Bulk Direct` 切换为代理。参考 [v2fly 游戏下载列表](https://raw.githubusercontent.com/v2fly/domain-list-community/master/data/category-game-platforms-download)。
+`cloudflare.epicgamescdn.com`、`gog-cdn-fastly-cp77.gog.com` 和 `download.cdp.bethesda.net` 的中国大陆 DNS、SNI 与 IP 连通性尚未由本项目实测。下载异常时可以将 `Games Bulk` 切换为代理。参考 [v2fly 游戏下载列表](https://raw.githubusercontent.com/v2fly/domain-list-community/master/data/category-game-platforms-download)。

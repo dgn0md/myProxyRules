@@ -292,7 +292,7 @@ async function verifyDnsWhitelist({ binary, rulesDir, temp, snapshotReader }) {
     { name: 'overseas-games-off', options: { Games: false } },
     {
       name: 'bulk-direct-off',
-      options: { 'Microsoft Bulk Direct': false, 'Games Bulk Direct': false, 'PikPak Bulk Direct': false },
+      options: { 'Microsoft Bulk': false, 'Games Bulk': false, 'PikPak Bulk': false },
     },
     { name: 'domestic-route-off', options: { 'Direct Domestic Services': false } },
     {
@@ -425,19 +425,15 @@ async function verifyDnsWhitelist({ binary, rulesDir, temp, snapshotReader }) {
               ['qhimgs7.com', true],
               ['res.cdn.office.net', true],
               ['software-static.download.prss.microsoft.com', true],
-              [
-                'dl.steam.clngaa.com',
-                options['Games Bulk Direct'] !== false || geolocationCn.matches('dl.steam.clngaa.com'),
-              ],
+              ['dl.steam.clngaa.com', options['Games Bulk'] !== false || geolocationCn.matches('dl.steam.clngaa.com')],
               [
                 'alibaba.cdn.steampipe.steamcontent.com',
-                options['Games Bulk Direct'] !== false ||
-                  geolocationCn.matches('alibaba.cdn.steampipe.steamcontent.com'),
+                options['Games Bulk'] !== false || geolocationCn.matches('alibaba.cdn.steampipe.steamcontent.com'),
               ],
-              ['cache1-sha1.steamcontent.com', options['Games Bulk Direct'] !== false],
-              ['epicgames-download1.akamaized.net', options['Games Bulk Direct'] !== false],
-              ['gs2.ww.prod.dl.playstation.net', options['Games Bulk Direct'] !== false],
-              ['dl-a10b-probe.mypikpak.com', options['PikPak Bulk Direct'] !== false],
+              ['cache1-sha1.steamcontent.com', options['Games Bulk'] !== false],
+              ['epicgames-download1.akamaized.net', options['Games Bulk'] !== false],
+              ['gs2.ww.prod.dl.playstation.net', options['Games Bulk'] !== false],
+              ['dl-a10b-probe.mypikpak.com', options['PikPak Bulk'] !== false],
               ['api-drive.mypikpak.com', false],
               ['access.mypikpak.com', false],
               ['atum.hac.lp1.d4c.nintendo.net', false],

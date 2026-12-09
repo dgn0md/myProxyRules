@@ -1,10 +1,10 @@
 # myProxyRules Mihomo 全量静态配置
 # 来源：最初基于 AIsouler/MyClash（commit 4861619be366c7bacabfed6d581bb8c450de1ca1），现由本项目独立维护。
 # 许可：MIT License；Copyright (c) 2026 dgn0md、AIsouler。
-# 最新 Raw SHA-256：04f4f2bec82eab928938ce0dee4d97209280ea386f2346935dfde38fb9b91bf7
+# 最新 Raw SHA-256：6cb519b56db8e8315a7b7458ae7a61052e7f2b33a721e412f308ad2dd10bdfe4
 # Raw 配置：https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Config/mihomoConfig.yaml
 # CDN 配置：https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Config/mihomoConfig.cdn.yaml
-# 缓存 CDN SHA-256：616f853a16bb180b02fbfb2e1c92f05388de55bfa134c09ea317ca9778dbf8b7
+# 缓存 CDN SHA-256：389260fa65161a5f189d7a823d4ae3843a058c03a5c60becb86e8698c168b272
 # 仅适用于 Mihomo。关闭客户端 DNS 覆写。第一次使用请填 proxy-providers.Subscription.url。
 # 此 YAML 的开关由生成器读取，Mihomo 不执行 x-myProxyRules。修改开关并推送后由 GitHub Actions 重新生成。
 # 机场非节点设置不会继承；需处理实际节点与节点 hosts 映射时使用 --subscription .local/subscription.yaml。
@@ -15,16 +15,16 @@ x-myProxyRules:
   options:
     Manual: true # 生成 Manual，候选含全部保留节点
     Auto (ex CN&HK): true # 生成排除大陆与香港节点的测速组，并作为 Proxy 和默认 DoH 的首选出口
-    FCM: true # Firebase Cloud Messaging，连接默认走 Proxy，指定集合使用国内 DoH
+    Google FCM: true # Firebase Cloud Messaging，连接默认走 Proxy，指定集合使用国内 DoH
     YouTube: true # YouTube 专用集合先于通用 Google 集合
     Google: true # Google 服务与 STUN，优先使用美国地区组
     AI: true # 海外 AI 服务，优先使用美国地区组，保留 OpenAI IP 代理兜底
     GitHub: true # GitHub 与关联 CDN
     Microsoft: true # Microsoft 服务，连接默认走 Proxy，指定集合使用国内 DoH
     Telegram: true # Telegram 域名及 CDN，关闭组后保留 IP 代理兜底
-    Games: true # 海外游戏平台和服务集合，可选 Direct，下载数据面另有独立组
+    Game Services: true # 海外游戏平台和服务集合，可选 Direct，下载数据面另有独立组
     TikTok: true # TikTok 与补充域名，优先使用美国地区组
-    Twitter: true # X / Twitter 域名及 CDN，关闭组后保留 IP 代理兜底
+    X (Twitter): true # X / Twitter 域名及 CDN，关闭组后保留 IP 代理兜底
     Meta: true # Meta 服务与关联 CDN，优先使用美国地区组
     Line: true # Line 服务域名和关联 CDN
     Netflix: true # Netflix 域名及 CDN，其专用 IP 规则随组启停
@@ -38,11 +38,11 @@ x-myProxyRules:
     EHentai: true # E-Hentai 服务和关联 CDN，优先美国地区组，可选 Direct
     AdBlock: true # 生成广告和 HTTPDNS 拦截组，首项为 REJECT
     Apple Intelligence: true # PCC、Apple Intelligence、Siri、地区检测及部分共享端点，默认美国；无允许地区候选时拒绝
-    AppleProxy: true # AppleProxy 精确/动态集合、通用 Apple 兜底与 Apple IP，默认美国并可选直连
-    Apple Bulk Direct: true # Apple 下载和上传数据面默认直连，范围以 apple_bulk_direct.list 为准
-    Microsoft Bulk Direct: true # Windows/Office/Store 下载域名与已确认的 MCC 缓存 IP，共用此策略组
-    Games Bulk Direct: true # 列入规则的海外游戏下载数据面默认直连
-    PikPak Bulk Direct: true # 限定 dl-* 下载域默认直连
+    Apple Services: true # Apple Services 精确/动态集合、通用 Apple 兜底与 Apple IP，默认美国并可选直连
+    Apple Bulk: true # Apple 下载和上传数据面默认直连，范围以 apple_bulk_direct.list 为准
+    Microsoft Bulk: true # Windows/Office/Store 下载域名与已确认的 MCC 缓存 IP，共用此策略组
+    Games Bulk: true # 列入规则的海外游戏下载数据面默认直连
+    PikPak Bulk: true # 限定 dl-* 下载域默认直连
     Strict DNS Check: true # 校验脚本生成的加密 DNS；不从机场配置继承 DNS
     Direct Domestic Services: true # 启用国内前置直连、13 组厂商差集与国内地理域名路由，厂商和 .cn 的 DNS policy 同步启停
     TUN: true # 接管 DNS 所必需；关闭仅适合上级路由器已经接管 DNS 的环境
@@ -64,7 +64,7 @@ x-myProxyRules:
     Chain Proxy: false # 是否启用链式代理（自定义节点作为落地节点，经“Chain Relay”策略组中转）
   customProxies: []
 dns:
-  # DNS：显式直连域名规则、各大流量直连组（Apple/Microsoft/Games/PikPak Bulk Direct，默认 Direct 时）、geolocation-cn、国内服务 AND NOT 海外子集、.cn 后缀直连规则、白名单和代理节点域名引导使用阿里/腾讯 DoH；非下载/上传传输类 Apple 域名随 Siri 组解析，其他服务组目标经对应组选择出口；普通默认查询使用 Cloudflare 和 Google 的 HTTPS/TCP DoH。厂商与 .cn DNS policy 随 Direct Domestic Services 开关启停。default-nameserver 使用阿里/腾讯 IP DoH 仅作域名端点启动解析。
+  # DNS：显式直连域名规则、各大流量直连组（Apple/Microsoft/Games/PikPak Bulk，默认 Direct 时）、geolocation-cn、国内服务 AND NOT 海外子集、.cn 后缀直连规则、白名单和代理节点域名引导使用阿里/腾讯 DoH；非下载/上传传输类 Apple 域名随 Siri 组解析，其他服务组目标经对应组选择出口；普通默认查询使用 Cloudflare 和 Google 的 HTTPS/TCP DoH。厂商与 .cn DNS policy 随 Direct Domestic Services 开关启停。default-nameserver 使用阿里/腾讯 IP DoH 仅作域名端点启动解析。
   enable: true
   ipv6: true
   use-hosts: true
@@ -96,8 +96,8 @@ dns:
       - https://dns.alidns.com/dns-query#DIRECT
       - https://doh.pub/dns-query#DIRECT
     rule-set:apple_siri_domains,apple_icloud_content,apple_siri_regex,apple_proxy_custom,apple_tv,apple_media_regex,apple_proxy:
-      - https://cloudflare-dns.com/dns-query#Siri Ai/Apple Intelligence
-      - https://dns.google/dns-query#Siri Ai/Apple Intelligence
+      - https://cloudflare-dns.com/dns-query#Siri AI
+      - https://dns.google/dns-query#Siri AI
     rule-set:category-ads-all,httpdns: rcode://name_error
     rule-set:microsoft_bulk_direct,overseas_games_bulk_direct,pikpak_bulk_direct,synology,nvidia_cn,microsoft_cn,domestic_custom_domains,googlefcm,googlefcm_device:
       - https://dns.alidns.com/dns-query#DIRECT
@@ -121,14 +121,14 @@ dns:
       - https://cloudflare-dns.com/dns-query#Telegram
       - https://dns.google/dns-query#Telegram
     rule-set:overseas_games,overseas_games_cdn_regex:
-      - https://cloudflare-dns.com/dns-query#Games
-      - https://dns.google/dns-query#Games
+      - https://cloudflare-dns.com/dns-query#Game Services
+      - https://dns.google/dns-query#Game Services
     rule-set:tiktok,tiktok_custom:
       - https://cloudflare-dns.com/dns-query#TikTok
       - https://dns.google/dns-query#TikTok
     rule-set:twitter,twitter_cdn_regex:
-      - https://cloudflare-dns.com/dns-query#Twitter
-      - https://dns.google/dns-query#Twitter
+      - https://cloudflare-dns.com/dns-query#X (Twitter)
+      - https://dns.google/dns-query#X (Twitter)
     rule-set:meta,meta_cdn_regex:
       - https://cloudflare-dns.com/dns-query#Meta
       - https://dns.google/dns-query#Meta
@@ -163,8 +163,8 @@ dns:
       - https://cloudflare-dns.com/dns-query#EHentai
       - https://dns.google/dns-query#EHentai
     rule-set:apple,apple_cdn_regex:
-      - https://cloudflare-dns.com/dns-query#Siri Ai/Apple Intelligence
-      - https://dns.google/dns-query#Siri Ai/Apple Intelligence
+      - https://cloudflare-dns.com/dns-query#Siri AI
+      - https://dns.google/dns-query#Siri AI
     rule-set:dns_domestic_cdn,domestic_vendors,geolocation-cn,cn_tld:
       - https://dns.alidns.com/dns-query#DIRECT
       - https://doh.pub/dns-query#DIRECT
@@ -257,24 +257,27 @@ proxy-groups:
       - Proxy
       - Manual
       - Auto (ex CN&HK)
-      - Microsoft Bulk Direct
-      - Games Bulk Direct
-      - PikPak Bulk Direct
-      - FCM
+      - Siri AI
+      - Apple Services
+      - Apple Bulk
+      - Google FCM
       - YouTube
       - AI
       - Google
       - GitHub
       - Microsoft
+      - Microsoft Bulk
       - Telegram
-      - Games
+      - Game Services
+      - Games Bulk
       - TikTok
-      - Twitter
+      - X (Twitter)
       - Meta
       - Line
       - Netflix
       - Emby
       - PikPak
+      - PikPak Bulk
       - BT/PT
       - Spotify
       - Crypto
@@ -282,9 +285,6 @@ proxy-groups:
       - Patreon
       - EHentai
       - AdBlock
-      - Apple Bulk Direct
-      - Siri Ai/Apple Intelligence
-      - AppleProxy
       - Final
       - Direct
       - 🇭🇰 Hong Kong
@@ -417,8 +417,82 @@ proxy-groups:
     max-failed-times: 3
     empty-fallback: REJECT
     type: select
-    name: Microsoft Bulk Direct
-    icon: https://fastly.jsdelivr.net/gh/dgn0md/myProxyRules@main/Icons/svg/common/Microsoft.svg
+    name: Siri AI
+    icon: https://fastly.jsdelivr.net/gh/dgn0md/myProxyRules@main/Icons/svg/common/Apple.svg
+    proxies:
+      - 🇺🇸 United States
+      - 🇯🇵 Japan
+      - 🇸🇬 Singapore
+      - 🇹🇼 Taiwan
+      - 🇰🇷 South Korea
+      - 🇦🇺 Australia
+      - 🇮🇩 Indonesia
+      - 🇮🇳 India
+      - 🇨🇦 Canada
+      - 🇩🇪 Germany
+      - 🇬🇧 United Kingdom
+      - 🇫🇷 France
+      - 🇳🇱 Netherlands
+      - 🇪🇸 Spain
+      - 🇺🇦 Ukraine
+      - 🇹🇷 Turkey
+      - 🇳🇴 Norway
+      - 🇨🇭 Switzerland
+      - 🇸🇪 Sweden
+      - 🇮🇪 Ireland
+      - 🇵🇭 Philippines
+      - 🇻🇳 Vietnam
+      - 🇹🇭 Thailand
+      - 🇲🇾 Malaysia
+  - timeout: 5000
+    url: https://www.apple.com/library/test/success.html
+    max-failed-times: 3
+    empty-fallback: REJECT
+    type: select
+    name: Apple Services
+    icon: https://fastly.jsdelivr.net/gh/dgn0md/myProxyRules@main/Icons/svg/common/Apple.svg
+    proxies:
+      - 🇺🇸 United States
+      - Proxy
+      - Manual
+      - Auto (ex CN&HK)
+      - 🇭🇰 Hong Kong
+      - 🇯🇵 Japan
+      - 🇸🇬 Singapore
+      - 🇹🇼 Taiwan
+      - 🇰🇷 South Korea
+      - 🇦🇺 Australia
+      - 🇮🇩 Indonesia
+      - 🇮🇳 India
+      - 🇨🇦 Canada
+      - 🇩🇪 Germany
+      - 🇬🇧 United Kingdom
+      - 🇫🇷 France
+      - 🇳🇱 Netherlands
+      - 🇪🇸 Spain
+      - 🇷🇺 Russia
+      - 🇺🇦 Ukraine
+      - 🇹🇷 Turkey
+      - 🇳🇴 Norway
+      - 🇨🇭 Switzerland
+      - 🇸🇪 Sweden
+      - 🇮🇪 Ireland
+      - 🇵🇭 Philippines
+      - 🇻🇳 Vietnam
+      - 🇹🇭 Thailand
+      - 🇲🇾 Malaysia
+      - Low Rate
+      - High Rate
+      - Residential
+      - Other
+      - Direct
+  - timeout: 5000
+    url: https://www.apple.com/library/test/success.html
+    max-failed-times: 3
+    empty-fallback: REJECT
+    type: select
+    name: Apple Bulk
+    icon: https://fastly.jsdelivr.net/gh/dgn0md/myProxyRules@main/Icons/svg/common/Apple.svg
     proxies:
       - Direct
       - Proxy
@@ -459,91 +533,7 @@ proxy-groups:
     max-failed-times: 3
     empty-fallback: REJECT
     type: select
-    name: Games Bulk Direct
-    icon: https://fastly.jsdelivr.net/gh/dgn0md/myProxyRules@main/Icons/svg/common/Game.svg
-    proxies:
-      - Direct
-      - Proxy
-      - Manual
-      - Auto (ex CN&HK)
-      - 🇭🇰 Hong Kong
-      - 🇯🇵 Japan
-      - 🇺🇸 United States
-      - 🇸🇬 Singapore
-      - 🇹🇼 Taiwan
-      - 🇰🇷 South Korea
-      - 🇦🇺 Australia
-      - 🇮🇩 Indonesia
-      - 🇮🇳 India
-      - 🇨🇦 Canada
-      - 🇩🇪 Germany
-      - 🇬🇧 United Kingdom
-      - 🇫🇷 France
-      - 🇳🇱 Netherlands
-      - 🇪🇸 Spain
-      - 🇷🇺 Russia
-      - 🇺🇦 Ukraine
-      - 🇹🇷 Turkey
-      - 🇳🇴 Norway
-      - 🇨🇭 Switzerland
-      - 🇸🇪 Sweden
-      - 🇮🇪 Ireland
-      - 🇵🇭 Philippines
-      - 🇻🇳 Vietnam
-      - 🇹🇭 Thailand
-      - 🇲🇾 Malaysia
-      - Low Rate
-      - High Rate
-      - Residential
-      - Other
-  - timeout: 5000
-    url: https://www.apple.com/library/test/success.html
-    max-failed-times: 3
-    empty-fallback: REJECT
-    type: select
-    name: PikPak Bulk Direct
-    icon: https://fastly.jsdelivr.net/gh/dgn0md/myProxyRules@main/Icons/svg/common/PikPak.svg
-    proxies:
-      - Direct
-      - Proxy
-      - Manual
-      - Auto (ex CN&HK)
-      - 🇭🇰 Hong Kong
-      - 🇯🇵 Japan
-      - 🇺🇸 United States
-      - 🇸🇬 Singapore
-      - 🇹🇼 Taiwan
-      - 🇰🇷 South Korea
-      - 🇦🇺 Australia
-      - 🇮🇩 Indonesia
-      - 🇮🇳 India
-      - 🇨🇦 Canada
-      - 🇩🇪 Germany
-      - 🇬🇧 United Kingdom
-      - 🇫🇷 France
-      - 🇳🇱 Netherlands
-      - 🇪🇸 Spain
-      - 🇷🇺 Russia
-      - 🇺🇦 Ukraine
-      - 🇹🇷 Turkey
-      - 🇳🇴 Norway
-      - 🇨🇭 Switzerland
-      - 🇸🇪 Sweden
-      - 🇮🇪 Ireland
-      - 🇵🇭 Philippines
-      - 🇻🇳 Vietnam
-      - 🇹🇭 Thailand
-      - 🇲🇾 Malaysia
-      - Low Rate
-      - High Rate
-      - Residential
-      - Other
-  - timeout: 5000
-    url: https://www.apple.com/library/test/success.html
-    max-failed-times: 3
-    empty-fallback: REJECT
-    type: select
-    name: FCM
+    name: Google FCM
     icon: https://fastly.jsdelivr.net/gh/dgn0md/myProxyRules@main/Icons/svg/common/FCM.svg
     proxies:
       - Proxy
@@ -773,6 +763,48 @@ proxy-groups:
     max-failed-times: 3
     empty-fallback: REJECT
     type: select
+    name: Microsoft Bulk
+    icon: https://fastly.jsdelivr.net/gh/dgn0md/myProxyRules@main/Icons/svg/common/Microsoft.svg
+    proxies:
+      - Direct
+      - Proxy
+      - Manual
+      - Auto (ex CN&HK)
+      - 🇭🇰 Hong Kong
+      - 🇯🇵 Japan
+      - 🇺🇸 United States
+      - 🇸🇬 Singapore
+      - 🇹🇼 Taiwan
+      - 🇰🇷 South Korea
+      - 🇦🇺 Australia
+      - 🇮🇩 Indonesia
+      - 🇮🇳 India
+      - 🇨🇦 Canada
+      - 🇩🇪 Germany
+      - 🇬🇧 United Kingdom
+      - 🇫🇷 France
+      - 🇳🇱 Netherlands
+      - 🇪🇸 Spain
+      - 🇷🇺 Russia
+      - 🇺🇦 Ukraine
+      - 🇹🇷 Turkey
+      - 🇳🇴 Norway
+      - 🇨🇭 Switzerland
+      - 🇸🇪 Sweden
+      - 🇮🇪 Ireland
+      - 🇵🇭 Philippines
+      - 🇻🇳 Vietnam
+      - 🇹🇭 Thailand
+      - 🇲🇾 Malaysia
+      - Low Rate
+      - High Rate
+      - Residential
+      - Other
+  - timeout: 5000
+    url: https://www.apple.com/library/test/success.html
+    max-failed-times: 3
+    empty-fallback: REJECT
+    type: select
     name: Telegram
     icon: https://fastly.jsdelivr.net/gh/dgn0md/myProxyRules@main/Icons/svg/common/Telegram.svg
     proxies:
@@ -814,7 +846,7 @@ proxy-groups:
     max-failed-times: 3
     empty-fallback: REJECT
     type: select
-    name: Games
+    name: Game Services
     icon: https://fastly.jsdelivr.net/gh/dgn0md/myProxyRules@main/Icons/svg/common/Game.svg
     proxies:
       - Proxy
@@ -856,6 +888,48 @@ proxy-groups:
     max-failed-times: 3
     empty-fallback: REJECT
     type: select
+    name: Games Bulk
+    icon: https://fastly.jsdelivr.net/gh/dgn0md/myProxyRules@main/Icons/svg/common/Game.svg
+    proxies:
+      - Direct
+      - Proxy
+      - Manual
+      - Auto (ex CN&HK)
+      - 🇭🇰 Hong Kong
+      - 🇯🇵 Japan
+      - 🇺🇸 United States
+      - 🇸🇬 Singapore
+      - 🇹🇼 Taiwan
+      - 🇰🇷 South Korea
+      - 🇦🇺 Australia
+      - 🇮🇩 Indonesia
+      - 🇮🇳 India
+      - 🇨🇦 Canada
+      - 🇩🇪 Germany
+      - 🇬🇧 United Kingdom
+      - 🇫🇷 France
+      - 🇳🇱 Netherlands
+      - 🇪🇸 Spain
+      - 🇷🇺 Russia
+      - 🇺🇦 Ukraine
+      - 🇹🇷 Turkey
+      - 🇳🇴 Norway
+      - 🇨🇭 Switzerland
+      - 🇸🇪 Sweden
+      - 🇮🇪 Ireland
+      - 🇵🇭 Philippines
+      - 🇻🇳 Vietnam
+      - 🇹🇭 Thailand
+      - 🇲🇾 Malaysia
+      - Low Rate
+      - High Rate
+      - Residential
+      - Other
+  - timeout: 5000
+    url: https://www.apple.com/library/test/success.html
+    max-failed-times: 3
+    empty-fallback: REJECT
+    type: select
     name: TikTok
     icon: https://fastly.jsdelivr.net/gh/dgn0md/myProxyRules@main/Icons/svg/common/TikTok.svg
     proxies:
@@ -888,7 +962,7 @@ proxy-groups:
     max-failed-times: 3
     empty-fallback: REJECT
     type: select
-    name: Twitter
+    name: X (Twitter)
     icon: https://fastly.jsdelivr.net/gh/dgn0md/myProxyRules@main/Icons/svg/common/X.svg
     proxies:
       - Proxy
@@ -1122,6 +1196,48 @@ proxy-groups:
       - Residential
       - Other
       - Direct
+  - timeout: 5000
+    url: https://www.apple.com/library/test/success.html
+    max-failed-times: 3
+    empty-fallback: REJECT
+    type: select
+    name: PikPak Bulk
+    icon: https://fastly.jsdelivr.net/gh/dgn0md/myProxyRules@main/Icons/svg/common/PikPak.svg
+    proxies:
+      - Direct
+      - Proxy
+      - Manual
+      - Auto (ex CN&HK)
+      - 🇭🇰 Hong Kong
+      - 🇯🇵 Japan
+      - 🇺🇸 United States
+      - 🇸🇬 Singapore
+      - 🇹🇼 Taiwan
+      - 🇰🇷 South Korea
+      - 🇦🇺 Australia
+      - 🇮🇩 Indonesia
+      - 🇮🇳 India
+      - 🇨🇦 Canada
+      - 🇩🇪 Germany
+      - 🇬🇧 United Kingdom
+      - 🇫🇷 France
+      - 🇳🇱 Netherlands
+      - 🇪🇸 Spain
+      - 🇷🇺 Russia
+      - 🇺🇦 Ukraine
+      - 🇹🇷 Turkey
+      - 🇳🇴 Norway
+      - 🇨🇭 Switzerland
+      - 🇸🇪 Sweden
+      - 🇮🇪 Ireland
+      - 🇵🇭 Philippines
+      - 🇻🇳 Vietnam
+      - 🇹🇭 Thailand
+      - 🇲🇾 Malaysia
+      - Low Rate
+      - High Rate
+      - Residential
+      - Other
   - timeout: 5000
     url: https://www.apple.com/library/test/success.html
     max-failed-times: 3
@@ -1382,122 +1498,6 @@ proxy-groups:
       - REJECT
       - REJECT-DROP
       - PASS
-  - timeout: 5000
-    url: https://www.apple.com/library/test/success.html
-    max-failed-times: 3
-    empty-fallback: REJECT
-    type: select
-    name: Apple Bulk Direct
-    icon: https://fastly.jsdelivr.net/gh/dgn0md/myProxyRules@main/Icons/svg/common/Apple.svg
-    proxies:
-      - Direct
-      - Proxy
-      - Manual
-      - Auto (ex CN&HK)
-      - 🇭🇰 Hong Kong
-      - 🇯🇵 Japan
-      - 🇺🇸 United States
-      - 🇸🇬 Singapore
-      - 🇹🇼 Taiwan
-      - 🇰🇷 South Korea
-      - 🇦🇺 Australia
-      - 🇮🇩 Indonesia
-      - 🇮🇳 India
-      - 🇨🇦 Canada
-      - 🇩🇪 Germany
-      - 🇬🇧 United Kingdom
-      - 🇫🇷 France
-      - 🇳🇱 Netherlands
-      - 🇪🇸 Spain
-      - 🇷🇺 Russia
-      - 🇺🇦 Ukraine
-      - 🇹🇷 Turkey
-      - 🇳🇴 Norway
-      - 🇨🇭 Switzerland
-      - 🇸🇪 Sweden
-      - 🇮🇪 Ireland
-      - 🇵🇭 Philippines
-      - 🇻🇳 Vietnam
-      - 🇹🇭 Thailand
-      - 🇲🇾 Malaysia
-      - Low Rate
-      - High Rate
-      - Residential
-      - Other
-  - timeout: 5000
-    url: https://www.apple.com/library/test/success.html
-    max-failed-times: 3
-    empty-fallback: REJECT
-    type: select
-    name: Siri Ai/Apple Intelligence
-    icon: https://fastly.jsdelivr.net/gh/dgn0md/myProxyRules@main/Icons/svg/common/Apple.svg
-    proxies:
-      - 🇺🇸 United States
-      - 🇯🇵 Japan
-      - 🇸🇬 Singapore
-      - 🇹🇼 Taiwan
-      - 🇰🇷 South Korea
-      - 🇦🇺 Australia
-      - 🇮🇩 Indonesia
-      - 🇮🇳 India
-      - 🇨🇦 Canada
-      - 🇩🇪 Germany
-      - 🇬🇧 United Kingdom
-      - 🇫🇷 France
-      - 🇳🇱 Netherlands
-      - 🇪🇸 Spain
-      - 🇺🇦 Ukraine
-      - 🇹🇷 Turkey
-      - 🇳🇴 Norway
-      - 🇨🇭 Switzerland
-      - 🇸🇪 Sweden
-      - 🇮🇪 Ireland
-      - 🇵🇭 Philippines
-      - 🇻🇳 Vietnam
-      - 🇹🇭 Thailand
-      - 🇲🇾 Malaysia
-  - timeout: 5000
-    url: https://www.apple.com/library/test/success.html
-    max-failed-times: 3
-    empty-fallback: REJECT
-    type: select
-    name: AppleProxy
-    icon: https://fastly.jsdelivr.net/gh/dgn0md/myProxyRules@main/Icons/svg/common/Apple.svg
-    proxies:
-      - 🇺🇸 United States
-      - Proxy
-      - Manual
-      - Auto (ex CN&HK)
-      - 🇭🇰 Hong Kong
-      - 🇯🇵 Japan
-      - 🇸🇬 Singapore
-      - 🇹🇼 Taiwan
-      - 🇰🇷 South Korea
-      - 🇦🇺 Australia
-      - 🇮🇩 Indonesia
-      - 🇮🇳 India
-      - 🇨🇦 Canada
-      - 🇩🇪 Germany
-      - 🇬🇧 United Kingdom
-      - 🇫🇷 France
-      - 🇳🇱 Netherlands
-      - 🇪🇸 Spain
-      - 🇷🇺 Russia
-      - 🇺🇦 Ukraine
-      - 🇹🇷 Turkey
-      - 🇳🇴 Norway
-      - 🇨🇭 Switzerland
-      - 🇸🇪 Sweden
-      - 🇮🇪 Ireland
-      - 🇵🇭 Philippines
-      - 🇻🇳 Vietnam
-      - 🇹🇭 Thailand
-      - 🇲🇾 Malaysia
-      - Low Rate
-      - High Rate
-      - Residential
-      - Other
-      - Direct
   - timeout: 5000
     url: https://www.apple.com/library/test/success.html
     max-failed-times: 3
@@ -3282,43 +3282,43 @@ rule-providers:
     url: https://ruleset.skk.moe/Clash/non_ip/domestic_cdn.txt
     path: ./ruleset/dns_domestic_cdn.list
 rules:
-  # 顺序：DNS 接管 → 代理 QUIC 拒绝（豁免国内、显式直连与默认 Direct 的 Bulk Direct 组）→ Apple Bulk Direct/Siri/AppleProxy 精确入口 → 广告 → 私网 → Microsoft/Games/PikPak Bulk Direct → 国内前置直连/服务域名 → 通用 Apple 兜底（AppleProxy）→ 国内 CDN/国内厂商/海外域名 → Apple IP → 私网 IP → MCC 无域名 TCP/80 IP → 其他服务 IP → CN IP → 兜底。
+  # 顺序：DNS 接管 → 代理 QUIC 拒绝（豁免国内、显式直连与默认 Direct 的 Bulk 组）→ Apple Bulk/Siri AI/Apple Services 精确入口 → 广告 → 私网 → Microsoft/Games/PikPak Bulk → 国内前置直连/服务域名 → 通用 Apple 兜底（Apple Services）→ 国内 CDN/国内厂商/海外域名 → Apple IP → 私网 IP → MCC 无域名 TCP/80 IP → 其他服务 IP → CN IP → 兜底。
   - DST-PORT,53,Built-in DNS
   - DST-PORT,853,REJECT
-  - RULE-SET,apple_bulk_direct,Apple Bulk Direct
+  - RULE-SET,apple_bulk_direct,Apple Bulk
   - AND,((RULE-SET,apple_bulk_direct),(NETWORK,UDP),(DST-PORT,443)),REJECT
-  - RULE-SET,apple_siri_domains,Siri Ai/Apple Intelligence
+  - RULE-SET,apple_siri_domains,Siri AI
   - AND,((RULE-SET,apple_siri_domains),(NETWORK,UDP),(DST-PORT,443)),REJECT
-  - RULE-SET,apple_icloud_content,Siri Ai/Apple Intelligence
+  - RULE-SET,apple_icloud_content,Siri AI
   - AND,((RULE-SET,apple_icloud_content),(NETWORK,UDP),(DST-PORT,443)),REJECT
-  - RULE-SET,apple_siri_regex,Siri Ai/Apple Intelligence
+  - RULE-SET,apple_siri_regex,Siri AI
   - AND,((RULE-SET,apple_siri_regex),(NETWORK,UDP),(DST-PORT,443)),REJECT
-  - RULE-SET,apple_proxy_custom,AppleProxy
+  - RULE-SET,apple_proxy_custom,Apple Services
   - AND,((RULE-SET,apple_proxy_custom),(NETWORK,UDP),(DST-PORT,443)),REJECT
-  - RULE-SET,apple_tv,AppleProxy
+  - RULE-SET,apple_tv,Apple Services
   - AND,((RULE-SET,apple_tv),(NETWORK,UDP),(DST-PORT,443)),REJECT
-  - RULE-SET,apple_media_regex,AppleProxy
+  - RULE-SET,apple_media_regex,Apple Services
   - AND,((RULE-SET,apple_media_regex),(NETWORK,UDP),(DST-PORT,443)),REJECT
-  - RULE-SET,apple_proxy,AppleProxy
+  - RULE-SET,apple_proxy,Apple Services
   - AND,((RULE-SET,apple_proxy),(NETWORK,UDP),(DST-PORT,443)),REJECT
   - RULE-SET,category-ads-all,AdBlock
   - AND,((RULE-SET,category-ads-all),(NETWORK,UDP),(DST-PORT,443)),REJECT
   - RULE-SET,httpdns,AdBlock
   - AND,((RULE-SET,httpdns),(NETWORK,UDP),(DST-PORT,443)),REJECT
   - RULE-SET,private,Direct
-  - RULE-SET,microsoft_bulk_direct,Microsoft Bulk Direct
+  - RULE-SET,microsoft_bulk_direct,Microsoft Bulk
   - AND,((RULE-SET,microsoft_bulk_direct),(NETWORK,UDP),(DST-PORT,443)),REJECT
-  - RULE-SET,overseas_games_bulk_direct,Games Bulk Direct
+  - RULE-SET,overseas_games_bulk_direct,Games Bulk
   - AND,((RULE-SET,overseas_games_bulk_direct),(NETWORK,UDP),(DST-PORT,443)),REJECT
-  - RULE-SET,pikpak_bulk_direct,PikPak Bulk Direct
+  - RULE-SET,pikpak_bulk_direct,PikPak Bulk
   - AND,((RULE-SET,pikpak_bulk_direct),(NETWORK,UDP),(DST-PORT,443)),REJECT
   - RULE-SET,synology,Direct
   - RULE-SET,nvidia_cn,Direct
   - RULE-SET,microsoft_cn,Direct
   - RULE-SET,domestic_custom_domains,Direct
-  - RULE-SET,googlefcm,FCM
+  - RULE-SET,googlefcm,Google FCM
   - AND,((RULE-SET,googlefcm),(NETWORK,UDP),(DST-PORT,443)),REJECT
-  - RULE-SET,googlefcm_device,FCM
+  - RULE-SET,googlefcm_device,Google FCM
   - AND,((RULE-SET,googlefcm_device),(NETWORK,UDP),(DST-PORT,443)),REJECT
   - RULE-SET,youtube,YouTube
   - AND,((RULE-SET,youtube),(NETWORK,UDP),(DST-PORT,443)),REJECT
@@ -3340,17 +3340,17 @@ rules:
   - AND,((RULE-SET,telegram),(NETWORK,UDP),(DST-PORT,443)),REJECT
   - RULE-SET,telegram_cdn_regex,Telegram
   - AND,((RULE-SET,telegram_cdn_regex),(NETWORK,UDP),(DST-PORT,443)),REJECT
-  - RULE-SET,overseas_games,Games
+  - RULE-SET,overseas_games,Game Services
   - AND,((RULE-SET,overseas_games),(NETWORK,UDP),(DST-PORT,443)),REJECT
-  - RULE-SET,overseas_games_cdn_regex,Games
+  - RULE-SET,overseas_games_cdn_regex,Game Services
   - AND,((RULE-SET,overseas_games_cdn_regex),(NETWORK,UDP),(DST-PORT,443)),REJECT
   - RULE-SET,tiktok,TikTok
   - AND,((RULE-SET,tiktok),(NETWORK,UDP),(DST-PORT,443)),REJECT
   - RULE-SET,tiktok_custom,TikTok
   - AND,((RULE-SET,tiktok_custom),(NETWORK,UDP),(DST-PORT,443)),REJECT
-  - RULE-SET,twitter,Twitter
+  - RULE-SET,twitter,X (Twitter)
   - AND,((RULE-SET,twitter),(NETWORK,UDP),(DST-PORT,443)),REJECT
-  - RULE-SET,twitter_cdn_regex,Twitter
+  - RULE-SET,twitter_cdn_regex,X (Twitter)
   - AND,((RULE-SET,twitter_cdn_regex),(NETWORK,UDP),(DST-PORT,443)),REJECT
   - RULE-SET,meta,Meta
   - AND,((RULE-SET,meta),(NETWORK,UDP),(DST-PORT,443)),REJECT
@@ -3396,9 +3396,9 @@ rules:
   - AND,((RULE-SET,ehentai),(NETWORK,UDP),(DST-PORT,443)),REJECT
   - RULE-SET,ehentai_cdn_regex,EHentai
   - AND,((RULE-SET,ehentai_cdn_regex),(NETWORK,UDP),(DST-PORT,443)),REJECT
-  - RULE-SET,apple,AppleProxy
+  - RULE-SET,apple,Apple Services
   - AND,((RULE-SET,apple),(NETWORK,UDP),(DST-PORT,443)),REJECT
-  - RULE-SET,apple_cdn_regex,AppleProxy
+  - RULE-SET,apple_cdn_regex,Apple Services
   - AND,((RULE-SET,apple_cdn_regex),(NETWORK,UDP),(DST-PORT,443)),REJECT
   - RULE-SET,dns_domestic_cdn,Direct
   - RULE-SET,domestic_vendors,Direct
@@ -3408,10 +3408,10 @@ rules:
   - AND,((RULE-SET,category-stun),(NETWORK,UDP),(DST-PORT,443)),REJECT
   - RULE-SET,geolocation-!cn,Proxy
   - AND,((RULE-SET,geolocation-!cn),(NETWORK,UDP),(DST-PORT,443)),REJECT
-  - RULE-SET,apple_ip,AppleProxy,no-resolve
+  - RULE-SET,apple_ip,Apple Services,no-resolve
   - AND,((RULE-SET,apple_ip),(NETWORK,UDP),(DST-PORT,443)),REJECT
   - RULE-SET,private_ip,Direct,no-resolve
-  - AND,((NETWORK,TCP),(DST-PORT,80),(RULE-SET,mcc_ip,no-resolve),(NOT,((DOMAIN-REGEX,.+)))),Microsoft Bulk Direct
+  - AND,((NETWORK,TCP),(DST-PORT,80),(RULE-SET,mcc_ip,no-resolve),(NOT,((DOMAIN-REGEX,.+)))),Microsoft Bulk
   - RULE-SET,openai_ip,AI,no-resolve
   - AND,((RULE-SET,openai_ip),(NETWORK,UDP),(DST-PORT,443)),REJECT
   - RULE-SET,google_ip,Google,no-resolve
@@ -3422,7 +3422,7 @@ rules:
   - AND,((RULE-SET,telegram_ip),(NETWORK,UDP),(DST-PORT,443)),REJECT
   - RULE-SET,tiktok_ip,TikTok,no-resolve
   - AND,((RULE-SET,tiktok_ip),(NETWORK,UDP),(DST-PORT,443)),REJECT
-  - RULE-SET,twitter_ip,Twitter,no-resolve
+  - RULE-SET,twitter_ip,X (Twitter),no-resolve
   - AND,((RULE-SET,twitter_ip),(NETWORK,UDP),(DST-PORT,443)),REJECT
   - RULE-SET,facebook_ip,Meta,no-resolve
   - AND,((RULE-SET,facebook_ip),(NETWORK,UDP),(DST-PORT,443)),REJECT

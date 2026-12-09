@@ -10,15 +10,15 @@
 
 | 策略组                           | 默认选择          | 用途                                                                        |
 | -------------------------------- | ----------------- | --------------------------------------------------------------------------- |
-| `Apple Bulk Direct`              | `Direct`          | Apple 系统、媒体和限定的 iCloud 传输；详见 [Apple 路由](apple-routing.md)。 |
-| `Microsoft Bulk Direct`          | `Direct`          | Windows、Office、Store 下载及经确认的 MCC 地址。                            |
-| `Games Bulk Direct`              | `Direct`          | 已列入规则的海外游戏下载 CDN；不包含商店、社区及任天堂下载。                |
-| `PikPak Bulk Direct`             | `Direct`          | 限定的 `dl-*` 下载域；控制域仍按 `PikPak` 处理。                            |
-| `Siri Ai/Apple Intelligence`     | 优先美国地区组    | 只使用合格地区候选；没有候选时为 `REJECT`。                                 |
-| `AppleProxy`                     | 优先美国地区组    | Apple 产品及通用服务；可选 `Direct`，无美国候选时回退 `Proxy`。             |
+| `Apple Bulk`              | `Direct`          | Apple 系统、媒体和限定的 iCloud 传输；详见 [Apple 路由](apple-routing.md)。 |
+| `Microsoft Bulk`          | `Direct`          | Windows、Office、Store 下载及经确认的 MCC 地址。                            |
+| `Games Bulk`              | `Direct`          | 已列入规则的海外游戏下载 CDN；不包含商店、社区及任天堂下载。                |
+| `PikPak Bulk`             | `Direct`          | 限定的 `dl-*` 下载域；控制域仍按 `PikPak` 处理。                            |
+| `Siri AI`     | 优先美国地区组    | 只使用合格地区候选；没有候选时为 `REJECT`。                                 |
+| `Apple Services`                     | 优先美国地区组    | Apple 产品及通用服务；可选 `Direct`，无美国候选时回退 `Proxy`。             |
 | `Google`、`AI`、`TikTok`、`Meta` | 优先美国地区组    | 仅使用合格地区候选；没有候选时为 `REJECT`。                                 |
 | `Proxy`                          | `Auto (ex CN&HK)` | 按名称排除大陆和香港节点，保留台湾节点。                                    |
-| `Microsoft`、`FCM`               | `Proxy`           | `microsoft_cn` 默认前置直连；两组有专门的 DNS 处理。                        |
+| `Microsoft`、`Google FCM`               | `Proxy`           | `microsoft_cn` 默认前置直连；两组有专门的 DNS 处理。                        |
 
 四个大流量组可以分别在客户端选择出口。其 DNS policy 在生成时依据策略组**首项**确定：首项为 `Direct` 时使用国内 DoH。客户端之后切换组内选择不会重新生成 DNS policy；详见 [DNS 分工](dns-whitelist.md#大流量组的-dns)。
 
@@ -26,9 +26,9 @@
 
 | 类别       | 策略组                                                              |
 | ---------- | ------------------------------------------------------------------- |
-| 信息与开发 | `Google`、`AI`、`YouTube`、`GitHub`、`Microsoft`、`FCM`             |
-| 通讯与社交 | `Telegram`、`TikTok`、`Twitter`、`Meta`、`Line`                     |
-| 内容与工具 | `Netflix`、`Emby`、`PikPak`、`Spotify`、`BT/PT`、`Games`、`EHentai` |
+| 信息与开发 | `Google`、`AI`、`YouTube`、`GitHub`、`Microsoft`、`Google FCM`             |
+| 通讯与社交 | `Telegram`、`TikTok`、`X (Twitter)`、`Meta`、`Line`                     |
+| 内容与工具 | `Netflix`、`Emby`、`PikPak`、`Spotify`、`BT/PT`、`Game Services`、`EHentai` |
 | 交易与赞助 | `Crypto`、`PayPal`、`Patreon`                                       |
 | 广告       | `AdBlock`，处理广告与 HTTPDNS 集合                                  |
 
@@ -48,7 +48,7 @@
 
 策略组开关控制该组的专用路由。必须代理的服务 IP 在关闭对应组时继续使用 `Proxy`。关闭 `Apple Intelligence` 会移除 Siri 专用路由，通用 Apple 域名仍可通过 Siri 选择组解析。
 
-构建器接受已有的开关别名。显式填写标准键时，以它的布尔值为准。若只有多个旧别名，其中任一为 `true` 即启用该开关。生成的 YAML 使用标准键。Bettbox 中 `Apple Intelligence` 开关对应 `Siri Ai/Apple Intelligence` 策略组。
+构建器接受已有的开关别名。显式填写标准键时，以它的布尔值为准。若只有多个旧别名，其中任一为 `true` 即启用该开关。生成的 YAML 使用标准键。Bettbox 中 `Apple Intelligence` 开关对应 `Siri AI` 策略组。
 
 | 其他行为   | 说明                                                                                                     |
 | ---------- | -------------------------------------------------------------------------------------------------------- |

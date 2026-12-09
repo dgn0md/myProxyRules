@@ -9,11 +9,11 @@ const { build, load } = require('../tools/build');
 const { loadScript } = require('../Test/lib/loader');
 const YAML = require('yaml');
 const fixtures = require('../Test/lib/fixtures');
-const siriAiGroup = 'Siri Ai/Apple Intelligence';
+const siriAiGroup = 'Siri AI';
 const siriAiOption = 'Apple Intelligence';
-const appleProxyGroup = 'AppleProxy';
-const appleBulkDirectGroup = 'Apple Bulk Direct';
-const appleBulkDirectOption = 'Apple Bulk Direct';
+const appleProxyGroup = 'Apple Services';
+const appleBulkDirectGroup = 'Apple Bulk';
+const appleBulkDirectOption = 'Apple Bulk';
 const domesticDnsResolvers = ['https://dns.alidns.com/dns-query#DIRECT', 'https://doh.pub/dns-query#DIRECT'];
 const siriDnsResolvers = [
   `https://cloudflare-dns.com/dns-query#${siriAiGroup}`,
@@ -347,14 +347,14 @@ test('mainland/Hong Kong auto-select group excludes those labels and keeps Taiwa
   assert.ok(staticConfig['proxy-groups'].find((entry) => entry.name === 'GLOBAL').proxies.includes(autoGroup));
   assert.ok(!staticConfig['proxy-groups'].some((entry) => entry.name === '自动选择'));
   const serviceGroupsWithGeneralCandidates = [
-    'FCM',
+    'Google FCM',
     'YouTube',
     'GitHub',
     'Microsoft',
     appleBulkDirectGroup,
     'Telegram',
-    'Games',
-    'Twitter',
+    'Game Services',
+    'X (Twitter)',
     'Line',
     'Netflix',
     'Emby',
@@ -631,7 +631,7 @@ test('Apple download direct, Siri, and AppleProxy precede advertising and genera
   assert.ok(products.proxies.includes('Direct'));
   assert.equal(config['proxy-groups'].find((g) => g.name === appleBulkDirectGroup).proxies[0], 'Direct');
   assert.equal(config['proxy-groups'].find((g) => g.name === 'Microsoft').proxies[0], 'Proxy');
-  assert.equal(config['proxy-groups'].find((g) => g.name === 'FCM').proxies[0], 'Proxy');
+  assert.equal(config['proxy-groups'].find((g) => g.name === 'Google FCM').proxies[0], 'Proxy');
   assert.ok(config.rules.includes(`RULE-SET,apple_ip,${appleProxyGroup},no-resolve`));
   assert.ok(
     rules.indexOf(`RULE-SET,apple_ip,${appleProxyGroup},no-resolve`) <
@@ -954,7 +954,7 @@ test('required proxy IP routes survive disabled service groups without resolving
     openai_ip: 'AI',
     telegram_ip: 'Telegram',
     tiktok_ip: 'TikTok',
-    twitter_ip: 'Twitter',
+    twitter_ip: 'X (Twitter)',
     facebook_ip: 'Meta',
   };
   const modes = [{}, { [appleProxyGroup]: false }, ...Object.values(services).map((service) => ({ [service]: false }))];
@@ -992,11 +992,11 @@ test('required proxy IP routes survive disabled service groups without resolving
 
 test('MCC IPs share the Microsoft bulk group and only affect hostless TCP/80 while enabled', () => {
   const mccRule =
-    'AND,((NETWORK,TCP),(DST-PORT,80),(RULE-SET,mcc_ip,no-resolve),(NOT,((DOMAIN-REGEX,.+)))),Microsoft Bulk Direct';
+    'AND,((NETWORK,TCP),(DST-PORT,80),(RULE-SET,mcc_ip,no-resolve),(NOT,((DOMAIN-REGEX,.+)))),Microsoft Bulk';
   for (const subscription of [undefined, clean()]) {
     for (const blockQuic of [false, true]) {
       const config = build({ subscription, settings: { options: { 'Block Proxy QUIC': blockQuic } } }).config;
-      const group = config['proxy-groups'].find((item) => item.name === 'Microsoft Bulk Direct');
+      const group = config['proxy-groups'].find((item) => item.name === 'Microsoft Bulk');
       assert.equal(group.proxies[0], 'Direct');
       assert.deepEqual(config['rule-providers'].mcc_ip, {
         type: 'http',
@@ -1013,7 +1013,7 @@ test('MCC IPs share the Microsoft bulk group and only affect hostless TCP/80 whi
       assert.equal(config.rules.filter((rule) => rule.includes('mcc_ip')).length, 1);
       assert.ok(providerPayload(config, 'microsoft_bulk_direct').every((entry) => !entry.includes('IP-CIDR')));
       if (blockQuic) assert.doesNotMatch(config['rule-providers'].block_foreign_quic.payload.join('\n'), /mcc_ip/);
-      const off = build({ subscription, settings: { options: { 'Microsoft Bulk Direct': false } } }).config;
+      const off = build({ subscription, settings: { options: { 'Microsoft Bulk': false } } }).config;
       assert.equal(off['rule-providers'].mcc_ip, undefined);
       assert.ok(!off.rules.some((rule) => rule.includes('mcc_ip')));
     }
@@ -1030,7 +1030,7 @@ test('dynamic IP rules preserve traffic targets and domain companion DNS policie
     microsoft_ip: 'Microsoft',
     telegram_ip: 'Telegram',
     tiktok_ip: 'TikTok',
-    twitter_ip: 'Twitter',
+    twitter_ip: 'X (Twitter)',
     facebook_ip: 'Meta',
     netflix_ip: 'Netflix',
     spotify_ip: 'Spotify',
@@ -1195,9 +1195,9 @@ test('global QUIC rejection covers Siri and preserves direct exceptions and DNS'
       subscription,
       settings: {
         options: {
-          'Microsoft Bulk Direct': false,
-          'Games Bulk Direct': false,
-          'PikPak Bulk Direct': false,
+          'Microsoft Bulk': false,
+          'Games Bulk': false,
+          'PikPak Bulk': false,
           'Block Proxy QUIC': true,
         },
       },
@@ -1216,7 +1216,7 @@ test('global QUIC rejection covers Siri and preserves direct exceptions and DNS'
   assert.ok(legacy.config.rules.includes(rejectRule));
   assert.ok(!Object.hasOwn(YAML.parse(legacy.text)['x-myProxyRules'].options, '拦截SiriQUIC'));
 });
-test('shared iCloud endpoints use Siri Ai/Apple Intelligence and matching DNS', () => {
+test('shared iCloud endpoints use Siri AI and matching DNS', () => {
   const hosts = ['setup.icloud.com', 'gateway.icloud.com'];
   for (const subscription of [undefined, clean()]) {
     const config = build({
@@ -1633,7 +1633,7 @@ test('modular and inline domain rule-sets honor mainland DNS and service-specifi
       const policy = policyForRuleSet(config, providerName);
       assert.ok(policy, `missing nameserver-policy for ${rule}`);
       checked++;
-      if (['Direct', 'Microsoft', 'FCM'].includes(dnsTarget)) {
+      if (['Direct', 'Microsoft', 'Google FCM'].includes(dnsTarget)) {
         assert.deepEqual(policy, domesticDnsResolvers, `${rule} must use mainland DNS`);
       } else if (
         dnsGroup?.proxies.length &&
@@ -1767,17 +1767,17 @@ test('renamed option keys migrate to their English names and explicit English na
     排除大陆香港自动选: 'Auto (ex CN&HK)',
     自动选择: 'Auto (ex CN&HK)',
     '自动选择ex(大陆&香港)': 'Auto (ex CN&HK)',
-    海外游戏: 'Games',
-    Steam: 'Games',
+    海外游戏: 'Game Services',
+    Steam: 'Game Services',
     Apple智能分流: 'Apple Intelligence',
-    'Siri Ai/Apple Intelligence': 'Apple Intelligence',
-    苹果大流量直连: 'Apple Bulk Direct',
-    苹果上传下载直连: 'Apple Bulk Direct',
-    Apple下载直连: 'Apple Bulk Direct',
-    Apple模型下载直连: 'Apple Bulk Direct',
-    微软大流量直连: 'Microsoft Bulk Direct',
-    海外游戏大流量直连: 'Games Bulk Direct',
-    PikPak大流量直连: 'PikPak Bulk Direct',
+    'Siri AI': 'Apple Intelligence',
+    苹果大流量直连: 'Apple Bulk',
+    苹果上传下载直连: 'Apple Bulk',
+    Apple下载直连: 'Apple Bulk',
+    Apple模型下载直连: 'Apple Bulk',
+    微软大流量直连: 'Microsoft Bulk',
+    海外游戏大流量直连: 'Games Bulk',
+    PikPak大流量直连: 'PikPak Bulk',
     严格DNS校验: 'Strict DNS Check',
     严格加密DNS: 'Strict DNS Check',
     国内服务优先直连: 'Direct Domestic Services',
@@ -1834,7 +1834,7 @@ test('contradictory legacy aliases combine independently of input order', () => 
   assert.deepEqual(configFor({ 海外游戏: true, Steam: false }), enabled);
   assert.deepEqual(configFor({ Steam: false, 海外游戏: true }), enabled);
   assert.deepEqual(configFor({ Steam: false, 海外游戏: false }), disabled);
-  assert.deepEqual(configFor({ Steam: true, Games: false, 海外游戏: true }), disabled);
+  assert.deepEqual(configFor({ Steam: true, 'Game Services': false, 海外游戏: true }), disabled);
 });
 
 test('AppleFlow PCC and Siri endpoints use the eligible selector with US default after global QUIC rejection', () => {
@@ -2058,7 +2058,7 @@ test('every routed domain rule-set uses its configured DNS egress group', () => 
       dnsTargetGroup.proxies.every((proxy) => ['REJECT', 'REJECT-DROP', 'PASS'].includes(proxy))
     ) {
       assert.equal(dns, 'rcode://name_error');
-    } else if (['Direct', 'Microsoft', 'FCM'].includes(dnsTarget)) {
+    } else if (['Direct', 'Microsoft', 'Google FCM'].includes(dnsTarget)) {
       assert.deepEqual(dns, domesticDnsResolvers);
     } else {
       for (const resolver of Array.isArray(dns) ? dns : [dns]) assert.equal(dnsRouteFor(resolver), dnsTarget);
@@ -2448,7 +2448,7 @@ test('service CDN CNAME regex providers cover anchored variants with strict boun
     ['telegram_cdn_regex', 'Telegram', ['telegram.org.cdn.cloudflare.net'], ['nottelegram.org.cdn.cloudflare.net']],
     [
       'overseas_games_cdn_regex',
-      'Games',
+      'Game Services',
       [
         'store.steampowered.com.edgesuite.net',
         'store.epicgames.com.edgesuite.net',
@@ -2512,7 +2512,7 @@ test('service CDN CNAME regex providers cover anchored variants with strict boun
   for (const [provider, group] of [
     ['ai_custom', 'AI'],
     ['tiktok_custom', 'TikTok'],
-    ['twitter_cdn_regex', 'Twitter'],
+    ['twitter_cdn_regex', 'X (Twitter)'],
     ['spotify_cdn_regex', 'Spotify'],
   ]) {
     assert.ok(config.rules.includes(`RULE-SET,${provider},${group}`));
@@ -2524,7 +2524,7 @@ test('service CDN CNAME regex providers cover anchored variants with strict boun
 
 test('public service endpoints and supplemental Tracker provider preserve scoped routing and DNS', () => {
   const additions = [
-    ['googlefcm_device', 'FCM', 'android.apis.google.com', 'google'],
+    ['googlefcm_device', 'Google FCM', 'android.apis.google.com', 'google'],
     ['microsoft_365', 'Microsoft', '+.msftidentity.com', 'geolocation-!cn'],
     ['crypto_custom', 'Crypto', 'api.spark-fintech.com', 'geolocation-!cn'],
     ['public_tracker', 'BT/PT', null, 'geolocation-!cn'],
@@ -2701,6 +2701,40 @@ test('Bettbox lists group switches once in the same order as their generated pol
   assert.deepEqual(Array.from(groups.slice(groups.indexOf('Proxy') + 1, groups.indexOf('Final'))), expected);
 });
 
+test('service presentation pairs each bulk group after its service', () => {
+  for (const subscription of [undefined, clean()]) {
+    const names = build({ subscription }).config['proxy-groups'].map(({ name }) => name);
+    const apple = names.indexOf('Siri AI');
+    assert.deepEqual(names.slice(apple, apple + 3), ['Siri AI', 'Apple Services', 'Apple Bulk']);
+    assert.ok(apple < names.indexOf('Google FCM'));
+    for (const [service, bulk] of [
+      ['Microsoft', 'Microsoft Bulk'],
+      ['Game Services', 'Games Bulk'],
+      ['PikPak', 'PikPak Bulk'],
+    ]) {
+      assert.equal(names.indexOf(bulk), names.indexOf(service) + 1);
+    }
+  }
+});
+
+test('renamed service switches accept previous English names', () => {
+  for (const [oldName, newName] of [
+    ['FCM', 'Google FCM'],
+    ['Games', 'Game Services'],
+    ['Twitter', 'X (Twitter)'],
+    ['AppleProxy', 'Apple Services'],
+    ['Apple Bulk Direct', 'Apple Bulk'],
+    ['Microsoft Bulk Direct', 'Microsoft Bulk'],
+    ['Games Bulk Direct', 'Games Bulk'],
+    ['PikPak Bulk Direct', 'PikPak Bulk'],
+    ['Siri Ai/Apple Intelligence', 'Apple Intelligence'],
+  ]) {
+    const oldConfig = build({ settings: { options: { [oldName]: false } } }).config;
+    const newConfig = build({ settings: { options: { [newName]: false } } }).config;
+    assert.deepEqual(oldConfig, newConfig, oldName);
+  }
+});
+
 test('generated DNS arrays are independent between script calls', () => {
   const api = loadScript('Script/mihomoScript.js');
   const first = api.main(clean());
@@ -2740,18 +2774,18 @@ test('anti-DNS-leak hardening blocks DoT/DoQ 853, Firefox DoH canary, aligns STU
     assert.ok(!config.rules.includes('RULE-SET,game_platforms_download_cn,Direct'));
     for (const [groupName, providerName, optionName, targetRules] of [
       [
-        'Microsoft Bulk Direct',
+        'Microsoft Bulk',
         'microsoft_bulk_direct',
-        'Microsoft Bulk Direct',
+        'Microsoft Bulk',
         ['RULE-SET,microsoft_cn,Direct', 'RULE-SET,microsoft,Microsoft'],
       ],
       [
-        'Games Bulk Direct',
+        'Games Bulk',
         'overseas_games_bulk_direct',
-        'Games Bulk Direct',
-        ['RULE-SET,microsoft_cn,Direct', 'RULE-SET,microsoft,Microsoft', 'RULE-SET,overseas_games,Games'],
+        'Games Bulk',
+        ['RULE-SET,microsoft_cn,Direct', 'RULE-SET,microsoft,Microsoft', 'RULE-SET,overseas_games,Game Services'],
       ],
-      ['PikPak Bulk Direct', 'pikpak_bulk_direct', 'PikPak Bulk Direct', ['RULE-SET,pikpak,PikPak']],
+      ['PikPak Bulk', 'pikpak_bulk_direct', 'PikPak Bulk', ['RULE-SET,pikpak,PikPak']],
     ]) {
       assert.equal(config['proxy-groups'].find((g) => g.name === groupName).proxies[0], 'Direct');
       const rule = `RULE-SET,${providerName},${groupName}`;

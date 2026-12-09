@@ -53,7 +53,7 @@ async function main() {
       // 节点兼容回归验证节点识别与整理行为；严格默认与 Apple 新行为由 tests/ 独立覆盖。
       api.ruleOptionsEnable['Strict DNS Check'] = false;
       api.ruleOptionsEnable['Apple Intelligence'] = false;
-      api.ruleOptionsEnable['AppleProxy'] = false;
+      api.ruleOptionsEnable['Apple Services'] = false;
       const h = new Harness(label);
 
       runUnitTests(h, api);
