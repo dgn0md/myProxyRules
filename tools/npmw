@@ -6,6 +6,18 @@ if [ -L "$ROOT/.local" ] || [ -L "$ROOT/node_modules" ]; then
   echo "拒绝使用工作区外部链接；.local/ 与 node_modules/ 必须是仓库内目录。" >&2
   exit 1
 fi
+case "$(uname -s)" in
+  MINGW*|MSYS*|CYGWIN*)
+    WIN_NODE="$ROOT/.local/windows/toolchain/node.exe"
+    WIN_NPMW="$ROOT/.local/windows/npmw.js"
+    if [ -x "$WIN_NODE" ] && [ -f "$WIN_NPMW" ]; then
+      if command -v cygpath >/dev/null 2>&1; then
+        WIN_NPMW=$(cygpath -w "$WIN_NPMW")
+      fi
+      exec "$WIN_NODE" "$WIN_NPMW" "$@"
+    fi
+    ;;
+esac
 # Resolve the same pinned Node executable for npm itself and its child scripts.
 NODE_BIN=$("$ROOT/tools/nodew" --print-bin)
 NPM_VERSION=$(cat "$ROOT/.npm-version")
