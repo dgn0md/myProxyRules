@@ -622,13 +622,39 @@ function collectReferencedDnsServers(dns) {
 }
 
 function validateSingboxConfig(config, { strictDns = true } = {}) {
-  const outboundTags = new Set((config.outbounds || []).map((o) => o.tag));
+  const outboundTags = new Set();
+  for (const outbound of config.outbounds || []) {
+    if (!outbound?.tag) throw new Error('存在缺少 tag 的 outbound');
+    if (outboundTags.has(outbound.tag)) {
+      throw new Error(`outbound tag 重复：${outbound.tag}`);
+    }
+    outboundTags.add(outbound.tag);
+    for (const forbidden of [
+      'domain_strategy',
+      'bind_interface',
+      'routing_mark',
+      'inet4_bind_address',
+      'inet6_bind_address',
+    ]) {
+      if (outbound[forbidden] !== undefined) {
+        throw new Error(`outbound ${outbound.tag} 含不受信任或已废弃字段：${forbidden}`);
+      }
+    }
+  }
   const ruleSetTags = new Set((config.route?.rule_set || []).map((r) => r.tag));
   const dnsTags = new Set((config.dns?.servers || []).map((s) => s.tag));
 
   if (strictDns) {
     if (!config.route?.default_domain_resolver || !dnsTags.has(config.route.default_domain_resolver)) {
       throw new Error('严格 DNS 校验：route.default_domain_resolver 必须指向有效加密 DNS');
+    }
+    for (const outbound of config.outbounds || []) {
+      if (outbound.domain_resolver === undefined) continue;
+      const resolverTag =
+        typeof outbound.domain_resolver === 'string' ? outbound.domain_resolver : outbound.domain_resolver?.server;
+      if (resolverTag !== 'dns_cn') {
+        throw new Error(`严格 DNS 校验：outbound ${outbound.tag} 的 domain_resolver 必须指向 dns_cn`);
+      }
     }
     for (const server of config.dns?.servers || []) {
       if (server.type === 'fakeip') continue;

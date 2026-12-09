@@ -263,7 +263,44 @@ function groupDnsTag(groupName) {
   return `dns_${slug || 'group'}`;
 }
 
-function prepareOutbounds(rawOutbounds, opts, cache) {
+const UNTRUSTED_NODE_FIELDS = [
+  'domain_strategy',
+  'bind_interface',
+  'routing_mark',
+  'inet4_bind_address',
+  'inet6_bind_address',
+  'override_address',
+  'override_port',
+];
+const VALID_IP_STRATEGIES = new Set(['prefer_ipv4', 'prefer_ipv6', 'ipv4_only', 'ipv6_only']);
+
+function sanitizeAirportOutbound(outbound) {
+  const clean = { ...outbound };
+  delete clean.name;
+  for (const field of UNTRUSTED_NODE_FIELDS) delete clean[field];
+  if (clean.domain_resolver !== undefined) {
+    const dr = clean.domain_resolver;
+    const validDr =
+      dr &&
+      typeof dr === 'object' &&
+      dr.server === 'dns_cn' &&
+      (dr.strategy === undefined || VALID_IP_STRATEGIES.has(dr.strategy));
+    if (!validDr) delete clean.domain_resolver;
+  }
+  return clean;
+}
+
+function disambiguateReservedTag(tag, reservedTags, uniqueTags, seenNormalized) {
+  if (!reservedTags?.has(tag)) return tag;
+  let candidate = `${tag} Node`;
+  let index = 2;
+  while (reservedTags.has(candidate) || uniqueTags.has(candidate) || seenNormalized.has(candidate)) {
+    candidate = `${tag} Node ${index++}`;
+  }
+  return candidate;
+}
+
+function prepareOutbounds(rawOutbounds, opts, cache, reservedTags = new Set()) {
   const lowRateRegex = opts.filterLowRate ? RATE_DEFINITIONS[0].regex : null;
   const highRateRegex = opts.filterHighRate ? RATE_DEFINITIONS[1].regex : null;
   const skipTypes = new Set(['direct', 'block', 'dns', 'selector', 'urltest']);
@@ -271,6 +308,7 @@ function prepareOutbounds(rawOutbounds, opts, cache) {
   const renameMap = new Map();
   const normalized = [];
   const uniqueTags = new Set();
+  const seenNormalized = new Set();
 
   for (const item of rawOutbounds || []) {
     if (!item || typeof item !== 'object') continue;
@@ -288,13 +326,19 @@ function prepareOutbounds(rawOutbounds, opts, cache) {
       if (!isRegion && EXCLUDE_FILTER.test(matchableName)) continue;
     }
 
-    const clean = normalizeNode(item, cache, matchableName);
-    delete clean.name;
-    if (clean.tag !== rawTag) renameMap.set(rawTag, clean.tag);
-    if (!uniqueTags.has(clean.tag)) {
-      uniqueTags.add(clean.tag);
-      normalized.push(clean);
+    const sanitized = sanitizeAirportOutbound(item);
+    const clean = normalizeNode(sanitized, cache, matchableName);
+    if (seenNormalized.has(clean.tag)) continue;
+    seenNormalized.add(clean.tag);
+
+    const finalTag = disambiguateReservedTag(clean.tag, reservedTags, uniqueTags, seenNormalized);
+    if (finalTag !== clean.tag) {
+      cache.set(finalTag, classifyNode(clean.tag, cache, matchableName));
+      clean.tag = finalTag;
     }
+    if (clean.tag !== rawTag) renameMap.set(rawTag, clean.tag);
+    uniqueTags.add(clean.tag);
+    normalized.push(clean);
   }
 
   if (!normalized.length) {
@@ -567,19 +611,26 @@ function injectSingboxNodes(template, rawOutbounds, rawArgs = {}) {
   const config = JSON.parse(JSON.stringify(template));
   const opts = parseArgs(rawArgs);
   const cache = new Map();
+  const reservedTags = new Set([
+    ...config.outbounds.map((o) => o.tag),
+    ...TEMPLATE_REGION_TAGS,
+    'Custom Nodes',
+    'Chain Exit',
+    'Chain Relay',
+    TEMPLATE_PLACEHOLDER,
+  ]);
 
-  const subscriptionNodes = prepareOutbounds(rawOutbounds, opts, cache);
+  const subscriptionNodes = prepareOutbounds(rawOutbounds, opts, cache, reservedTags);
   const subscriptionTags = subscriptionNodes.map((n) => n.tag);
 
   // Support optional custom outbounds (e.g., Chain Proxy / custom nodes).
   const hasChain = config.outbounds.some((o) => o.tag === 'Chain Relay');
   const existingCustomGroup = config.outbounds.find((o) => o.tag === 'Custom Nodes' || o.tag === 'Chain Exit');
-  const usedTags = new Set(subscriptionTags);
+  const usedTags = new Set([...subscriptionTags, ...reservedTags]);
   const customNodes = [];
   for (const rawCustom of opts.customOutbounds) {
     if (!rawCustom || typeof rawCustom !== 'object') continue;
-    const normalized = normalizeNode(rawCustom, cache);
-    delete normalized.name;
+    const normalized = normalizeNode(sanitizeAirportOutbound(rawCustom), cache);
     let tag = normalized.tag;
     if (usedTags.has(tag)) {
       const flag = tag.match(FLAG_REGEX)?.[0];

@@ -204,6 +204,26 @@ async function runNativeSingboxCheck(explicitBin = null) {
           mixedPort: 7890,
         }).config,
       ],
+      [
+        'substore-hostile-airport-isolation',
+        buildSingbox({
+          subscription: {
+            dns: { servers: [{ tag: 'airport-dns', type: 'udp', server: '114.114.114.114' }] },
+            route: { rules: [{ domain: ['leak.test'], outbound: 'direct' }] },
+            outbounds: [
+              { tag: 'airport-direct', type: 'direct' },
+              {
+                ...ss('Proxy', '192.0.2.71'),
+                domain_resolver: 'airport-dns',
+                domain_strategy: 'ipv4_only',
+                bind_interface: 'eth0',
+                routing_mark: 100,
+              },
+              { ...ss('🇺🇸 United States', '192.0.2.72'), detour: 'Proxy' },
+            ],
+          },
+        }).config,
+      ],
     ];
 
     for (const [label, cfg] of scenarios) {

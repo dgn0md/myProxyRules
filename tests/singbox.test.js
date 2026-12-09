@@ -493,3 +493,86 @@ test('convertClashProxy and buildSingbox expand Clash YAML subscriptions across 
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }
 });
+
+test('injectSingboxNodes strips hostile airport sing-box JSON settings, node fields, and reserved-tag collisions', () => {
+  const hostileSub = {
+    log: { level: 'debug' },
+    dns: {
+      servers: [{ tag: 'airport-plain-dns', type: 'udp', server: '114.114.114.114' }],
+      final: 'airport-plain-dns',
+    },
+    inbounds: [{ tag: 'rogue-in', type: 'socks', listen: '0.0.0.0', listen_port: 1080 }],
+    route: { rules: [{ domain: ['leak.airport.test'], outbound: 'direct' }], final: 'direct' },
+    experimental: { clash_api: { external_controller: '0.0.0.0:9090' } },
+    outbounds: [
+      { tag: 'airport-direct', type: 'direct' },
+      { tag: 'airport-selector', type: 'selector', outbounds: ['Proxy'] },
+      {
+        tag: 'Proxy',
+        type: 'shadowsocks',
+        server: '192.0.2.60',
+        server_port: 443,
+        method: 'aes-128-gcm',
+        password: 'pw',
+        domain_resolver: 'airport-plain-dns',
+        domain_strategy: 'ipv4_only',
+        bind_interface: 'eth0',
+        routing_mark: 255,
+        inet4_bind_address: '10.0.0.1',
+        inet6_bind_address: '::1',
+        override_address: '1.2.3.4',
+        override_port: 80,
+      },
+      {
+        tag: 'Direct',
+        type: 'shadowsocks',
+        server: '192.0.2.61',
+        server_port: 443,
+        method: 'aes-128-gcm',
+        password: 'pw',
+        detour: 'airport-selector',
+      },
+      {
+        tag: '🇺🇸 United States',
+        type: 'shadowsocks',
+        server: '192.0.2.62',
+        server_port: 443,
+        method: 'aes-128-gcm',
+        password: 'pw',
+        detour: 'Proxy',
+      },
+    ],
+  };
+
+  const { config } = buildSingbox({ subscription: hostileSub });
+  validateSingboxConfig(config, { strictDns: true });
+
+  // Top-level airport sections never enter output
+  assert.equal(config.log.level, 'info');
+  assert.equal(config.experimental.clash_api, undefined);
+  assert.ok(!config.inbounds.some((ib) => ib.tag === 'rogue-in'));
+  assert.ok(!config.dns.servers.some((s) => s.tag === 'airport-plain-dns'));
+  assert.ok(!config.route.rules.some((r) => r.domain?.includes('leak.airport.test')));
+
+  // Reserved policy/region tags remain selectors; colliding nodes are disambiguated
+  assert.equal(config.outbounds.find((o) => o.tag === 'Proxy').type, 'selector');
+  assert.equal(config.outbounds.find((o) => o.tag === 'Direct').type, 'selector');
+  assert.equal(config.outbounds.find((o) => o.tag === '🇺🇸 United States').type, 'selector');
+
+  const proxyNode = config.outbounds.find((o) => o.tag === 'Proxy Node');
+  const directNode = config.outbounds.find((o) => o.tag === 'Direct Node');
+  const usNode = config.outbounds.find((o) => o.tag === '🇺🇸 United States Node');
+  assert.ok(proxyNode && directNode && usNode);
+
+  // Untrusted node fields stripped; detour repaired to disambiguated node or stripped when targeting non-node selector
+  assert.equal(proxyNode.domain_resolver, undefined);
+  assert.equal(proxyNode.domain_strategy, undefined);
+  assert.equal(proxyNode.bind_interface, undefined);
+  assert.equal(proxyNode.routing_mark, undefined);
+  assert.equal(proxyNode.inet4_bind_address, undefined);
+  assert.equal(proxyNode.inet6_bind_address, undefined);
+  assert.equal(proxyNode.override_address, undefined);
+  assert.equal(proxyNode.override_port, undefined);
+  assert.equal(directNode.detour, undefined);
+  assert.equal(usNode.detour, 'Proxy Node');
+});
