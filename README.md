@@ -1,6 +1,6 @@
 # myProxyRules
 
-myProxyRules 以 **Mihomo** 为唯一功能源和主支持客户端，提供全量覆写脚本、静态配置及 Stash 兼容配置，并自动生成 Surge、Shadowrocket 与 Quantumult X 的原生兼容配置。项目最初基于 [AIsouler/MyClash](https://github.com/AIsouler/MyClash/commit/4861619be366c7bacabfed6d581bb8c450de1ca1)，现独立维护演进，不与其同步。
+myProxyRules 专注 **Mihomo**，提供全量覆写脚本和静态配置。项目最初基于 [AIsouler/MyClash](https://github.com/AIsouler/MyClash/commit/4861619be366c7bacabfed6d581bb8c450de1ca1)，现独立维护演进，不与其同步。
 
 贡献与维护前请先阅读 [仓库维护约定](AGENTS.md)。
 
@@ -9,7 +9,7 @@ myProxyRules 以 **Mihomo** 为唯一功能源和主支持客户端，提供全�
 - **Apple 精细分流**：面向外区 Apple ID 并避免大陆定位识别，按功能拆分为 `Apple Bulk Direct`（通过 [Rules/apple_bulk_direct.list](Rules/apple_bulk_direct.list) 模块化维护 OS/App Store/Apple TV/iTunes/Apple Music 大文件下载、iCloud 照片/Drive/备份纯数据面（含区域 `icloud-content.com` 分片节点与 `cvws`）及全球/大陆 CDN CNAME，默认 `Direct` 且使用国内 DoH 就近调度）、`Siri Ai/Apple Intelligence`（Siri、Apple Intelligence、PCC 与中继/配置端点，默认 `🇺🇸 United States`，无合格地区候选时拒绝）和 `AppleProxy`（产品入口、动态集合、通用 `apple` 兜底与 `apple_ip`，默认 `🇺🇸 United States` 且可选 `Direct`）。非下载/上传传输类 Apple 域名规则集统一使用 Siri 组的 DNS 出口；切换国区 Apple ID 或使用云上贵州时请直接切为客户端「直连模式」。详见 [Apple 路由说明](docs/apple-routing.md)。
 - **DNS 与分流出口联动**：国内白名单、国内厂商集合和常规直连域名走阿里/腾讯 DoH；代理服务的 DNS 查询经对应策略组出口解析；其余默认走 Cloudflare 与 Google 的 HTTPS/TCP DoH。不配置通用 `direct-nameserver`，严格模式下拒绝明文 DNS 与静默降级。详见 [国内 DNS 白名单原则](docs/dns-whitelist.md)。
 - **机场配置只接管节点**：覆写或本地展开订阅时只读取并标准化节点信息（含按条件改写节点 hosts），机场的 DNS、路由、策略组与控制面设置全部丢弃并由脚本重建。
-- **单一功能源，多客户端自动同步**：`Script/mihomoScript.js` 是唯一功能源；GitHub Actions 自动验证并生成 Mihomo 静态 YAML、CDN 副本与四种客户端原生配置。差异见 [多客户端兼容性](docs/client-compatibility.md)。
+- **单一功能源，自动构建**：`Script/mihomoScript.js` 是唯一功能源；GitHub Actions 自动验证并生成 Mihomo 静态 YAML 与 CDN 副本。
 - **默认最小暴露面**：发布配置默认不开启外部控制 API、不自动下载 Web 面板，目标配置仅含示例订阅占位符。
 
 ## 常规能力
@@ -28,23 +28,12 @@ Windows 商店或系统更新若直接访问 MCC 缓存 IP，可按 [Windows MCC
 
 ## 下载入口
 
-### Mihomo / Stash（主支持）
+### Mihomo
 
 | 产物                  | Raw 下载                                                                                                 | CDN 下载                                                                                                   |
 | --------------------- | -------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
 | Mihomo 全量覆写脚本   | [mihomoScript.js](https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Script/mihomoScript.js)     | [mihomoScript.cdn.js](https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Script/mihomoScript.cdn.js)     |
 | Mihomo 全量静态配置   | [mihomoConfig.yaml](https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Config/mihomoConfig.yaml) | [mihomoConfig.cdn.yaml](https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Config/mihomoConfig.cdn.yaml) |
-| Stash Mihomo 风格配置 | [profile.yaml](https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Config/stash/profile.yaml)     | [profile.cdn.yaml](https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Config/stash/profile.cdn.yaml)     |
-
-### 其他客户端原生配置
-
-以下配置仅包含示例订阅 URL，导入后请替换为对应客户端支持的订阅地址；动态规则与 DNS 覆盖差异见 [多客户端兼容性](docs/client-compatibility.md)。
-
-| 客户端       | Raw 配置                                                                                                    | CDN 配置                                                                                                      |
-| ------------ | ----------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
-| Surge        | [profile.conf](https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Config/surge/profile.conf)        | [profile.cdn.conf](https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Config/surge/profile.cdn.conf)        |
-| Shadowrocket | [profile.conf](https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Config/shadowrocket/profile.conf) | [profile.cdn.conf](https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Config/shadowrocket/profile.cdn.conf) |
-| Quantumult X | [profile.conf](https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Config/quantumultx/profile.conf)  | [profile.cdn.conf](https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Config/quantumultx/profile.cdn.conf)  |
 
 ## 快速使用
 
@@ -67,7 +56,6 @@ Windows 商店或系统更新若直接访问 MCC 缓存 IP，可按 [Windows MCC
 | [Apple 路由说明](docs/apple-routing.md)        | `Apple Bulk Direct`、Siri/PCC、`AppleProxy` 边界与 DNS 策略                               |
 | [国内 DNS 白名单原则](docs/dns-whitelist.md)   | DNS 解析器分工、匹配优先级与维护边界                                                   |
 | [规则来源说明](docs/rule-sources.md)           | 上游规则集来源、厂商模块覆盖关系与依赖优先级                                           |
-| [多客户端兼容性](docs/client-compatibility.md) | Stash / Surge / Shadowrocket / Quantumult X 差异与省略项                               |
 | [开发与验证说明](docs/validation.md)           | 本地工具链（Node 24.19.0 / npm 11.17.0）、`test` / `check` / `native:check` 与诊断命令 |
 | [节点处理测试](Test/README.md)                 | 节点过滤、标准化与 hosts 改写测试说明                                                  |
 

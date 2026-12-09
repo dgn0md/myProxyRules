@@ -8,8 +8,7 @@
 | ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | **独立维护与署名** | `myProxyRules` 独立演进，不与 MyClash 同步。最初基于 AIsouler/MyClash（`4861619be366c7bacabfed6d581bb8c450de1ca1`），保留来源与版权声明。`docs/upstream/icon-guidelines.md` 仅为历史资料。 |
 | **唯一功能源**     | `Script/mihomoScript.js` 是 Mihomo 唯一功能源；全仓采用单一全量精细分流架构。YAML 中的 `x-myProxyRules` 仅供构建工具读取，Mihomo 内核不执行。                                              |
-| **多客户端产物**   | `tools/build-targets.js` 从同一 Mihomo 配置对象生成 Stash、Surge、Shadowrocket、Quantumult X 原生配置（仅含示例订阅 URL，不含真实节点/凭证）；不生成客户端专属脚本、重写、MITM 或模块。    |
-| **自动化构建**     | Mihomo Raw/CDN YAML 与四种客户端 Raw/CDN profile 均由 GitHub Actions 校验通过后生成；各产物保留各自 Raw/CDN SHA-256。                                                                      |
+| **自动化构建**     | Mihomo Raw/CDN YAML 由 GitHub Actions 校验通过后生成；各产物保留各自 Raw/CDN SHA-256。                                                                      |
 | **图标规范**       | 策略组与地区图标引用 `Icons/svg` 中 Qure-Style-SVG 原始 SVG，不修改素材；同步时保留版权声明、不删除被引用的图标，不补回 CDN 域名直连规则。                                                 |
 
 ## 2. 模块化与规则集边界
@@ -45,7 +44,7 @@
 
 | 约束项             | 要求                                                                                                                                                                                                                                        |
 | ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **文档同步**       | 修改功能、默认值、组名或 DNS/路由行为时，同步检查 `README.md`、`docs/apple-routing.md`、`docs/dns-whitelist.md`、`docs/feature-matrix.md`、`docs/rule-sources.md`、`docs/client-compatibility.md`、`docs/validation.md`、`Test/README.md`。 |
+| **文档同步**       | 修改功能、默认值、组名或 DNS/路由行为时，同步检查 `README.md`、`docs/apple-routing.md`、`docs/dns-whitelist.md`、`docs/feature-matrix.md`、`docs/rule-sources.md`、`docs/validation.md`、`Test/README.md`。 |
 | **严谨表述**       | 区分静态 provider 与 `--subscription` 本地展开模式；不将单测/配置解析描述为实机抓包或 Apple 服务可用性实测；缓存/Fake-IP/DoH/`no-resolve` 均不作为“零泄漏”证明。                                                                            |
 | **隐私红线**       | 不得提交机场链接、密码、真实节点、设备日志、出口 IP、缓存或运行证据；测试样本只从公开快照提取并留在忽略目录。唯一例外是用户逐批确认公开的 MCC 公网 IPv4 /32，可写入 `Rules/mcc_ip.list`；不得附带下载链接、设备或任务标识、流量计数、对等节点或其他运行数据。                                                                                                                               |
 | **推送前必过门禁** | 每次推送前须在最终提交上依次通过 `./tools/npmw test`、`./tools/npmw run check`、`./tools/npmw run native:check`（验证后若再改动须重跑）。                                                                                                   |

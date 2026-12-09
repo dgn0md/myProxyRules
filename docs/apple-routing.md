@@ -1,6 +1,6 @@
 # Apple 路由范围与边界
 
-精确规则由 `Script/mihomoScript.js` 生成，主要面向**外区 Apple ID、最大限度避免大陆定位识别与 `.cn` 出口关联**的使用场景。规则只控制网络路由与 DNS 出口，不解密 HTTPS，也不改变 Apple 账号、设备资格或服务端策略。本文描述 Mihomo/Stash 输出；其他客户端差异见 [多客户端兼容性](client-compatibility.md)。
+精确规则由 `Script/mihomoScript.js` 生成，主要面向**外区 Apple ID、最大限度避免大陆定位识别与 `.cn` 出口关联**的使用场景。规则只控制网络路由与 DNS 出口，不解密 HTTPS，也不改变 Apple 账号、设备资格或服务端策略。本文描述 Mihomo 输出。
 
 > **国区 Apple ID / 云上贵州说明**：仓库不再维持规则级的国区 Apple 业务直连。若需切换登录国区 Apple ID 或访问云上贵州服务，在客户端直接将规则模式切换为**直连模式**即可。
 
@@ -14,9 +14,9 @@
 
 非下载/上传传输类 Apple 域名规则集使用 Cloudflare 与 Google 的 HTTPS/TCP DoH，请求经 `Siri Ai/Apple Intelligence` 当前所选出口。关闭 `Apple Intelligence` 时，仍启用 Apple 域名规则集的配置会保留该组供 DNS 使用。`apple_bulk_direct` 绑定到 `Apple Bulk Direct` 首项（默认 `Direct` 时走阿里/腾讯 DoH，不绑定 Siri 美区 DoH，避免全球或大陆 CDN 被调度到美国节点）。
 
-`gateway.icloud.com`、`setup.icloud.com` 与 CNAME 目标 `gateway.fe.apple-dns.net`、`gateway.fe2.apple-dns.net` 均归入 Siri 组，并由 `apple_siri_domains` 精确匹配、免 Fake-IP，其 Apple 域名 DNS policy 使用 Siri DoH。Mihomo 和 Stash 的 `apple_siri_regex` 还覆盖 `((tis.)gateway|setup).icloud.com` 的 `edgesuite.net`、`edgekey.net`、`akamaized.net`、`akadns.net` CNAME 后缀，以及 `gateway.fe[0-9]*.apple-dns.net` 及其上述四种 CDN CNAME 后缀，因此 `gateway.icloud.com`、`setup.icloud.com` 与 `gateway.fe2.apple-dns.net` 的 Akamai CDN 别名同样走 Siri；其余未命中下载直连或 Siri 的 `apple-dns.net` 主机沿用 `AppleProxy` 动态集合。 [gateway.icloud.com 的 DNS 查询记录](https://bash.ws/dig/gateway.icloud.com?history=185898)
+`gateway.icloud.com`、`setup.icloud.com` 与 CNAME 目标 `gateway.fe.apple-dns.net`、`gateway.fe2.apple-dns.net` 均归入 Siri 组，并由 `apple_siri_domains` 精确匹配、免 Fake-IP，其 Apple 域名 DNS policy 使用 Siri DoH。Mihomo 的 `apple_siri_regex` 还覆盖 `((tis.)gateway|setup).icloud.com` 的 `edgesuite.net`、`edgekey.net`、`akamaized.net`、`akadns.net` CNAME 后缀，以及 `gateway.fe[0-9]*.apple-dns.net` 及其上述四种 CDN CNAME 后缀，因此 `gateway.icloud.com`、`setup.icloud.com` 与 `gateway.fe2.apple-dns.net` 的 Akamai CDN 别名同样走 Siri；其余未命中下载直连或 Siri 的 `apple-dns.net` 主机沿用 `AppleProxy` 动态集合。 [gateway.icloud.com 的 DNS 查询记录](https://bash.ws/dig/gateway.icloud.com?history=185898)
 
-`api-siri-prod.apple.com` 与其 `edgesuite.net`、`edgekey.net`、`akamaized.net`、`akadns.net` CNAME 主机显式纳入 `apple_siri_domains`，保证省略了未验证 `apple_siri_regex` 的 Surge、Shadowrocket 和 Quantumult X 配置仍将这些配置的端点形式路由到 Siri 组；Mihomo / Stash 的 `apple_siri_regex` 同时覆盖该主机及上述 CNAME 后缀。
+`api-siri-prod.apple.com` 与其 `edgesuite.net`、`edgekey.net`、`akamaized.net`、`akadns.net` CNAME 主机显式纳入 `apple_siri_domains`；`apple_siri_regex` 同时覆盖该主机及上述 CNAME 后缀。
 
 ## 2. 规则与 DNS 优先级
 
@@ -31,7 +31,7 @@
 | 7    | `rule-set:apple` + `apple_cdn_regex`（并入 `AppleProxy`，置于 `dns_domestic_cdn`/`geolocation-cn`/`cn_tld` 之前） | 彻底拦截未单独划分的普通 Apple 域名及 `.apple.cn`/`.apple.com.cn`/`.icloud.com.cn`，阻止任何非下载类 `.cn` Apple 域落入尾部直连；DNS 跟随 Siri 组。                 |
 | 8    | IP 规则段：`apple_ip` → `private_ip` → 其他服务 IP → `cn_ip`（均带 `no-resolve`）                                 | 防止 `apple_ip` 被通用 `cn_ip` 先匹配；IP 集合无域名 DNS policy。                                                                                                   |
 
-Mihomo / Stash 在每条代理出口规则后加入同匹配条件的 UDP/443 `REJECT` 回退。关闭 `Block Proxy QUIC` 且出口支持 UDP 时连接仍按原规则代理；不支持时请求不会继续命中低优先级直连规则（包括将 `Apple Bulk Direct` 手动切换为代理节点的场景）。显式直连目标照常处理。
+Mihomo 在每条代理出口规则后加入同匹配条件的 UDP/443 `REJECT` 回退。关闭 `Block Proxy QUIC` 且出口支持 UDP 时连接仍按原规则代理；不支持时请求不会继续命中低优先级直连规则（包括将 `Apple Bulk Direct` 手动切换为代理节点的场景）。显式直连目标照常处理。
 
 ## 3. 已知边界与维护红线
 

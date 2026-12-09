@@ -1,6 +1,6 @@
 # 功能目录
 
-规则与开关均以 `Script/mihomoScript.js` 为唯一功能源；静态 YAML 与四种目标客户端 profile 由构建工具从同一配置对象生成。维护变更同时遵守 [开发原则](development-principles.md) 与 [国内 DNS 白名单原则](dns-whitelist.md)。
+规则与开关均以 `Script/mihomoScript.js` 为唯一功能源；静态 YAML 由构建工具从该配置对象生成。维护变更同时遵守 [开发原则](development-principles.md) 与 [国内 DNS 白名单原则](dns-whitelist.md)。
 
 ## 1. 核心维护功能
 

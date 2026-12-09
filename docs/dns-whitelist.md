@@ -1,6 +1,6 @@
 # 国内 DNS 白名单维护原则
 
-与 [AGENTS.md](../AGENTS.md) 和 [开发原则](development-principles.md) 一同遵守。本页定义 Mihomo/Stash 的精确 DNS 解析分工、匹配顺序与维护红线；其他客户端差异见 [多客户端兼容性](client-compatibility.md)。
+与 [AGENTS.md](../AGENTS.md) 和 [开发原则](development-principles.md) 一同遵守。本页定义 Mihomo 的精确 DNS 解析分工、匹配顺序与维护红线。
 
 ## 1. 解析器职责分工
 

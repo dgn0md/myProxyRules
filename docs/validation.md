@@ -14,8 +14,8 @@
 
 | 命令                                                           | 验证内容                                                                                                                                     | 备注                                                   |
 | -------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------ |
-| `./tools/npmw test`                                            | `Test/run-tests.js`（ES2026 语法 + QuickJS + 节点处理）与 `tests/*.test.js`（配置图、Apple/DNS/国内模块、严格 DNS、选源注册表回归）。        | 全部在本地离线执行。                                   |
-| `./tools/npmw run check`                                       | 图标引用、脚本 SHA-256、CDN 脚本、Mihomo Raw/CDN YAML、四种客户端 profile 生成一致性与 Prettier 代码格式。                                   | 不代表四个目标应用导入验证。                           |
+| `./tools/npmw test`                                            | `Test/run-tests.js`（ES2026 语法 + QuickJS + 节点处理）与 `tests/*.test.js`（配置图、Apple/DNS/国内模块、严格 DNS）。        | 全部在本地离线执行。                                   |
+| `./tools/npmw run check`                                       | 图标引用、脚本 SHA-256、CDN 脚本、Mihomo Raw/CDN YAML 生成一致性与 Prettier 代码格式。                                   | 不代表设备导入与运行验证。                           |
 | `./tools/npmw run native:check`                                | 使用锁定版 Mihomo 内核与公开规则快照，在隔离回环环境校验多选项语法、实际 CONNECT 路由、DNS policy、纯 IP 嗅探、HTTP 200 测速与节点引导解析。 | 刷新快照运行 `./tools/npmw run native:refresh-rules`。 |
 | `./tools/npmw run diagnose -- --probe-domain setup.icloud.com` | 在隔离回环 Mihomo 中探查单个域名或 `--probe-ip` 的命中规则与策略链（支持 `--select 'Siri Ai/Apple Intelligence=🇯🇵 Japan'`）。                    | 仅用于隔离策略诊断。                                   |
 
