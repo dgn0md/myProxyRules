@@ -32,10 +32,10 @@ Mihomo 的路由规则决定连接走向，`nameserver-policy` 决定匹配域�
 | 1    | 私网与 `use-application-dns.net`。                                                 |
 | 2    | Apple 大流量 → Siri → Apple 精确产品域、Apple TV 和 Apple proxy → 广告 / HTTPDNS。 |
 | 3    | Microsoft、游戏和 PikPak 大流量 → 前置直连与服务组 → 通用 Apple 兜底。             |
-| 4    | `dns_domestic_cdn` → 13 组国内厂商 `AND NOT @!cn` → `geolocation-cn` → `.cn`。     |
+| 4    | `dns_domestic_cdn` → `geolocation-cn` → `domestic_cn`（`cn AND NOT category-cn-expat AND NOT geolocation-!cn`）。 |
 | 5    | `category-stun` → `geolocation-!cn` → 默认解析器。                                 |
 
-`Direct Domestic Services` 控制国内厂商和 `.cn` 路由及对应 policy，也控制 `geolocation-cn` 路由；关闭时 `geolocation-cn` 的 DNS policy 仍保留。`dns_domestic_cdn` 和四个大流量组不受该开关控制。上游海外子集只反映已标注的成员，不证明剩余域名全部位于大陆。
+`Direct Domestic Services` 控制 `geolocation-cn` 路由以及 `domestic_cn` 路由和对应 DNS policy；关闭时 `geolocation-cn` 的 DNS policy 仍保留。`dns_domestic_cdn` 和四个大流量组不受该开关控制。上游排除集只反映已标注的成员，不证明剩余域名全部位于大陆。
 
 ## 安全与维护边界
 

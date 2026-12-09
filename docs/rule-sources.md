@@ -8,7 +8,7 @@
 
 | 来源                                                                                                                                   | 用途                                                                         | 使用边界                                                                                  |
 | -------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
-| [Bett Rules](https://github.com/appshubcc/bett-rules)                                                                                  | 服务、广告、STUN、国内/海外域名与 IP，以及 13 组国内厂商和对应 `@!cn` 子集。 | 国内厂商按 `AND NOT @!cn` 匹配；`BT/PT` 同时使用 `tracker` 与 `category-public-tracker`。 |
+| [Bett Rules](https://github.com/appshubcc/bett-rules)                                                                                  | 服务、广告、STUN、国内/海外域名与 IP，以及 `cn` 和 `category-cn-expat` 集合。 | `domestic_cn` 按 `cn AND NOT category-cn-expat AND NOT geolocation-!cn` 匹配（与 `geolocation-cn` 互补）；`BT/PT` 同时使用 `tracker` 与 `category-public-tracker`。 |
 | [Sukka domestic_cdn](https://ruleset.skk.moe/Clash/non_ip/domestic_cdn.txt)                                                            | 国内 CDN 前置直连与 DNS。                                                    | 保留来源许可；不扩大为通用 CDN 或整家云厂商。                                             |
 | [Blackmatrix7 AppleProxy](https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Clash/AppleProxy/AppleProxy.yaml) | Apple 产品域动态集合。                                                       | 大流量与 Siri 规则在前；进程规则不生成 DNS policy。                                       |
 | [Apple 企业网络清单](https://support.apple.com/en-us/101555) · [AppleFlow](https://github.com/Kianuni/AppleFlow)                       | 审查 Apple 传输与控制面的参考。                                              | 项目维护有限范围，不以整个 Apple、Cloudflare 或 `17/8` 替代精细分流。                     |
@@ -33,7 +33,7 @@
 1. DNS 接管与安全规则；Apple 大流量、Siri 和精确产品规则。
 2. 广告与私网；Microsoft、游戏、PikPak 大流量及前置直连。
 3. 明确的服务组规则，随后是通用 Apple 兜底。
-4. `dns_domestic_cdn`、国内厂商、`geolocation-cn` 与 `.cn`。
+4. `dns_domestic_cdn`、`geolocation-cn` 与 `domestic_cn`（已排除 `category-cn-expat` 和 `geolocation-!cn`，且包含 `.cn`）。
 5. `category-stun`、`geolocation-!cn`，最后进入 IP 与默认兜底。
 
 IP 规则顺序为 `apple_ip` → `private_ip` → `mcc_ip` → 服务 IP → `cn_ip`，均带 `no-resolve`。代理路由后有同条件的 UDP/443 拒绝回退；开启 `Block Proxy QUIC` 时还会拒绝代理 QUIC，并保留直连例外和生成时首项为 `Direct` 的大流量组。客户端后续切换组内选择不会动态更新该豁免集合。DNS 的匹配顺序见 [DNS 分工](dns-whitelist.md#dns-policy-匹配顺序)。

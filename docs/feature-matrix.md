@@ -42,7 +42,7 @@
 | 网络       | `Strict DNS Check`、`TUN`、`Domain Sniffing`、`IPv6`、`Block PCDN`                                                   | `Allow LAN`、`Chain Proxy`                                                                                                                  |
 | 节点与分组 | `Manual`、`Auto (ex CN&HK)`、`Region Auto Groups`、`Rate Node Groups`、`Residential Node Group`、`Filter Info Nodes` | `Hide Manual Region Groups`、`All Nodes in Service Groups`、`Filter Low Rate`、`Filter High Rate`、`Prefer IPv4 Nodes`、`Prefer IPv6 Nodes` |
 
-`Direct Domestic Services` 控制 13 组国内厂商、`.cn` 及相关国内直连路由；它不控制 Apple 分流、四个大流量组或常驻的 `dns_domestic_cdn`。关闭后，`geolocation-cn` 路由移除，但对应 DNS policy 保留。
+`Direct Domestic Services` 控制 `geolocation-cn`、`domestic_cn`（含 `.cn`、国内通用及已排除出海企业的国内集合）及相关国内直连路由；它不控制 Apple 分流、四个大流量组或常驻的 `dns_domestic_cdn`。关闭后，`geolocation-cn` 路由与 `domestic_cn` 路由及对应 `domestic_cn` DNS policy 移除，但 `geolocation-cn` 的 DNS policy 保留。
 
 `Block Proxy QUIC` 默认关闭；代理出口不支持 UDP 时，同条件的拒绝规则仍会阻止 UDP/443 落入后续直连规则。开启该开关时，首项为 `Direct` 的大流量组在生成配置时进入豁免集合；客户端之后切换组内选择不会动态更新该集合。
 

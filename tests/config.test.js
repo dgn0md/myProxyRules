@@ -416,21 +416,21 @@ test('GLOBAL and default proxy prefer the requested available groups', () => {
   }
 });
 
-test('domestic vendor DNS policies follow the route toggle and match domestic sets', () => {
-  const modules = [
-    ['alibaba', true],
-    ['bilibili', true],
-    ['bytedance', true],
-    ['chinamobile', true],
-    ['chinatelecom', true],
-    ['chinaunicom', true],
-    ['huaweicloud', true],
-    ['jd', true],
-    ['netease', true],
-    ['sina', true],
-    ['tencent', true],
-    ['xiaomi', true],
-    ['xiaohongshu', true],
+test('domestic cn DNS policy follows the route toggle and excludes expat and non-cn sets', () => {
+  const retiredModules = [
+    'alibaba',
+    'bilibili',
+    'bytedance',
+    'chinamobile',
+    'chinatelecom',
+    'chinaunicom',
+    'huaweicloud',
+    'jd',
+    'netease',
+    'sina',
+    'tencent',
+    'xiaomi',
+    'xiaohongshu',
   ];
   const domesticResolvers = domesticDnsResolvers;
   for (const subscription of [undefined, clean()]) {
@@ -450,51 +450,50 @@ test('domestic vendor DNS policies follow the route toggle and match domestic se
       ])
         assert.deepEqual(policyForRuleSet(config, provider), policyForRuleSet(baseline, provider));
       const enabled = options['Direct Domestic Services'] !== false;
-      const vendorsRule = 'RULE-SET,domestic_vendors,Direct';
-      assert.equal(config.rules.includes(vendorsRule), enabled);
-      assert.equal(!!config['rule-providers'].domestic_vendors, enabled);
-      assert.deepEqual(policyForRuleSet(config, 'domestic_vendors'), enabled ? domesticResolvers : undefined);
+      const domesticCnRule = 'RULE-SET,domestic_cn,Direct';
+      assert.equal(config.rules.includes(domesticCnRule), enabled);
+      assert.equal(!!config['rule-providers'].domestic_cn, enabled);
+      assert.equal(!!config['rule-providers']['category-cn-expat'], enabled);
+      assert.equal(!!config['rule-providers'].cn, enabled);
+      assert.deepEqual(policyForRuleSet(config, 'domestic_cn'), enabled ? domesticResolvers : undefined);
+      assert.equal(config['rule-providers'].domestic_vendors, undefined);
+      assert.equal(config['rule-providers'].cn_tld, undefined);
+      assert.equal(policyForRuleSet(config, 'cn'), undefined);
+      assert.equal(policyForRuleSet(config, 'category-cn-expat'), undefined);
+      assert.ok(!config.rules.includes('RULE-SET,cn,Direct'));
       if (enabled) {
-        assert.equal(config['rule-providers'].domestic_vendors.type, 'inline');
-        assert.equal(config['rule-providers'].domestic_vendors.behavior, 'classical');
-        assert.deepEqual(
-          config['rule-providers'].domestic_vendors.payload,
-          modules.map(([source]) => `AND,((RULE-SET,domestic_${source}),(NOT,((RULE-SET,domestic_${source}_noncn))))`),
-        );
-        const policyIndex = Object.keys(config.dns['nameserver-policy']).indexOf(
-          policyKeyForRuleSet(config, 'domestic_vendors'),
-        );
-        const geolocationIndex = Object.keys(config.dns['nameserver-policy']).indexOf(
-          policyKeyForRuleSet(config, 'geolocation-cn'),
-        );
-        const providerOrder = policyKeyForRuleSet(config, 'domestic_vendors').slice('rule-set:'.length).split(',');
+        assert.equal(config['rule-providers'].domestic_cn.type, 'inline');
+        assert.equal(config['rule-providers'].domestic_cn.behavior, 'classical');
+        assert.deepEqual(config['rule-providers'].domestic_cn.payload, [
+          'AND,((RULE-SET,cn),(NOT,((RULE-SET,category-cn-expat))),(NOT,((RULE-SET,geolocation-!cn))))',
+        ]);
+        assert.ok(config['rule-providers']['category-cn-expat'].url.endsWith('/geosite/category-cn-expat.mrs'));
+        assert.equal(config['rule-providers']['category-cn-expat'].interval, 86400);
+        const policyKeys = Object.keys(config.dns['nameserver-policy']);
+        const domesticCnPolicyKey = policyKeyForRuleSet(config, 'domestic_cn');
+        const geolocationPolicyKey = policyKeyForRuleSet(config, 'geolocation-cn');
+        const policyIndex = policyKeys.indexOf(domesticCnPolicyKey);
+        const geolocationIndex = policyKeys.indexOf(geolocationPolicyKey);
+        const providerOrder = domesticCnPolicyKey.slice('rule-set:'.length).split(',');
         assert.ok(
-          policyIndex <= geolocationIndex &&
-            providerOrder.indexOf('domestic_vendors') < providerOrder.indexOf('geolocation-cn'),
-          'domestic_vendors must precede the broad geolocation-cn policy',
+          geolocationIndex <= policyIndex &&
+            (geolocationIndex < policyIndex ||
+              providerOrder.indexOf('geolocation-cn') < providerOrder.indexOf('domestic_cn')),
+          'geolocation-cn must precede domestic_cn in DNS policy',
         );
-        const index = config.rules.indexOf(vendorsRule);
-        assert.ok(index < config.rules.indexOf('RULE-SET,geolocation-cn,Direct'));
+        const index = config.rules.indexOf(domesticCnRule);
+        assert.ok(config.rules.indexOf('RULE-SET,dns_domestic_cdn,Direct') < index);
+        assert.ok(config.rules.indexOf('RULE-SET,geolocation-cn,Direct') < index);
+        assert.ok(index < config.rules.indexOf('RULE-SET,category-stun,Proxy'));
         assert.ok(index < config.rules.indexOf('RULE-SET,geolocation-!cn,Proxy'));
         for (const service of ['tiktok', 'ai', 'ads']) {
           const serviceIndex = config.rules.findIndex((entry) => entry.startsWith(`RULE-SET,${service},`));
           if (serviceIndex >= 0) assert.ok(serviceIndex < index);
         }
       }
-      for (const [source] of modules) {
-        const name = `domestic_${source}`;
-        for (const [provider, file] of [
-          [name, source],
-          [`${name}_noncn`, `${source}@!cn`],
-        ]) {
-          assert.equal(!!config['rule-providers'][provider], enabled);
-          if (!enabled) continue;
-          assert.ok(config['rule-providers'][provider].url.endsWith(`/geosite/${file}.mrs`));
-          assert.equal(config['rule-providers'][provider].interval, 86400);
-        }
-        assert.equal(config['rule-providers'][`${name}_dns`], undefined);
-        assert.equal(policyForRuleSet(config, name), undefined);
-        assert.equal(policyForRuleSet(config, `${name}_noncn`), undefined);
+      for (const source of retiredModules) {
+        assert.equal(config['rule-providers'][`domestic_${source}`], undefined);
+        assert.equal(config['rule-providers'][`domestic_${source}_noncn`], undefined);
       }
       assertPolicyGraph(config);
     }
@@ -1956,6 +1955,10 @@ test('domestic DNS policy covers explicit direct routes, geolocation-cn and defa
     assert.equal(config.dns['direct-nameserver-follow-policy'], undefined);
     for (const provider of [
       'cn',
+      'category-cn-expat',
+      'domestic_cn',
+      'domestic_vendors',
+      'cn_tld',
       'douyin',
       'microsoft_cn',
       'apple_cn',
@@ -2007,9 +2010,8 @@ test('domestic DNS policy covers explicit direct routes, geolocation-cn and defa
     'overseas_games_bulk_direct',
     'pikpak_bulk_direct',
     'dns_domestic_cdn',
-    'domestic_vendors',
     'geolocation-cn',
-    'cn_tld',
+    'domestic_cn',
     'domestic_custom_domains',
   ])
     assert.deepEqual(policyForRuleSet(config, provider), domesticResolvers, `rule-set:${provider}`);
@@ -2034,7 +2036,7 @@ test('every routed domain rule-set uses its configured DNS egress group', () => 
     const provider = config['rule-providers'][providerName];
     if (!provider || !['domain', 'classical'].includes(provider.behavior)) continue;
     if (['REJECT', 'REJECT-DROP', 'PASS'].includes(target)) continue;
-    if (['private', 'cn', 'douyin'].includes(providerName) || providerName.startsWith('domestic_')) continue;
+    if (['private', 'cn', 'douyin'].includes(providerName)) continue;
     expectedPolicies.set(providerName, target);
   }
   assert.ok(expectedPolicies.size > 0);
@@ -2763,7 +2765,7 @@ test('anti-DNS-leak hardening blocks DoT/DoQ 853, Firefox DoH canary, aligns STU
     assert.ok(config['rule-providers']['category-stun']);
     assert.ok(config.rules.includes('RULE-SET,category-stun,Proxy'));
     assert.ok(
-      config.rules.indexOf('RULE-SET,cn_tld,Direct') < config.rules.indexOf('RULE-SET,category-stun,Proxy'),
+      config.rules.indexOf('RULE-SET,domestic_cn,Direct') < config.rules.indexOf('RULE-SET,category-stun,Proxy'),
       'category-stun must stay after domestic domains so mainland STUN stays direct',
     );
     assert.ok(
@@ -2814,29 +2816,36 @@ test('anti-DNS-leak hardening blocks DoT/DoQ 853, Firefox DoH canary, aligns STU
     assert.equal(policyForRuleSet(config, 'httpdns'), 'rcode://name_error');
     assert.ok(config.rules.includes('RULE-SET,openai_ip,AI,no-resolve'));
     assert.ok(config.rules.includes('RULE-SET,dns_domestic_cdn,Direct'));
-    assert.ok(config.rules.includes('RULE-SET,cn_tld,Direct'));
-    assert.deepEqual(providerPayload(config, 'cn_tld'), ['+.cn']);
-    assert.ok(config.rules.indexOf('RULE-SET,geolocation-cn,Direct') < config.rules.indexOf('RULE-SET,cn_tld,Direct'));
-    assert.ok(config.rules.indexOf('RULE-SET,cn_tld,Direct') < config.rules.indexOf('RULE-SET,geolocation-!cn,Proxy'));
+    assert.equal(config['rule-providers'].cn_tld, undefined);
+    assert.ok(config.rules.includes('RULE-SET,domestic_cn,Direct'));
+    assert.deepEqual(providerPayload(config, 'domestic_cn'), [
+      'AND,((RULE-SET,cn),(NOT,((RULE-SET,category-cn-expat))),(NOT,((RULE-SET,geolocation-!cn))))',
+    ]);
+    assert.ok(
+      config.rules.indexOf('RULE-SET,geolocation-cn,Direct') < config.rules.indexOf('RULE-SET,domestic_cn,Direct'),
+    );
+    assert.ok(
+      config.rules.indexOf('RULE-SET,domestic_cn,Direct') < config.rules.indexOf('RULE-SET,geolocation-!cn,Proxy'),
+    );
     assert.ok(
       config.rules.indexOf('RULE-SET,dns_domestic_cdn,Direct') < config.rules.indexOf('RULE-SET,geolocation-!cn,Proxy'),
       'dns_domestic_cdn must precede geolocation-!cn',
     );
-    assert.deepEqual(policyForRuleSet(config, 'cn_tld'), domesticDnsResolvers);
+    assert.deepEqual(policyForRuleSet(config, 'domestic_cn'), domesticDnsResolvers);
     const policyKeys = Object.keys(config.dns['nameserver-policy']);
-    const cnTldKey = policyKeyForRuleSet(config, 'cn_tld');
-    const cnTldOrder = cnTldKey.slice('rule-set:'.length).split(',');
+    const domesticCnKey = policyKeyForRuleSet(config, 'domestic_cn');
+    const domesticCnOrder = domesticCnKey.slice('rule-set:'.length).split(',');
     assert.ok(
-      cnTldOrder.indexOf('geolocation-cn') < cnTldOrder.indexOf('cn_tld'),
-      'cn_tld DNS policy must stay after geolocation-cn and specific service policies',
+      domesticCnOrder.indexOf('geolocation-cn') < domesticCnOrder.indexOf('domestic_cn'),
+      'domestic_cn DNS policy must stay after geolocation-cn and specific service policies',
     );
     assert.ok(
-      policyKeys.indexOf(cnTldKey) < policyKeys.indexOf(policyKeyForRuleSet(config, 'category-stun')),
-      'category-stun DNS policy must stay after cn_tld and domestic DNS policies',
+      policyKeys.indexOf(domesticCnKey) < policyKeys.indexOf(policyKeyForRuleSet(config, 'category-stun')),
+      'category-stun DNS policy must stay after domestic_cn and domestic DNS policies',
     );
     assert.ok(
-      policyKeys.indexOf(cnTldKey) < policyKeys.indexOf(policyKeyForRuleSet(config, 'geolocation-!cn')),
-      'cn_tld DNS policy must precede geolocation-!cn',
+      policyKeys.indexOf(domesticCnKey) < policyKeys.indexOf(policyKeyForRuleSet(config, 'geolocation-!cn')),
+      'domestic_cn DNS policy must precede geolocation-!cn',
     );
     assert.deepEqual(policyForRuleSet(config, 'category-stun'), policyForRuleSet(config, 'geolocation-!cn'));
     assert.ok(config.rules.includes('RULE-SET,geolocation-!cn,Proxy'));

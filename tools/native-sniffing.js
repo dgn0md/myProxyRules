@@ -167,13 +167,17 @@ async function verifySniffing({ binary, rulesDir, temp }) {
             ready =
               (rulesRes.rules?.length || 0) >= config.rules.length &&
               Boolean(proxiesRes.proxies?.Microsoft) &&
-              typeof dnsRes.Status === 'number';
+              typeof dnsRes.Status === 'number' &&
+              logs.includes('Mixed(http+socks) proxy listening') &&
+              logs.includes(enabled ? 'Sniffer is loaded and working' : 'Sniffer is closed');
           }
           if (ready) break;
         } catch {}
         await new Promise((resolve) => setTimeout(resolve, 100));
       }
       assert.ok(ready, logs);
+      // Allow Mihomo's ApplyConfig post-startup tunnel.OnRunning() transition to settle before the first probe.
+      await new Promise((resolve) => setTimeout(resolve, 150));
       if (blockQuic) {
         const quicProbe = { port, api, enabled, version: 1, local, ip: relayIp };
         for (const host of [

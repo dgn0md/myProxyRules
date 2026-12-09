@@ -4,7 +4,7 @@
  * 来源：最初基于 AIsouler/MyClash（commit 4861619be366c7bacabfed6d581bb8c450de1ca1），现由本项目独立维护。
  * 许可：MIT License；Copyright (c) 2026 dgn0md、AIsouler。
  *
- * 最新 Raw SHA-256：89fdd046492338e68e8ccd2847b388081bfa2d1a9fae7a1f1454f933b0d1b4b4
+ * 最新 Raw SHA-256：b3718cd6e00b1ae7472a70f291451801b76fc6c5b71cdd68aa4fa15b0e9b0a4f
  * Raw 脚本：https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Script/mihomoScript.js
  * CDN 脚本：https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Script/mihomoScript.cdn.js
  */
@@ -96,7 +96,6 @@ const domesticPrefixRules = [
   'RULE-SET,domestic_custom_domains,Direct',
 ];
 const cnDomainRule = 'RULE-SET,geolocation-cn,Direct';
-const cnTldRule = 'RULE-SET,cn_tld,Direct';
 
 // 此处添加自定义节点，填入下方[]内（可选，留空则不生成“Custom Nodes”策略组）
 // 自定义节点不参与节点过滤与 hosts 改写；与订阅节点（标准化后）重名时自动添加“Custom-”前缀
@@ -375,14 +374,6 @@ function repoIpRuleProvider(name) {
   };
 }
 
-function inlineDomainProvider(payload) {
-  return {
-    type: 'inline',
-    behavior: 'domain',
-    payload: [...payload],
-  };
-}
-
 function inlineClassicalProvider(payload) {
   return {
     type: 'inline',
@@ -392,36 +383,14 @@ function inlineClassicalProvider(payload) {
   };
 }
 
-// 大陆核心服务与基础设施厂商动态集合；无 @!cn 的国内厂商/大类已由 geolocation-cn 覆盖，
-// 此处仅保留带同源 @!cn 海外子集的 13 组核心厂商，按 domestic AND NOT domestic_noncn 汇总为单一规则集供路由与 DNS 复用。
-const domesticVendors = [
-  'alibaba',
-  'bilibili',
-  'bytedance',
-  'chinamobile',
-  'chinatelecom',
-  'chinaunicom',
-  'huaweicloud',
-  'jd',
-  'netease',
-  'sina',
-  'tencent',
-  'xiaomi',
-  'xiaohongshu',
-];
-
-function buildDomesticServiceRoutes(providers) {
-  const vendorPayloads = [];
-  for (const source of domesticVendors) {
-    const name = `domestic_${source}`;
-    const overseas = `${name}_noncn`;
-    const overseasFile = `${source}@!cn`;
-    providers[name] = geositeProvider(source, name);
-    providers[overseas] = geositeProvider(overseasFile, overseas);
-    vendorPayloads.push(`AND,((RULE-SET,${name}),(NOT,((RULE-SET,${overseas}))))`);
-  }
-  providers.domestic_vendors = inlineClassicalProvider(vendorPayloads);
-  return ['RULE-SET,domestic_vendors,Direct'];
+// 大陆通用域名动态差集：复用同源 bett-rules 的 cn（已包含 +.cn），
+// 排除出海中国企业子集（category-cn-expat）与 geolocation-!cn，供路由与 DNS 复用。
+function buildDomesticDirectRoutes(providers) {
+  providers['category-cn-expat'] = geositeProvider('category-cn-expat');
+  providers.domestic_cn = inlineClassicalProvider([
+    'AND,((RULE-SET,cn),(NOT,((RULE-SET,category-cn-expat))),(NOT,((RULE-SET,geolocation-!cn))))',
+  ]);
+  return ['RULE-SET,domestic_cn,Direct'];
 }
 
 // 定义基础 Rule Providers
@@ -435,7 +404,6 @@ const baseRuleProviders = {
   microsoft_cn: geositeProvider('microsoft@cn'),
   domestic_custom_domains: repoRuleProvider('domestic_custom_domains'),
   'geolocation-cn': geositeProvider('geolocation-cn'),
-  cn_tld: inlineDomainProvider(['+.cn']),
   cn_ip: geoipProvider('cn'),
 
   // --- 代理规则集 ---
@@ -1637,7 +1605,7 @@ function buildRoutes(config, options, plan, active) {
   const { blockRules, bulkRules, serviceRules, appleIp, mccIp, serviceIp } = plan;
   const providers = config['rule-providers'];
   const domestic = options['Direct Domestic Services'];
-  const vendorRoutes = domestic ? buildDomesticServiceRoutes(providers) : [];
+  const domesticDirectRoutes = domestic ? buildDomesticDirectRoutes(providers) : [];
   const apple = buildAppleRoutes(config, active);
   providers.dns_domestic_cdn = {
     type: 'http',
@@ -1664,8 +1632,7 @@ function buildRoutes(config, options, plan, active) {
     ...serviceRules,
     ...apple.beforeDomestic,
     'RULE-SET,dns_domestic_cdn,Direct',
-    ...vendorRoutes,
-    ...(domestic ? [cnDomainRule, cnTldRule] : []),
+    ...(domestic ? [cnDomainRule, ...domesticDirectRoutes] : []),
     'RULE-SET,category-stun,Proxy',
     'RULE-SET,geolocation-!cn,Proxy',
     ...appleIp,
@@ -1833,9 +1800,8 @@ function applyDnsPolicies(config) {
   };
   const fallbackProviders = new Set([
     'dns_domestic_cdn',
-    'domestic_vendors',
     'geolocation-cn',
-    'cn_tld',
+    'domestic_cn',
     'category-stun',
     'geolocation-!cn',
   ]);
@@ -1848,16 +1814,13 @@ function applyDnsPolicies(config) {
   if (providers.dns_domestic_cdn) {
     policy.set('rule-set:dns_domestic_cdn', [...domesticDns]);
   }
-  // 国内厂商共用路由的 AND NOT 集合，跟随国内服务开关。
-  if (providers.domestic_vendors) {
-    policy.set('rule-set:domestic_vendors', [...domesticDns]);
-  }
   // 国内服务开关移除 geolocation-cn 路由时，此 DNS 兜底仍保留在专用集合之后。
   if (providers['geolocation-cn']) {
     policy.set('rule-set:geolocation-cn', [...domesticDns]);
   }
-  if (providerTargets.has('cn_tld')) {
-    policy.set('rule-set:cn_tld', [...domesticDns]);
+  // 大陆通用域名 AND NOT 集合，跟随国内服务开关。
+  if (providers.domestic_cn) {
+    policy.set('rule-set:domestic_cn', [...domesticDns]);
   }
   if (providerTargets.has('category-stun')) {
     policy.set('rule-set:category-stun', resolveProviderDns('category-stun', providerTargets.get('category-stun')));

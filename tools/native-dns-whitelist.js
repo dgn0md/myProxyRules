@@ -12,51 +12,6 @@ const { build } = require('./build');
 const { createLoopbackFixtures, freePort } = require('./native-routing');
 const { createSnapshotReader } = require('./native-snapshot');
 
-const REPO_RULES_PREFIX = 'https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Rules/';
-
-function matchesInlineDomain(pattern, host) {
-  if (pattern.startsWith('+.')) {
-    const suffix = pattern.slice(2).toLowerCase();
-    return host === suffix || host.endsWith(`.${suffix}`);
-  }
-  return pattern.toLowerCase() === host;
-}
-
-function readRepoDomainEntries(provider) {
-  if (provider?.type !== 'http' || !provider.url?.startsWith(REPO_RULES_PREFIX)) return [];
-  const file = path.resolve(__dirname, '..', 'Rules', provider.url.slice(REPO_RULES_PREFIX.length));
-  return fs
-    .readFileSync(file, 'utf8')
-    .split(/\r?\n/)
-    .map((line) => line.trim())
-    .filter((line) => line && !line.startsWith('#'))
-    .flatMap((line) => {
-      if (line.startsWith('DOMAIN,')) return [line.slice('DOMAIN,'.length)];
-      if (line.startsWith('DOMAIN-SUFFIX,')) return [`+.${line.slice('DOMAIN-SUFFIX,'.length)}`];
-      return [];
-    });
-}
-
-function hasLiteralDnsPolicy(config, host) {
-  const providers = config['rule-providers'] || {};
-  return Object.keys(config.dns['nameserver-policy']).some((key) => {
-    if (key.startsWith('rule-set:')) {
-      return key
-        .slice('rule-set:'.length)
-        .split(',')
-        .some((name) => {
-          if (name === 'cn_tld') return false;
-          const provider = providers[name];
-          if (provider?.type === 'inline' && provider.behavior === 'domain') {
-            return provider.payload.some((entry) => matchesInlineDomain(entry, host));
-          }
-          return readRepoDomainEntries(provider).some((entry) => matchesInlineDomain(entry, host));
-        });
-    }
-    return matchesInlineDomain(key, host);
-  });
-}
-
 function policyForRuleSet(config, providerName) {
   const key = Object.keys(config.dns['nameserver-policy']).find(
     (entry) => entry.startsWith('rule-set:') && entry.slice('rule-set:'.length).split(',').includes(providerName),
@@ -64,40 +19,29 @@ function policyForRuleSet(config, providerName) {
   return key ? config.dns['nameserver-policy'][key] : undefined;
 }
 
-// Sample the real vendor difference and its excluded overseas intersection.
+// Sample the domestic_cn difference and both excluded intersections.
 function readDomesticDnsSamples(snapshotReader, config) {
   const providers = config['rule-providers'];
-  assert.ok(providers.domestic_vendors, 'missing domestic_vendors rule-set');
-  const modules = Object.keys(providers)
-    .filter(
-      (name) =>
-        providers[name].type !== 'inline' &&
-        name.startsWith('domestic_') &&
-        !name.endsWith('_noncn') &&
-        Object.hasOwn(providers, `${name}_noncn`),
-    )
-    .map((sourceProvider) => {
-      const full = snapshotReader.read(sourceProvider);
-      const overseas = snapshotReader.read(`${sourceProvider}_noncn`);
-      const included = full.candidates.find((host) => !overseas.matches(host));
-      const excludedCandidates = [...new Set([...full.candidates, ...overseas.candidates])].filter(
-        (host) => full.matches(host) && overseas.matches(host),
-      );
-      assert.ok(included, `${sourceProvider}: no member outside its overseas subset`);
-      assert.ok(excludedCandidates.length, `${sourceProvider}: no overlap with its overseas subset`);
-      return {
-        sourceProvider,
-        policyProvider: 'domestic_vendors',
-        included,
-        excludedCandidates,
-        matches: (host) => full.matches(host) && !overseas.matches(host),
-      };
-    });
-  assert.ok(modules.length, 'no domestic vendor DNS policies found');
-  return {
-    modules,
-    matches: (host) => modules.some((module) => module.matches(host)),
-  };
+  for (const name of ['domestic_cn', 'cn', 'category-cn-expat', 'geolocation-!cn']) {
+    assert.ok(providers[name], `missing ${name} rule-set`);
+  }
+  const full = snapshotReader.read('cn');
+  const expat = snapshotReader.read('category-cn-expat');
+  const foreign = snapshotReader.read('geolocation-!cn');
+  const geolocationCn = snapshotReader.read('geolocation-cn');
+  const included = full.candidates.find(
+    (host) => !expat.matches(host) && !foreign.matches(host) && !geolocationCn.matches(host),
+  );
+  const expatExcluded = [...new Set([...full.candidates, ...expat.candidates])].find(
+    (host) => full.matches(host) && expat.matches(host),
+  );
+  const foreignExcluded = [...new Set([...full.candidates, ...foreign.candidates])].find(
+    (host) => full.matches(host) && foreign.matches(host),
+  );
+  assert.ok(included, 'domestic_cn: no member outside expat, non-cn and geolocation-cn');
+  assert.ok(expatExcluded, 'domestic_cn: no overlap with category-cn-expat');
+  assert.ok(foreignExcluded, 'domestic_cn: no overlap with geolocation-!cn');
+  return { included, expatExcluded, foreignExcluded };
 }
 
 async function dnsStub() {
@@ -296,15 +240,14 @@ async function verifyDnsWhitelist({ binary, rulesDir, temp, snapshotReader }) {
     },
     { name: 'domestic-route-off', options: { 'Direct Domestic Services': false } },
     {
-      name: 'domestic-vendor-alibaba-policy',
+      name: 'domestic-cn-policy',
       options: {},
-      domesticPolicyProvider: 'domestic_vendors',
-      domesticSourceProvider: 'domestic_alibaba',
+      domesticPolicyProvider: 'domestic_cn',
     },
   ];
   try {
     evidence.push(await verifyProxyNodeBootstrapDns({ binary, temp, domestic, foreign, local }));
-    for (const { name, options, expanded, domesticPolicyProvider, domesticSourceProvider } of modes) {
+    for (const { name, options, expanded, domesticPolicyProvider } of modes) {
       const config = build({
         settings: { options },
         ...(expanded ? { subscription: { proxies: [node] } } : {}),
@@ -412,14 +355,12 @@ async function verifyDnsWhitelist({ binary, rulesDir, temp, snapshotReader }) {
           assert.ok(geolocationCnSample, `${name}: no geolocation-cn member used domestic DNS`);
           evidence.push({ mode: name, host: geolocationCnSample, type: 'A-snapshot-sample', upstream: 'domestic' });
         }
-        const vendorCases = [];
-        if (domesticPolicyProvider) {
-          const module = domesticDnsSamples.modules.find((entry) => entry.sourceProvider === domesticSourceProvider);
-          assert.ok(module, `${domesticSourceProvider}: missing DNS match samples`);
-          vendorCases.push([module.included, true], [module.excludedCandidates[0], false]);
-        }
         const cases = domesticPolicyProvider
-          ? vendorCases
+          ? [
+              [domesticDnsSamples.included, true],
+              [domesticDnsSamples.expatExcluded, false],
+              [domesticDnsSamples.foreignExcluded, false],
+            ]
           : [
               ['i0.hdslb.com', true],
               ['qhimgs7.com', true],
@@ -445,8 +386,11 @@ async function verifyDnsWhitelist({ binary, rulesDir, temp, snapshotReader }) {
               ['store.steampowered.com', false],
               ['steamcommunity.com', false],
               ['www.baidu.com', geolocationCn.matches('www.baidu.com')],
-              ['www.qq.com', geolocationCn.matches('www.qq.com')],
-              ['www.bilibili.com', geolocationCn.matches('www.bilibili.com')],
+              ['www.qq.com', options['Direct Domestic Services'] !== false || geolocationCn.matches('www.qq.com')],
+              [
+                'www.bilibili.com',
+                options['Direct Domestic Services'] !== false || geolocationCn.matches('www.bilibili.com'),
+              ],
               ['download.dns-whitelist-probe.net', geolocationCn.matches('download.dns-whitelist-probe.net')],
               ['fsend.cn', options['Direct Domestic Services'] !== false || geolocationCn.matches('fsend.cn')],
               ['chatgpt.com', false],
@@ -475,13 +419,7 @@ async function verifyDnsWhitelist({ binary, rulesDir, temp, snapshotReader }) {
               ['production-copilot-host-centralus-02.webpubsub.azure.com', false],
               ['productionresultssa30.blob.core.windows.net', false],
             ];
-        for (const [host, allowed] of cases) {
-          const domesticVendorPolicy =
-            !domesticPolicyProvider &&
-            options['Direct Domestic Services'] !== false &&
-            domesticDnsSamples.matches(host) &&
-            !hasLiteralDnsPolicy(config, host);
-          const shouldUseDomestic = allowed || domesticVendorPolicy;
+        for (const [host, shouldUseDomestic] of cases) {
           for (const type of ['A', 'AAAA']) {
             domestic.queries.length = foreign.queries.length = 0;
             const response = await api(`/dns/query?name=${host}&type=${type}`);
@@ -500,15 +438,10 @@ async function verifyDnsWhitelist({ binary, rulesDir, temp, snapshotReader }) {
           }
         }
         if (!domesticPolicyProvider)
-          for (const [host, allowed] of [
+          for (const [host, shouldUseDomestic] of [
             ['unknown-direct.dns-whitelist-probe.net', true],
             ['cdn-direct.hdslb.com', true],
           ]) {
-            const domesticVendorPolicy =
-              options['Direct Domestic Services'] !== false &&
-              domesticDnsSamples.matches(host) &&
-              !hasLiteralDnsPolicy(config, host);
-            const shouldUseDomestic = allowed || domesticVendorPolicy;
             domestic.queries.length = foreign.queries.length = 0;
             const socket = local.track(net.connect(proxyPort, '127.0.0.1'));
             try {

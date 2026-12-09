@@ -131,29 +131,29 @@ async function run() {
     // Decode the actual snapshots here; no separate sampling API or business-domain list.
     const providers = config['rule-providers'];
     const snapshotReader = createSnapshotReader({ binary, rulesDir, temp, providers });
-    const vendorSamples = [];
-    for (const name of Object.keys(providers).filter(
-      (name) =>
-        providers[name].type !== 'inline' &&
-        name.startsWith('domestic_') &&
-        !name.endsWith('_noncn') &&
-        Object.hasOwn(providers, `${name}_noncn`),
-    )) {
-      const full = snapshotReader.read(name);
-      const overseasProvider = providers[`${name}_noncn`];
-      const overseas = overseasProvider ? snapshotReader.read(`${name}_noncn`) : null;
-      const candidates = full.hosts.filter((host) => !overseas || !overseas.matches(host)).slice(0, 64);
-      const excludedCandidates = overseas?.hosts.filter((host) => full.matches(host)).slice(0, 64) || [];
-      assert.ok(candidates.length, `${name}: no usable vendor snapshot samples`);
-      if (overseas) assert.ok(excludedCandidates.length, `${name}: no usable domestic/overseas snapshot samples`);
-      vendorSamples.push({
-        source: name.slice('domestic_'.length),
-        candidates,
-        excludedCandidates,
-        excludeOverseas: !!overseas,
-      });
-    }
-    assert.ok(vendorSamples.length, 'no domestic routing modules found');
+    const cnSnapshot = snapshotReader.read('cn');
+    const expatSnapshot = snapshotReader.read('category-cn-expat');
+    const foreignSnapshot = snapshotReader.read('geolocation-!cn');
+    const geoCnSnapshot = snapshotReader.read('geolocation-cn');
+    const domesticCdnSnapshot = snapshotReader.read('dns_domestic_cdn');
+    const adsSnapshot = snapshotReader.read('category-ads-all');
+    const includedCandidates = cnSnapshot.hosts
+      .filter(
+        (host) =>
+          !expatSnapshot.matches(host) &&
+          !foreignSnapshot.matches(host) &&
+          !geoCnSnapshot.matches(host) &&
+          !domesticCdnSnapshot.matches(host) &&
+          !adsSnapshot.matches(host),
+      )
+      .slice(0, 64);
+    const expatExcludedCandidates = expatSnapshot.hosts.filter((host) => cnSnapshot.matches(host)).slice(0, 64);
+    const foreignExcludedCandidates = foreignSnapshot.hosts
+      .filter((host) => cnSnapshot.matches(host) && !geoCnSnapshot.matches(host) && !domesticCdnSnapshot.matches(host))
+      .slice(0, 64);
+    assert.ok(includedCandidates.length, 'domestic_cn: no usable included snapshot samples');
+    assert.ok(expatExcludedCandidates.length, 'domestic_cn: no usable expat excluded snapshot samples');
+    assert.ok(foreignExcludedCandidates.length, 'domestic_cn: no usable non-cn excluded snapshot samples');
     const appleTv = snapshotReader.read('apple_tv');
     assert.ok(appleTv.hosts.length, 'Apple TV+ provider has no usable snapshot sample');
     const appleTvSample = appleTv.hosts[0];
@@ -166,7 +166,14 @@ async function run() {
       .slice(0, 12);
     assert.ok(publicTrackerCandidates.length, 'public_tracker has no sample beyond tracker');
     const outside = `routing-probe-${randomBytes(8).toString('hex')}.invalid`;
-    const domesticSamples = { modules: vendorSamples, outside };
+    const domesticSamples = {
+      includedCandidates,
+      excludedGroups: [
+        ['category-cn-expat', expatExcludedCandidates],
+        ['geolocation-!cn', foreignExcludedCandidates],
+      ],
+      outside,
+    };
     const local = await createLoopbackFixtures();
     // Offline, isolated smoke test: no TUN, no system routing changes, no external requests.
     const port = await freePort();
@@ -215,8 +222,11 @@ async function run() {
     config.hosts[appleTvSample] = '127.0.0.1';
     for (const host of appleProxy.hosts) config.hosts[host] = '127.0.0.1';
     for (const host of publicTrackerCandidates) config.hosts[host] = '127.0.0.1';
-    for (const { candidates, excludedCandidates } of domesticSamples.modules)
-      for (const host of [...candidates, ...excludedCandidates]) config.hosts[host] = '127.0.0.1';
+    for (const host of [
+      ...domesticSamples.includedCandidates,
+      ...domesticSamples.excludedGroups.flatMap(([, candidates]) => candidates),
+    ])
+      config.hosts[host] = '127.0.0.1';
     config.hosts[domesticSamples.outside] = '127.0.0.1';
     if (probe?.type === 'domain') config.hosts[probe.value] = '127.0.0.1';
     delete config['external-ui'];
@@ -534,12 +544,29 @@ async function run() {
       console.log(`Apple proxy trial: ${appleTrial.length} actual CONNECT decisions verified`);
       console.log(`Offline DNS: ${dnsPolicies.length} actual A/AAAA policy decisions verified`);
       const domesticEvidence = [];
-      const domesticModuleCases = [[domesticSamples.outside, null]];
-      // Earlier service rules may take priority or reject a vendor sample. Find a connected
-      // witness for each module in the actual snapshot, and require it to survive toggling.
-      for (const { source, candidates, excludedCandidates } of domesticSamples.modules) {
-        let witness;
-        for (const host of candidates) {
+      const domesticCnCases = [[domesticSamples.outside, false]];
+      // Earlier service rules may intercept a sample; pick reachable witnesses from the snapshots.
+      let witness;
+      for (const host of domesticSamples.includedCandidates) {
+        const [result] = await verifyRouting({
+          port: proxyPort,
+          sinkPort: local.sinkPort,
+          track: local.track,
+          api,
+          cases: [[host, null]],
+          skipMissingConnection: true,
+        });
+        if (result.skipped) continue;
+        if (result.rule.toUpperCase() === 'RULESET' && result.payload === 'domestic_cn') {
+          witness = host;
+          break;
+        }
+      }
+      assert.ok(witness, 'domestic_cn: no snapshot sample reached domestic_cn');
+      domesticCnCases.push([witness, true]);
+      for (const [label, excludedCandidates] of domesticSamples.excludedGroups) {
+        let excludedWitness;
+        for (const host of excludedCandidates) {
           const [result] = await verifyRouting({
             port: proxyPort,
             sinkPort: local.sinkPort,
@@ -548,36 +575,13 @@ async function run() {
             cases: [[host, null]],
             skipMissingConnection: true,
           });
-          if (result.skipped) continue;
-          if (result.rule.toUpperCase() === 'RULESET' && result.payload === 'domestic_vendors') {
-            witness = host;
+          if (!result.skipped && !(result.rule.toUpperCase() === 'RULESET' && result.payload === 'domestic_cn')) {
+            excludedWitness = host;
             break;
           }
         }
-        assert.ok(witness, `${source}: no snapshot sample reached the domestic module`);
-        domesticModuleCases.push([witness, source]);
-        if (excludedCandidates.length) {
-          let excludedWitness;
-          for (const host of excludedCandidates) {
-            const [result] = await verifyRouting({
-              port: proxyPort,
-              sinkPort: local.sinkPort,
-              track: local.track,
-              api,
-              cases: [[host, null]],
-              skipMissingConnection: true,
-            });
-            if (
-              !result.skipped &&
-              !(result.rule.toUpperCase() === 'RULESET' && result.payload === 'domestic_vendors')
-            ) {
-              excludedWitness = host;
-              break;
-            }
-          }
-          assert.ok(excludedWitness, `${source}: no reachable excluded snapshot sample`);
-          domesticModuleCases.push([excludedWitness, null]);
-        }
+        assert.ok(excludedWitness, `${label}: no reachable excluded snapshot sample`);
+        domesticCnCases.push([excludedWitness, false]);
       }
       const domesticModes = [{}, { 'Direct Domestic Services': false }];
       for (const options of domesticModes) {
@@ -589,22 +593,22 @@ async function run() {
           sinkPort: local.sinkPort,
           track: local.track,
           api,
-          cases: domesticModuleCases.map(([host]) => [host, null]),
+          cases: domesticCnCases.map(([host]) => [host, null]),
         });
         for (const result of decisions) {
-          const source = domesticModuleCases.find(([host]) => host === result.host)[1];
-          const enabled = source && options['Direct Domestic Services'] !== false;
-          const matchedModule = result.rule.toUpperCase() === 'RULESET' && result.payload === 'domestic_vendors';
+          const shouldMatch = domesticCnCases.find(([host]) => host === result.host)[1];
+          const enabled = shouldMatch && options['Direct Domestic Services'] !== false;
+          const matchedModule = result.rule.toUpperCase() === 'RULESET' && result.payload === 'domestic_cn';
           assert.equal(!!matchedModule, !!enabled, `${result.host}: ${JSON.stringify({ options, result })}`);
           if (enabled) {
-            assert.equal(result.payload, 'domestic_vendors', JSON.stringify(result));
+            assert.equal(result.payload, 'domestic_cn', JSON.stringify(result));
             assert.ok(result.chains.includes('Direct'), JSON.stringify(result));
           }
           domesticEvidence.push({ options, ...result });
         }
       }
-      fs.writeFileSync(path.join(temp, 'domestic-modules.json'), JSON.stringify(domesticEvidence, null, 2));
-      console.log(`Domestic vendor routing: ${domesticEvidence.length} actual CONNECT decisions verified`);
+      fs.writeFileSync(path.join(temp, 'domestic-cn.json'), JSON.stringify(domesticEvidence, null, 2));
+      console.log(`Domestic cn routing: ${domesticEvidence.length} actual CONNECT decisions verified`);
     } finally {
       fs.writeFileSync(path.join(temp, 'runtime.log'), logs);
       await terminateChild(child);

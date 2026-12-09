@@ -1,10 +1,10 @@
 # myProxyRules Mihomo 全量静态配置
 # 来源：最初基于 AIsouler/MyClash（commit 4861619be366c7bacabfed6d581bb8c450de1ca1），现由本项目独立维护。
 # 许可：MIT License；Copyright (c) 2026 dgn0md、AIsouler。
-# 最新 Raw SHA-256：6cb519b56db8e8315a7b7458ae7a61052e7f2b33a721e412f308ad2dd10bdfe4
+# 最新 Raw SHA-256：623642bc1dccd5f0fd4c37fd51c54dd5d65c7f57b29f92916d4bf94d2b092519
 # Raw 配置：https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Config/mihomoConfig.yaml
 # CDN 配置：https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Config/mihomoConfig.cdn.yaml
-# 缓存 CDN SHA-256：389260fa65161a5f189d7a823d4ae3843a058c03a5c60becb86e8698c168b272
+# 缓存 CDN SHA-256：b623735f6a5da0ac7940f629354ddc7ad405123b391593dada6a318cfc7e20ef
 # 仅适用于 Mihomo。关闭客户端 DNS 覆写。第一次使用请填 proxy-providers.Subscription.url。
 # 此 YAML 的开关由生成器读取，Mihomo 不执行 x-myProxyRules。修改开关并推送后由 GitHub Actions 重新生成。
 # 机场非节点设置不会继承；需处理实际节点与节点 hosts 映射时使用 --subscription .local/subscription.yaml。
@@ -165,7 +165,7 @@ dns:
     rule-set:apple,apple_cdn_regex:
       - https://cloudflare-dns.com/dns-query#Siri AI
       - https://dns.google/dns-query#Siri AI
-    rule-set:dns_domestic_cdn,domestic_vendors,geolocation-cn,cn_tld:
+    rule-set:dns_domestic_cdn,geolocation-cn,domestic_cn:
       - https://dns.alidns.com/dns-query#DIRECT
       - https://doh.pub/dns-query#DIRECT
     rule-set:category-stun,geolocation-!cn:
@@ -2513,11 +2513,6 @@ rule-providers:
     url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geosite/geolocation-cn.mrs
     path: ./ruleset/geolocation-cn.mrs
     path-in-bundle: geo/geosite/geolocation-cn.mrs
-  cn_tld:
-    type: inline
-    behavior: domain
-    payload:
-      - +.cn
   cn_ip:
     type: http
     format: mrs
@@ -2557,6 +2552,14 @@ rule-providers:
     behavior: classical
     url: https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Rules/apple_siri_domains.list
     path: ./ruleset/apple_siri_domains.list
+  cn:
+    type: http
+    format: mrs
+    interval: 86400
+    behavior: domain
+    url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geosite/cn.mrs
+    path: ./ruleset/cn.mrs
+    path-in-bundle: geo/geosite/cn.mrs
   microsoft_bulk_direct:
     type: http
     format: text
@@ -2990,232 +2993,20 @@ rule-providers:
     url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geoip/apple.mrs
     path: ./ruleset/apple_ip.mrs
     path-in-bundle: geo/geoip/apple.mrs
-  domestic_alibaba:
+  category-cn-expat:
     type: http
     format: mrs
     interval: 86400
     behavior: domain
-    url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geosite/alibaba.mrs
-    path: ./ruleset/domestic_alibaba.mrs
-    path-in-bundle: geo/geosite/alibaba.mrs
-  domestic_alibaba_noncn:
-    type: http
-    format: mrs
-    interval: 86400
-    behavior: domain
-    url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geosite/alibaba@!cn.mrs
-    path: ./ruleset/domestic_alibaba_noncn.mrs
-    path-in-bundle: geo/geosite/alibaba@!cn.mrs
-  domestic_bilibili:
-    type: http
-    format: mrs
-    interval: 86400
-    behavior: domain
-    url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geosite/bilibili.mrs
-    path: ./ruleset/domestic_bilibili.mrs
-    path-in-bundle: geo/geosite/bilibili.mrs
-  domestic_bilibili_noncn:
-    type: http
-    format: mrs
-    interval: 86400
-    behavior: domain
-    url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geosite/bilibili@!cn.mrs
-    path: ./ruleset/domestic_bilibili_noncn.mrs
-    path-in-bundle: geo/geosite/bilibili@!cn.mrs
-  domestic_bytedance:
-    type: http
-    format: mrs
-    interval: 86400
-    behavior: domain
-    url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geosite/bytedance.mrs
-    path: ./ruleset/domestic_bytedance.mrs
-    path-in-bundle: geo/geosite/bytedance.mrs
-  domestic_bytedance_noncn:
-    type: http
-    format: mrs
-    interval: 86400
-    behavior: domain
-    url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geosite/bytedance@!cn.mrs
-    path: ./ruleset/domestic_bytedance_noncn.mrs
-    path-in-bundle: geo/geosite/bytedance@!cn.mrs
-  domestic_chinamobile:
-    type: http
-    format: mrs
-    interval: 86400
-    behavior: domain
-    url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geosite/chinamobile.mrs
-    path: ./ruleset/domestic_chinamobile.mrs
-    path-in-bundle: geo/geosite/chinamobile.mrs
-  domestic_chinamobile_noncn:
-    type: http
-    format: mrs
-    interval: 86400
-    behavior: domain
-    url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geosite/chinamobile@!cn.mrs
-    path: ./ruleset/domestic_chinamobile_noncn.mrs
-    path-in-bundle: geo/geosite/chinamobile@!cn.mrs
-  domestic_chinatelecom:
-    type: http
-    format: mrs
-    interval: 86400
-    behavior: domain
-    url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geosite/chinatelecom.mrs
-    path: ./ruleset/domestic_chinatelecom.mrs
-    path-in-bundle: geo/geosite/chinatelecom.mrs
-  domestic_chinatelecom_noncn:
-    type: http
-    format: mrs
-    interval: 86400
-    behavior: domain
-    url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geosite/chinatelecom@!cn.mrs
-    path: ./ruleset/domestic_chinatelecom_noncn.mrs
-    path-in-bundle: geo/geosite/chinatelecom@!cn.mrs
-  domestic_chinaunicom:
-    type: http
-    format: mrs
-    interval: 86400
-    behavior: domain
-    url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geosite/chinaunicom.mrs
-    path: ./ruleset/domestic_chinaunicom.mrs
-    path-in-bundle: geo/geosite/chinaunicom.mrs
-  domestic_chinaunicom_noncn:
-    type: http
-    format: mrs
-    interval: 86400
-    behavior: domain
-    url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geosite/chinaunicom@!cn.mrs
-    path: ./ruleset/domestic_chinaunicom_noncn.mrs
-    path-in-bundle: geo/geosite/chinaunicom@!cn.mrs
-  domestic_huaweicloud:
-    type: http
-    format: mrs
-    interval: 86400
-    behavior: domain
-    url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geosite/huaweicloud.mrs
-    path: ./ruleset/domestic_huaweicloud.mrs
-    path-in-bundle: geo/geosite/huaweicloud.mrs
-  domestic_huaweicloud_noncn:
-    type: http
-    format: mrs
-    interval: 86400
-    behavior: domain
-    url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geosite/huaweicloud@!cn.mrs
-    path: ./ruleset/domestic_huaweicloud_noncn.mrs
-    path-in-bundle: geo/geosite/huaweicloud@!cn.mrs
-  domestic_jd:
-    type: http
-    format: mrs
-    interval: 86400
-    behavior: domain
-    url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geosite/jd.mrs
-    path: ./ruleset/domestic_jd.mrs
-    path-in-bundle: geo/geosite/jd.mrs
-  domestic_jd_noncn:
-    type: http
-    format: mrs
-    interval: 86400
-    behavior: domain
-    url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geosite/jd@!cn.mrs
-    path: ./ruleset/domestic_jd_noncn.mrs
-    path-in-bundle: geo/geosite/jd@!cn.mrs
-  domestic_netease:
-    type: http
-    format: mrs
-    interval: 86400
-    behavior: domain
-    url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geosite/netease.mrs
-    path: ./ruleset/domestic_netease.mrs
-    path-in-bundle: geo/geosite/netease.mrs
-  domestic_netease_noncn:
-    type: http
-    format: mrs
-    interval: 86400
-    behavior: domain
-    url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geosite/netease@!cn.mrs
-    path: ./ruleset/domestic_netease_noncn.mrs
-    path-in-bundle: geo/geosite/netease@!cn.mrs
-  domestic_sina:
-    type: http
-    format: mrs
-    interval: 86400
-    behavior: domain
-    url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geosite/sina.mrs
-    path: ./ruleset/domestic_sina.mrs
-    path-in-bundle: geo/geosite/sina.mrs
-  domestic_sina_noncn:
-    type: http
-    format: mrs
-    interval: 86400
-    behavior: domain
-    url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geosite/sina@!cn.mrs
-    path: ./ruleset/domestic_sina_noncn.mrs
-    path-in-bundle: geo/geosite/sina@!cn.mrs
-  domestic_tencent:
-    type: http
-    format: mrs
-    interval: 86400
-    behavior: domain
-    url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geosite/tencent.mrs
-    path: ./ruleset/domestic_tencent.mrs
-    path-in-bundle: geo/geosite/tencent.mrs
-  domestic_tencent_noncn:
-    type: http
-    format: mrs
-    interval: 86400
-    behavior: domain
-    url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geosite/tencent@!cn.mrs
-    path: ./ruleset/domestic_tencent_noncn.mrs
-    path-in-bundle: geo/geosite/tencent@!cn.mrs
-  domestic_xiaomi:
-    type: http
-    format: mrs
-    interval: 86400
-    behavior: domain
-    url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geosite/xiaomi.mrs
-    path: ./ruleset/domestic_xiaomi.mrs
-    path-in-bundle: geo/geosite/xiaomi.mrs
-  domestic_xiaomi_noncn:
-    type: http
-    format: mrs
-    interval: 86400
-    behavior: domain
-    url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geosite/xiaomi@!cn.mrs
-    path: ./ruleset/domestic_xiaomi_noncn.mrs
-    path-in-bundle: geo/geosite/xiaomi@!cn.mrs
-  domestic_xiaohongshu:
-    type: http
-    format: mrs
-    interval: 86400
-    behavior: domain
-    url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geosite/xiaohongshu.mrs
-    path: ./ruleset/domestic_xiaohongshu.mrs
-    path-in-bundle: geo/geosite/xiaohongshu.mrs
-  domestic_xiaohongshu_noncn:
-    type: http
-    format: mrs
-    interval: 86400
-    behavior: domain
-    url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geosite/xiaohongshu@!cn.mrs
-    path: ./ruleset/domestic_xiaohongshu_noncn.mrs
-    path-in-bundle: geo/geosite/xiaohongshu@!cn.mrs
-  domestic_vendors:
+    url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geosite/category-cn-expat.mrs
+    path: ./ruleset/category-cn-expat.mrs
+    path-in-bundle: geo/geosite/category-cn-expat.mrs
+  domestic_cn:
     type: inline
     format: text
     behavior: classical
     payload:
-      - AND,((RULE-SET,domestic_alibaba),(NOT,((RULE-SET,domestic_alibaba_noncn))))
-      - AND,((RULE-SET,domestic_bilibili),(NOT,((RULE-SET,domestic_bilibili_noncn))))
-      - AND,((RULE-SET,domestic_bytedance),(NOT,((RULE-SET,domestic_bytedance_noncn))))
-      - AND,((RULE-SET,domestic_chinamobile),(NOT,((RULE-SET,domestic_chinamobile_noncn))))
-      - AND,((RULE-SET,domestic_chinatelecom),(NOT,((RULE-SET,domestic_chinatelecom_noncn))))
-      - AND,((RULE-SET,domestic_chinaunicom),(NOT,((RULE-SET,domestic_chinaunicom_noncn))))
-      - AND,((RULE-SET,domestic_huaweicloud),(NOT,((RULE-SET,domestic_huaweicloud_noncn))))
-      - AND,((RULE-SET,domestic_jd),(NOT,((RULE-SET,domestic_jd_noncn))))
-      - AND,((RULE-SET,domestic_netease),(NOT,((RULE-SET,domestic_netease_noncn))))
-      - AND,((RULE-SET,domestic_sina),(NOT,((RULE-SET,domestic_sina_noncn))))
-      - AND,((RULE-SET,domestic_tencent),(NOT,((RULE-SET,domestic_tencent_noncn))))
-      - AND,((RULE-SET,domestic_xiaomi),(NOT,((RULE-SET,domestic_xiaomi_noncn))))
-      - AND,((RULE-SET,domestic_xiaohongshu),(NOT,((RULE-SET,domestic_xiaohongshu_noncn))))
+      - AND,((RULE-SET,cn),(NOT,((RULE-SET,category-cn-expat))),(NOT,((RULE-SET,geolocation-!cn))))
   apple_bulk_direct:
     type: http
     format: text
@@ -3401,9 +3192,8 @@ rules:
   - RULE-SET,apple_cdn_regex,Apple Services
   - AND,((RULE-SET,apple_cdn_regex),(NETWORK,UDP),(DST-PORT,443)),REJECT
   - RULE-SET,dns_domestic_cdn,Direct
-  - RULE-SET,domestic_vendors,Direct
   - RULE-SET,geolocation-cn,Direct
-  - RULE-SET,cn_tld,Direct
+  - RULE-SET,domestic_cn,Direct
   - RULE-SET,category-stun,Proxy
   - AND,((RULE-SET,category-stun),(NETWORK,UDP),(DST-PORT,443)),REJECT
   - RULE-SET,geolocation-!cn,Proxy

@@ -10,8 +10,8 @@
 | -------------- | --------------------------------------------------------------------------------------------------------------------------------- |
 | 按用途组织     | 按服务、厂商或明确的路由用途组织 provider、出口和优先级；不为单一业务域名或测试页新建模块。                                       |
 | 动态集合优先   | 先检查 Bett Rules、Sukka、Blackmatrix7 等现用集合及其实际成员；优先完善现有规则，并检查共享 CDN、海外业务、广告与专用服务的重叠。 |
-| 明确排除边界   | 国内厂商使用 `domestic AND NOT domestic_noncn`，不无条件直连整个厂商、公共云或 `cn` 集合。                                        |
-| 保持开关职责   | 13 组国内厂商与 `.cn` 由 `Direct Domestic Services` 控制；`dns_domestic_cdn` 和四个大流量组保持独立。                             |
+| 明确排除边界   | 国内通用直连使用 `geolocation-cn` 与 `domestic_cn`（`cn AND NOT category-cn-expat AND NOT geolocation-!cn`），不无条件直连原始 `cn` 集合或整家海外云。 |
+| 保持开关职责   | `geolocation-cn` 与 `domestic_cn` 路由由 `Direct Domestic Services` 控制；`dns_domestic_cdn` 和四个大流量组保持独立。 |
 | 客户端直接更新 | 客户端每 86400 秒通过 HTTP provider 更新上游；不筛选、合并或重发布上游成员。已确认的 `mcc_ip` 是自维护例外。                      |
 | 清除无用接口   | 功能删除时移除不再需要的导出、包装、文件及引用，不为假设用途保留接口。                                                            |
 
