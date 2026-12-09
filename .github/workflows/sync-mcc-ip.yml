@@ -71,16 +71,6 @@ jobs:
       - name: Install locked dependencies
         if: steps.merge.outputs.changed == 'true'
         run: npm ci
-      - name: Create the candidate commit
-        if: steps.merge.outputs.changed == 'true'
-        run: |
-          set -euo pipefail
-          test "$(git status --porcelain | wc -l | tr -d ' ')" = 1
-          test "$(git status --porcelain -- Rules/mcc_ip.list)" = ' M Rules/mcc_ip.list'
-          git config user.name 'github-actions[bot]'
-          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add -- Rules/mcc_ip.list
-          git commit -m 'chore: update confirmed MCC cache hosts'
       - name: Verify generated artifacts
         if: steps.merge.outputs.changed == 'true'
         run: |
@@ -91,6 +81,17 @@ jobs:
           npm test
           npm run check
           git diff --exit-code -- Script Config
+      - name: Create the candidate commit
+        if: steps.merge.outputs.changed == 'true'
+        run: |
+          set -euo pipefail
+          test "$(git status --porcelain -- Rules/mcc_ip.list)" = ' M Rules/mcc_ip.list'
+          unexpected=$(git status --porcelain | grep -Ev '^ M Rules/(mcc_ip\.list|sing-box/mcc_ip\.srs)$' || true)
+          test -z "$unexpected"
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -- Rules/mcc_ip.list Rules/sing-box/mcc_ip.srs
+          git commit -m 'chore: update confirmed MCC cache hosts'
       - name: Validate pinned Mihomo and loopback routing
         if: steps.merge.outputs.changed == 'true'
         run: sh tools/verify-native-ci.sh

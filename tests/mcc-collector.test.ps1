@@ -42,7 +42,14 @@ try {
         switch ($GitArguments[0]) {
             'branch' { return 'main' }
             'status' { if ($global:mccGitMode -eq 'dirty') { return ' M local-file' }; return '' }
-            'diff' { if ($global:mccGitMode -eq 'other') { return 'README.md' }; return 'Rules/mcc_ip.list' }
+            'diff' {
+                switch ($global:mccGitMode) {
+                    'other' { return 'README.md' }
+                    'srs-only' { return 'Rules/sing-box/mcc_ip.srs' }
+                    'clean-with-srs' { return "Rules/mcc_ip.list`nRules/sing-box/mcc_ip.srs" }
+                    default { return 'Rules/mcc_ip.list' }
+                }
+            }
             'log' { if ($global:mccGitMode -eq 'untrusted') { return "someone`tchore: update confirmed MCC cache hosts" }; return "github-actions[bot]`tchore: update confirmed MCC cache hosts" }
             default { return '' }
         }
@@ -53,12 +60,18 @@ try {
     $global:mccGitMode = 'other'; $global:mccGitCalls = @()
     $result = Sync-MccRepository $fixtureRepo $repoRemote
     Assert-True ($result -match '其他变更' -and $global:mccGitCalls -notcontains 'merge --ff-only origin/main') 'Unrelated remote changes were merged'
+    $global:mccGitMode = 'srs-only'; $global:mccGitCalls = @()
+    $result = Sync-MccRepository $fixtureRepo $repoRemote
+    Assert-True ($result -match '其他变更' -and $global:mccGitCalls -notcontains 'merge --ff-only origin/main') 'SRS-only remote diff without mcc_ip.list was merged'
     $global:mccGitMode = 'untrusted'; $global:mccGitCalls = @()
     $result = Sync-MccRepository $fixtureRepo $repoRemote
     Assert-True ($result -match '非 MCC' -and $global:mccGitCalls -notcontains 'merge --ff-only origin/main') 'Non-workflow commit was merged'
     $global:mccGitMode = 'clean'; $global:mccGitCalls = @()
     $result = Sync-MccRepository $fixtureRepo $repoRemote
     Assert-True ($result -match '快进对齐' -and $global:mccGitCalls -contains 'merge --ff-only origin/main') 'Approved workflow update did not fast-forward'
+    $global:mccGitMode = 'clean-with-srs'; $global:mccGitCalls = @()
+    $result = Sync-MccRepository $fixtureRepo $repoRemote
+    Assert-True ($result -match '快进对齐' -and $global:mccGitCalls -contains 'merge --ff-only origin/main') 'Approved workflow update with mcc_ip.srs did not fast-forward'
     Set-Item Function:Test-MccRepository $originalRepoTest
     Set-Item Function:Invoke-MccGit $originalGit
     $items = Read-MccList "# comment`n1.0.0.1/32`n"

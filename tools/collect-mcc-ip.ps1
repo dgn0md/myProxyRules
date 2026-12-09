@@ -375,8 +375,10 @@ function Sync-MccRepository {
         Set-MccWork '获取远端 main，检查是否能安全快进本地仓库。'
         [void] (Invoke-MccGit $RepositoryRoot @('fetch', 'origin', 'main'))
         [void] (Invoke-MccGit $RepositoryRoot @('merge-base', '--is-ancestor', 'HEAD', 'origin/main'))
-        $changes = Invoke-MccGit $RepositoryRoot @('diff', '--name-only', 'HEAD', 'origin/main')
-        if ($changes -cne 'Rules/mcc_ip.list') { return '远端含其他变更或列表未更新，已跳过对齐' }
+        $changes = @((Invoke-MccGit $RepositoryRoot @('diff', '--name-only', 'HEAD', 'origin/main')) -split "`r?`n" | ForEach-Object { $_.Trim() } | Where-Object { $_ })
+        if (-not ($changes -contains 'Rules/mcc_ip.list') -or ($changes | Where-Object { $_ -cne 'Rules/mcc_ip.list' -and $_ -cne 'Rules/sing-box/mcc_ip.srs' })) {
+            return '远端含其他变更或列表未更新，已跳过对齐'
+        }
         $commits = Invoke-MccGit $RepositoryRoot @('log', '--format=%an%x09%s', 'HEAD..origin/main')
         foreach ($commit in ($commits -split "`n")) {
             if ($commit.TrimEnd("`r") -cne "github-actions[bot]`tchore: update confirmed MCC cache hosts") {
