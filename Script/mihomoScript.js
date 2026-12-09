@@ -4,7 +4,7 @@
  * 来源：最初基于 AIsouler/MyClash（commit 4861619be366c7bacabfed6d581bb8c450de1ca1），现由本项目独立维护。
  * 许可：MIT License；Copyright (c) 2026 dgn0md、AIsouler。
  *
- * 最新 Raw SHA-256：b3718cd6e00b1ae7472a70f291451801b76fc6c5b71cdd68aa4fa15b0e9b0a4f
+ * 最新 Raw SHA-256：7b44361cee8acfdd0be5c98ac71e30cd239f75df79ebfc5f3c13f1d76fc1a94c
  * Raw 脚本：https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Script/mihomoScript.js
  * CDN 脚本：https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Script/mihomoScript.cdn.js
  */
@@ -126,7 +126,7 @@ const dialerProxyName = 'Chain Relay';
 // 识别公告、面板和网址。该过滤优先于地区识别，避免带国家名的公告行进入地区组。
 // 保持为 Mihomo Go regexp 兼容语法（不使用 lookaround 或非捕获组）。
 const announcementFilter =
-  /(官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z]+(\/\S*)?)/i;
+  /(官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z]+(\/\S*)?)/i;
 
 // 定义全局软排除节点的正则表达式，用于排除非地区信息节点。
 const excludeFilter =

@@ -21,6 +21,39 @@ function runIntegrationTests(h, api, fx, loadScript, scriptFile) {
     h.assert(n.includes('🇯🇵 JAPAN-02'));
     h.assert(n.includes('🇸🇬 SG 01 | 新加坡'));
   });
+  h.test('节点过滤与标准化：含 GB 流量与到期信息节点不被误判为英国节点', () => {
+    const cfg = fx.minimalSubscription();
+    cfg.proxies.push(
+      {
+        name: '剩余流量：441.27 GB',
+        type: 'ss',
+        server: 'info1.example.com',
+        port: 443,
+        cipher: 'aes-256-gcm',
+        password: 'x',
+      },
+      {
+        name: '套餐到期：2026-12-31',
+        type: 'ss',
+        server: 'info2.example.com',
+        port: 443,
+        cipher: 'aes-256-gcm',
+        password: 'x',
+      },
+      {
+        name: 'Remaining: 100 GB',
+        type: 'ss',
+        server: 'info3.example.com',
+        port: 443,
+        cipher: 'aes-256-gcm',
+        password: 'x',
+      },
+    );
+    const out = api.main(cfg);
+    const n = proxyNames(out.proxies);
+    h.assert(!n.some((x) => /剩余流量|套餐到期|Remaining/i.test(x)), '不应包含带流量/到期信息节点');
+    h.assert(!groupByName(out['proxy-groups'], '🇬🇧 United Kingdom'), '不应因 GB 单位生成英国地区组');
+  });
   h.test('dialer-proxy 引用修复：重命名同步 / 存活保留 / 被过滤移除', () => {
     const out = api.main(fx.typicalSubscription());
     // 指向被重命名节点 → 引用同步更新

@@ -200,6 +200,8 @@ test('injectSingboxNodes classifies nodes, strips announcements/invisible chars,
   const sampleNodes = [
     { tag: '官网 https://example.com', type: 'shadowsocks', server: '192.0.2.1', server_port: 443 },
     { tag: '剩余流量: 99GB', type: 'shadowsocks', server: '192.0.2.2', server_port: 443 },
+    { tag: '剩余流量：441.27 GB', type: 'shadowsocks', server: '192.0.2.20', server_port: 443 },
+    { tag: '套餐到期：2026-12-31', type: 'shadowsocks', server: '192.0.2.21', server_port: 443 },
     { tag: 'H\u200BK 01 专线', type: 'shadowsocks', server: '192.0.2.3', server_port: 443 },
     { tag: 'US 01 洛杉矶 家宽', type: 'shadowsocks', server: '192.0.2.4', server_port: 443 },
     { tag: 'US 01 洛杉矶 家宽', type: 'shadowsocks', server: '192.0.2.5', server_port: 443 },
@@ -215,6 +217,10 @@ test('injectSingboxNodes classifies nodes, strips announcements/invisible chars,
   assert.ok(!tags.has(TEMPLATE_PLACEHOLDER));
   assert.ok(!tags.has('官网 https://example.com'));
   assert.ok(!tags.has('剩余流量: 99GB'));
+  assert.ok(!tags.has('剩余流量：441.27 GB'));
+  assert.ok(!tags.has('🇬🇧 剩余流量：441.27 GB'));
+  assert.ok(!tags.has('套餐到期：2026-12-31'));
+  assert.ok(!tags.has('🇬🇧 United Kingdom'));
   assert.ok(tags.has('🇭🇰 H\u200BK 01 专线'));
   assert.ok(tags.has('🇺🇸 US 01 洛杉矶 家宽'));
   assert.ok(tags.has('🇹🇼 台北 01 0.5x'));
