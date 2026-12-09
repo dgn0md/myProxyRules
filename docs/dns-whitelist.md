@@ -1,46 +1,36 @@
-# 国内 DNS 白名单维护原则
+# 🌐 DNS 分工与白名单
 
-与 [AGENTS.md](../AGENTS.md) 和 [开发原则](development-principles.md) 一同遵守。本页定义 Mihomo 的精确 DNS 解析分工、匹配顺序与维护红线。
+本页与 [开发原则](development-principles.md) 共同约束 Mihomo 的解析边界。DNS policy 与路由须分别验证。
 
-## 1. 解析器职责分工
+## 解析器分工
 
-| 解析器类别                                | 配置值                                                                                                                                 | 适用范围                                                                                                                                                                                                                    |
-| ----------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **启动解析**（`default-nameserver`）      | `https://223.5.5.5/dns-query#DIRECT&name-cert-verify=dns.alidns.com`<br>`https://1.12.12.12/dns-query#DIRECT&name-cert-verify=doh.pub` | 仅用于满足 Mihomo IP 字面量要求、解析加密 DoH 服务器域名；不作普通业务兜底。                                                                                                                                                |
-| **节点引导**（`proxy-server-nameserver`） | `https://dns.alidns.com/dns-query#DIRECT`<br>`https://doh.pub/dns-query#DIRECT`                                                        | 解析代理节点域名，避免代理启动前依赖境外 DNS。                                                                                                                                                                              |
-| **国内加密 DoH**（显式直连与白名单）      | 同上（阿里 / 腾讯 DoH `#DIRECT`）                                                                                                      | 常规的 `Direct` 域名/集合、大流量直连组（`Apple Bulk Direct` / `Microsoft Bulk Direct` / `Games Bulk Direct` / `PikPak Bulk Direct` 首项为 `Direct` 时）、`geolocation-cn`、13 组国内厂商 `AND NOT @!cn`、`+.cn`、`dns_domestic_cdn`、`Microsoft`/`FCM` 本地解析。 |
-| **服务组专属 DoH**                        | `https://cloudflare-dns.com/dns-query#<组名>`<br>`https://dns.google/dns-query#<组名>`                                                 | 代理服务组的显式域名与动态 rule-set 使用 HTTPS/TCP DoH。非下载/上传传输类 Apple 域名规则集统一使用 `Siri Ai/Apple Intelligence` 组。 |
-| **默认国外 DoH**（`nameserver`）          | 同上，出口为 `#Auto (ex CN%26HK)`（关闭该组时 `#Proxy`）                                                                      | 未命中上述 policy 的全部普通查询，以及仅因 `cn_ip` 等 IP 兜底直连的未知域名。                                                                                                                                               |
-| **安全 RCODE**                            | `rcode://success` / `rcode://name_error`                                                                                               | `rule-set:private`（严格模式 `rcode://success`）、`use-application-dns.net`、广告/HTTPDNS 与无可用候选的拒绝组（`rcode://name_error`）。                                                                                    |
+| 查询 | 默认解析方式 |
+| --- | --- |
+| 启动加密 DNS 端点 | 阿里/腾讯 IP DoH，仅用于引导解析。 |
+| 代理节点域名 | 阿里/腾讯 DoH `#DIRECT`，避免启动时依赖代理。 |
+| 显式直连、国内集合、默认直连的大流量组、`Microsoft` / `FCM` 指定集合 | 阿里/腾讯 DoH；大流量组改变首项时随目标组变化。 |
+| 代理服务组 | Cloudflare / Google HTTPS DoH，经对应策略组。 |
+| 非下载/上传传输类 Apple 域名 | 经 Siri 组；无合格候选时返回 `name_error`。 |
+| 其他查询 | Cloudflare / Google HTTPS DoH，经 `Auto (ex CN&HK)`；该组关闭时经 `Proxy`。 |
+| 私网 / 拦截 | 严格模式下 `private` 返回 `rcode://success`；广告、HTTPDNS 与浏览器 DoH 探测域按配置返回 `name_error`。 |
 
-## 2. 匹配优先级（自上而下）
+## 匹配顺序
 
-| 优先级 | `nameserver-policy` 区段                                                                                                                                                                                                  | 说明                                                                                                                                                                                                                                         |
-| ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1      | `use-application-dns.net`、`rule-set:private`                                                                                                                                                                             | 禁用浏览器 DoH 旁路并保护私网查询。                                                                                                                                                                                                          |
-| 2      | `apple_bulk_direct` → `apple_siri_domains` / `apple_icloud_content` / `apple_siri_regex` → `apple_proxy_custom` / `apple_tv` / `apple_media_regex` → `apple_proxy` → `category-ads-all` / `httpdns` | 与 `rules` 保持一致的域名优先级。`Block Proxy QUIC` 只参与 UDP/443 连接匹配。代理出口不支持 UDP 时的同匹配条件拒绝回退只影响连接，不改变 DNS policy。`Apple Bulk Direct` 随该组首项使用国内 DoH（默认 `Direct` 时），其余 Apple 域名规则跟随 Siri 组。 |
-| 3      | `microsoft_bulk_direct` / `overseas_games_bulk_direct` / `pikpak_bulk_direct` → 前置直连与明确服务集合（`synology`、`nvidia_cn`、`microsoft_cn`、`domestic_custom_domains`、各代理服务组及 `ai_custom`/`emby_custom` 等）→ `apple` / `apple_cdn_regex` | 保护各大流量数据面组（默认 `Direct` 时使用国内 DoH 就近调度 CDN，切线时跟随目标组）、海外服务专属解析出口及通用 `AppleProxy` 兜底（位于 `AdBlock` 之后、`dns_domestic_cdn` 与国内集合之前）。 |
-| 4      | `rule-set:dns_domestic_cdn` → `domestic_vendors`（汇总 13 组 `domestic AND NOT domestic_noncn`）→ `geolocation-cn` → `cn_tld`（`+.cn`）                                                                                   | `dns_domestic_cdn` 与 `geolocation-cn` 默认常驻；`domestic_vendors` 与 `cn_tld` 随 `Direct Domestic Services` 启停，避免抢占上方服务/广告。                                                                                                          |
-| 5      | `rule-set:category-stun` → `rule-set:geolocation-!cn` → 默认 `nameserver`                                                                                                                                                 | 其余海外公共 STUN 与海外域名走默认代理出口解析。                                                                                                                                                                                             |
+| 顺序 | 主要规则 |
+| --- | --- |
+| 1 | 私网与 `use-application-dns.net`。 |
+| 2 | Apple 大流量 → Siri → Apple 精确产品域 / Apple TV / Apple proxy → 广告 / HTTPDNS。 |
+| 3 | Microsoft、游戏、PikPak 大流量 → 前置直连与服务组 → 通用 Apple 兜底。 |
+| 4 | `dns_domestic_cdn` → 13 组国内厂商 `AND NOT @!cn` → `geolocation-cn` → `.cn`。 |
+| 5 | `category-stun` → `geolocation-!cn` → 默认解析器。 |
 
-## 3. 常驻白名单与专项例外
+`Direct Domestic Services` 控制国内厂商和 `.cn`，不控制常驻 `dns_domestic_cdn` / `geolocation-cn`，也不控制四个大流量组。海外子集只反映上游标注，不能证明剩余域名全部位于大陆。
 
-| 集合 / 例外                                                   | 范围与限制                                                                                                                                                                                                                                                                                                                                                             |
-| ------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `dns_domestic_cdn`                                            | Sukka `domestic_cdn` 小集合；前置直连路由（先于 `geolocation-!cn` 短路命中）与国内 DoH。不替换为通用 `cdn`/`domestic`。 |
-| `microsoft_bulk_direct`（`Rules/microsoft_bulk_direct.list`） | 仓库独立维护的微软纯下载数据面规则集（合并原 `dns_microsoft_cdn` 并补齐 Windows ISO / PRSS / Office C2R / `msdl` / Akamai CNAME）；优先于 `microsoft_cn` 与 `Microsoft` 进入 `Microsoft Bulk Direct`，排除 OneDrive/SharePoint 国际版、全局 Azure Blob、更新目录与认证域。DNS 跟随组首项（默认国内 DoH）。 |
-| `mcc_ip`（`Rules/mcc_ip.list`） | 仅针对已有目的 IP、无域名 TCP/80 的规则，不配置 DNS policy；详见 [Windows MCC 说明](mcc-ip.md)。 |
-| `overseas_games_bulk_direct`（`Rules/overseas_games_bulk_direct.list`） | 仓库独立维护的海外游戏纯下载数据面规则集（合并原 `game_platforms_download_cn` 并补齐 Steam / Xbox `.msixvc` / Epic / PlayStation / Blizzard / EA / Ubisoft / Rockstar / GOG / Riot 下载 CDN）；优先于 `microsoft_cn` / `Microsoft` / `Games` 进入 `Games Bulk Direct`，排除商店/社区/鉴权 API 与任天堂下载域。DNS 跟随组首项（默认国内 DoH）。 |
-| `pikpak_bulk_direct`（`Rules/pikpak_bulk_direct.list`） | 仓库独立维护的 PikPak 动态下载 CDN 子域规则集（`dl-*.mypikpak.*` / `dl-*.pikpakdrive.com`）；优先进入 `PikPak Bulk Direct`，严格保留控制域与地区校验域走 `PikPak` 代理组。DNS 跟随组首项（默认国内 DoH）。 |
-| `googlefcm_device` / `microsoft_365`                          | 连接分别沿用 `FCM` 和 `Microsoft` 的策略选择，DNS 使用阿里/腾讯 DoH。它们先于通用海外规则，覆盖官方列出的 Android 推送配套主机及 Microsoft 365 专用命名空间。 [FCM 网络要求](https://firebase.google.com/docs/cloud-messaging/network-configuration) · [Microsoft 365 全球端点](https://learn.microsoft.com/en-us/microsoft-365/enterprise/urls-and-ip-address-ranges) |
-| `apple_bulk_direct`（`Rules/apple_bulk_direct.list`） | 仓库独立维护的 OS / App Store / Apple TV / iTunes / Apple Music 下载域名、保守范围 iCloud 纯数据面（`blobstore.apple.com`、`p*-content`、`p*-uploadphotosws`、`p*-backupws`、`icloud-content.com` 区域分片机房节点 `<cc><city><num>`/`edge-*` 及 `cvws.icloud-content.com`/`cvws.apple-dns.net`）与全球/大陆 CDN CNAME 规则集，不加入 `fake-ip-filter`；DNS 跟随 `Apple Bulk Direct` 首项（默认 `Direct` 时使用阿里/腾讯 DoH 就近调度，若改选代理组则跟随目标组）。 [Apple 企业网络清单](https://support.apple.com/en-us/101555) |
-| 无合格 Siri 候选回退                                          | Siri 组无合格候选时，首项为 `Direct` 的 `Apple Bulk Direct` 仍使用国内 DoH，其余全部 Apple 域名规则集返回 `rcode://name_error`。 |
+## 🔒 维护边界
 
-## 4. 维护红线
+- 不配置通用 `direct-nameserver`；仅因 IP 兜底直连的域名不自动切换国内 DNS，国外解析失败不静默回退国内 DNS。
+- 严格模式拒绝生成配置中的明文 DNS、`system` / `dhcp` 和跳过证书校验；不继承机场 DNS 设置。
+- 清理 provider 时同时检查 `rules`、`fake-ip-filter`、`nameserver-policy` 和内联依赖。
+- 接管 TCP/UDP 53、拒绝 853 DoT/DoQ 并处理浏览器 DoH 探测；这不证明所有设备流量已接管或“零 DNS 泄漏”。DoH 提供商仍可看到查询域名。
 
-- **严禁扩大默认国内解析**：不配置 `direct-nameserver`；通用 `cn`、`douyin`、整家厂商、公共云大集合或仅靠 `cn_ip` 直连的查询均不自动授权国内 DNS；国外解析失败不回退国内 DNS。
-- **严格加密与隔离**：严格模式下拒绝 `system`/`dhcp`/明文/跳过证书校验；机场 DNS 设置不得进入输出。
-- **保留 DNS 专用依赖**：清理未用 provider 时必须同时扫描 `rules` 与 `dns`（含 `fake-ip-filter` 与 `nameserver-policy` 及内联依赖）。
-- **诚实表述边界**：DoH 仍向对应服务商披露查询域名；缓存、Fake-IP 与 `no-resolve` 均不能作为“零 DNS 泄漏”证明。
-
-关联文档：[规则来源说明](rule-sources.md) · [验证说明](validation.md) · [测试说明](../Test/README.md)
+详见 [Apple 路由](apple-routing.md) · [规则来源](rule-sources.md) · [验证说明](validation.md)。

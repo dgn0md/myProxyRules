@@ -1,66 +1,40 @@
 # myProxyRules
 
-myProxyRules 专注 **Mihomo**，提供全量覆写脚本和静态配置。项目最初基于 [AIsouler/MyClash](https://github.com/AIsouler/MyClash/commit/4861619be366c7bacabfed6d581bb8c450de1ca1)，现独立维护演进，不与其同步。
+面向 **Mihomo** 的全量覆写脚本与静态配置：按服务选择出口，让 DNS 跟随分流，并为大文件传输提供独立直连选择。
 
-贡献与维护前请先阅读 [仓库维护约定](AGENTS.md)。
+## ✨ 功能一览
 
-## 项目重点
+| 功能 | 默认行为 | 了解更多 |
+| --- | --- | --- |
+| 🍎 Apple 精细分流 | 下载、Siri / Apple Intelligence、其他 Apple 服务分组；Siri 无合格出口时拒绝 | [Apple 路由](docs/apple-routing.md) |
+| 📦 大流量传输 | Apple、Microsoft、海外游戏、PikPak 四组分别控制，默认直连 | [功能与默认值](docs/feature-matrix.md) |
+| 🌐 DNS 跟随出口 | 国内白名单走阿里/腾讯 DoH；代理服务跟随策略组；默认使用境外加密 DNS | [DNS 分工](docs/dns-whitelist.md) |
+| 🧭 动态服务分流 | 国内厂商排除上游标注的海外子集；Google、AI、GitHub 等服务独立选线 | [规则来源](docs/rule-sources.md) |
+| 🧹 节点整理 | 过滤公告、补旗、去重，按地区、倍率与家宽分类；机场配置只接管节点 | [功能与默认值](docs/feature-matrix.md) |
+| 🪟 Windows 下载 | 经确认的 MCC 缓存 IP 可进入 Microsoft 大流量组 | [MCC 向导](docs/mcc-ip.md) |
 
-- **Apple 精细分流**：面向外区 Apple ID 并避免大陆定位识别，按功能拆分为 `Apple Bulk Direct`（通过 [Rules/apple_bulk_direct.list](Rules/apple_bulk_direct.list) 模块化维护 OS/App Store/Apple TV/iTunes/Apple Music 大文件下载、iCloud 照片/Drive/备份纯数据面（含区域 `icloud-content.com` 分片节点与 `cvws`）及全球/大陆 CDN CNAME，默认 `Direct` 且使用国内 DoH 就近调度）、`Siri Ai/Apple Intelligence`（Siri、Apple Intelligence、PCC 与中继/配置端点，默认 `🇺🇸 United States`，无合格地区候选时拒绝）和 `AppleProxy`（产品入口、动态集合、通用 `apple` 兜底与 `apple_ip`，默认 `🇺🇸 United States` 且可选 `Direct`）。非下载/上传传输类 Apple 域名规则集统一使用 Siri 组的 DNS 出口；切换国区 Apple ID 或使用云上贵州时请直接切为客户端「直连模式」。详见 [Apple 路由说明](docs/apple-routing.md)。
-- **DNS 与分流出口联动**：国内白名单、国内厂商集合和常规直连域名走阿里/腾讯 DoH；代理服务的 DNS 查询经对应策略组出口解析；其余默认走 Cloudflare 与 Google 的 HTTPS/TCP DoH。不配置通用 `direct-nameserver`，严格模式下拒绝明文 DNS 与静默降级。详见 [国内 DNS 白名单原则](docs/dns-whitelist.md)。
-- **机场配置只接管节点**：覆写或本地展开订阅时只读取并标准化节点信息（含按条件改写节点 hosts），机场的 DNS、路由、策略组与控制面设置全部丢弃并由脚本重建。
-- **单一功能源，自动构建**：`Script/mihomoScript.js` 是唯一功能源；GitHub Actions 自动验证并生成 Mihomo 静态 YAML 与 CDN 副本。
-- **默认最小暴露面**：发布配置默认不开启外部控制 API、不自动下载 Web 面板，目标配置仅含示例订阅占位符。
+## 🚀 开始使用
 
-## 常规能力
+| 方式 | 下载 | 如何使用 |
+| --- | --- | --- |
+| 脚本覆写 | [Raw](https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Script/mihomoScript.js) · [CDN](https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Script/mihomoScript.cdn.js) | 在支持 `main(config)` 的 Mihomo 客户端导入脚本，覆写包含节点的订阅。 |
+| 静态配置 | [Raw](https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Config/mihomoConfig.yaml) · [CDN](https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Config/mihomoConfig.cdn.yaml) | 填写 `proxy-providers.Subscription.url` 后导入；内核直接更新订阅。 |
 
-| 能力类别               | 默认行为与说明                                                                                                                                                                                                                                                                                                                                                                                                     |
-| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **节点整理与分类**     | 自动清理公告/信息行、处理零宽字符、补全地区国旗、去重并修复 `dialer-proxy`；按名称归类为 **26 个地区组**（国旗 + 英文地区名）、**`Low Rate` / `High Rate` 倍率组** 与 **`Residential` 家宽组**。 |
-| **自动选路与默认出口** | 提供 `Auto (ex CN&HK)`（排除大陆/香港，保留台湾）作为 `Proxy` 优选；`GLOBAL`、`Google`、`AI`、`TikTok`、`Meta`、`AppleProxy` 与 Siri 组默认优先选 `🇺🇸 United States`；`Microsoft`、`FCM` 默认走 `Proxy`。 |
-| **常见服务分流**       | 内置 Google、AI、YouTube、GitHub、Microsoft、Telegram、Games、TikTok、Twitter、Meta、Line、Netflix、Emby、PikPak、BT/PT、Spotify、Crypto、PayPal、Patreon、EHentai 等独立策略组。基于动态规则集分流，另补充官方公布的专用端点。[规则来源](docs/rule-sources.md) |
-| **国内直连与大流量直连** | 13 组国内核心厂商通过 `AND NOT @!cn` 排除海外子集后直连；配合 `geolocation-cn`、`.cn` 后缀、国内 CDN 白名单，以及独立可切线的 `Apple Bulk Direct`、`Microsoft Bulk Direct`、`Games Bulk Direct`、`PikPak Bulk Direct` 模块（仓库 `Rules/*_bulk_direct.list` 单独维护），兼顾下载速度与控制域代理边界。 |
-| **广告与安全拦截**     | `AdBlock` 拦截 `category-ads-all` 与 `httpdns`；默认接管 DNS 53、拦截外部 DoT/DoQ（853 端口）并禁用浏览器内置 DoH 旁路；默认开启 B 站 PCDN 屏蔽（`Block PCDN`）。 |
-| **协议与 IP 规则**     | TUN 默认 `mips` 栈并开启 HTTP/TLS/QUIC 域名嗅探（`Domain Sniffing`）。`Block Proxy QUIC` 默认关闭，放行支持 UDP 的代理目标 UDP/443（遇到不支持 UDP 的出口仍按原匹配条件拒绝 UDP/443，避免请求继续落到后续直连规则）；开启后拒绝代理目标的 UDP/443（含 Siri），并保留国内和显式直连例外。STUN 通过 `category-stun` 动态分流。`apple_ip`、私网 IP、常用代理服务 IP 与末端 `cn_ip` 均带 `no-resolve`，避免 Fake-IP 下额外本地解析。 [Apple 分流](docs/apple-routing.md) |
-| **可选扩展配置**       | 支持自定义节点（`Custom Nodes`）与链式代理（`Chain Proxy`：`Chain Relay` / `Chain Exit`）、IPv4/IPv6 偏好、`Hide Manual Region Groups` 等开关，详见 [功能目录](docs/feature-matrix.md)。 |
+脚本覆写会处理实际节点及符合条件的节点 hosts；静态 provider 无法在构建期读取远端节点名或机场 hosts。需要本地展开时，见[配置模式](docs/feature-matrix.md#配置模式)。规则 provider 每 24 小时更新；脚本和配置由 GitHub Actions 验证并生成。
 
-Windows 商店或系统更新若直接访问 MCC 缓存 IP，可按 [Windows MCC 采集与同步](docs/mcc-ip.md) 使用无参数向导。确认后的地址并入 `Microsoft Bulk Direct`，共享和重分配风险需逐批判断。
+> 国区 Apple ID 或云上贵州场景，请在客户端切换直连模式。地区标签按节点名称识别，不代表实际出口位置；代理和 DNS 规则也不能保证账号资格、所有设备流量接管或“零泄漏”。
 
-## 下载入口
+## 📚 文档
 
-### Mihomo
+| 用户指南 | 开发与维护 |
+| --- | --- |
+| [功能与默认值](docs/feature-matrix.md) · [Apple 路由](docs/apple-routing.md) | [开发原则](docs/development-principles.md) · [验证说明](docs/validation.md) |
+| [DNS 分工](docs/dns-whitelist.md) · [MCC 向导](docs/mcc-ip.md) | [规则来源](docs/rule-sources.md) · [测试说明](Test/README.md) |
 
-| 产物                  | Raw 下载                                                                                                 | CDN 下载                                                                                                   |
-| --------------------- | -------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| Mihomo 全量覆写脚本   | [mihomoScript.js](https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Script/mihomoScript.js)     | [mihomoScript.cdn.js](https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Script/mihomoScript.cdn.js)     |
-| Mihomo 全量静态配置   | [mihomoConfig.yaml](https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Config/mihomoConfig.yaml) | [mihomoConfig.cdn.yaml](https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Config/mihomoConfig.cdn.yaml) |
+贡献前请阅读 [仓库维护约定](AGENTS.md)。
 
-## 快速使用
+## 📜 来源与许可
 
-- **覆写脚本模式（推荐）**：支持 `main(config)` 的 Mihomo 客户端直接导入 `mihomoScript.js`（或 CDN 版）即可自动处理订阅节点并生成完整配置。
-- **静态配置模式**：下载 `mihomoConfig.yaml` 并填写 `proxy-providers.Subscription.url` 后导入 Mihomo；静态 provider 由内核直接拉取订阅，无法读取机场私有 DNS、hosts 或在构建期处理动态节点名称。需要完整节点展开时，请使用本地 `--subscription` 展开模式（见 [功能目录](docs/feature-matrix.md)）。
-- **自动更新**：客户端规则集由 HTTP provider 每 24 小时直接拉取上游；脚本与配置产物由 GitHub Actions 在通过行为与 Mihomo 原生校验后自动同步。
+代码最初基于 [AIsouler/MyClash](https://github.com/AIsouler/MyClash/commit/4861619be366c7bacabfed6d581bb8c450de1ca1)，现独立维护；版权与 MIT 许可见 [LICENSE](LICENSE) 和 [上游许可证](docs/upstream/LICENSE)。
 
-## 边界说明
-
-- 地区分组仅按节点名称筛选候选，不代表公网出口真实所在地；Apple 共享域名不改变账号地区、设备资格或服务端策略。
-- 严格加密 DNS、Fake-IP 与 `no-resolve` 描述的是生成配置的行为边界，不能作为“零 DNS 泄漏”证明，也不代表所有设备流量均已进入 TUN。
-- 单元测试与离线原生校验基于合成节点与公开规则快照，不替代真机网络实测。
-
-## 文档与开发
-
-| 文档                                           | 内容                                                                                   |
-| ---------------------------------------------- | -------------------------------------------------------------------------------------- |
-| [功能目录](docs/feature-matrix.md)             | 全部脚本开关、默认值、静态 provider 与本地展开模式说明                                 |
-| [Windows MCC 缓存 IP](docs/mcc-ip.md) | 首次安装、逐批确认同步、路由与共享 IP 风险 |
-| [Apple 路由说明](docs/apple-routing.md)        | `Apple Bulk Direct`、Siri/PCC、`AppleProxy` 边界与 DNS 策略                               |
-| [国内 DNS 白名单原则](docs/dns-whitelist.md)   | DNS 解析器分工、匹配优先级与维护边界                                                   |
-| [规则来源说明](docs/rule-sources.md)           | 上游规则集来源、厂商模块覆盖关系与依赖优先级                                           |
-| [开发与验证说明](docs/validation.md)           | 本地工具链（Node 24.19.0 / npm 11.17.0）、`test` / `check` / `native:check` 与诊断命令 |
-| [节点处理测试](Test/README.md)                 | 节点过滤、标准化与 hosts 改写测试说明                                                  |
-
-## 来源与许可
-
-本项目包含基于 AIsouler/MyClash 的代码；原作者 AIsouler 的版权声明与 MIT 许可保留在 [LICENSE](LICENSE)，上游原许可证另见 [docs/upstream/LICENSE](docs/upstream/LICENSE)。
-
-策略组和地区图标使用本仓库 [Icons/svg](Icons/svg) 中的 SVG，通过本仓库 CDN 地址引用。图标来自 [aaANDkk / Qure-Style-SVG](https://github.com/aaANDkk/Qure_Style_SVG)，由计划任务每周同步该图标库；当前上游提交记录在 [REVISION](Icons/upstream/REVISION)。图标集包含多种来源，Qure 参考及重绘素材需保留 Koolson/Qure 署名，仅供学习交流，不用于商业盈利；具体来源、版权和许可见随附的[第三方说明](Icons/upstream/THIRD_PARTY_NOTICES.md)及[许可文本](Icons/upstream/licenses/)。各品牌名称和标志归其权利人所有。本项目代码的 MIT 许可不取代图标各自的许可。
+策略组及地区图标来自 [Qure-Style-SVG](https://github.com/aaANDkk/Qure_Style_SVG)，由计划任务同步；上游版本见 [REVISION](Icons/upstream/REVISION)。图标集包含多种来源，Qure 参考及重绘素材保留 Koolson/Qure 署名，仅供学习交流，不用于商业盈利；详见[第三方说明](Icons/upstream/THIRD_PARTY_NOTICES.md)及[许可文本](Icons/upstream/licenses/)。品牌名称及标志归各自权利人所有，代码许可不取代图标许可。
