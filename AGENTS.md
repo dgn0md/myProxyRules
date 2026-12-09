@@ -7,15 +7,15 @@
 | 约束项 | 约定 |
 | --- | --- |
 | **独立维护与署名** | `myProxyRules` 独立演进，不与 MyClash 同步。最初基于 AIsouler/MyClash（`4861619be366c7bacabfed6d581bb8c450de1ca1`），保留来源与版权声明。`docs/upstream/icon-guidelines.md` 仅为历史资料。 |
-| **唯一功能源** | `Script/mihomoScript.js` 是 Mihomo 唯一功能源；全仓采用单一全量精细分流架构。YAML 中的 `x-myProxyRules` 仅供构建工具读取，Mihomo 内核不执行。 |
-| **自动化构建** | Mihomo Raw/CDN YAML 由 GitHub Actions 校验通过后生成；各产物保留各自 Raw/CDN SHA-256。 |
+| **唯一功能源** | `Script/mihomoScript.js` 是 Mihomo 唯一功能源，也是策略开关、分组目录、正则与路由顺序的单一定义源；全仓采用单一全量精细分流架构。YAML 中的 `x-myProxyRules` 仅供构建工具读取，Mihomo 内核不执行。 |
+| **自动化构建** | Mihomo Raw/CDN YAML、`Rules/sing-box/*.srs` 二进制规则集与 `sing-box 1.12+` Raw/CDN 模板及 Sub-Store 副本均由校验门禁通过后生成；Mihomo 产物保留各自 Raw/CDN SHA-256。 |
 | **图标规范** | 策略组与地区图标引用 `Icons/svg` 中 Qure-Style-SVG 原始 SVG，不修改素材；同步时保留版权声明、不删除被引用的图标，不补回 CDN 域名直连规则。 |
 
 ## 2. 模块化与规则集边界
 
 | 原则 | 要求 |
 | --- | --- |
-| **动态集合优先** | 优先核查并复用 Bett Rules / Sukka / Blackmatrix7 等现有上游；不为漏匹配业务域名或测试页逐个打补丁。所有仓库独立维护的自定义域名、关键字与 CDN/CNAME 正则均模块化存放在 `Rules/*.list` 并通过 `rule-providers` 引用（不再引用第三方 `apple_cn`）；仅运行时动态聚合规则（`domestic_cn`、`block_foreign_quic`）保留内联。 |
+| **动态集合优先** | 优先核查并复用 Bett Rules / Sukka / Blackmatrix7 等现有上游；不为漏匹配业务域名或测试页逐个打补丁。所有仓库独立维护的自定义域名、关键字与 CDN/CNAME 正则均模块化存放在 `Rules/*.list` 并通过 `rule-providers` 引用（不再引用第三方 `apple_cn`），sing-box 版统一由 `Rules/*.list` 自动编译为 `Rules/sing-box/*.srs`；仅运行时动态聚合规则（`domestic_cn`、`block_foreign_quic`）保留内联（sing-box 版用原生 `logical` 规则表达）。 |
 | **完善现有规则** | 根据实测域名调整分流时，优先完善现有分流脚本、规则集或正则，在明确且安全的边界内覆盖相关域名；除非确有必要，不为单个域名单独新增脚本或正则。新增或扩大例外仍须满足范围、优先级和回归要求。 |
 | **统一开关** | `geolocation-cn` 与 `domestic_cn`（`cn AND NOT category-cn-expat AND NOT geolocation-!cn`，已含 `+.cn`）统一受 `Direct Domestic Services`（兼容旧别名 `国内服务优先直连`）控制（与 Apple 分流完全解绑），不增加单厂商开关；`dns_domestic_cdn` 默认启用并保持自身边界；`Apple Bulk`、`Microsoft Bulk`、`Games Bulk`、`PikPak Bulk` 四组纯数据面大流量直连组各自受同名独立开关控制，默认启用且首项为 `Direct`。 |
 | **客户端直连更新** | 客户端通过 HTTP provider 每 `86400s` 直接更新上游；仓库不筛选、合并或重发布上游成员清单。`mcc_ip` 是经用户逐批确认的自维护公网 IPv4 例外；原生校验快照仅留在忽略目录，不进入发布产物。 |
@@ -70,7 +70,7 @@
 
 | 约束项 | 要求 |
 | --- | --- |
-| **文档同步** | 修改功能、默认值、组名或 DNS/路由行为时，同步检查 `README.md`、`docs/apple-routing.md`、`docs/dns-whitelist.md`、`docs/feature-matrix.md`、`docs/rule-sources.md`、`docs/validation.md`、`Test/README.md`。 |
+| **文档同步** | 修改功能、默认值、组名或 DNS/路由行为时，同步检查 `README.md`、`docs/sing-box.md`、`docs/apple-routing.md`、`docs/dns-whitelist.md`、`docs/feature-matrix.md`、`docs/rule-sources.md`、`docs/validation.md`、`Test/README.md`。 |
 | **严谨表述** | 区分静态 provider 与 `--subscription` 本地展开模式；不将单测/配置解析描述为实机抓包或 Apple 服务可用性实测；缓存/Fake-IP/DoH/`no-resolve` 均不作为“零泄漏”证明。 |
 | **隐私红线** | 不得提交机场链接、密码、真实节点、设备日志、出口 IP、缓存或运行证据；测试样本只从公开快照提取并留在忽略目录。唯一例外是用户逐批确认公开的 MCC 公网 IPv4 /32，可写入 `Rules/mcc_ip.list`；不得附带下载链接、设备或任务标识、流量计数、对等节点或其他运行数据。 |
 | **推送前必过门禁** | 每次推送前须在最终提交上依次通过 `./tools/npmw test`、`./tools/npmw run check`、`./tools/npmw run native:check`（验证后若再改动须重跑）。 |

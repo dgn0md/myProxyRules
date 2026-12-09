@@ -30,7 +30,7 @@ Apple 流量按传输用途、Siri 与产品服务分别处理。路由配置不
 
 Siri 精确域与 CNAME 由 [`apple_siri_domains.list`](../Rules/apple_siri_domains.list)、[`apple_icloud_content.list`](../Rules/apple_icloud_content.list) 和 [`apple_siri_regex.list`](../Rules/apple_siri_regex.list) 维护，包含 `gateway.icloud.com`、`setup.icloud.com`、`api-siri-prod.apple.com`、`gateway.fe*.apple-dns.net` 等范围。
 
-产品入口与通用兜底使用 [`apple_proxy_custom.list`](../Rules/apple_proxy_custom.list)、上游 `apple` 集合及 [`apple_cdn_regex.list`](../Rules/apple_cdn_regex.list)。完整匹配以规则文件和上游集合为准。
+产品入口与通用兜底使用 [`apple_proxy_custom.list`](../Rules/apple_proxy_custom.list)、上游 `apple` 集合及 [`apple_cdn_regex.list`](../Rules/apple_cdn_regex.list)（Mihomo 版另含上游 `AppleProxy.yaml`）。完整匹配以规则文件和上游集合为准。
 
 ## DNS、Fake-IP 与优先级
 

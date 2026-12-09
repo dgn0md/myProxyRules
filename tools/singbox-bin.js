@@ -1,0 +1,108 @@
+'use strict';
+
+const fs = require('node:fs');
+const path = require('node:path');
+const { createHash } = require('node:crypto');
+const { spawnSync } = require('node:child_process');
+
+const ROOT = path.resolve(__dirname, '..');
+const LOCK_PATH = path.join(__dirname, 'sing-box.lock.json');
+const LOCAL = path.join(ROOT, '.local');
+const ARCHIVE_DIR = path.join(LOCAL, 'native', 'downloads');
+
+function loadLock() {
+  return JSON.parse(fs.readFileSync(LOCK_PATH, 'utf8'));
+}
+
+function sha256(bytes) {
+  return createHash('sha256').update(bytes).digest('hex');
+}
+
+function singBoxPaths(lock = loadLock()) {
+  const platform = `${process.platform}-${process.arch}`;
+  const spec = lock.platforms[platform];
+  const nativeDir = path.join(LOCAL, 'native', 'sing-box', `v${lock.version}`);
+  return {
+    lock,
+    platform,
+    spec,
+    nativeDir,
+    binPath: path.join(nativeDir, 'sing-box'),
+  };
+}
+
+function hasPinnedVersion(binPath, version) {
+  if (!fs.existsSync(binPath)) return false;
+  const result = spawnSync(binPath, ['version'], { encoding: 'utf8', timeout: 10000 });
+  return result.status === 0 && ((result.stdout || '') + (result.stderr || '')).includes(version);
+}
+
+function extractBinaryFromArchive(archivePath, archiveName) {
+  const tmpBase = path.join(LOCAL, 'tmp');
+  fs.mkdirSync(tmpBase, { recursive: true });
+  const tempDir = fs.mkdtempSync(path.join(tmpBase, 'sb-extract-'));
+  try {
+    const innerDir = archiveName.replace(/\.tar\.gz$/, '');
+    const member = `${innerDir}/sing-box`;
+    const result = spawnSync('tar', ['-xzf', archivePath, '-C', tempDir, member], {
+      encoding: 'utf8',
+      timeout: 30000,
+    });
+    if (result.status !== 0) {
+      throw new Error(`解压 sing-box 归档失败：${result.stderr || result.stdout || result.status}`);
+    }
+    return fs.readFileSync(path.join(tempDir, member));
+  } finally {
+    fs.rmSync(tempDir, { recursive: true, force: true });
+  }
+}
+
+async function ensureSingBox() {
+  const { lock, platform, spec, nativeDir, binPath } = singBoxPaths();
+  if (!spec) throw new Error(`项目本地 sing-box 校验暂不支持 ${platform}。`);
+  fs.mkdirSync(ARCHIVE_DIR, { recursive: true });
+  const archivePath = path.join(ARCHIVE_DIR, spec.archive);
+
+  let verifiedArchive = false;
+  if (fs.existsSync(archivePath)) {
+    const existingArchive = fs.readFileSync(archivePath);
+    if (sha256(existingArchive) === spec.sha256) {
+      verifiedArchive = true;
+    } else {
+      fs.rmSync(archivePath);
+    }
+  }
+
+  if (!verifiedArchive) {
+    const url = `${lock.release}/${spec.archive}`;
+    console.log(`下载并校验项目固定的 sing-box v${lock.version}...`);
+    const response = await fetch(url, { signal: AbortSignal.timeout(120000) });
+    if (!response.ok) throw new Error(`sing-box 下载失败：HTTP ${response.status}`);
+    const archiveBytes = Buffer.from(await response.arrayBuffer());
+    if (sha256(archiveBytes) !== spec.sha256) throw new Error('sing-box 归档 SHA-256 不匹配。');
+    fs.writeFileSync(archivePath, archiveBytes);
+  }
+
+  const expectedBinary = extractBinaryFromArchive(archivePath, spec.archive);
+  const expectedBinSha = sha256(expectedBinary);
+
+  if (
+    fs.existsSync(binPath) &&
+    sha256(fs.readFileSync(binPath)) === expectedBinSha &&
+    hasPinnedVersion(binPath, lock.version)
+  ) {
+    return binPath;
+  }
+
+  fs.mkdirSync(nativeDir, { recursive: true });
+  const tempBin = `${binPath}.tmp`;
+  fs.writeFileSync(tempBin, expectedBinary, { mode: 0o755 });
+  fs.chmodSync(tempBin, 0o755);
+  fs.renameSync(tempBin, binPath);
+  if (!hasPinnedVersion(binPath, lock.version)) {
+    throw new Error(`sing-box v${lock.version} 二进制校验失败。`);
+  }
+  return binPath;
+}
+
+module.exports = { ensureSingBox, loadLock, sha256, singBoxPaths };

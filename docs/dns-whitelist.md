@@ -2,7 +2,7 @@
 
 [文档首页](../README.md) / DNS 分工与白名单
 
-Mihomo 的路由规则决定连接走向，`nameserver-policy` 决定匹配域名使用的解析器。两者需要分别检查；相同域名的解析结果与实际连接出口也可能受 Fake-IP 和客户端环境影响。
+Mihomo 的路由规则决定连接走向，`nameserver-policy` 决定匹配域名使用的解析器。sing-box（1.12+）模板采用同构混合模式：直连集、`apple_siri_*`、`fakeip_filter` 与非 `A`/`AAAA`（如 `HTTPS` Type 65 / `SVCB`）查询严格命中对应加密 DoH 或 `predefined` 应答，其余代理 `A`/`AAAA` 经 `dns_fakeip` 由目标出口远端解析；详见 [sing-box 指南](sing-box.md)。两者需要分别检查；相同域名的解析结果与实际连接出口也可能受 Fake-IP 和客户端环境影响。
 
 ## 解析器分工
 

@@ -12,7 +12,12 @@ const SCRIPT = path.join(ROOT, 'Script/mihomoScript.js');
 const EXPORT_SUFFIX = `
 ;globalThis.api = {
   main, ruleOptionsEnable, customNodes, regionDefinitions, rateRegionDefinitions,
-  homeRegionDefinitions, announcementFilter, excludeFilter, groupBaseOption, healthCheckExpectedStatus, nodeIpPreference
+  homeRegionDefinitions, announcementFilter, excludeFilter, groupBaseOption, healthCheckExpectedStatus, nodeIpPreference,
+  bulkServiceSpecs, serviceSpecs, appleSpecs, appleGeneralProviders, baseRuleProviders,
+  domesticPrefixRules, autoGroup, siriGroup, appleProxyGroup, appleBulkGroup,
+  microsoftBulkGroup, gamesBulkGroup, pikpakBulkGroup, usGroup, autoExcludeRegex,
+  serviceRegionNames, directProxies, dialerProxyName, displayOrder, baseGroupSpecs,
+  excludedServiceRegionNames, invisibleCharsRegex, flagRegex
 };`;
 let compiled = null;
 
@@ -327,7 +332,7 @@ function cli(args) {
     console.log(`Generated ${output}`);
   }
 }
-module.exports = { load, build };
+module.exports = { load, build, applySettings };
 if (require.main === module) {
   try {
     cli(process.argv.slice(2));

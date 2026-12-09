@@ -2,7 +2,7 @@
 
 [文档首页](../README.md) / 功能与默认值
 
-本页说明策略组的默认选择、主要开关和配置生成方式。分流功能以 [`Script/mihomoScript.js`](../Script/mihomoScript.js) 为准；静态 YAML 由同一脚本生成。
+本页说明策略组的默认选择、主要开关和配置生成方式。分流功能以 [`Script/mihomoScript.js`](../Script/mihomoScript.js) 为准；Mihomo 静态 YAML 与 [sing-box 全平台模板](sing-box.md)均由同一功能定义生成。
 
 ## 默认策略
 

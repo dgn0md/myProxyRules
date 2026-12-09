@@ -1,0 +1,14 @@
+{
+  "version": "1.14.8",
+  "release": "https://github.com/SagerNet/sing-box/releases/download/v1.14.8",
+  "platforms": {
+    "darwin-arm64": {
+      "archive": "sing-box-1.14.8-darwin-arm64.tar.gz",
+      "sha256": "89026ec3dc441b8d0c78f2ca80c7d01629e89b389324eec21d1273902ce564f6"
+    },
+    "linux-x64": {
+      "archive": "sing-box-1.14.8-linux-amd64.tar.gz",
+      "sha256": "6e8f1df4be5a483351e55a2e6ab24e21b7a2c804d2d787a7899c7a969ee9f9b7"
+    }
+  }
+}

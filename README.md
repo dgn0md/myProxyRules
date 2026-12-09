@@ -1,17 +1,18 @@
 # myProxyRules
 
-面向 Mihomo 的全量覆写与分流配置。项目按服务选择出口，为 DNS 配置对应的解析路径，并将适合大文件传输的流量交给独立策略组。
+面向 Mihomo 与 sing-box 的全量覆写与分流配置。项目按服务选择出口，为 DNS 配置对应的解析路径，并将适合大文件传输的流量交给独立策略组。
 
-[开始使用](#开始使用) · [功能与默认值](docs/feature-matrix.md) · [Apple 路由](docs/apple-routing.md) · [DNS 分工](docs/dns-whitelist.md) · [开发与验证](docs/validation.md)
+[开始使用](#开始使用) · [sing-box 全平台指南](docs/sing-box.md) · [功能与默认值](docs/feature-matrix.md) · [Apple 路由](docs/apple-routing.md) · [DNS 分工](docs/dns-whitelist.md) · [开发与验证](docs/validation.md)
 
 ---
 
 ## 选择接入方式
 
-| 方式         | 适用场景                                                                        | 入口                                                                                                                                                                                            |
-| ------------ | ------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **脚本覆写** | 客户端支持执行 `main(config)`，需要处理订阅中的实际节点及符合条件的节点 hosts。 | [Raw 脚本](https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Script/mihomoScript.js) · [CDN 脚本](https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Script/mihomoScript.cdn.js)     |
-| **静态配置** | 使用 Mihomo 通过 HTTP provider 拉取节点订阅。                                   | [Raw 配置](https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Config/mihomoConfig.yaml) · [CDN 配置](https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Config/mihomoConfig.cdn.yaml) |
+| 方式                | 适用场景                                                                         | 入口                                                                                                                                                                                             |
+| ------------------- | -------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Mihomo 脚本覆写** | 客户端支持执行 `main(config)`，需要处理订阅中的实际节点及符合条件的节点 hosts。  | [Raw 脚本](https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Script/mihomoScript.js) · [CDN 脚本](https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Script/mihomoScript.cdn.js)     |
+| **Mihomo 静态配置** | 使用 Mihomo 通过 HTTP provider 拉取节点订阅。                                    | [Raw 配置](https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Config/mihomoConfig.yaml) · [CDN 配置](https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Config/mihomoConfig.cdn.yaml) |
+| **sing-box 全平台** | iOS/iPadOS (SFI)、macOS (SFM/CLI)、Windows/Android，通过 Sub-Store 注入节点。   | [Raw 模板](https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Config/singboxTemplate.json) · [Sub-Store 脚本](https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Script/substoreSingbox.js)（[CDN 模板](https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Config/singboxTemplate.cdn.json) · [CDN 脚本](https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Script/substoreSingbox.cdn.js)） |
 
 两种方式共享同一套分流功能，但节点处理能力不同。需要在本地将订阅展开为完整配置时，参见[配置模式](docs/feature-matrix.md#配置模式)。
 
@@ -47,6 +48,7 @@
 
 **使用与配置**
 
+- [sing-box 全平台适配](docs/sing-box.md)：iOS / iPadOS / macOS / Windows 模板、Sub-Store 参数与 `.srs` 规则集。
 - [功能与默认值](docs/feature-matrix.md)：策略组、开关和三种配置模式。
 - [Apple 路由](docs/apple-routing.md)：传输、Siri 和产品服务的分流边界。
 - [DNS 分工与白名单](docs/dns-whitelist.md)：解析器、匹配顺序和安全边界。

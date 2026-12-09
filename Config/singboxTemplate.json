@@ -1,0 +1,3454 @@
+{
+  "log": {
+    "level": "info",
+    "timestamp": true
+  },
+  "experimental": {
+    "cache_file": {
+      "enabled": true,
+      "store_fakeip": true
+    }
+  },
+  "dns": {
+    "servers": [
+      {
+        "tag": "dns_cn",
+        "type": "https",
+        "server": "223.5.5.5",
+        "path": "/dns-query",
+        "tls": {
+          "enabled": true,
+          "server_name": "dns.alidns.com"
+        }
+      },
+      {
+        "tag": "dns_fakeip",
+        "type": "fakeip",
+        "inet4_range": "198.18.0.0/15",
+        "inet6_range": "2001:2::/48"
+      },
+      {
+        "tag": "dns_default",
+        "type": "https",
+        "server": "1.1.1.1",
+        "path": "/dns-query",
+        "tls": {
+          "enabled": true,
+          "server_name": "cloudflare-dns.com"
+        },
+        "detour": "Auto (ex CN&HK)"
+      },
+      {
+        "tag": "dns_proxy",
+        "type": "https",
+        "server": "1.1.1.1",
+        "path": "/dns-query",
+        "tls": {
+          "enabled": true,
+          "server_name": "cloudflare-dns.com"
+        },
+        "detour": "Proxy"
+      },
+      {
+        "tag": "dns_siri",
+        "type": "https",
+        "server": "1.1.1.1",
+        "path": "/dns-query",
+        "tls": {
+          "enabled": true,
+          "server_name": "cloudflare-dns.com"
+        },
+        "detour": "Siri AI"
+      },
+      {
+        "tag": "dns_youtube",
+        "type": "https",
+        "server": "1.1.1.1",
+        "path": "/dns-query",
+        "tls": {
+          "enabled": true,
+          "server_name": "cloudflare-dns.com"
+        },
+        "detour": "YouTube"
+      },
+      {
+        "tag": "dns_ai",
+        "type": "https",
+        "server": "1.1.1.1",
+        "path": "/dns-query",
+        "tls": {
+          "enabled": true,
+          "server_name": "cloudflare-dns.com"
+        },
+        "detour": "AI"
+      },
+      {
+        "tag": "dns_google",
+        "type": "https",
+        "server": "1.1.1.1",
+        "path": "/dns-query",
+        "tls": {
+          "enabled": true,
+          "server_name": "cloudflare-dns.com"
+        },
+        "detour": "Google"
+      },
+      {
+        "tag": "dns_github",
+        "type": "https",
+        "server": "1.1.1.1",
+        "path": "/dns-query",
+        "tls": {
+          "enabled": true,
+          "server_name": "cloudflare-dns.com"
+        },
+        "detour": "GitHub"
+      },
+      {
+        "tag": "dns_telegram",
+        "type": "https",
+        "server": "1.1.1.1",
+        "path": "/dns-query",
+        "tls": {
+          "enabled": true,
+          "server_name": "cloudflare-dns.com"
+        },
+        "detour": "Telegram"
+      },
+      {
+        "tag": "dns_game_services",
+        "type": "https",
+        "server": "1.1.1.1",
+        "path": "/dns-query",
+        "tls": {
+          "enabled": true,
+          "server_name": "cloudflare-dns.com"
+        },
+        "detour": "Game Services"
+      },
+      {
+        "tag": "dns_tiktok",
+        "type": "https",
+        "server": "1.1.1.1",
+        "path": "/dns-query",
+        "tls": {
+          "enabled": true,
+          "server_name": "cloudflare-dns.com"
+        },
+        "detour": "TikTok"
+      },
+      {
+        "tag": "dns_x_twitter",
+        "type": "https",
+        "server": "1.1.1.1",
+        "path": "/dns-query",
+        "tls": {
+          "enabled": true,
+          "server_name": "cloudflare-dns.com"
+        },
+        "detour": "X (Twitter)"
+      },
+      {
+        "tag": "dns_meta",
+        "type": "https",
+        "server": "1.1.1.1",
+        "path": "/dns-query",
+        "tls": {
+          "enabled": true,
+          "server_name": "cloudflare-dns.com"
+        },
+        "detour": "Meta"
+      },
+      {
+        "tag": "dns_line",
+        "type": "https",
+        "server": "1.1.1.1",
+        "path": "/dns-query",
+        "tls": {
+          "enabled": true,
+          "server_name": "cloudflare-dns.com"
+        },
+        "detour": "Line"
+      },
+      {
+        "tag": "dns_netflix",
+        "type": "https",
+        "server": "1.1.1.1",
+        "path": "/dns-query",
+        "tls": {
+          "enabled": true,
+          "server_name": "cloudflare-dns.com"
+        },
+        "detour": "Netflix"
+      },
+      {
+        "tag": "dns_emby",
+        "type": "https",
+        "server": "1.1.1.1",
+        "path": "/dns-query",
+        "tls": {
+          "enabled": true,
+          "server_name": "cloudflare-dns.com"
+        },
+        "detour": "Emby"
+      },
+      {
+        "tag": "dns_pikpak",
+        "type": "https",
+        "server": "1.1.1.1",
+        "path": "/dns-query",
+        "tls": {
+          "enabled": true,
+          "server_name": "cloudflare-dns.com"
+        },
+        "detour": "PikPak"
+      },
+      {
+        "tag": "dns_bt_pt",
+        "type": "https",
+        "server": "1.1.1.1",
+        "path": "/dns-query",
+        "tls": {
+          "enabled": true,
+          "server_name": "cloudflare-dns.com"
+        },
+        "detour": "BT/PT"
+      },
+      {
+        "tag": "dns_spotify",
+        "type": "https",
+        "server": "1.1.1.1",
+        "path": "/dns-query",
+        "tls": {
+          "enabled": true,
+          "server_name": "cloudflare-dns.com"
+        },
+        "detour": "Spotify"
+      },
+      {
+        "tag": "dns_crypto",
+        "type": "https",
+        "server": "1.1.1.1",
+        "path": "/dns-query",
+        "tls": {
+          "enabled": true,
+          "server_name": "cloudflare-dns.com"
+        },
+        "detour": "Crypto"
+      },
+      {
+        "tag": "dns_paypal",
+        "type": "https",
+        "server": "1.1.1.1",
+        "path": "/dns-query",
+        "tls": {
+          "enabled": true,
+          "server_name": "cloudflare-dns.com"
+        },
+        "detour": "PayPal"
+      },
+      {
+        "tag": "dns_patreon",
+        "type": "https",
+        "server": "1.1.1.1",
+        "path": "/dns-query",
+        "tls": {
+          "enabled": true,
+          "server_name": "cloudflare-dns.com"
+        },
+        "detour": "Patreon"
+      },
+      {
+        "tag": "dns_ehentai",
+        "type": "https",
+        "server": "1.1.1.1",
+        "path": "/dns-query",
+        "tls": {
+          "enabled": true,
+          "server_name": "cloudflare-dns.com"
+        },
+        "detour": "EHentai"
+      }
+    ],
+    "rules": [
+      {
+        "rule_set": [
+          "private"
+        ],
+        "action": "predefined",
+        "rcode": "NOERROR"
+      },
+      {
+        "domain": [
+          "use-application-dns.net"
+        ],
+        "action": "predefined",
+        "rcode": "NXDOMAIN"
+      },
+      {
+        "domain_suffix": [
+          "mcdn.bilivideo.com",
+          "mcdn.bilivideo.cn",
+          "edge.mountaintoys.cn",
+          "h2.smtcdns.net"
+        ],
+        "action": "predefined",
+        "rcode": "NXDOMAIN"
+      },
+      {
+        "rule_set": [
+          "apple_bulk_direct"
+        ],
+        "server": "dns_cn"
+      },
+      {
+        "rule_set": [
+          "apple_siri_domains",
+          "apple_siri_regex"
+        ],
+        "server": "dns_siri"
+      },
+      {
+        "rule_set": [
+          "category-ads-all",
+          "httpdns"
+        ],
+        "action": "predefined",
+        "rcode": "NXDOMAIN"
+      },
+      {
+        "rule_set": [
+          "microsoft_bulk_direct"
+        ],
+        "server": "dns_cn"
+      },
+      {
+        "rule_set": [
+          "overseas_games_bulk_direct"
+        ],
+        "server": "dns_cn"
+      },
+      {
+        "rule_set": [
+          "pikpak_bulk_direct"
+        ],
+        "server": "dns_cn"
+      },
+      {
+        "rule_set": [
+          "synology",
+          "nvidia_cn",
+          "microsoft_cn",
+          "domestic_custom_domains"
+        ],
+        "server": "dns_cn"
+      },
+      {
+        "type": "logical",
+        "mode": "and",
+        "rules": [
+          {
+            "query_type": [
+              "A",
+              "AAAA"
+            ]
+          },
+          {
+            "rule_set": [
+              "fakeip_filter"
+            ],
+            "invert": true
+          },
+          {
+            "rule_set": [
+              "googlefcm",
+              "googlefcm_device",
+              "youtube",
+              "ai",
+              "ai_custom",
+              "google",
+              "github",
+              "github_cdn_regex",
+              "microsoft",
+              "microsoft_365",
+              "telegram",
+              "telegram_cdn_regex",
+              "overseas_games",
+              "overseas_games_cdn_regex",
+              "tiktok",
+              "tiktok_custom",
+              "twitter",
+              "twitter_cdn_regex",
+              "meta",
+              "meta_cdn_regex",
+              "line",
+              "line_cdn_regex",
+              "netflix",
+              "netflix_cdn_regex",
+              "emby",
+              "emby_custom",
+              "pikpak",
+              "pikpak_cdn_regex",
+              "tracker",
+              "public_tracker",
+              "spotify",
+              "spotify_cdn_regex",
+              "cryptocurrency",
+              "crypto_custom",
+              "paypal",
+              "paypal_cdn_regex",
+              "patreon",
+              "patreon_cdn_regex",
+              "ehentai",
+              "ehentai_cdn_regex",
+              "apple_icloud_content",
+              "apple_proxy_custom",
+              "apple_tv",
+              "apple_media_regex",
+              "apple",
+              "apple_cdn_regex"
+            ]
+          }
+        ],
+        "server": "dns_fakeip"
+      },
+      {
+        "rule_set": [
+          "googlefcm",
+          "googlefcm_device"
+        ],
+        "server": "dns_cn"
+      },
+      {
+        "rule_set": [
+          "youtube"
+        ],
+        "server": "dns_youtube"
+      },
+      {
+        "rule_set": [
+          "ai",
+          "ai_custom"
+        ],
+        "server": "dns_ai"
+      },
+      {
+        "rule_set": [
+          "google"
+        ],
+        "server": "dns_google"
+      },
+      {
+        "rule_set": [
+          "github",
+          "github_cdn_regex"
+        ],
+        "server": "dns_github"
+      },
+      {
+        "rule_set": [
+          "microsoft",
+          "microsoft_365"
+        ],
+        "server": "dns_cn"
+      },
+      {
+        "rule_set": [
+          "telegram",
+          "telegram_cdn_regex"
+        ],
+        "server": "dns_telegram"
+      },
+      {
+        "rule_set": [
+          "overseas_games",
+          "overseas_games_cdn_regex"
+        ],
+        "server": "dns_game_services"
+      },
+      {
+        "rule_set": [
+          "tiktok",
+          "tiktok_custom"
+        ],
+        "server": "dns_tiktok"
+      },
+      {
+        "rule_set": [
+          "twitter",
+          "twitter_cdn_regex"
+        ],
+        "server": "dns_x_twitter"
+      },
+      {
+        "rule_set": [
+          "meta",
+          "meta_cdn_regex"
+        ],
+        "server": "dns_meta"
+      },
+      {
+        "rule_set": [
+          "line",
+          "line_cdn_regex"
+        ],
+        "server": "dns_line"
+      },
+      {
+        "rule_set": [
+          "netflix",
+          "netflix_cdn_regex"
+        ],
+        "server": "dns_netflix"
+      },
+      {
+        "rule_set": [
+          "emby",
+          "emby_custom"
+        ],
+        "server": "dns_emby"
+      },
+      {
+        "rule_set": [
+          "pikpak",
+          "pikpak_cdn_regex"
+        ],
+        "server": "dns_pikpak"
+      },
+      {
+        "rule_set": [
+          "tracker",
+          "public_tracker"
+        ],
+        "server": "dns_bt_pt"
+      },
+      {
+        "rule_set": [
+          "spotify",
+          "spotify_cdn_regex"
+        ],
+        "server": "dns_spotify"
+      },
+      {
+        "rule_set": [
+          "cryptocurrency",
+          "crypto_custom"
+        ],
+        "server": "dns_crypto"
+      },
+      {
+        "rule_set": [
+          "paypal",
+          "paypal_cdn_regex"
+        ],
+        "server": "dns_paypal"
+      },
+      {
+        "rule_set": [
+          "patreon",
+          "patreon_cdn_regex"
+        ],
+        "server": "dns_patreon"
+      },
+      {
+        "rule_set": [
+          "ehentai",
+          "ehentai_cdn_regex"
+        ],
+        "server": "dns_ehentai"
+      },
+      {
+        "rule_set": [
+          "apple_icloud_content",
+          "apple_proxy_custom",
+          "apple_tv",
+          "apple_media_regex",
+          "apple",
+          "apple_cdn_regex"
+        ],
+        "server": "dns_siri"
+      },
+      {
+        "rule_set": [
+          "dns_domestic_cdn"
+        ],
+        "server": "dns_cn"
+      },
+      {
+        "rule_set": [
+          "geolocation-cn"
+        ],
+        "server": "dns_cn"
+      },
+      {
+        "type": "logical",
+        "mode": "and",
+        "rules": [
+          {
+            "rule_set": [
+              "cn"
+            ]
+          },
+          {
+            "rule_set": [
+              "category-cn-expat",
+              "geolocation-!cn"
+            ],
+            "invert": true
+          }
+        ],
+        "server": "dns_cn"
+      },
+      {
+        "type": "logical",
+        "mode": "and",
+        "rules": [
+          {
+            "query_type": [
+              "A",
+              "AAAA"
+            ]
+          },
+          {
+            "rule_set": [
+              "fakeip_filter"
+            ],
+            "invert": true
+          }
+        ],
+        "server": "dns_fakeip"
+      },
+      {
+        "rule_set": [
+          "category-stun",
+          "geolocation-!cn"
+        ],
+        "server": "dns_proxy"
+      }
+    ],
+    "final": "dns_default"
+  },
+  "inbounds": [
+    {
+      "tag": "tun-in",
+      "type": "tun",
+      "address": [
+        "172.19.0.1/30",
+        "fdfe:dcba:9876::1/126"
+      ],
+      "auto_route": true,
+      "strict_route": true,
+      "stack": "mixed"
+    }
+  ],
+  "outbounds": [
+    {
+      "tag": "Proxy",
+      "type": "selector",
+      "outbounds": [
+        "Auto (ex CN&HK)",
+        "🇭🇰 Hong Kong",
+        "🇯🇵 Japan",
+        "🇺🇸 United States",
+        "🇸🇬 Singapore",
+        "🇹🇼 Taiwan",
+        "🇰🇷 South Korea",
+        "🇦🇺 Australia",
+        "🇮🇩 Indonesia",
+        "🇮🇳 India",
+        "🇨🇦 Canada",
+        "🇩🇪 Germany",
+        "🇬🇧 United Kingdom",
+        "🇫🇷 France",
+        "🇳🇱 Netherlands",
+        "🇪🇸 Spain",
+        "🇷🇺 Russia",
+        "🇺🇦 Ukraine",
+        "🇹🇷 Turkey",
+        "🇳🇴 Norway",
+        "🇨🇭 Switzerland",
+        "🇸🇪 Sweden",
+        "🇮🇪 Ireland",
+        "🇵🇭 Philippines",
+        "🇻🇳 Vietnam",
+        "🇹🇭 Thailand",
+        "🇲🇾 Malaysia",
+        "Low Rate",
+        "High Rate",
+        "Residential",
+        "Other",
+        "Manual"
+      ],
+      "default": "Auto (ex CN&HK)"
+    },
+    {
+      "tag": "Manual",
+      "type": "selector",
+      "outbounds": [
+        "__TEMPLATE_PLACEHOLDER__"
+      ],
+      "default": "__TEMPLATE_PLACEHOLDER__"
+    },
+    {
+      "tag": "Auto (ex CN&HK)",
+      "type": "urltest",
+      "outbounds": [
+        "__TEMPLATE_PLACEHOLDER__"
+      ],
+      "url": "https://www.apple.com/library/test/success.html",
+      "interval": "10m",
+      "tolerance": 50,
+      "idle_timeout": "30m"
+    },
+    {
+      "tag": "Siri AI",
+      "type": "selector",
+      "outbounds": [
+        "🇺🇸 United States",
+        "🇯🇵 Japan",
+        "🇸🇬 Singapore",
+        "🇹🇼 Taiwan",
+        "🇰🇷 South Korea",
+        "🇦🇺 Australia",
+        "🇮🇩 Indonesia",
+        "🇮🇳 India",
+        "🇨🇦 Canada",
+        "🇩🇪 Germany",
+        "🇬🇧 United Kingdom",
+        "🇫🇷 France",
+        "🇳🇱 Netherlands",
+        "🇪🇸 Spain",
+        "🇺🇦 Ukraine",
+        "🇹🇷 Turkey",
+        "🇳🇴 Norway",
+        "🇨🇭 Switzerland",
+        "🇸🇪 Sweden",
+        "🇮🇪 Ireland",
+        "🇵🇭 Philippines",
+        "🇻🇳 Vietnam",
+        "🇹🇭 Thailand",
+        "🇲🇾 Malaysia"
+      ],
+      "default": "🇺🇸 United States"
+    },
+    {
+      "tag": "Apple Services",
+      "type": "selector",
+      "outbounds": [
+        "🇺🇸 United States",
+        "Proxy",
+        "Manual",
+        "Auto (ex CN&HK)",
+        "🇭🇰 Hong Kong",
+        "🇯🇵 Japan",
+        "🇸🇬 Singapore",
+        "🇹🇼 Taiwan",
+        "🇰🇷 South Korea",
+        "🇦🇺 Australia",
+        "🇮🇩 Indonesia",
+        "🇮🇳 India",
+        "🇨🇦 Canada",
+        "🇩🇪 Germany",
+        "🇬🇧 United Kingdom",
+        "🇫🇷 France",
+        "🇳🇱 Netherlands",
+        "🇪🇸 Spain",
+        "🇷🇺 Russia",
+        "🇺🇦 Ukraine",
+        "🇹🇷 Turkey",
+        "🇳🇴 Norway",
+        "🇨🇭 Switzerland",
+        "🇸🇪 Sweden",
+        "🇮🇪 Ireland",
+        "🇵🇭 Philippines",
+        "🇻🇳 Vietnam",
+        "🇹🇭 Thailand",
+        "🇲🇾 Malaysia",
+        "Low Rate",
+        "High Rate",
+        "Residential",
+        "Other",
+        "Direct"
+      ],
+      "default": "🇺🇸 United States"
+    },
+    {
+      "tag": "Apple Bulk",
+      "type": "selector",
+      "outbounds": [
+        "Direct",
+        "Proxy",
+        "Manual",
+        "Auto (ex CN&HK)",
+        "🇭🇰 Hong Kong",
+        "🇯🇵 Japan",
+        "🇺🇸 United States",
+        "🇸🇬 Singapore",
+        "🇹🇼 Taiwan",
+        "🇰🇷 South Korea",
+        "🇦🇺 Australia",
+        "🇮🇩 Indonesia",
+        "🇮🇳 India",
+        "🇨🇦 Canada",
+        "🇩🇪 Germany",
+        "🇬🇧 United Kingdom",
+        "🇫🇷 France",
+        "🇳🇱 Netherlands",
+        "🇪🇸 Spain",
+        "🇷🇺 Russia",
+        "🇺🇦 Ukraine",
+        "🇹🇷 Turkey",
+        "🇳🇴 Norway",
+        "🇨🇭 Switzerland",
+        "🇸🇪 Sweden",
+        "🇮🇪 Ireland",
+        "🇵🇭 Philippines",
+        "🇻🇳 Vietnam",
+        "🇹🇭 Thailand",
+        "🇲🇾 Malaysia",
+        "Low Rate",
+        "High Rate",
+        "Residential",
+        "Other"
+      ],
+      "default": "Direct"
+    },
+    {
+      "tag": "Google FCM",
+      "type": "selector",
+      "outbounds": [
+        "Proxy",
+        "Manual",
+        "Auto (ex CN&HK)",
+        "🇭🇰 Hong Kong",
+        "🇯🇵 Japan",
+        "🇺🇸 United States",
+        "🇸🇬 Singapore",
+        "🇹🇼 Taiwan",
+        "🇰🇷 South Korea",
+        "🇦🇺 Australia",
+        "🇮🇩 Indonesia",
+        "🇮🇳 India",
+        "🇨🇦 Canada",
+        "🇩🇪 Germany",
+        "🇬🇧 United Kingdom",
+        "🇫🇷 France",
+        "🇳🇱 Netherlands",
+        "🇪🇸 Spain",
+        "🇷🇺 Russia",
+        "🇺🇦 Ukraine",
+        "🇹🇷 Turkey",
+        "🇳🇴 Norway",
+        "🇨🇭 Switzerland",
+        "🇸🇪 Sweden",
+        "🇮🇪 Ireland",
+        "🇵🇭 Philippines",
+        "🇻🇳 Vietnam",
+        "🇹🇭 Thailand",
+        "🇲🇾 Malaysia",
+        "Low Rate",
+        "High Rate",
+        "Residential",
+        "Other",
+        "Direct"
+      ],
+      "default": "Proxy"
+    },
+    {
+      "tag": "YouTube",
+      "type": "selector",
+      "outbounds": [
+        "Proxy",
+        "Manual",
+        "Auto (ex CN&HK)",
+        "🇭🇰 Hong Kong",
+        "🇯🇵 Japan",
+        "🇺🇸 United States",
+        "🇸🇬 Singapore",
+        "🇹🇼 Taiwan",
+        "🇰🇷 South Korea",
+        "🇦🇺 Australia",
+        "🇮🇩 Indonesia",
+        "🇮🇳 India",
+        "🇨🇦 Canada",
+        "🇩🇪 Germany",
+        "🇬🇧 United Kingdom",
+        "🇫🇷 France",
+        "🇳🇱 Netherlands",
+        "🇪🇸 Spain",
+        "🇷🇺 Russia",
+        "🇺🇦 Ukraine",
+        "🇹🇷 Turkey",
+        "🇳🇴 Norway",
+        "🇨🇭 Switzerland",
+        "🇸🇪 Sweden",
+        "🇮🇪 Ireland",
+        "🇵🇭 Philippines",
+        "🇻🇳 Vietnam",
+        "🇹🇭 Thailand",
+        "🇲🇾 Malaysia",
+        "Low Rate",
+        "High Rate",
+        "Residential",
+        "Other"
+      ],
+      "default": "Proxy"
+    },
+    {
+      "tag": "AI",
+      "type": "selector",
+      "outbounds": [
+        "🇺🇸 United States",
+        "🇯🇵 Japan",
+        "🇸🇬 Singapore",
+        "🇹🇼 Taiwan",
+        "🇰🇷 South Korea",
+        "🇦🇺 Australia",
+        "🇮🇩 Indonesia",
+        "🇮🇳 India",
+        "🇨🇦 Canada",
+        "🇩🇪 Germany",
+        "🇬🇧 United Kingdom",
+        "🇫🇷 France",
+        "🇳🇱 Netherlands",
+        "🇪🇸 Spain",
+        "🇺🇦 Ukraine",
+        "🇹🇷 Turkey",
+        "🇳🇴 Norway",
+        "🇨🇭 Switzerland",
+        "🇸🇪 Sweden",
+        "🇮🇪 Ireland",
+        "🇵🇭 Philippines",
+        "🇻🇳 Vietnam",
+        "🇹🇭 Thailand",
+        "🇲🇾 Malaysia"
+      ],
+      "default": "🇺🇸 United States"
+    },
+    {
+      "tag": "Google",
+      "type": "selector",
+      "outbounds": [
+        "🇺🇸 United States",
+        "🇯🇵 Japan",
+        "🇸🇬 Singapore",
+        "🇹🇼 Taiwan",
+        "🇰🇷 South Korea",
+        "🇦🇺 Australia",
+        "🇮🇩 Indonesia",
+        "🇮🇳 India",
+        "🇨🇦 Canada",
+        "🇩🇪 Germany",
+        "🇬🇧 United Kingdom",
+        "🇫🇷 France",
+        "🇳🇱 Netherlands",
+        "🇪🇸 Spain",
+        "🇺🇦 Ukraine",
+        "🇹🇷 Turkey",
+        "🇳🇴 Norway",
+        "🇨🇭 Switzerland",
+        "🇸🇪 Sweden",
+        "🇮🇪 Ireland",
+        "🇵🇭 Philippines",
+        "🇻🇳 Vietnam",
+        "🇹🇭 Thailand",
+        "🇲🇾 Malaysia"
+      ],
+      "default": "🇺🇸 United States"
+    },
+    {
+      "tag": "GitHub",
+      "type": "selector",
+      "outbounds": [
+        "Proxy",
+        "Manual",
+        "Auto (ex CN&HK)",
+        "🇭🇰 Hong Kong",
+        "🇯🇵 Japan",
+        "🇺🇸 United States",
+        "🇸🇬 Singapore",
+        "🇹🇼 Taiwan",
+        "🇰🇷 South Korea",
+        "🇦🇺 Australia",
+        "🇮🇩 Indonesia",
+        "🇮🇳 India",
+        "🇨🇦 Canada",
+        "🇩🇪 Germany",
+        "🇬🇧 United Kingdom",
+        "🇫🇷 France",
+        "🇳🇱 Netherlands",
+        "🇪🇸 Spain",
+        "🇷🇺 Russia",
+        "🇺🇦 Ukraine",
+        "🇹🇷 Turkey",
+        "🇳🇴 Norway",
+        "🇨🇭 Switzerland",
+        "🇸🇪 Sweden",
+        "🇮🇪 Ireland",
+        "🇵🇭 Philippines",
+        "🇻🇳 Vietnam",
+        "🇹🇭 Thailand",
+        "🇲🇾 Malaysia",
+        "Low Rate",
+        "High Rate",
+        "Residential",
+        "Other"
+      ],
+      "default": "Proxy"
+    },
+    {
+      "tag": "Microsoft",
+      "type": "selector",
+      "outbounds": [
+        "Proxy",
+        "Manual",
+        "Auto (ex CN&HK)",
+        "🇭🇰 Hong Kong",
+        "🇯🇵 Japan",
+        "🇺🇸 United States",
+        "🇸🇬 Singapore",
+        "🇹🇼 Taiwan",
+        "🇰🇷 South Korea",
+        "🇦🇺 Australia",
+        "🇮🇩 Indonesia",
+        "🇮🇳 India",
+        "🇨🇦 Canada",
+        "🇩🇪 Germany",
+        "🇬🇧 United Kingdom",
+        "🇫🇷 France",
+        "🇳🇱 Netherlands",
+        "🇪🇸 Spain",
+        "🇷🇺 Russia",
+        "🇺🇦 Ukraine",
+        "🇹🇷 Turkey",
+        "🇳🇴 Norway",
+        "🇨🇭 Switzerland",
+        "🇸🇪 Sweden",
+        "🇮🇪 Ireland",
+        "🇵🇭 Philippines",
+        "🇻🇳 Vietnam",
+        "🇹🇭 Thailand",
+        "🇲🇾 Malaysia",
+        "Low Rate",
+        "High Rate",
+        "Residential",
+        "Other",
+        "Direct"
+      ],
+      "default": "Proxy"
+    },
+    {
+      "tag": "Microsoft Bulk",
+      "type": "selector",
+      "outbounds": [
+        "Direct",
+        "Proxy",
+        "Manual",
+        "Auto (ex CN&HK)",
+        "🇭🇰 Hong Kong",
+        "🇯🇵 Japan",
+        "🇺🇸 United States",
+        "🇸🇬 Singapore",
+        "🇹🇼 Taiwan",
+        "🇰🇷 South Korea",
+        "🇦🇺 Australia",
+        "🇮🇩 Indonesia",
+        "🇮🇳 India",
+        "🇨🇦 Canada",
+        "🇩🇪 Germany",
+        "🇬🇧 United Kingdom",
+        "🇫🇷 France",
+        "🇳🇱 Netherlands",
+        "🇪🇸 Spain",
+        "🇷🇺 Russia",
+        "🇺🇦 Ukraine",
+        "🇹🇷 Turkey",
+        "🇳🇴 Norway",
+        "🇨🇭 Switzerland",
+        "🇸🇪 Sweden",
+        "🇮🇪 Ireland",
+        "🇵🇭 Philippines",
+        "🇻🇳 Vietnam",
+        "🇹🇭 Thailand",
+        "🇲🇾 Malaysia",
+        "Low Rate",
+        "High Rate",
+        "Residential",
+        "Other"
+      ],
+      "default": "Direct"
+    },
+    {
+      "tag": "Telegram",
+      "type": "selector",
+      "outbounds": [
+        "Proxy",
+        "Manual",
+        "Auto (ex CN&HK)",
+        "🇭🇰 Hong Kong",
+        "🇯🇵 Japan",
+        "🇺🇸 United States",
+        "🇸🇬 Singapore",
+        "🇹🇼 Taiwan",
+        "🇰🇷 South Korea",
+        "🇦🇺 Australia",
+        "🇮🇩 Indonesia",
+        "🇮🇳 India",
+        "🇨🇦 Canada",
+        "🇩🇪 Germany",
+        "🇬🇧 United Kingdom",
+        "🇫🇷 France",
+        "🇳🇱 Netherlands",
+        "🇪🇸 Spain",
+        "🇷🇺 Russia",
+        "🇺🇦 Ukraine",
+        "🇹🇷 Turkey",
+        "🇳🇴 Norway",
+        "🇨🇭 Switzerland",
+        "🇸🇪 Sweden",
+        "🇮🇪 Ireland",
+        "🇵🇭 Philippines",
+        "🇻🇳 Vietnam",
+        "🇹🇭 Thailand",
+        "🇲🇾 Malaysia",
+        "Low Rate",
+        "High Rate",
+        "Residential",
+        "Other"
+      ],
+      "default": "Proxy"
+    },
+    {
+      "tag": "Game Services",
+      "type": "selector",
+      "outbounds": [
+        "Proxy",
+        "Manual",
+        "Auto (ex CN&HK)",
+        "🇭🇰 Hong Kong",
+        "🇯🇵 Japan",
+        "🇺🇸 United States",
+        "🇸🇬 Singapore",
+        "🇹🇼 Taiwan",
+        "🇰🇷 South Korea",
+        "🇦🇺 Australia",
+        "🇮🇩 Indonesia",
+        "🇮🇳 India",
+        "🇨🇦 Canada",
+        "🇩🇪 Germany",
+        "🇬🇧 United Kingdom",
+        "🇫🇷 France",
+        "🇳🇱 Netherlands",
+        "🇪🇸 Spain",
+        "🇷🇺 Russia",
+        "🇺🇦 Ukraine",
+        "🇹🇷 Turkey",
+        "🇳🇴 Norway",
+        "🇨🇭 Switzerland",
+        "🇸🇪 Sweden",
+        "🇮🇪 Ireland",
+        "🇵🇭 Philippines",
+        "🇻🇳 Vietnam",
+        "🇹🇭 Thailand",
+        "🇲🇾 Malaysia",
+        "Low Rate",
+        "High Rate",
+        "Residential",
+        "Other",
+        "Direct"
+      ],
+      "default": "Proxy"
+    },
+    {
+      "tag": "Games Bulk",
+      "type": "selector",
+      "outbounds": [
+        "Direct",
+        "Proxy",
+        "Manual",
+        "Auto (ex CN&HK)",
+        "🇭🇰 Hong Kong",
+        "🇯🇵 Japan",
+        "🇺🇸 United States",
+        "🇸🇬 Singapore",
+        "🇹🇼 Taiwan",
+        "🇰🇷 South Korea",
+        "🇦🇺 Australia",
+        "🇮🇩 Indonesia",
+        "🇮🇳 India",
+        "🇨🇦 Canada",
+        "🇩🇪 Germany",
+        "🇬🇧 United Kingdom",
+        "🇫🇷 France",
+        "🇳🇱 Netherlands",
+        "🇪🇸 Spain",
+        "🇷🇺 Russia",
+        "🇺🇦 Ukraine",
+        "🇹🇷 Turkey",
+        "🇳🇴 Norway",
+        "🇨🇭 Switzerland",
+        "🇸🇪 Sweden",
+        "🇮🇪 Ireland",
+        "🇵🇭 Philippines",
+        "🇻🇳 Vietnam",
+        "🇹🇭 Thailand",
+        "🇲🇾 Malaysia",
+        "Low Rate",
+        "High Rate",
+        "Residential",
+        "Other"
+      ],
+      "default": "Direct"
+    },
+    {
+      "tag": "TikTok",
+      "type": "selector",
+      "outbounds": [
+        "🇺🇸 United States",
+        "🇯🇵 Japan",
+        "🇸🇬 Singapore",
+        "🇹🇼 Taiwan",
+        "🇰🇷 South Korea",
+        "🇦🇺 Australia",
+        "🇮🇩 Indonesia",
+        "🇮🇳 India",
+        "🇨🇦 Canada",
+        "🇩🇪 Germany",
+        "🇬🇧 United Kingdom",
+        "🇫🇷 France",
+        "🇳🇱 Netherlands",
+        "🇪🇸 Spain",
+        "🇺🇦 Ukraine",
+        "🇹🇷 Turkey",
+        "🇳🇴 Norway",
+        "🇨🇭 Switzerland",
+        "🇸🇪 Sweden",
+        "🇮🇪 Ireland",
+        "🇵🇭 Philippines",
+        "🇻🇳 Vietnam",
+        "🇹🇭 Thailand",
+        "🇲🇾 Malaysia"
+      ],
+      "default": "🇺🇸 United States"
+    },
+    {
+      "tag": "X (Twitter)",
+      "type": "selector",
+      "outbounds": [
+        "Proxy",
+        "Manual",
+        "Auto (ex CN&HK)",
+        "🇭🇰 Hong Kong",
+        "🇯🇵 Japan",
+        "🇺🇸 United States",
+        "🇸🇬 Singapore",
+        "🇹🇼 Taiwan",
+        "🇰🇷 South Korea",
+        "🇦🇺 Australia",
+        "🇮🇩 Indonesia",
+        "🇮🇳 India",
+        "🇨🇦 Canada",
+        "🇩🇪 Germany",
+        "🇬🇧 United Kingdom",
+        "🇫🇷 France",
+        "🇳🇱 Netherlands",
+        "🇪🇸 Spain",
+        "🇷🇺 Russia",
+        "🇺🇦 Ukraine",
+        "🇹🇷 Turkey",
+        "🇳🇴 Norway",
+        "🇨🇭 Switzerland",
+        "🇸🇪 Sweden",
+        "🇮🇪 Ireland",
+        "🇵🇭 Philippines",
+        "🇻🇳 Vietnam",
+        "🇹🇭 Thailand",
+        "🇲🇾 Malaysia",
+        "Low Rate",
+        "High Rate",
+        "Residential",
+        "Other"
+      ],
+      "default": "Proxy"
+    },
+    {
+      "tag": "Meta",
+      "type": "selector",
+      "outbounds": [
+        "🇺🇸 United States",
+        "🇯🇵 Japan",
+        "🇸🇬 Singapore",
+        "🇹🇼 Taiwan",
+        "🇰🇷 South Korea",
+        "🇦🇺 Australia",
+        "🇮🇩 Indonesia",
+        "🇮🇳 India",
+        "🇨🇦 Canada",
+        "🇩🇪 Germany",
+        "🇬🇧 United Kingdom",
+        "🇫🇷 France",
+        "🇳🇱 Netherlands",
+        "🇪🇸 Spain",
+        "🇺🇦 Ukraine",
+        "🇹🇷 Turkey",
+        "🇳🇴 Norway",
+        "🇨🇭 Switzerland",
+        "🇸🇪 Sweden",
+        "🇮🇪 Ireland",
+        "🇵🇭 Philippines",
+        "🇻🇳 Vietnam",
+        "🇹🇭 Thailand",
+        "🇲🇾 Malaysia"
+      ],
+      "default": "🇺🇸 United States"
+    },
+    {
+      "tag": "Line",
+      "type": "selector",
+      "outbounds": [
+        "Proxy",
+        "Manual",
+        "Auto (ex CN&HK)",
+        "🇭🇰 Hong Kong",
+        "🇯🇵 Japan",
+        "🇺🇸 United States",
+        "🇸🇬 Singapore",
+        "🇹🇼 Taiwan",
+        "🇰🇷 South Korea",
+        "🇦🇺 Australia",
+        "🇮🇩 Indonesia",
+        "🇮🇳 India",
+        "🇨🇦 Canada",
+        "🇩🇪 Germany",
+        "🇬🇧 United Kingdom",
+        "🇫🇷 France",
+        "🇳🇱 Netherlands",
+        "🇪🇸 Spain",
+        "🇷🇺 Russia",
+        "🇺🇦 Ukraine",
+        "🇹🇷 Turkey",
+        "🇳🇴 Norway",
+        "🇨🇭 Switzerland",
+        "🇸🇪 Sweden",
+        "🇮🇪 Ireland",
+        "🇵🇭 Philippines",
+        "🇻🇳 Vietnam",
+        "🇹🇭 Thailand",
+        "🇲🇾 Malaysia",
+        "Low Rate",
+        "High Rate",
+        "Residential",
+        "Other"
+      ],
+      "default": "Proxy"
+    },
+    {
+      "tag": "Netflix",
+      "type": "selector",
+      "outbounds": [
+        "Proxy",
+        "Manual",
+        "Auto (ex CN&HK)",
+        "🇭🇰 Hong Kong",
+        "🇯🇵 Japan",
+        "🇺🇸 United States",
+        "🇸🇬 Singapore",
+        "🇹🇼 Taiwan",
+        "🇰🇷 South Korea",
+        "🇦🇺 Australia",
+        "🇮🇩 Indonesia",
+        "🇮🇳 India",
+        "🇨🇦 Canada",
+        "🇩🇪 Germany",
+        "🇬🇧 United Kingdom",
+        "🇫🇷 France",
+        "🇳🇱 Netherlands",
+        "🇪🇸 Spain",
+        "🇷🇺 Russia",
+        "🇺🇦 Ukraine",
+        "🇹🇷 Turkey",
+        "🇳🇴 Norway",
+        "🇨🇭 Switzerland",
+        "🇸🇪 Sweden",
+        "🇮🇪 Ireland",
+        "🇵🇭 Philippines",
+        "🇻🇳 Vietnam",
+        "🇹🇭 Thailand",
+        "🇲🇾 Malaysia",
+        "Low Rate",
+        "High Rate",
+        "Residential",
+        "Other"
+      ],
+      "default": "Proxy"
+    },
+    {
+      "tag": "Emby",
+      "type": "selector",
+      "outbounds": [
+        "Proxy",
+        "Manual",
+        "Auto (ex CN&HK)",
+        "🇭🇰 Hong Kong",
+        "🇯🇵 Japan",
+        "🇺🇸 United States",
+        "🇸🇬 Singapore",
+        "🇹🇼 Taiwan",
+        "🇰🇷 South Korea",
+        "🇦🇺 Australia",
+        "🇮🇩 Indonesia",
+        "🇮🇳 India",
+        "🇨🇦 Canada",
+        "🇩🇪 Germany",
+        "🇬🇧 United Kingdom",
+        "🇫🇷 France",
+        "🇳🇱 Netherlands",
+        "🇪🇸 Spain",
+        "🇷🇺 Russia",
+        "🇺🇦 Ukraine",
+        "🇹🇷 Turkey",
+        "🇳🇴 Norway",
+        "🇨🇭 Switzerland",
+        "🇸🇪 Sweden",
+        "🇮🇪 Ireland",
+        "🇵🇭 Philippines",
+        "🇻🇳 Vietnam",
+        "🇹🇭 Thailand",
+        "🇲🇾 Malaysia",
+        "Low Rate",
+        "High Rate",
+        "Residential",
+        "Other",
+        "Direct"
+      ],
+      "default": "Proxy"
+    },
+    {
+      "tag": "PikPak",
+      "type": "selector",
+      "outbounds": [
+        "Proxy",
+        "Manual",
+        "Auto (ex CN&HK)",
+        "🇭🇰 Hong Kong",
+        "🇯🇵 Japan",
+        "🇺🇸 United States",
+        "🇸🇬 Singapore",
+        "🇹🇼 Taiwan",
+        "🇰🇷 South Korea",
+        "🇦🇺 Australia",
+        "🇮🇩 Indonesia",
+        "🇮🇳 India",
+        "🇨🇦 Canada",
+        "🇩🇪 Germany",
+        "🇬🇧 United Kingdom",
+        "🇫🇷 France",
+        "🇳🇱 Netherlands",
+        "🇪🇸 Spain",
+        "🇷🇺 Russia",
+        "🇺🇦 Ukraine",
+        "🇹🇷 Turkey",
+        "🇳🇴 Norway",
+        "🇨🇭 Switzerland",
+        "🇸🇪 Sweden",
+        "🇮🇪 Ireland",
+        "🇵🇭 Philippines",
+        "🇻🇳 Vietnam",
+        "🇹🇭 Thailand",
+        "🇲🇾 Malaysia",
+        "Low Rate",
+        "High Rate",
+        "Residential",
+        "Other",
+        "Direct"
+      ],
+      "default": "Proxy"
+    },
+    {
+      "tag": "PikPak Bulk",
+      "type": "selector",
+      "outbounds": [
+        "Direct",
+        "Proxy",
+        "Manual",
+        "Auto (ex CN&HK)",
+        "🇭🇰 Hong Kong",
+        "🇯🇵 Japan",
+        "🇺🇸 United States",
+        "🇸🇬 Singapore",
+        "🇹🇼 Taiwan",
+        "🇰🇷 South Korea",
+        "🇦🇺 Australia",
+        "🇮🇩 Indonesia",
+        "🇮🇳 India",
+        "🇨🇦 Canada",
+        "🇩🇪 Germany",
+        "🇬🇧 United Kingdom",
+        "🇫🇷 France",
+        "🇳🇱 Netherlands",
+        "🇪🇸 Spain",
+        "🇷🇺 Russia",
+        "🇺🇦 Ukraine",
+        "🇹🇷 Turkey",
+        "🇳🇴 Norway",
+        "🇨🇭 Switzerland",
+        "🇸🇪 Sweden",
+        "🇮🇪 Ireland",
+        "🇵🇭 Philippines",
+        "🇻🇳 Vietnam",
+        "🇹🇭 Thailand",
+        "🇲🇾 Malaysia",
+        "Low Rate",
+        "High Rate",
+        "Residential",
+        "Other"
+      ],
+      "default": "Direct"
+    },
+    {
+      "tag": "BT/PT",
+      "type": "selector",
+      "outbounds": [
+        "Proxy",
+        "Manual",
+        "Auto (ex CN&HK)",
+        "🇭🇰 Hong Kong",
+        "🇯🇵 Japan",
+        "🇺🇸 United States",
+        "🇸🇬 Singapore",
+        "🇹🇼 Taiwan",
+        "🇰🇷 South Korea",
+        "🇦🇺 Australia",
+        "🇮🇩 Indonesia",
+        "🇮🇳 India",
+        "🇨🇦 Canada",
+        "🇩🇪 Germany",
+        "🇬🇧 United Kingdom",
+        "🇫🇷 France",
+        "🇳🇱 Netherlands",
+        "🇪🇸 Spain",
+        "🇷🇺 Russia",
+        "🇺🇦 Ukraine",
+        "🇹🇷 Turkey",
+        "🇳🇴 Norway",
+        "🇨🇭 Switzerland",
+        "🇸🇪 Sweden",
+        "🇮🇪 Ireland",
+        "🇵🇭 Philippines",
+        "🇻🇳 Vietnam",
+        "🇹🇭 Thailand",
+        "🇲🇾 Malaysia",
+        "Low Rate",
+        "High Rate",
+        "Residential",
+        "Other",
+        "Direct"
+      ],
+      "default": "Proxy"
+    },
+    {
+      "tag": "Spotify",
+      "type": "selector",
+      "outbounds": [
+        "Proxy",
+        "Manual",
+        "Auto (ex CN&HK)",
+        "🇭🇰 Hong Kong",
+        "🇯🇵 Japan",
+        "🇺🇸 United States",
+        "🇸🇬 Singapore",
+        "🇹🇼 Taiwan",
+        "🇰🇷 South Korea",
+        "🇦🇺 Australia",
+        "🇮🇩 Indonesia",
+        "🇮🇳 India",
+        "🇨🇦 Canada",
+        "🇩🇪 Germany",
+        "🇬🇧 United Kingdom",
+        "🇫🇷 France",
+        "🇳🇱 Netherlands",
+        "🇪🇸 Spain",
+        "🇷🇺 Russia",
+        "🇺🇦 Ukraine",
+        "🇹🇷 Turkey",
+        "🇳🇴 Norway",
+        "🇨🇭 Switzerland",
+        "🇸🇪 Sweden",
+        "🇮🇪 Ireland",
+        "🇵🇭 Philippines",
+        "🇻🇳 Vietnam",
+        "🇹🇭 Thailand",
+        "🇲🇾 Malaysia",
+        "Low Rate",
+        "High Rate",
+        "Residential",
+        "Other",
+        "Direct"
+      ],
+      "default": "Proxy"
+    },
+    {
+      "tag": "Crypto",
+      "type": "selector",
+      "outbounds": [
+        "🇯🇵 Japan",
+        "Proxy",
+        "Manual",
+        "Auto (ex CN&HK)",
+        "🇭🇰 Hong Kong",
+        "🇺🇸 United States",
+        "🇸🇬 Singapore",
+        "🇹🇼 Taiwan",
+        "🇰🇷 South Korea",
+        "🇦🇺 Australia",
+        "🇮🇩 Indonesia",
+        "🇮🇳 India",
+        "🇨🇦 Canada",
+        "🇩🇪 Germany",
+        "🇬🇧 United Kingdom",
+        "🇫🇷 France",
+        "🇳🇱 Netherlands",
+        "🇪🇸 Spain",
+        "🇷🇺 Russia",
+        "🇺🇦 Ukraine",
+        "🇹🇷 Turkey",
+        "🇳🇴 Norway",
+        "🇨🇭 Switzerland",
+        "🇸🇪 Sweden",
+        "🇮🇪 Ireland",
+        "🇵🇭 Philippines",
+        "🇻🇳 Vietnam",
+        "🇹🇭 Thailand",
+        "🇲🇾 Malaysia",
+        "Low Rate",
+        "High Rate",
+        "Residential",
+        "Other"
+      ],
+      "default": "🇯🇵 Japan"
+    },
+    {
+      "tag": "PayPal",
+      "type": "selector",
+      "outbounds": [
+        "🇺🇸 United States",
+        "Proxy",
+        "Manual",
+        "Auto (ex CN&HK)",
+        "🇭🇰 Hong Kong",
+        "🇯🇵 Japan",
+        "🇸🇬 Singapore",
+        "🇹🇼 Taiwan",
+        "🇰🇷 South Korea",
+        "🇦🇺 Australia",
+        "🇮🇩 Indonesia",
+        "🇮🇳 India",
+        "🇨🇦 Canada",
+        "🇩🇪 Germany",
+        "🇬🇧 United Kingdom",
+        "🇫🇷 France",
+        "🇳🇱 Netherlands",
+        "🇪🇸 Spain",
+        "🇷🇺 Russia",
+        "🇺🇦 Ukraine",
+        "🇹🇷 Turkey",
+        "🇳🇴 Norway",
+        "🇨🇭 Switzerland",
+        "🇸🇪 Sweden",
+        "🇮🇪 Ireland",
+        "🇵🇭 Philippines",
+        "🇻🇳 Vietnam",
+        "🇹🇭 Thailand",
+        "🇲🇾 Malaysia",
+        "Low Rate",
+        "High Rate",
+        "Residential",
+        "Other"
+      ],
+      "default": "🇺🇸 United States"
+    },
+    {
+      "tag": "Patreon",
+      "type": "selector",
+      "outbounds": [
+        "🇭🇰 Hong Kong",
+        "Proxy",
+        "Manual",
+        "Auto (ex CN&HK)",
+        "🇯🇵 Japan",
+        "🇺🇸 United States",
+        "🇸🇬 Singapore",
+        "🇹🇼 Taiwan",
+        "🇰🇷 South Korea",
+        "🇦🇺 Australia",
+        "🇮🇩 Indonesia",
+        "🇮🇳 India",
+        "🇨🇦 Canada",
+        "🇩🇪 Germany",
+        "🇬🇧 United Kingdom",
+        "🇫🇷 France",
+        "🇳🇱 Netherlands",
+        "🇪🇸 Spain",
+        "🇷🇺 Russia",
+        "🇺🇦 Ukraine",
+        "🇹🇷 Turkey",
+        "🇳🇴 Norway",
+        "🇨🇭 Switzerland",
+        "🇸🇪 Sweden",
+        "🇮🇪 Ireland",
+        "🇵🇭 Philippines",
+        "🇻🇳 Vietnam",
+        "🇹🇭 Thailand",
+        "🇲🇾 Malaysia",
+        "Low Rate",
+        "High Rate",
+        "Residential",
+        "Other"
+      ],
+      "default": "🇭🇰 Hong Kong"
+    },
+    {
+      "tag": "EHentai",
+      "type": "selector",
+      "outbounds": [
+        "🇺🇸 United States",
+        "Proxy",
+        "Manual",
+        "Auto (ex CN&HK)",
+        "🇭🇰 Hong Kong",
+        "🇯🇵 Japan",
+        "🇸🇬 Singapore",
+        "🇹🇼 Taiwan",
+        "🇰🇷 South Korea",
+        "🇦🇺 Australia",
+        "🇮🇩 Indonesia",
+        "🇮🇳 India",
+        "🇨🇦 Canada",
+        "🇩🇪 Germany",
+        "🇬🇧 United Kingdom",
+        "🇫🇷 France",
+        "🇳🇱 Netherlands",
+        "🇪🇸 Spain",
+        "🇷🇺 Russia",
+        "🇺🇦 Ukraine",
+        "🇹🇷 Turkey",
+        "🇳🇴 Norway",
+        "🇨🇭 Switzerland",
+        "🇸🇪 Sweden",
+        "🇮🇪 Ireland",
+        "🇵🇭 Philippines",
+        "🇻🇳 Vietnam",
+        "🇹🇭 Thailand",
+        "🇲🇾 Malaysia",
+        "Low Rate",
+        "High Rate",
+        "Residential",
+        "Other",
+        "Direct"
+      ],
+      "default": "🇺🇸 United States"
+    },
+    {
+      "tag": "Final",
+      "type": "selector",
+      "outbounds": [
+        "Proxy",
+        "Direct",
+        "🇭🇰 Hong Kong",
+        "🇯🇵 Japan",
+        "🇺🇸 United States",
+        "🇸🇬 Singapore",
+        "🇹🇼 Taiwan",
+        "🇰🇷 South Korea",
+        "🇦🇺 Australia",
+        "🇮🇩 Indonesia",
+        "🇮🇳 India",
+        "🇨🇦 Canada",
+        "🇩🇪 Germany",
+        "🇬🇧 United Kingdom",
+        "🇫🇷 France",
+        "🇳🇱 Netherlands",
+        "🇪🇸 Spain",
+        "🇷🇺 Russia",
+        "🇺🇦 Ukraine",
+        "🇹🇷 Turkey",
+        "🇳🇴 Norway",
+        "🇨🇭 Switzerland",
+        "🇸🇪 Sweden",
+        "🇮🇪 Ireland",
+        "🇵🇭 Philippines",
+        "🇻🇳 Vietnam",
+        "🇹🇭 Thailand",
+        "🇲🇾 Malaysia",
+        "Low Rate",
+        "High Rate",
+        "Residential",
+        "Other"
+      ],
+      "default": "Proxy"
+    },
+    {
+      "tag": "Direct",
+      "type": "selector",
+      "outbounds": [
+        "🇨🇳 Direct | Dual-Stack",
+        "🇨🇳 Direct | IPv4 Prefer",
+        "🇨🇳 Direct | IPv6 Prefer",
+        "🇨🇳 Direct | IPv4 Only",
+        "🇨🇳 Direct | IPv6 Only"
+      ],
+      "default": "🇨🇳 Direct | Dual-Stack"
+    },
+    {
+      "tag": "🇭🇰 Hong Kong",
+      "type": "selector",
+      "outbounds": [
+        "🇭🇰 Hong Kong-Auto",
+        "__TEMPLATE_PLACEHOLDER__"
+      ],
+      "default": "🇭🇰 Hong Kong-Auto"
+    },
+    {
+      "tag": "🇭🇰 Hong Kong-Auto",
+      "type": "urltest",
+      "outbounds": [
+        "__TEMPLATE_PLACEHOLDER__"
+      ],
+      "url": "https://www.apple.com/library/test/success.html",
+      "interval": "10m",
+      "tolerance": 50,
+      "idle_timeout": "30m"
+    },
+    {
+      "tag": "🇯🇵 Japan",
+      "type": "selector",
+      "outbounds": [
+        "🇯🇵 Japan-Auto",
+        "__TEMPLATE_PLACEHOLDER__"
+      ],
+      "default": "🇯🇵 Japan-Auto"
+    },
+    {
+      "tag": "🇯🇵 Japan-Auto",
+      "type": "urltest",
+      "outbounds": [
+        "__TEMPLATE_PLACEHOLDER__"
+      ],
+      "url": "https://www.apple.com/library/test/success.html",
+      "interval": "10m",
+      "tolerance": 50,
+      "idle_timeout": "30m"
+    },
+    {
+      "tag": "🇺🇸 United States",
+      "type": "selector",
+      "outbounds": [
+        "🇺🇸 United States-Auto",
+        "__TEMPLATE_PLACEHOLDER__"
+      ],
+      "default": "🇺🇸 United States-Auto"
+    },
+    {
+      "tag": "🇺🇸 United States-Auto",
+      "type": "urltest",
+      "outbounds": [
+        "__TEMPLATE_PLACEHOLDER__"
+      ],
+      "url": "https://www.apple.com/library/test/success.html",
+      "interval": "10m",
+      "tolerance": 50,
+      "idle_timeout": "30m"
+    },
+    {
+      "tag": "🇸🇬 Singapore",
+      "type": "selector",
+      "outbounds": [
+        "🇸🇬 Singapore-Auto",
+        "__TEMPLATE_PLACEHOLDER__"
+      ],
+      "default": "🇸🇬 Singapore-Auto"
+    },
+    {
+      "tag": "🇸🇬 Singapore-Auto",
+      "type": "urltest",
+      "outbounds": [
+        "__TEMPLATE_PLACEHOLDER__"
+      ],
+      "url": "https://www.apple.com/library/test/success.html",
+      "interval": "10m",
+      "tolerance": 50,
+      "idle_timeout": "30m"
+    },
+    {
+      "tag": "🇹🇼 Taiwan",
+      "type": "selector",
+      "outbounds": [
+        "🇹🇼 Taiwan-Auto",
+        "__TEMPLATE_PLACEHOLDER__"
+      ],
+      "default": "🇹🇼 Taiwan-Auto"
+    },
+    {
+      "tag": "🇹🇼 Taiwan-Auto",
+      "type": "urltest",
+      "outbounds": [
+        "__TEMPLATE_PLACEHOLDER__"
+      ],
+      "url": "https://www.apple.com/library/test/success.html",
+      "interval": "10m",
+      "tolerance": 50,
+      "idle_timeout": "30m"
+    },
+    {
+      "tag": "🇰🇷 South Korea",
+      "type": "selector",
+      "outbounds": [
+        "🇰🇷 South Korea-Auto",
+        "__TEMPLATE_PLACEHOLDER__"
+      ],
+      "default": "🇰🇷 South Korea-Auto"
+    },
+    {
+      "tag": "🇰🇷 South Korea-Auto",
+      "type": "urltest",
+      "outbounds": [
+        "__TEMPLATE_PLACEHOLDER__"
+      ],
+      "url": "https://www.apple.com/library/test/success.html",
+      "interval": "10m",
+      "tolerance": 50,
+      "idle_timeout": "30m"
+    },
+    {
+      "tag": "🇦🇺 Australia",
+      "type": "selector",
+      "outbounds": [
+        "🇦🇺 Australia-Auto",
+        "__TEMPLATE_PLACEHOLDER__"
+      ],
+      "default": "🇦🇺 Australia-Auto"
+    },
+    {
+      "tag": "🇦🇺 Australia-Auto",
+      "type": "urltest",
+      "outbounds": [
+        "__TEMPLATE_PLACEHOLDER__"
+      ],
+      "url": "https://www.apple.com/library/test/success.html",
+      "interval": "10m",
+      "tolerance": 50,
+      "idle_timeout": "30m"
+    },
+    {
+      "tag": "🇮🇩 Indonesia",
+      "type": "selector",
+      "outbounds": [
+        "🇮🇩 Indonesia-Auto",
+        "__TEMPLATE_PLACEHOLDER__"
+      ],
+      "default": "🇮🇩 Indonesia-Auto"
+    },
+    {
+      "tag": "🇮🇩 Indonesia-Auto",
+      "type": "urltest",
+      "outbounds": [
+        "__TEMPLATE_PLACEHOLDER__"
+      ],
+      "url": "https://www.apple.com/library/test/success.html",
+      "interval": "10m",
+      "tolerance": 50,
+      "idle_timeout": "30m"
+    },
+    {
+      "tag": "🇮🇳 India",
+      "type": "selector",
+      "outbounds": [
+        "🇮🇳 India-Auto",
+        "__TEMPLATE_PLACEHOLDER__"
+      ],
+      "default": "🇮🇳 India-Auto"
+    },
+    {
+      "tag": "🇮🇳 India-Auto",
+      "type": "urltest",
+      "outbounds": [
+        "__TEMPLATE_PLACEHOLDER__"
+      ],
+      "url": "https://www.apple.com/library/test/success.html",
+      "interval": "10m",
+      "tolerance": 50,
+      "idle_timeout": "30m"
+    },
+    {
+      "tag": "🇨🇦 Canada",
+      "type": "selector",
+      "outbounds": [
+        "🇨🇦 Canada-Auto",
+        "__TEMPLATE_PLACEHOLDER__"
+      ],
+      "default": "🇨🇦 Canada-Auto"
+    },
+    {
+      "tag": "🇨🇦 Canada-Auto",
+      "type": "urltest",
+      "outbounds": [
+        "__TEMPLATE_PLACEHOLDER__"
+      ],
+      "url": "https://www.apple.com/library/test/success.html",
+      "interval": "10m",
+      "tolerance": 50,
+      "idle_timeout": "30m"
+    },
+    {
+      "tag": "🇩🇪 Germany",
+      "type": "selector",
+      "outbounds": [
+        "🇩🇪 Germany-Auto",
+        "__TEMPLATE_PLACEHOLDER__"
+      ],
+      "default": "🇩🇪 Germany-Auto"
+    },
+    {
+      "tag": "🇩🇪 Germany-Auto",
+      "type": "urltest",
+      "outbounds": [
+        "__TEMPLATE_PLACEHOLDER__"
+      ],
+      "url": "https://www.apple.com/library/test/success.html",
+      "interval": "10m",
+      "tolerance": 50,
+      "idle_timeout": "30m"
+    },
+    {
+      "tag": "🇬🇧 United Kingdom",
+      "type": "selector",
+      "outbounds": [
+        "🇬🇧 United Kingdom-Auto",
+        "__TEMPLATE_PLACEHOLDER__"
+      ],
+      "default": "🇬🇧 United Kingdom-Auto"
+    },
+    {
+      "tag": "🇬🇧 United Kingdom-Auto",
+      "type": "urltest",
+      "outbounds": [
+        "__TEMPLATE_PLACEHOLDER__"
+      ],
+      "url": "https://www.apple.com/library/test/success.html",
+      "interval": "10m",
+      "tolerance": 50,
+      "idle_timeout": "30m"
+    },
+    {
+      "tag": "🇫🇷 France",
+      "type": "selector",
+      "outbounds": [
+        "🇫🇷 France-Auto",
+        "__TEMPLATE_PLACEHOLDER__"
+      ],
+      "default": "🇫🇷 France-Auto"
+    },
+    {
+      "tag": "🇫🇷 France-Auto",
+      "type": "urltest",
+      "outbounds": [
+        "__TEMPLATE_PLACEHOLDER__"
+      ],
+      "url": "https://www.apple.com/library/test/success.html",
+      "interval": "10m",
+      "tolerance": 50,
+      "idle_timeout": "30m"
+    },
+    {
+      "tag": "🇳🇱 Netherlands",
+      "type": "selector",
+      "outbounds": [
+        "🇳🇱 Netherlands-Auto",
+        "__TEMPLATE_PLACEHOLDER__"
+      ],
+      "default": "🇳🇱 Netherlands-Auto"
+    },
+    {
+      "tag": "🇳🇱 Netherlands-Auto",
+      "type": "urltest",
+      "outbounds": [
+        "__TEMPLATE_PLACEHOLDER__"
+      ],
+      "url": "https://www.apple.com/library/test/success.html",
+      "interval": "10m",
+      "tolerance": 50,
+      "idle_timeout": "30m"
+    },
+    {
+      "tag": "🇪🇸 Spain",
+      "type": "selector",
+      "outbounds": [
+        "🇪🇸 Spain-Auto",
+        "__TEMPLATE_PLACEHOLDER__"
+      ],
+      "default": "🇪🇸 Spain-Auto"
+    },
+    {
+      "tag": "🇪🇸 Spain-Auto",
+      "type": "urltest",
+      "outbounds": [
+        "__TEMPLATE_PLACEHOLDER__"
+      ],
+      "url": "https://www.apple.com/library/test/success.html",
+      "interval": "10m",
+      "tolerance": 50,
+      "idle_timeout": "30m"
+    },
+    {
+      "tag": "🇷🇺 Russia",
+      "type": "selector",
+      "outbounds": [
+        "🇷🇺 Russia-Auto",
+        "__TEMPLATE_PLACEHOLDER__"
+      ],
+      "default": "🇷🇺 Russia-Auto"
+    },
+    {
+      "tag": "🇷🇺 Russia-Auto",
+      "type": "urltest",
+      "outbounds": [
+        "__TEMPLATE_PLACEHOLDER__"
+      ],
+      "url": "https://www.apple.com/library/test/success.html",
+      "interval": "10m",
+      "tolerance": 50,
+      "idle_timeout": "30m"
+    },
+    {
+      "tag": "🇺🇦 Ukraine",
+      "type": "selector",
+      "outbounds": [
+        "🇺🇦 Ukraine-Auto",
+        "__TEMPLATE_PLACEHOLDER__"
+      ],
+      "default": "🇺🇦 Ukraine-Auto"
+    },
+    {
+      "tag": "🇺🇦 Ukraine-Auto",
+      "type": "urltest",
+      "outbounds": [
+        "__TEMPLATE_PLACEHOLDER__"
+      ],
+      "url": "https://www.apple.com/library/test/success.html",
+      "interval": "10m",
+      "tolerance": 50,
+      "idle_timeout": "30m"
+    },
+    {
+      "tag": "🇹🇷 Turkey",
+      "type": "selector",
+      "outbounds": [
+        "🇹🇷 Turkey-Auto",
+        "__TEMPLATE_PLACEHOLDER__"
+      ],
+      "default": "🇹🇷 Turkey-Auto"
+    },
+    {
+      "tag": "🇹🇷 Turkey-Auto",
+      "type": "urltest",
+      "outbounds": [
+        "__TEMPLATE_PLACEHOLDER__"
+      ],
+      "url": "https://www.apple.com/library/test/success.html",
+      "interval": "10m",
+      "tolerance": 50,
+      "idle_timeout": "30m"
+    },
+    {
+      "tag": "🇳🇴 Norway",
+      "type": "selector",
+      "outbounds": [
+        "🇳🇴 Norway-Auto",
+        "__TEMPLATE_PLACEHOLDER__"
+      ],
+      "default": "🇳🇴 Norway-Auto"
+    },
+    {
+      "tag": "🇳🇴 Norway-Auto",
+      "type": "urltest",
+      "outbounds": [
+        "__TEMPLATE_PLACEHOLDER__"
+      ],
+      "url": "https://www.apple.com/library/test/success.html",
+      "interval": "10m",
+      "tolerance": 50,
+      "idle_timeout": "30m"
+    },
+    {
+      "tag": "🇨🇭 Switzerland",
+      "type": "selector",
+      "outbounds": [
+        "🇨🇭 Switzerland-Auto",
+        "__TEMPLATE_PLACEHOLDER__"
+      ],
+      "default": "🇨🇭 Switzerland-Auto"
+    },
+    {
+      "tag": "🇨🇭 Switzerland-Auto",
+      "type": "urltest",
+      "outbounds": [
+        "__TEMPLATE_PLACEHOLDER__"
+      ],
+      "url": "https://www.apple.com/library/test/success.html",
+      "interval": "10m",
+      "tolerance": 50,
+      "idle_timeout": "30m"
+    },
+    {
+      "tag": "🇸🇪 Sweden",
+      "type": "selector",
+      "outbounds": [
+        "🇸🇪 Sweden-Auto",
+        "__TEMPLATE_PLACEHOLDER__"
+      ],
+      "default": "🇸🇪 Sweden-Auto"
+    },
+    {
+      "tag": "🇸🇪 Sweden-Auto",
+      "type": "urltest",
+      "outbounds": [
+        "__TEMPLATE_PLACEHOLDER__"
+      ],
+      "url": "https://www.apple.com/library/test/success.html",
+      "interval": "10m",
+      "tolerance": 50,
+      "idle_timeout": "30m"
+    },
+    {
+      "tag": "🇮🇪 Ireland",
+      "type": "selector",
+      "outbounds": [
+        "🇮🇪 Ireland-Auto",
+        "__TEMPLATE_PLACEHOLDER__"
+      ],
+      "default": "🇮🇪 Ireland-Auto"
+    },
+    {
+      "tag": "🇮🇪 Ireland-Auto",
+      "type": "urltest",
+      "outbounds": [
+        "__TEMPLATE_PLACEHOLDER__"
+      ],
+      "url": "https://www.apple.com/library/test/success.html",
+      "interval": "10m",
+      "tolerance": 50,
+      "idle_timeout": "30m"
+    },
+    {
+      "tag": "🇵🇭 Philippines",
+      "type": "selector",
+      "outbounds": [
+        "🇵🇭 Philippines-Auto",
+        "__TEMPLATE_PLACEHOLDER__"
+      ],
+      "default": "🇵🇭 Philippines-Auto"
+    },
+    {
+      "tag": "🇵🇭 Philippines-Auto",
+      "type": "urltest",
+      "outbounds": [
+        "__TEMPLATE_PLACEHOLDER__"
+      ],
+      "url": "https://www.apple.com/library/test/success.html",
+      "interval": "10m",
+      "tolerance": 50,
+      "idle_timeout": "30m"
+    },
+    {
+      "tag": "🇻🇳 Vietnam",
+      "type": "selector",
+      "outbounds": [
+        "🇻🇳 Vietnam-Auto",
+        "__TEMPLATE_PLACEHOLDER__"
+      ],
+      "default": "🇻🇳 Vietnam-Auto"
+    },
+    {
+      "tag": "🇻🇳 Vietnam-Auto",
+      "type": "urltest",
+      "outbounds": [
+        "__TEMPLATE_PLACEHOLDER__"
+      ],
+      "url": "https://www.apple.com/library/test/success.html",
+      "interval": "10m",
+      "tolerance": 50,
+      "idle_timeout": "30m"
+    },
+    {
+      "tag": "🇹🇭 Thailand",
+      "type": "selector",
+      "outbounds": [
+        "🇹🇭 Thailand-Auto",
+        "__TEMPLATE_PLACEHOLDER__"
+      ],
+      "default": "🇹🇭 Thailand-Auto"
+    },
+    {
+      "tag": "🇹🇭 Thailand-Auto",
+      "type": "urltest",
+      "outbounds": [
+        "__TEMPLATE_PLACEHOLDER__"
+      ],
+      "url": "https://www.apple.com/library/test/success.html",
+      "interval": "10m",
+      "tolerance": 50,
+      "idle_timeout": "30m"
+    },
+    {
+      "tag": "🇲🇾 Malaysia",
+      "type": "selector",
+      "outbounds": [
+        "🇲🇾 Malaysia-Auto",
+        "__TEMPLATE_PLACEHOLDER__"
+      ],
+      "default": "🇲🇾 Malaysia-Auto"
+    },
+    {
+      "tag": "🇲🇾 Malaysia-Auto",
+      "type": "urltest",
+      "outbounds": [
+        "__TEMPLATE_PLACEHOLDER__"
+      ],
+      "url": "https://www.apple.com/library/test/success.html",
+      "interval": "10m",
+      "tolerance": 50,
+      "idle_timeout": "30m"
+    },
+    {
+      "tag": "Low Rate",
+      "type": "selector",
+      "outbounds": [
+        "__TEMPLATE_PLACEHOLDER__",
+        "Low Rate-Auto"
+      ],
+      "default": "__TEMPLATE_PLACEHOLDER__"
+    },
+    {
+      "tag": "Low Rate-Auto",
+      "type": "urltest",
+      "outbounds": [
+        "__TEMPLATE_PLACEHOLDER__"
+      ],
+      "url": "https://www.apple.com/library/test/success.html",
+      "interval": "10m",
+      "tolerance": 50,
+      "idle_timeout": "30m"
+    },
+    {
+      "tag": "High Rate",
+      "type": "selector",
+      "outbounds": [
+        "__TEMPLATE_PLACEHOLDER__",
+        "High Rate-Auto"
+      ],
+      "default": "__TEMPLATE_PLACEHOLDER__"
+    },
+    {
+      "tag": "High Rate-Auto",
+      "type": "urltest",
+      "outbounds": [
+        "__TEMPLATE_PLACEHOLDER__"
+      ],
+      "url": "https://www.apple.com/library/test/success.html",
+      "interval": "10m",
+      "tolerance": 50,
+      "idle_timeout": "30m"
+    },
+    {
+      "tag": "Residential",
+      "type": "selector",
+      "outbounds": [
+        "__TEMPLATE_PLACEHOLDER__",
+        "Residential-Auto"
+      ],
+      "default": "__TEMPLATE_PLACEHOLDER__"
+    },
+    {
+      "tag": "Residential-Auto",
+      "type": "urltest",
+      "outbounds": [
+        "__TEMPLATE_PLACEHOLDER__"
+      ],
+      "url": "https://www.apple.com/library/test/success.html",
+      "interval": "10m",
+      "tolerance": 50,
+      "idle_timeout": "30m"
+    },
+    {
+      "tag": "Other",
+      "type": "selector",
+      "outbounds": [
+        "__TEMPLATE_PLACEHOLDER__",
+        "Other-Auto"
+      ],
+      "default": "__TEMPLATE_PLACEHOLDER__"
+    },
+    {
+      "tag": "Other-Auto",
+      "type": "urltest",
+      "outbounds": [
+        "__TEMPLATE_PLACEHOLDER__"
+      ],
+      "url": "https://www.apple.com/library/test/success.html",
+      "interval": "10m",
+      "tolerance": 50,
+      "idle_timeout": "30m"
+    },
+    {
+      "tag": "🇨🇳 Direct | Dual-Stack",
+      "type": "direct",
+      "domain_resolver": "dns_cn"
+    },
+    {
+      "tag": "🇨🇳 Direct | IPv4 Prefer",
+      "type": "direct",
+      "domain_resolver": {
+        "server": "dns_cn",
+        "strategy": "prefer_ipv4"
+      }
+    },
+    {
+      "tag": "🇨🇳 Direct | IPv6 Prefer",
+      "type": "direct",
+      "domain_resolver": {
+        "server": "dns_cn",
+        "strategy": "prefer_ipv6"
+      }
+    },
+    {
+      "tag": "🇨🇳 Direct | IPv4 Only",
+      "type": "direct",
+      "domain_resolver": {
+        "server": "dns_cn",
+        "strategy": "ipv4_only"
+      }
+    },
+    {
+      "tag": "🇨🇳 Direct | IPv6 Only",
+      "type": "direct",
+      "domain_resolver": {
+        "server": "dns_cn",
+        "strategy": "ipv6_only"
+      }
+    },
+    {
+      "tag": "__TEMPLATE_PLACEHOLDER__",
+      "type": "direct",
+      "domain_resolver": "dns_cn"
+    }
+  ],
+  "route": {
+    "auto_detect_interface": true,
+    "default_domain_resolver": "dns_cn",
+    "rules": [
+      {
+        "action": "sniff"
+      },
+      {
+        "protocol": "dns",
+        "action": "hijack-dns"
+      },
+      {
+        "port": 53,
+        "action": "hijack-dns"
+      },
+      {
+        "port": 853,
+        "action": "reject"
+      },
+      {
+        "rule_set": [
+          "apple_bulk_direct"
+        ],
+        "outbound": "Apple Bulk"
+      },
+      {
+        "rule_set": [
+          "apple_siri_domains",
+          "apple_icloud_content",
+          "apple_siri_regex"
+        ],
+        "outbound": "Siri AI"
+      },
+      {
+        "rule_set": [
+          "apple_proxy_custom",
+          "apple_tv",
+          "apple_media_regex"
+        ],
+        "outbound": "Apple Services"
+      },
+      {
+        "rule_set": [
+          "category-ads-all",
+          "httpdns"
+        ],
+        "action": "reject"
+      },
+      {
+        "rule_set": [
+          "private"
+        ],
+        "outbound": "Direct"
+      },
+      {
+        "rule_set": [
+          "microsoft_bulk_direct"
+        ],
+        "outbound": "Microsoft Bulk"
+      },
+      {
+        "rule_set": [
+          "overseas_games_bulk_direct"
+        ],
+        "outbound": "Games Bulk"
+      },
+      {
+        "rule_set": [
+          "pikpak_bulk_direct"
+        ],
+        "outbound": "PikPak Bulk"
+      },
+      {
+        "rule_set": [
+          "synology",
+          "nvidia_cn",
+          "microsoft_cn",
+          "domestic_custom_domains"
+        ],
+        "outbound": "Direct"
+      },
+      {
+        "rule_set": [
+          "googlefcm",
+          "googlefcm_device"
+        ],
+        "outbound": "Google FCM"
+      },
+      {
+        "rule_set": [
+          "youtube"
+        ],
+        "outbound": "YouTube"
+      },
+      {
+        "rule_set": [
+          "ai",
+          "ai_custom"
+        ],
+        "outbound": "AI"
+      },
+      {
+        "rule_set": [
+          "google"
+        ],
+        "outbound": "Google"
+      },
+      {
+        "rule_set": [
+          "github",
+          "github_cdn_regex"
+        ],
+        "outbound": "GitHub"
+      },
+      {
+        "rule_set": [
+          "microsoft",
+          "microsoft_365"
+        ],
+        "outbound": "Microsoft"
+      },
+      {
+        "rule_set": [
+          "telegram",
+          "telegram_cdn_regex"
+        ],
+        "outbound": "Telegram"
+      },
+      {
+        "rule_set": [
+          "overseas_games",
+          "overseas_games_cdn_regex"
+        ],
+        "outbound": "Game Services"
+      },
+      {
+        "rule_set": [
+          "tiktok",
+          "tiktok_custom"
+        ],
+        "outbound": "TikTok"
+      },
+      {
+        "rule_set": [
+          "twitter",
+          "twitter_cdn_regex"
+        ],
+        "outbound": "X (Twitter)"
+      },
+      {
+        "rule_set": [
+          "meta",
+          "meta_cdn_regex"
+        ],
+        "outbound": "Meta"
+      },
+      {
+        "rule_set": [
+          "line",
+          "line_cdn_regex"
+        ],
+        "outbound": "Line"
+      },
+      {
+        "rule_set": [
+          "netflix",
+          "netflix_cdn_regex"
+        ],
+        "outbound": "Netflix"
+      },
+      {
+        "rule_set": [
+          "emby",
+          "emby_custom"
+        ],
+        "outbound": "Emby"
+      },
+      {
+        "rule_set": [
+          "pikpak",
+          "pikpak_cdn_regex"
+        ],
+        "outbound": "PikPak"
+      },
+      {
+        "rule_set": [
+          "tracker",
+          "public_tracker"
+        ],
+        "outbound": "BT/PT"
+      },
+      {
+        "rule_set": [
+          "spotify",
+          "spotify_cdn_regex"
+        ],
+        "outbound": "Spotify"
+      },
+      {
+        "rule_set": [
+          "cryptocurrency",
+          "crypto_custom"
+        ],
+        "outbound": "Crypto"
+      },
+      {
+        "rule_set": [
+          "paypal",
+          "paypal_cdn_regex"
+        ],
+        "outbound": "PayPal"
+      },
+      {
+        "rule_set": [
+          "patreon",
+          "patreon_cdn_regex"
+        ],
+        "outbound": "Patreon"
+      },
+      {
+        "rule_set": [
+          "ehentai",
+          "ehentai_cdn_regex"
+        ],
+        "outbound": "EHentai"
+      },
+      {
+        "rule_set": [
+          "apple",
+          "apple_cdn_regex"
+        ],
+        "outbound": "Apple Services"
+      },
+      {
+        "rule_set": [
+          "dns_domestic_cdn"
+        ],
+        "outbound": "Direct"
+      },
+      {
+        "rule_set": [
+          "geolocation-cn"
+        ],
+        "outbound": "Direct"
+      },
+      {
+        "type": "logical",
+        "mode": "and",
+        "rules": [
+          {
+            "rule_set": [
+              "cn"
+            ]
+          },
+          {
+            "rule_set": [
+              "category-cn-expat",
+              "geolocation-!cn"
+            ],
+            "invert": true
+          }
+        ],
+        "outbound": "Direct"
+      },
+      {
+        "rule_set": [
+          "category-stun"
+        ],
+        "outbound": "Proxy"
+      },
+      {
+        "rule_set": [
+          "geolocation-!cn"
+        ],
+        "outbound": "Proxy"
+      },
+      {
+        "rule_set": [
+          "apple_ip"
+        ],
+        "outbound": "Apple Services"
+      },
+      {
+        "rule_set": [
+          "private_ip"
+        ],
+        "outbound": "Direct"
+      },
+      {
+        "type": "logical",
+        "mode": "and",
+        "rules": [
+          {
+            "network": "tcp"
+          },
+          {
+            "port": 80
+          },
+          {
+            "rule_set": [
+              "mcc_ip"
+            ]
+          },
+          {
+            "domain_regex": [
+              ".+"
+            ],
+            "invert": true
+          }
+        ],
+        "outbound": "Microsoft Bulk"
+      },
+      {
+        "rule_set": [
+          "openai_ip"
+        ],
+        "outbound": "AI"
+      },
+      {
+        "rule_set": [
+          "google_ip"
+        ],
+        "outbound": "Google"
+      },
+      {
+        "rule_set": [
+          "microsoft_ip"
+        ],
+        "outbound": "Microsoft"
+      },
+      {
+        "rule_set": [
+          "telegram_ip"
+        ],
+        "outbound": "Telegram"
+      },
+      {
+        "rule_set": [
+          "tiktok_ip"
+        ],
+        "outbound": "TikTok"
+      },
+      {
+        "rule_set": [
+          "twitter_ip"
+        ],
+        "outbound": "X (Twitter)"
+      },
+      {
+        "rule_set": [
+          "facebook_ip"
+        ],
+        "outbound": "Meta"
+      },
+      {
+        "rule_set": [
+          "netflix_ip"
+        ],
+        "outbound": "Netflix"
+      },
+      {
+        "rule_set": [
+          "spotify_ip"
+        ],
+        "outbound": "Spotify"
+      },
+      {
+        "rule_set": [
+          "cn_ip"
+        ],
+        "outbound": "Direct"
+      }
+    ],
+    "rule_set": [
+      {
+        "tag": "private",
+        "type": "remote",
+        "format": "binary",
+        "url": "https://raw.githubusercontent.com/appshubcc/bett-rules/sing/geo/geosite/private.srs",
+        "download_detour": "Proxy",
+        "update_interval": "1d"
+      },
+      {
+        "tag": "private_ip",
+        "type": "remote",
+        "format": "binary",
+        "url": "https://raw.githubusercontent.com/appshubcc/bett-rules/sing/geo/geoip/private.srs",
+        "download_detour": "Proxy",
+        "update_interval": "1d"
+      },
+      {
+        "tag": "synology",
+        "type": "remote",
+        "format": "binary",
+        "url": "https://raw.githubusercontent.com/appshubcc/bett-rules/sing/geo/geosite/synology.srs",
+        "download_detour": "Proxy",
+        "update_interval": "1d"
+      },
+      {
+        "tag": "nvidia_cn",
+        "type": "remote",
+        "format": "binary",
+        "url": "https://raw.githubusercontent.com/appshubcc/bett-rules/sing/geo/geosite/nvidia@cn.srs",
+        "download_detour": "Proxy",
+        "update_interval": "1d"
+      },
+      {
+        "tag": "microsoft_cn",
+        "type": "remote",
+        "format": "binary",
+        "url": "https://raw.githubusercontent.com/appshubcc/bett-rules/sing/geo/geosite/microsoft@cn.srs",
+        "download_detour": "Proxy",
+        "update_interval": "1d"
+      },
+      {
+        "tag": "domestic_custom_domains",
+        "type": "remote",
+        "format": "binary",
+        "url": "https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Rules/sing-box/domestic_custom_domains.srs",
+        "download_detour": "Proxy",
+        "update_interval": "1d"
+      },
+      {
+        "tag": "geolocation-cn",
+        "type": "remote",
+        "format": "binary",
+        "url": "https://raw.githubusercontent.com/appshubcc/bett-rules/sing/geo/geosite/geolocation-cn.srs",
+        "download_detour": "Proxy",
+        "update_interval": "1d"
+      },
+      {
+        "tag": "cn_ip",
+        "type": "remote",
+        "format": "binary",
+        "url": "https://raw.githubusercontent.com/appshubcc/bett-rules/sing/geo/geoip/cn.srs",
+        "download_detour": "Proxy",
+        "update_interval": "1d"
+      },
+      {
+        "tag": "category-stun",
+        "type": "remote",
+        "format": "binary",
+        "url": "https://raw.githubusercontent.com/appshubcc/bett-rules/sing/geo/geosite/category-stun.srs",
+        "download_detour": "Proxy",
+        "update_interval": "1d"
+      },
+      {
+        "tag": "geolocation-!cn",
+        "type": "remote",
+        "format": "binary",
+        "url": "https://raw.githubusercontent.com/appshubcc/bett-rules/sing/geo/geosite/geolocation-!cn.srs",
+        "download_detour": "Proxy",
+        "update_interval": "1d"
+      },
+      {
+        "tag": "fakeip_filter",
+        "type": "remote",
+        "format": "binary",
+        "url": "https://raw.githubusercontent.com/appshubcc/bett-rules/sing/geo/geosite/fakeip-filter.srs",
+        "download_detour": "Proxy",
+        "update_interval": "1d"
+      },
+      {
+        "tag": "apple_siri_domains",
+        "type": "remote",
+        "format": "binary",
+        "url": "https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Rules/sing-box/apple_siri_domains.srs",
+        "download_detour": "Proxy",
+        "update_interval": "1d"
+      },
+      {
+        "tag": "cn",
+        "type": "remote",
+        "format": "binary",
+        "url": "https://raw.githubusercontent.com/appshubcc/bett-rules/sing/geo/geosite/cn.srs",
+        "download_detour": "Proxy",
+        "update_interval": "1d"
+      },
+      {
+        "tag": "category-cn-expat",
+        "type": "remote",
+        "format": "binary",
+        "url": "https://raw.githubusercontent.com/appshubcc/bett-rules/sing/geo/geosite/category-cn-expat.srs",
+        "download_detour": "Proxy",
+        "update_interval": "1d"
+      },
+      {
+        "tag": "dns_domestic_cdn",
+        "type": "remote",
+        "format": "source",
+        "url": "https://ruleset.skk.moe/sing-box/non_ip/domestic_cdn.json",
+        "download_detour": "Proxy",
+        "update_interval": "1d"
+      },
+      {
+        "tag": "apple",
+        "type": "remote",
+        "format": "binary",
+        "url": "https://raw.githubusercontent.com/appshubcc/bett-rules/sing/geo/geosite/apple.srs",
+        "download_detour": "Proxy",
+        "update_interval": "1d"
+      },
+      {
+        "tag": "apple_cdn_regex",
+        "type": "remote",
+        "format": "binary",
+        "url": "https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Rules/sing-box/apple_cdn_regex.srs",
+        "download_detour": "Proxy",
+        "update_interval": "1d"
+      },
+      {
+        "tag": "apple_icloud_content",
+        "type": "remote",
+        "format": "binary",
+        "url": "https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Rules/sing-box/apple_icloud_content.srs",
+        "download_detour": "Proxy",
+        "update_interval": "1d"
+      },
+      {
+        "tag": "apple_siri_regex",
+        "type": "remote",
+        "format": "binary",
+        "url": "https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Rules/sing-box/apple_siri_regex.srs",
+        "download_detour": "Proxy",
+        "update_interval": "1d"
+      },
+      {
+        "tag": "apple_proxy_custom",
+        "type": "remote",
+        "format": "binary",
+        "url": "https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Rules/sing-box/apple_proxy_custom.srs",
+        "download_detour": "Proxy",
+        "update_interval": "1d"
+      },
+      {
+        "tag": "apple_tv",
+        "type": "remote",
+        "format": "binary",
+        "url": "https://raw.githubusercontent.com/appshubcc/bett-rules/sing/geo/geosite/apple-tvplus.srs",
+        "download_detour": "Proxy",
+        "update_interval": "1d"
+      },
+      {
+        "tag": "apple_media_regex",
+        "type": "remote",
+        "format": "binary",
+        "url": "https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Rules/sing-box/apple_media_regex.srs",
+        "download_detour": "Proxy",
+        "update_interval": "1d"
+      },
+      {
+        "tag": "apple_ip",
+        "type": "remote",
+        "format": "binary",
+        "url": "https://raw.githubusercontent.com/appshubcc/bett-rules/sing/geo/geoip/apple.srs",
+        "download_detour": "Proxy",
+        "update_interval": "1d"
+      },
+      {
+        "tag": "apple_bulk_direct",
+        "type": "remote",
+        "format": "binary",
+        "url": "https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Rules/sing-box/apple_bulk_direct.srs",
+        "download_detour": "Proxy",
+        "update_interval": "1d"
+      },
+      {
+        "tag": "googlefcm",
+        "type": "remote",
+        "format": "binary",
+        "url": "https://raw.githubusercontent.com/appshubcc/bett-rules/sing/geo/geosite/googlefcm.srs",
+        "download_detour": "Proxy",
+        "update_interval": "1d"
+      },
+      {
+        "tag": "googlefcm_device",
+        "type": "remote",
+        "format": "binary",
+        "url": "https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Rules/sing-box/googlefcm_device.srs",
+        "download_detour": "Proxy",
+        "update_interval": "1d"
+      },
+      {
+        "tag": "youtube",
+        "type": "remote",
+        "format": "binary",
+        "url": "https://raw.githubusercontent.com/appshubcc/bett-rules/sing/geo/geosite/youtube.srs",
+        "download_detour": "Proxy",
+        "update_interval": "1d"
+      },
+      {
+        "tag": "ai",
+        "type": "remote",
+        "format": "binary",
+        "url": "https://raw.githubusercontent.com/appshubcc/bett-rules/sing/geo/geosite/category-ai-!cn.srs",
+        "download_detour": "Proxy",
+        "update_interval": "1d"
+      },
+      {
+        "tag": "ai_custom",
+        "type": "remote",
+        "format": "binary",
+        "url": "https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Rules/sing-box/ai_custom.srs",
+        "download_detour": "Proxy",
+        "update_interval": "1d"
+      },
+      {
+        "tag": "openai_ip",
+        "type": "remote",
+        "format": "binary",
+        "url": "https://raw.githubusercontent.com/appshubcc/bett-rules/sing/geo/geoip/openai.srs",
+        "download_detour": "Proxy",
+        "update_interval": "1d"
+      },
+      {
+        "tag": "google",
+        "type": "remote",
+        "format": "binary",
+        "url": "https://raw.githubusercontent.com/appshubcc/bett-rules/sing/geo/geosite/google.srs",
+        "download_detour": "Proxy",
+        "update_interval": "1d"
+      },
+      {
+        "tag": "google_ip",
+        "type": "remote",
+        "format": "binary",
+        "url": "https://raw.githubusercontent.com/appshubcc/bett-rules/sing/geo/geoip/google.srs",
+        "download_detour": "Proxy",
+        "update_interval": "1d"
+      },
+      {
+        "tag": "github",
+        "type": "remote",
+        "format": "binary",
+        "url": "https://raw.githubusercontent.com/appshubcc/bett-rules/sing/geo/geosite/github.srs",
+        "download_detour": "Proxy",
+        "update_interval": "1d"
+      },
+      {
+        "tag": "github_cdn_regex",
+        "type": "remote",
+        "format": "binary",
+        "url": "https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Rules/sing-box/github_cdn_regex.srs",
+        "download_detour": "Proxy",
+        "update_interval": "1d"
+      },
+      {
+        "tag": "microsoft",
+        "type": "remote",
+        "format": "binary",
+        "url": "https://raw.githubusercontent.com/appshubcc/bett-rules/sing/geo/geosite/microsoft.srs",
+        "download_detour": "Proxy",
+        "update_interval": "1d"
+      },
+      {
+        "tag": "microsoft_365",
+        "type": "remote",
+        "format": "binary",
+        "url": "https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Rules/sing-box/microsoft_365.srs",
+        "download_detour": "Proxy",
+        "update_interval": "1d"
+      },
+      {
+        "tag": "microsoft_ip",
+        "type": "remote",
+        "format": "binary",
+        "url": "https://raw.githubusercontent.com/appshubcc/bett-rules/sing/geo/geoip/microsoft.srs",
+        "download_detour": "Proxy",
+        "update_interval": "1d"
+      },
+      {
+        "tag": "microsoft_bulk_direct",
+        "type": "remote",
+        "format": "binary",
+        "url": "https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Rules/sing-box/microsoft_bulk_direct.srs",
+        "download_detour": "Proxy",
+        "update_interval": "1d"
+      },
+      {
+        "tag": "mcc_ip",
+        "type": "remote",
+        "format": "binary",
+        "url": "https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Rules/sing-box/mcc_ip.srs",
+        "download_detour": "Proxy",
+        "update_interval": "1d"
+      },
+      {
+        "tag": "telegram",
+        "type": "remote",
+        "format": "binary",
+        "url": "https://raw.githubusercontent.com/appshubcc/bett-rules/sing/geo/geosite/telegram.srs",
+        "download_detour": "Proxy",
+        "update_interval": "1d"
+      },
+      {
+        "tag": "telegram_cdn_regex",
+        "type": "remote",
+        "format": "binary",
+        "url": "https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Rules/sing-box/telegram_cdn_regex.srs",
+        "download_detour": "Proxy",
+        "update_interval": "1d"
+      },
+      {
+        "tag": "telegram_ip",
+        "type": "remote",
+        "format": "binary",
+        "url": "https://raw.githubusercontent.com/appshubcc/bett-rules/sing/geo/geoip/telegram.srs",
+        "download_detour": "Proxy",
+        "update_interval": "1d"
+      },
+      {
+        "tag": "overseas_games",
+        "type": "remote",
+        "format": "binary",
+        "url": "https://raw.githubusercontent.com/appshubcc/bett-rules/sing/geo/geosite/category-games-!cn.srs",
+        "download_detour": "Proxy",
+        "update_interval": "1d"
+      },
+      {
+        "tag": "overseas_games_cdn_regex",
+        "type": "remote",
+        "format": "binary",
+        "url": "https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Rules/sing-box/overseas_games_cdn_regex.srs",
+        "download_detour": "Proxy",
+        "update_interval": "1d"
+      },
+      {
+        "tag": "overseas_games_bulk_direct",
+        "type": "remote",
+        "format": "binary",
+        "url": "https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Rules/sing-box/overseas_games_bulk_direct.srs",
+        "download_detour": "Proxy",
+        "update_interval": "1d"
+      },
+      {
+        "tag": "tiktok",
+        "type": "remote",
+        "format": "binary",
+        "url": "https://raw.githubusercontent.com/appshubcc/bett-rules/sing/geo/geosite/tiktok.srs",
+        "download_detour": "Proxy",
+        "update_interval": "1d"
+      },
+      {
+        "tag": "tiktok_custom",
+        "type": "remote",
+        "format": "binary",
+        "url": "https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Rules/sing-box/tiktok_custom.srs",
+        "download_detour": "Proxy",
+        "update_interval": "1d"
+      },
+      {
+        "tag": "tiktok_ip",
+        "type": "remote",
+        "format": "binary",
+        "url": "https://raw.githubusercontent.com/appshubcc/bett-rules/sing/geo/geoip/tiktok.srs",
+        "download_detour": "Proxy",
+        "update_interval": "1d"
+      },
+      {
+        "tag": "twitter",
+        "type": "remote",
+        "format": "binary",
+        "url": "https://raw.githubusercontent.com/appshubcc/bett-rules/sing/geo/geosite/twitter.srs",
+        "download_detour": "Proxy",
+        "update_interval": "1d"
+      },
+      {
+        "tag": "twitter_cdn_regex",
+        "type": "remote",
+        "format": "binary",
+        "url": "https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Rules/sing-box/twitter_cdn_regex.srs",
+        "download_detour": "Proxy",
+        "update_interval": "1d"
+      },
+      {
+        "tag": "twitter_ip",
+        "type": "remote",
+        "format": "binary",
+        "url": "https://raw.githubusercontent.com/appshubcc/bett-rules/sing/geo/geoip/twitter.srs",
+        "download_detour": "Proxy",
+        "update_interval": "1d"
+      },
+      {
+        "tag": "meta",
+        "type": "remote",
+        "format": "binary",
+        "url": "https://raw.githubusercontent.com/appshubcc/bett-rules/sing/geo/geosite/meta.srs",
+        "download_detour": "Proxy",
+        "update_interval": "1d"
+      },
+      {
+        "tag": "meta_cdn_regex",
+        "type": "remote",
+        "format": "binary",
+        "url": "https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Rules/sing-box/meta_cdn_regex.srs",
+        "download_detour": "Proxy",
+        "update_interval": "1d"
+      },
+      {
+        "tag": "facebook_ip",
+        "type": "remote",
+        "format": "binary",
+        "url": "https://raw.githubusercontent.com/appshubcc/bett-rules/sing/geo/geoip/facebook.srs",
+        "download_detour": "Proxy",
+        "update_interval": "1d"
+      },
+      {
+        "tag": "line",
+        "type": "remote",
+        "format": "binary",
+        "url": "https://raw.githubusercontent.com/appshubcc/bett-rules/sing/geo/geosite/line.srs",
+        "download_detour": "Proxy",
+        "update_interval": "1d"
+      },
+      {
+        "tag": "line_cdn_regex",
+        "type": "remote",
+        "format": "binary",
+        "url": "https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Rules/sing-box/line_cdn_regex.srs",
+        "download_detour": "Proxy",
+        "update_interval": "1d"
+      },
+      {
+        "tag": "netflix",
+        "type": "remote",
+        "format": "binary",
+        "url": "https://raw.githubusercontent.com/appshubcc/bett-rules/sing/geo/geosite/netflix.srs",
+        "download_detour": "Proxy",
+        "update_interval": "1d"
+      },
+      {
+        "tag": "netflix_cdn_regex",
+        "type": "remote",
+        "format": "binary",
+        "url": "https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Rules/sing-box/netflix_cdn_regex.srs",
+        "download_detour": "Proxy",
+        "update_interval": "1d"
+      },
+      {
+        "tag": "netflix_ip",
+        "type": "remote",
+        "format": "binary",
+        "url": "https://raw.githubusercontent.com/appshubcc/bett-rules/sing/geo/geoip/netflix.srs",
+        "download_detour": "Proxy",
+        "update_interval": "1d"
+      },
+      {
+        "tag": "emby",
+        "type": "remote",
+        "format": "binary",
+        "url": "https://raw.githubusercontent.com/appshubcc/bett-rules/sing/geo/geosite/category-emby.srs",
+        "download_detour": "Proxy",
+        "update_interval": "1d"
+      },
+      {
+        "tag": "emby_custom",
+        "type": "remote",
+        "format": "binary",
+        "url": "https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Rules/sing-box/emby_custom.srs",
+        "download_detour": "Proxy",
+        "update_interval": "1d"
+      },
+      {
+        "tag": "pikpak",
+        "type": "remote",
+        "format": "binary",
+        "url": "https://raw.githubusercontent.com/appshubcc/bett-rules/sing/geo/geosite/pikpak.srs",
+        "download_detour": "Proxy",
+        "update_interval": "1d"
+      },
+      {
+        "tag": "pikpak_cdn_regex",
+        "type": "remote",
+        "format": "binary",
+        "url": "https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Rules/sing-box/pikpak_cdn_regex.srs",
+        "download_detour": "Proxy",
+        "update_interval": "1d"
+      },
+      {
+        "tag": "pikpak_bulk_direct",
+        "type": "remote",
+        "format": "binary",
+        "url": "https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Rules/sing-box/pikpak_bulk_direct.srs",
+        "download_detour": "Proxy",
+        "update_interval": "1d"
+      },
+      {
+        "tag": "tracker",
+        "type": "remote",
+        "format": "binary",
+        "url": "https://raw.githubusercontent.com/appshubcc/bett-rules/sing/geo/geosite/tracker.srs",
+        "download_detour": "Proxy",
+        "update_interval": "1d"
+      },
+      {
+        "tag": "public_tracker",
+        "type": "remote",
+        "format": "binary",
+        "url": "https://raw.githubusercontent.com/appshubcc/bett-rules/sing/geo/geosite/category-public-tracker.srs",
+        "download_detour": "Proxy",
+        "update_interval": "1d"
+      },
+      {
+        "tag": "spotify",
+        "type": "remote",
+        "format": "binary",
+        "url": "https://raw.githubusercontent.com/appshubcc/bett-rules/sing/geo/geosite/spotify.srs",
+        "download_detour": "Proxy",
+        "update_interval": "1d"
+      },
+      {
+        "tag": "spotify_cdn_regex",
+        "type": "remote",
+        "format": "binary",
+        "url": "https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Rules/sing-box/spotify_cdn_regex.srs",
+        "download_detour": "Proxy",
+        "update_interval": "1d"
+      },
+      {
+        "tag": "spotify_ip",
+        "type": "remote",
+        "format": "binary",
+        "url": "https://raw.githubusercontent.com/appshubcc/bett-rules/sing/geo/geoip/spotify.srs",
+        "download_detour": "Proxy",
+        "update_interval": "1d"
+      },
+      {
+        "tag": "cryptocurrency",
+        "type": "remote",
+        "format": "binary",
+        "url": "https://raw.githubusercontent.com/appshubcc/bett-rules/sing/geo/geosite/category-cryptocurrency.srs",
+        "download_detour": "Proxy",
+        "update_interval": "1d"
+      },
+      {
+        "tag": "crypto_custom",
+        "type": "remote",
+        "format": "binary",
+        "url": "https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Rules/sing-box/crypto_custom.srs",
+        "download_detour": "Proxy",
+        "update_interval": "1d"
+      },
+      {
+        "tag": "paypal",
+        "type": "remote",
+        "format": "binary",
+        "url": "https://raw.githubusercontent.com/appshubcc/bett-rules/sing/geo/geosite/paypal.srs",
+        "download_detour": "Proxy",
+        "update_interval": "1d"
+      },
+      {
+        "tag": "paypal_cdn_regex",
+        "type": "remote",
+        "format": "binary",
+        "url": "https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Rules/sing-box/paypal_cdn_regex.srs",
+        "download_detour": "Proxy",
+        "update_interval": "1d"
+      },
+      {
+        "tag": "patreon",
+        "type": "remote",
+        "format": "binary",
+        "url": "https://raw.githubusercontent.com/appshubcc/bett-rules/sing/geo/geosite/patreon.srs",
+        "download_detour": "Proxy",
+        "update_interval": "1d"
+      },
+      {
+        "tag": "patreon_cdn_regex",
+        "type": "remote",
+        "format": "binary",
+        "url": "https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Rules/sing-box/patreon_cdn_regex.srs",
+        "download_detour": "Proxy",
+        "update_interval": "1d"
+      },
+      {
+        "tag": "ehentai",
+        "type": "remote",
+        "format": "binary",
+        "url": "https://raw.githubusercontent.com/appshubcc/bett-rules/sing/geo/geosite/ehentai.srs",
+        "download_detour": "Proxy",
+        "update_interval": "1d"
+      },
+      {
+        "tag": "ehentai_cdn_regex",
+        "type": "remote",
+        "format": "binary",
+        "url": "https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Rules/sing-box/ehentai_cdn_regex.srs",
+        "download_detour": "Proxy",
+        "update_interval": "1d"
+      },
+      {
+        "tag": "category-ads-all",
+        "type": "remote",
+        "format": "binary",
+        "url": "https://raw.githubusercontent.com/appshubcc/bett-rules/sing/geo/geosite/category-ads-all.srs",
+        "download_detour": "Proxy",
+        "update_interval": "1d"
+      },
+      {
+        "tag": "httpdns",
+        "type": "remote",
+        "format": "binary",
+        "url": "https://raw.githubusercontent.com/appshubcc/bett-rules/sing/geo/geosite/httpdns.srs",
+        "download_detour": "Proxy",
+        "update_interval": "1d"
+      }
+    ],
+    "final": "Final"
+  }
+}

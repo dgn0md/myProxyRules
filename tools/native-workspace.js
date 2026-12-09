@@ -6,6 +6,7 @@ const { createHash } = require('node:crypto');
 const { gunzipSync } = require('node:zlib');
 const { spawnSync } = require('node:child_process');
 const { ruleInventory } = require('./rule-inventory');
+const { ensureSingBox } = require('./singbox-bin');
 
 const ROOT = path.resolve(__dirname, '..');
 const NODE_VERSION = fs.readFileSync(path.join(ROOT, '.node-version'), 'utf8').trim();
@@ -172,12 +173,16 @@ async function main() {
   assertLocalToolchain();
   fs.mkdirSync(LOCAL, { recursive: true });
   await ensureMihomo();
+  const singBoxBin = await ensureSingBox();
   await ensureRules(flags.has('--refresh-rules'));
   if (diagnose || flags.has('--check')) {
     const probeArgs = diagnose ? args.slice(1) : [];
     runNodeScript('tools/native-check.js', [MIHOMO_BIN, RULES_DIR, ...probeArgs]);
+    if (flags.has('--check')) {
+      runNodeScript('tools/singbox-native-check.js', [singBoxBin]);
+    }
   } else {
-    console.log('项目本地 Mihomo 与规则快照已就绪。');
+    console.log('项目本地 Mihomo、sing-box 与规则快照已就绪。');
   }
 }
 

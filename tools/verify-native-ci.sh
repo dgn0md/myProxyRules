@@ -25,3 +25,19 @@ chmod +x "$work/mihomo"
 
 node tools/download-rules.js .local/rules
 node tools/native-check.js "$work/mihomo" .local/rules
+
+sb_spec=$(node -e '
+  const { release, platforms } = require("./tools/sing-box.lock.json");
+  const { archive, sha256 } = platforms["linux-x64"];
+  console.log(release + "/" + archive + " " + sha256 + " " + archive.replace(/\.tar\.gz$/, ""));
+')
+read -r sb_url sb_digest sb_dir <<EOF_SB
+$sb_spec
+EOF_SB
+curl -fsSL --retry 3 "$sb_url" -o "$work/sing-box.tar.gz"
+printf '%s  %s\n' "$sb_digest" "$work/sing-box.tar.gz" | sha256sum -c -
+tar -xzf "$work/sing-box.tar.gz" -C "$work" "$sb_dir/sing-box"
+chmod +x "$work/$sb_dir/sing-box"
+
+node tools/compile-srs.js --check
+node tools/singbox-native-check.js "$work/$sb_dir/sing-box"
