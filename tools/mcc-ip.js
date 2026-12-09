@@ -48,8 +48,12 @@ function readList(content) {
   return addresses;
 }
 
-function mergeList(content, candidates) {
+function validateBatch(candidates) {
   if (!Array.isArray(candidates) || candidates.length > MAX_CANDIDATES) throw new Error('Invalid MCC candidate batch');
+}
+
+function mergeList(content, candidates) {
+  validateBatch(candidates);
   const addresses = readList(content);
   const added = [];
   for (const candidate of candidates) {
@@ -59,12 +63,13 @@ function mergeList(content, candidates) {
     added.push(normalized);
   }
   if (!added.length) return { content, added };
+  // Appending preserves the source list’s comments and existing member order.
   const prefix = content && !content.endsWith('\n') ? `${content}\n` : content;
   return { content: `${prefix}${added.join('\n')}\n`, added };
 }
 
 function removeList(content, candidates) {
-  if (!Array.isArray(candidates) || candidates.length > MAX_CANDIDATES) throw new Error('Invalid MCC candidate batch');
+  validateBatch(candidates);
   const existing = readList(content);
   const requested = new Set(candidates.map(normalizeHost));
   const removed = [...requested].filter((item) => existing.has(item));

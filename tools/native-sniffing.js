@@ -9,7 +9,7 @@ const { spawn } = require('node:child_process');
 const { once } = require('node:events');
 const YAML = require('yaml');
 const { build } = require('./build');
-const { fixtures, freePort } = require('./runtime-routing');
+const { createLoopbackFixtures, freePort } = require('./native-routing');
 const { probeQuic } = require('./native-quic');
 const fastlyRelay = 'apple-relay.fastly-edge.com';
 // QUIC's direct exemptions include documentation IP ranges, so use the existing overseas IP fixture.
@@ -84,7 +84,7 @@ async function verifySniffing({ binary, rulesDir, temp }) {
     [true, true, true],
     [true, false, false],
   ]) {
-    const local = await fixtures();
+    const local = await createLoopbackFixtures();
     const dir = path.join(temp, `sniff-${enabled}-${blockQuic}-${proxyUdp}`);
     fs.mkdirSync(dir);
     const port = await freePort();

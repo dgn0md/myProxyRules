@@ -3,6 +3,7 @@ set -eu
 ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 cd "$ROOT"
 
+# Resolve and verify the project root before removing either generated directory.
 if [ ! -f "$ROOT/tools/native-workspace.js" ] || ! grep -q '"name": "myproxyrules"' "$ROOT/package.json"; then
   echo "拒绝清理：当前目录未通过 myProxyRules 仓库检查（$ROOT）。" >&2
   exit 1

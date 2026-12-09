@@ -1,10 +1,10 @@
 # myProxyRules Mihomo 全量静态配置
 # 来源：最初基于 AIsouler/MyClash（commit 4861619be366c7bacabfed6d581bb8c450de1ca1），现由本项目独立维护。
 # 许可：MIT License；Copyright (c) 2026 dgn0md、AIsouler。
-# 最新 Raw SHA-256：41cab332903a304a62212394652222139d618092c34f856a3b632918c979e63f
+# 最新 Raw SHA-256：04f4f2bec82eab928938ce0dee4d97209280ea386f2346935dfde38fb9b91bf7
 # Raw 配置：https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Config/mihomoConfig.yaml
 # CDN 配置：https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Config/mihomoConfig.cdn.yaml
-# 缓存 CDN SHA-256：aed3e0e0584415a84aa7bb578de464f8a50a52ada2674f955a3275987f7dcd42
+# 缓存 CDN SHA-256：616f853a16bb180b02fbfb2e1c92f05388de55bfa134c09ea317ca9778dbf8b7
 # 仅适用于 Mihomo。关闭客户端 DNS 覆写。第一次使用请填 proxy-providers.Subscription.url。
 # 此 YAML 的开关由生成器读取，Mihomo 不执行 x-myProxyRules。修改开关并推送后由 GitHub Actions 重新生成。
 # 机场非节点设置不会继承；需处理实际节点与节点 hosts 映射时使用 --subscription .local/subscription.yaml。
@@ -13,52 +13,52 @@
 
 x-myProxyRules:
   options:
-    Manual: true # 是否启用手动选择策略组
-    Auto (ex CN&HK): true # 是否启用排除大陆和香港节点的自动选择策略组
-    FCM: true # GoogleFCM服务
-    YouTube: true # YouTube视频平台
-    Google: true # Google服务
-    AI: true # 国外AI服务
-    GitHub: true # GitHub代码托管平台
-    Microsoft: true # Microsoft服务
-    Telegram: true # Telegram通讯软件
-    Games: true # 海外游戏平台与服务
-    TikTok: true # TikTok视频平台
-    Twitter: true # Twitter社交平台
-    Meta: true # Meta服务
-    Line: true # Line通讯软件
-    Netflix: true # Netflix视频平台
-    Emby: true # Emby媒体服务
-    PikPak: true # PikPak网盘服务
-    BT/PT: true # BT/PT Tracker服务
-    Spotify: true # Spotify音乐服务
-    Crypto: true # 加密货币相关服务
-    PayPal: true # PayPal支付服务
-    Patreon: true # Patreon创作者赞助平台
-    EHentai: true # E-Hentai网站
-    AdBlock: true # 广告拦截
+    Manual: true # 生成 Manual，候选含全部保留节点
+    Auto (ex CN&HK): true # 生成排除大陆与香港节点的测速组，并作为 Proxy 和默认 DoH 的首选出口
+    FCM: true # Firebase Cloud Messaging，连接默认走 Proxy，指定集合使用国内 DoH
+    YouTube: true # YouTube 专用集合先于通用 Google 集合
+    Google: true # Google 服务与 STUN，优先使用美国地区组
+    AI: true # 海外 AI 服务，优先使用美国地区组，保留 OpenAI IP 代理兜底
+    GitHub: true # GitHub 与关联 CDN
+    Microsoft: true # Microsoft 服务，连接默认走 Proxy，指定集合使用国内 DoH
+    Telegram: true # Telegram 域名及 CDN，关闭组后保留 IP 代理兜底
+    Games: true # 海外游戏平台和服务集合，可选 Direct，下载数据面另有独立组
+    TikTok: true # TikTok 与补充域名，优先使用美国地区组
+    Twitter: true # X / Twitter 域名及 CDN，关闭组后保留 IP 代理兜底
+    Meta: true # Meta 服务与关联 CDN，优先使用美国地区组
+    Line: true # Line 服务域名和关联 CDN
+    Netflix: true # Netflix 域名及 CDN，其专用 IP 规则随组启停
+    Emby: true # Emby 媒体服务及自维护补充集合，可选 Direct
+    PikPak: true # PikPak 服务与关联 CDN，可选 Direct，限定下载域另有独立组
+    BT/PT: true # BT/PT Tracker 与公开 Tracker 集合，可选 Direct
+    Spotify: true # Spotify 服务及 CDN，可选 Direct，其专用 IP 规则随组启停
+    Crypto: true # 交易平台、地区 API 与关联 CDN，优先使用日本地区组
+    PayPal: true # PayPal 支付域名和关联 CDN，优先使用美国地区组
+    Patreon: true # Patreon 服务与关联 CDN，优先使用香港地区组
+    EHentai: true # E-Hentai 服务和关联 CDN，优先美国地区组，可选 Direct
+    AdBlock: true # 生成广告和 HTTPDNS 拦截组，首项为 REJECT
     Apple Intelligence: true # PCC、Apple Intelligence、Siri、地区检测及部分共享端点，默认美国；无允许地区候选时拒绝
     AppleProxy: true # AppleProxy 精确/动态集合、通用 Apple 兜底与 Apple IP，默认美国并可选直连
-    Apple Bulk Direct: true # 通过 Rules/apple_bulk_direct.list 独立维护 OS/App Store/Apple TV/iTunes/Apple Music 大文件下载与 iCloud 纯数据面（含区域 icloud-content.com 分片节点与 cvws）及全球/大陆 CDN CNAME 直连
+    Apple Bulk Direct: true # Apple 下载和上传数据面默认直连，范围以 apple_bulk_direct.list 为准
     Microsoft Bulk Direct: true # Windows/Office/Store 下载域名与已确认的 MCC 缓存 IP，共用此策略组
-    Games Bulk Direct: true # 通过 Rules/overseas_games_bulk_direct.list 独立维护 Steam/Xbox/Epic/PSN/主流游戏下载 CDN 直连
-    PikPak Bulk Direct: true # 通过 Rules/pikpak_bulk_direct.list 独立维护 PikPak 动态下载 CDN 直连
+    Games Bulk Direct: true # 列入规则的海外游戏下载数据面默认直连
+    PikPak Bulk Direct: true # 限定 dl-* 下载域默认直连
     Strict DNS Check: true # 校验脚本生成的加密 DNS；不从机场配置继承 DNS
-    Direct Domestic Services: true # 保留 13 组国内厂商、+.cn 及非 Apple 国内直连集（与 Apple 分流解绑）
+    Direct Domestic Services: true # 启用国内前置直连、13 组厂商差集与国内地理域名路由，厂商和 .cn 的 DNS policy 同步启停
     TUN: true # 接管 DNS 所必需；关闭仅适合上级路由器已经接管 DNS 的环境
     Domain Sniffing: true # 从 HTTP/TLS/QUIC 补充缺失域名，避免纯 IP 入站误走服务 IP 规则
     IPv6: true # DNS AAAA 与全局 IPv6 同步；关闭后不返回 AAAA
     Allow LAN: false # 是否将 mixed-port 暴露给局域网
     Block PCDN: true # 将 Bilibili PCDN hosts 加入黑洞规则
     Region Auto Groups: true # 是否生成地区自动选择策略组
-    Hide Manual Region Groups: false # 是否隐藏地区手动选择策略组
+    Hide Manual Region Groups: false # 隐藏节点分类手选组与 Direct
     Rate Node Groups: true # 是否生成低倍率/高倍率策略组
     Residential Node Group: true # 是否生成家宽（住宅/原生 IP）节点策略组
-    All Nodes in Service Groups: false # 是否为分流策略组添加所有节点
+    All Nodes in Service Groups: false # 给普通服务组追加全部保留节点，地区受限组继续使用地区候选
     Filter Low Rate: false # 是否过滤低倍率节点
     Filter High Rate: false # 是否过滤高倍率节点
-    Filter Info Nodes: true # 是否过滤公告、信息和无地区节点
-    Block Proxy QUIC: false # 默认放行代理目标的 UDP/443；开启时拒绝并保留国内和显式直连例外
+    Filter Info Nodes: true # 过滤公告和信息节点，保留名称正常的未分类节点
+    Block Proxy QUIC: false # 开启时提前拒绝代理 UDP/443。关闭时交由代理出口处理，出口不支持时拒绝
     Prefer IPv4 Nodes: false # 是否将订阅节点统一为 IPv4 优先（与“Prefer IPv6 Nodes”同时开启时不生效）
     Prefer IPv6 Nodes: false # 是否将订阅节点统一为 IPv6 优先（与“Prefer IPv4 Nodes”同时开启时不生效）
     Chain Proxy: false # 是否启用链式代理（自定义节点作为落地节点，经“Chain Relay”策略组中转）

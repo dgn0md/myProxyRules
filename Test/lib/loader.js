@@ -1,8 +1,8 @@
 'use strict';
 
-const fs = require('fs');
-const path = require('path');
-const vm = require('vm');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
 
 /**
  * 覆写脚本本身没有模块导出（是给 mihomo JS 运行时执行的）。
@@ -14,14 +14,13 @@ const vm = require('vm');
 const EXPORT_SUFFIX = `
 ;module.exports = {
   main,
-  matchDomainPattern,
-  applyHostsToProxies,
-  getMatchedRegions,
-  toMatchableName,
-  normalizeProxyName,
-  fixDialerProxy,
-  buildCustomizeGroups,
-  collectRuleSetReferences,
+  rewriteNodeHosts,
+  classifyNode,
+  stripInvisible,
+  normalizeNode,
+  repairDialer,
+  buildCustomGroup,
+  providerReferences,
   regionDefinitions,
   Compatible_With_Bettbox,
   ruleOptionsEnable

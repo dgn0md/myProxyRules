@@ -91,23 +91,9 @@ jobs:
           npm test
           npm run check
           git diff --exit-code -- Script Config
-      - name: Download and verify pinned Mihomo
+      - name: Validate pinned Mihomo and loopback routing
         if: steps.merge.outputs.changed == 'true'
-        run: |
-          set -euo pipefail
-          read -r URL SHA256 <<EOF
-          $(node -e 'const l = require("./tools/mihomo.lock.json"), s = l.platforms["linux-x64"]; console.log(`${l.release}/${s.archive} ${s.sha256}`);')
-          EOF
-          curl -fsSL --retry 3 "$URL" -o /tmp/mihomo.gz
-          printf '%s  /tmp/mihomo.gz\n' "$SHA256" | sha256sum -c -
-          gzip -d /tmp/mihomo.gz
-          chmod +x /tmp/mihomo
-      - name: Validate rules and native routing
-        if: steps.merge.outputs.changed == 'true'
-        run: |
-          set -euo pipefail
-          node tools/download-rules.js .local/rules
-          node tools/native-check.js /tmp/mihomo .local/rules
+        run: sh tools/verify-native-ci.sh
       - name: Push the validated commit
         if: steps.merge.outputs.changed == 'true'
         run: |

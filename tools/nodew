@@ -29,7 +29,8 @@ export PATH="$NODE_BIN:$PATH"
 export NODE_USE_ENV_PROXY=1
 export MYPROXY_LOCAL_RUNTIME=1
 unset NODE_PATH NODE_OPTIONS NPM_CONFIG_PREFIX npm_config_prefix
-if [ "$#" -gt 0 ] && [ "$1" = "--print-bin" ]; then
+# npmw reuses the resolved toolchain instead of searching the invoking shell’s PATH.
+if [ "${1:-}" = "--print-bin" ]; then
   printf '%s\n' "$NODE_BIN"
   exit 0
 fi

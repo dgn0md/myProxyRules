@@ -6,6 +6,7 @@ if [ -L "$ROOT/.local" ] || [ -L "$ROOT/node_modules" ]; then
   echo "拒绝使用工作区外部链接；.local/ 与 node_modules/ 必须是仓库内目录。" >&2
   exit 1
 fi
+# Resolve the same pinned Node executable for npm itself and its child scripts.
 NODE_BIN=$("$ROOT/tools/nodew" --print-bin)
 NPM_VERSION=$(cat "$ROOT/.npm-version")
 NPM_CLI="$ROOT/.local/toolchain/npm/node_modules/npm/bin/npm-cli.js"

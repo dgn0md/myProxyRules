@@ -5,7 +5,7 @@ const path = require('node:path');
 const { createHash } = require('node:crypto');
 const { gunzipSync } = require('node:zlib');
 const { spawnSync } = require('node:child_process');
-const { nativeRuleProviders } = require('./native-rule-providers');
+const { ruleInventory } = require('./rule-inventory');
 
 const ROOT = path.resolve(__dirname, '..');
 const NODE_VERSION = fs.readFileSync(path.join(ROOT, '.node-version'), 'utf8').trim();
@@ -15,9 +15,7 @@ const LOCAL = path.join(ROOT, '.local');
 const TOOLCHAIN = path.join(LOCAL, 'toolchain');
 const RULES_DIR = path.join(LOCAL, 'rules');
 const REPO_RULES_PREFIX = 'https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Rules/';
-const OS = process.platform === 'darwin' ? 'darwin' : process.platform === 'linux' ? 'linux' : process.platform;
-const ARCH = process.arch === 'x64' ? 'x64' : process.arch;
-const PLATFORM = OS + '-' + ARCH;
+const PLATFORM = `${process.platform}-${process.arch}`;
 const NODE_DIR = path.join(TOOLCHAIN, 'node-v' + NODE_VERSION + '-' + PLATFORM);
 const EXPECTED_NODE = path.join(NODE_DIR, 'bin', 'node');
 const NATIVE_DIR = path.join(LOCAL, 'native', 'mihomo', 'v' + MIHOMO_LOCK.version);
@@ -54,7 +52,7 @@ function assertLocalToolchain() {
   }
 }
 
-function checkBinary() {
+function hasPinnedVersion() {
   if (!fs.existsSync(MIHOMO_BIN)) return false;
   const result = spawnSync(MIHOMO_BIN, ['-v'], { encoding: 'utf8', timeout: 10000 });
   return result.status === 0 && ((result.stdout || '') + (result.stderr || '')).includes('v' + MIHOMO_LOCK.version);
@@ -68,10 +66,10 @@ function writeBinary(compressed) {
   fs.writeFileSync(temp, binary, { mode: 0o755 });
   fs.chmodSync(temp, 0o755);
   fs.renameSync(temp, MIHOMO_BIN);
-  if (!checkBinary()) fail('Mihomo v' + MIHOMO_LOCK.version + ' 二进制校验失败。');
+  if (!hasPinnedVersion()) fail('Mihomo v' + MIHOMO_LOCK.version + ' 二进制校验失败。');
 }
 
-async function ensureBinary() {
+async function ensureMihomo() {
   if (!SPEC) fail('项目本地原生校验暂不支持 ' + PLATFORM + '。');
   fs.mkdirSync(ARCHIVE_DIR, { recursive: true });
   const archivePath = path.join(ARCHIVE_DIR, SPEC.archive);
@@ -83,11 +81,12 @@ async function ensureBinary() {
       compressed = undefined;
     }
   }
+  // A version string alone does not establish that the executable came from the locked archive.
   if (
     compressed &&
     fs.existsSync(MIHOMO_BIN) &&
     sha256(fs.readFileSync(MIHOMO_BIN)) === sha256(gunzipSync(compressed)) &&
-    checkBinary()
+    hasPinnedVersion()
   ) {
     console.log('复用摘要已校验的本地 Mihomo v' + MIHOMO_LOCK.version);
     return;
@@ -105,8 +104,7 @@ async function ensureBinary() {
 }
 
 function expectedRuleFiles() {
-  const providers = nativeRuleProviders();
-  return [...providers]
+  return [...ruleInventory()]
     .filter((entry) => entry[1].type !== 'inline')
     .map(([name, spec]) => ({
       name,
@@ -144,7 +142,7 @@ function rulesAreComplete() {
 }
 
 function runNodeScript(script, args) {
-  const result = spawnSync(process.execPath, [path.join(ROOT, script)].concat(args || []), {
+  const result = spawnSync(process.execPath, [path.join(ROOT, script), ...args], {
     cwd: ROOT,
     stdio: 'inherit',
   });
@@ -162,10 +160,6 @@ async function ensureRules(refresh) {
   if (!rulesAreComplete()) fail('本地规则快照校验失败。');
 }
 
-function runNativeCheck() {
-  runNodeScript('tools/native-check.js', [MIHOMO_BIN, RULES_DIR]);
-}
-
 async function main() {
   const args = process.argv.slice(2);
   const diagnose = args[0] === '--diagnose';
@@ -177,11 +171,14 @@ async function main() {
   }
   assertLocalToolchain();
   fs.mkdirSync(LOCAL, { recursive: true });
-  await ensureBinary();
+  await ensureMihomo();
   await ensureRules(flags.has('--refresh-rules'));
-  if (diagnose) runNodeScript('tools/native-check.js', [MIHOMO_BIN, RULES_DIR, ...args.slice(1)]);
-  else if (flags.has('--check')) runNativeCheck();
-  else console.log('项目本地 Mihomo 与规则快照已就绪。');
+  if (diagnose || flags.has('--check')) {
+    const probeArgs = diagnose ? args.slice(1) : [];
+    runNodeScript('tools/native-check.js', [MIHOMO_BIN, RULES_DIR, ...probeArgs]);
+  } else {
+    console.log('项目本地 Mihomo 与规则快照已就绪。');
+  }
 }
 
 main().catch((error) => {

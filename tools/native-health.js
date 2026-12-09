@@ -9,7 +9,7 @@ const { execFileSync, spawn } = require('node:child_process');
 const { once } = require('node:events');
 const YAML = require('yaml');
 const { build } = require('./build');
-const { freePort } = require('./runtime-routing');
+const { freePort } = require('./native-routing');
 
 async function verifyHealth({ binary, temp }) {
   const dir = path.join(temp, 'health');
@@ -39,6 +39,7 @@ async function verifyHealth({ binary, temp }) {
   );
   const key = fs.readFileSync(keyPath);
   const cert = fs.readFileSync(certPath);
+  // Vary the fixture response to exercise the generated expected-status and timeout policy.
   let status = 200;
   const requests = [];
   const sockets = new Set();
@@ -79,12 +80,7 @@ async function verifyHealth({ binary, temp }) {
   fs.writeFileSync(
     provider,
     YAML.stringify({
-      proxies: ['probe'].map((name) => ({
-        name,
-        type: 'http',
-        server: '127.0.0.1',
-        port: proxy.address().port,
-      })),
+      proxies: [{ name: 'probe', type: 'http', server: '127.0.0.1', port: proxy.address().port }],
     }),
   );
   const generated = build().config;

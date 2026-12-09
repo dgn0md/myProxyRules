@@ -9,6 +9,7 @@ const sourceUrl = 'https://raw.githubusercontent.com/appshubcc/bett-rules/meta/g
 test('rule download falls back to upstream GitHub after retryable CDN failures', async () => {
   const originalFetch = global.fetch;
   const originalWarn = console.warn;
+  // Record the requested URL sequence without any public network traffic.
   const calls = [];
   global.fetch = async (url) => {
     calls.push(url);

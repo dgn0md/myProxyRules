@@ -10,11 +10,11 @@ const { promisify } = require('node:util');
 const assert = require('node:assert/strict');
 const YAML = require('yaml');
 const { build, load } = require('./build');
-const { nativeRuleProviders } = require('./native-rule-providers');
-const { fixtures, verifyRouting, verifyAppleDnsPolicy, CASES, freePort } = require('./runtime-routing');
+const { ruleInventory } = require('./rule-inventory');
+const { createLoopbackFixtures, verifyRouting, verifyAppleDnsPolicy, CASES, freePort } = require('./native-routing');
 const { verifySniffing } = require('./native-sniffing');
 const { verifyHealth } = require('./native-health');
-const { cacheBench } = require('./native-cache-bench');
+const { compareCacheAlgorithms } = require('./native-cache-bench');
 const { verifyDnsWhitelist } = require('./native-dns-whitelist');
 const { createSnapshotReader } = require('./native-snapshot');
 const execFileAsync = promisify(execFile);
@@ -39,11 +39,8 @@ async function terminateChild(child) {
     clearTimeout(timer);
   }
 }
-async function run() {
-  const binary = process.argv[2];
-  const rulesDir = process.argv[3];
+function parseArgs([binary, rulesDir, ...args]) {
   if (!binary) throw new Error('用法：node tools/native-check.js /path/to/mihomo [/path/to/downloaded-rules]');
-  const args = process.argv.slice(4);
   let probe = null;
   const selections = [];
   for (let i = 0; i < args.length; i++) {
@@ -61,55 +58,65 @@ async function run() {
     throw new Error('诊断域名格式无效');
   if (probe?.type === 'ip' && !net.isIP(probe.value)) throw new Error('诊断 IP 格式无效');
   if (selections.length && !probe) throw new Error('--select 需要同时指定诊断目标');
+  return { binary, rulesDir, probe, selections };
+}
+
+/** Parse each generated configuration in its own worker directory before opening sockets. */
+async function verifySyntax(binary, temp) {
+  const cases = [{ name: 'default', settings: {} }];
+  const node = {
+    name: '日本 自建 住宅',
+    type: 'ss',
+    server: '192.0.2.1',
+    port: 443,
+    cipher: 'aes-128-gcm',
+    password: 'test',
+  };
+  for (const [key, value] of Object.entries(load().ruleOptionsEnable))
+    cases.push({
+      name: key,
+      settings: { options: { [key]: !value }, ...(key === 'Chain Proxy' ? { customProxies: [node] } : {}) },
+    });
+  cases.push({
+    name: 'both-rate-filters',
+    settings: { options: { 'Filter High Rate': true, 'Filter Low Rate': true } },
+  });
+  cases.push({ name: 'expanded-subscription', settings: {}, subscription: { proxies: [node] } });
+  cases.push({
+    name: 'expanded-chain',
+    settings: { options: { 'Chain Proxy': true }, customProxies: [{ ...node, name: '美国 自建' }] },
+    subscription: { proxies: [node] },
+  });
+  const concurrency = Math.min(os.availableParallelism(), 6);
+  let nextCase = 0;
+  await Promise.all(
+    Array.from({ length: Math.min(concurrency, cases.length) }, async (_, workerIndex) => {
+      const workerDir = path.join(temp, `syntax-${workerIndex}`);
+      fs.mkdirSync(workerDir, { recursive: true });
+      const file = path.join(workerDir, 'config.yaml');
+      while (nextCase < cases.length) {
+        const entry = cases[nextCase++];
+        const { config } = build({ settings: entry.settings, subscription: entry.subscription });
+        fs.writeFileSync(file, YAML.stringify(config));
+        try {
+          await execFileAsync(binary, ['-t', '-d', workerDir, '-f', file], { encoding: 'utf8', timeout: 20000 });
+        } catch (error) {
+          assert.fail(`${entry.name}: ${error.stdout || ''}\n${error.stderr || error.message}`);
+        }
+      }
+    }),
+  );
+  console.log(`Mihomo syntax checks: ${cases.length} cases passed`);
+}
+
+async function run() {
+  const { binary, rulesDir, probe, selections } = parseArgs(process.argv.slice(2));
   const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'myproxy-native-'));
   const keepEvidence = process.env.MYPROXY_KEEP_EVIDENCE === '1';
   let succeeded = false;
   if (keepEvidence) console.log(`Evidence directory: ${temp}`);
   try {
-    const cases = [{ name: 'default', settings: {} }];
-    const node = {
-      name: '日本 自建 住宅',
-      type: 'ss',
-      server: '192.0.2.1',
-      port: 443,
-      cipher: 'aes-128-gcm',
-      password: 'test',
-    };
-    for (const [key, value] of Object.entries(load().ruleOptionsEnable))
-      cases.push({
-        name: key,
-        settings: { options: { [key]: !value }, ...(key === 'Chain Proxy' ? { customProxies: [node] } : {}) },
-      });
-    cases.push({
-      name: 'both-rate-filters',
-      settings: { options: { 'Filter High Rate': true, 'Filter Low Rate': true } },
-    });
-    cases.push({ name: 'expanded-subscription', settings: {}, subscription: { proxies: [node] } });
-    cases.push({
-      name: 'expanded-chain',
-      settings: { options: { 'Chain Proxy': true }, customProxies: [{ ...node, name: '美国 自建' }] },
-      subscription: { proxies: [node] },
-    });
-    const concurrency = Math.min(os.availableParallelism ? os.availableParallelism() : 4, 6);
-    let nextCase = 0;
-    await Promise.all(
-      Array.from({ length: Math.min(concurrency, cases.length) }, async (_, workerIndex) => {
-        const workerDir = path.join(temp, `syntax-${workerIndex}`);
-        fs.mkdirSync(workerDir, { recursive: true });
-        const file = path.join(workerDir, 'config.yaml');
-        while (nextCase < cases.length) {
-          const entry = cases[nextCase++];
-          const { config } = build({ settings: entry.settings, subscription: entry.subscription });
-          fs.writeFileSync(file, YAML.stringify(config));
-          try {
-            await execFileAsync(binary, ['-t', '-d', workerDir, '-f', file], { encoding: 'utf8', timeout: 20000 });
-          } catch (error) {
-            assert.fail(`${entry.name}: ${error.stdout || ''}\n${error.stderr || error.message}`);
-          }
-        }
-      }),
-    );
-    console.log(`Mihomo syntax checks: ${cases.length} cases passed`);
+    await verifySyntax(binary, temp);
     if (!rulesDir) {
       succeeded = true;
       return;
@@ -124,7 +131,7 @@ async function run() {
     // Decode the actual snapshots here; no separate sampling API or business-domain list.
     const providers = config['rule-providers'];
     const snapshotReader = createSnapshotReader({ binary, rulesDir, temp, providers });
-    const modules = [];
+    const vendorSamples = [];
     for (const name of Object.keys(providers).filter(
       (name) =>
         providers[name].type !== 'inline' &&
@@ -139,14 +146,14 @@ async function run() {
       const excludedCandidates = overseas?.hosts.filter((host) => full.matches(host)).slice(0, 64) || [];
       assert.ok(candidates.length, `${name}: no usable vendor snapshot samples`);
       if (overseas) assert.ok(excludedCandidates.length, `${name}: no usable domestic/overseas snapshot samples`);
-      modules.push({
+      vendorSamples.push({
         source: name.slice('domestic_'.length),
         candidates,
         excludedCandidates,
         excludeOverseas: !!overseas,
       });
     }
-    assert.ok(modules.length, 'no domestic routing modules found');
+    assert.ok(vendorSamples.length, 'no domestic routing modules found');
     const appleTv = snapshotReader.read('apple_tv');
     assert.ok(appleTv.hosts.length, 'Apple TV+ provider has no usable snapshot sample');
     const appleTvSample = appleTv.hosts[0];
@@ -159,8 +166,8 @@ async function run() {
       .slice(0, 12);
     assert.ok(publicTrackerCandidates.length, 'public_tracker has no sample beyond tracker');
     const outside = `routing-probe-${randomBytes(8).toString('hex')}.invalid`;
-    const domesticSamples = { modules, outside };
-    const local = await fixtures();
+    const domesticSamples = { modules: vendorSamples, outside };
+    const local = await createLoopbackFixtures();
     // Offline, isolated smoke test: no TUN, no system routing changes, no external requests.
     const port = await freePort();
     const proxyPort = await freePort();
@@ -240,7 +247,7 @@ async function run() {
     };
     const copiedRulesDir = path.join(temp, 'rules-copy');
     fs.mkdirSync(copiedRulesDir, { recursive: true });
-    for (const [name, spec] of nativeRuleProviders()) {
+    for (const [name, spec] of ruleInventory()) {
       if (spec.type === 'inline') continue;
       const filename = `${name}${path.extname(spec.path)}`;
       const file = path.resolve(rulesDir, filename);
@@ -613,7 +620,7 @@ async function run() {
     fs.writeFileSync(path.join(temp, 'health.json'), JSON.stringify(health, null, 2));
     console.log(`Offline health check: ${health.length} response and timeout cases verified`);
     if (process.env.MYPROXY_CACHE_BENCH === '1') {
-      const cache = await cacheBench({ binary, temp });
+      const cache = await compareCacheAlgorithms({ binary, temp });
       fs.writeFileSync(path.join(temp, 'cache-benchmark.json'), JSON.stringify(cache, null, 2));
       console.log(`Synthetic cache comparison: ${JSON.stringify(cache)}`);
     }

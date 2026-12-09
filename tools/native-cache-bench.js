@@ -7,9 +7,9 @@ const { Resolver } = require('node:dns/promises');
 const { spawn, spawnSync } = require('node:child_process');
 const { once } = require('node:events');
 const YAML = require('yaml');
-const { freePort } = require('./runtime-routing');
+const { freePort } = require('./native-routing');
 
-async function cacheBench({ binary, temp }) {
+async function compareCacheAlgorithms({ binary, temp }) {
   let queries = 0;
   const stub = dgram.createSocket('udp4');
   stub.on('message', (request, peer) => {
@@ -76,6 +76,7 @@ async function cacheBench({ binary, temp }) {
           await new Promise((resolve) => setTimeout(resolve, 100));
         }
         if (!ready) throw new Error('cache benchmark DNS did not start: ' + logs);
+        // Warm the repeated names, issue a large scan, then count misses for the original names.
         for (let repeat = 0; repeat < 3; repeat++) for (let i = 0; i < 64; i++) await get(`hot-${i}`);
         for (let i = 0; i < 4200; i++) await get(`scan-${i}`);
         const before = queries;
@@ -104,4 +105,4 @@ async function cacheBench({ binary, temp }) {
   }
   return results;
 }
-module.exports = { cacheBench };
+module.exports = { compareCacheAlgorithms };

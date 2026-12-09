@@ -6,6 +6,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { isPublicIpv4, normalizeHost, readList, mergeList, removeList } = require('../tools/mcc-ip');
 
+// Public address examples are parsed only. No collector observation or network request is performed.
 test('MCC list accepts only unique public IPv4 host prefixes', () => {
   assert.doesNotThrow(() => readList(fs.readFileSync(path.join(__dirname, '../Rules/mcc_ip.list'), 'utf8')));
   for (const address of ['1.0.0.1', '8.8.8.8', '172.15.1.1', '192.0.1.1'])

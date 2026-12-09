@@ -4,6 +4,7 @@ set -eu
 repo_root=$(git rev-parse --show-toplevel)
 cd "$repo_root"
 
+# Check generated artifacts and behavior before running the pinned core.
 ./tools/npmw test
 ./tools/npmw run check
 ./tools/npmw run native:check

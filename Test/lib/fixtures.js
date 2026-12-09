@@ -28,7 +28,7 @@ function typicalSubscription() {
       ],
     },
     hosts: {
-      // 仅精确映射 hk1.example.com；保留其他 example.com 节点域名用于验证 DNS policy/fake-ip-filter 的保留
+      // 只改写 hk1 的 server；无关 hosts 和订阅 DNS 字段用于验证隔离边界。
       'hk1.example.com': ['10.0.0.1'],
       'www.unrelated.com': ['10.0.0.3'],
     },

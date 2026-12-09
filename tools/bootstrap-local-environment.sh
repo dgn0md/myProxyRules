@@ -70,6 +70,7 @@ hash_file() {
   fi
 }
 
+# Extract only an archive matching the official checksum, irrespective of the download host.
 if [ ! -x "$NODE_BIN" ] || [ "$("$NODE_BIN" --version 2>/dev/null || true)" != "v$NODE_VERSION" ]; then
   if [ ! -f "$NODE_TARBALL" ] || [ "$(hash_file "$NODE_TARBALL")" != "$NODE_SHA256" ]; then
     rm -f "$NODE_TARBALL"

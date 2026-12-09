@@ -4,8 +4,9 @@ const https = require('node:https');
 const tls = require('node:tls');
 const assert = require('node:assert/strict');
 const { build } = require('./build');
-const packet = Buffer.from('374201000001000000000000076578616d706c6503636f6d0000010001', 'hex');
-async function query(endpoint) {
+// Fixed A query for example.com with transaction ID 0x3742.
+const queryPacket = Buffer.from('374201000001000000000000076578616d706c6503636f6d0000010001', 'hex');
+async function queryDoh(endpoint) {
   const [address, fragment = ''] = endpoint.split('#');
   const url = new URL(address);
   const certificateName = fragment
@@ -13,7 +14,7 @@ async function query(endpoint) {
     .slice(1)
     .find((parameter) => parameter.startsWith('name-cert-verify='))
     ?.slice('name-cert-verify='.length);
-  url.searchParams.set('dns', packet.toString('base64url'));
+  url.searchParams.set('dns', queryPacket.toString('base64url'));
   return new Promise((resolve, reject) => {
     const req = https.get(
       url,
@@ -33,7 +34,7 @@ async function query(endpoint) {
             assert.match(res.headers['content-type'], /^application\/dns-message/);
             assert.equal(req.socket.authorized, true, 'TLS certificate validation failed');
             const response = Buffer.concat(chunks);
-            assert.ok(response.length >= 12 && response[0] === packet[0] && response[1] === packet[1]);
+            assert.ok(response.length >= 12 && response[0] === queryPacket[0] && response[1] === queryPacket[1]);
             assert.ok(response[2] & 0x80, 'not a DNS response');
             assert.equal(response[3] & 15, 0, 'DNS error');
             assert.ok(response.readUInt16BE(6) > 0, 'no DNS answer');
@@ -50,7 +51,7 @@ async function query(endpoint) {
 }
 async function run() {
   const endpoints = build().config.dns['default-nameserver'];
-  const results = await Promise.allSettled(endpoints.map(query));
+  const results = await Promise.allSettled(endpoints.map(queryDoh));
   results.forEach((r, i) =>
     console.log(
       JSON.stringify(r.status === 'fulfilled' ? r.value : { endpoint: endpoints[i], error: r.reason.message }),

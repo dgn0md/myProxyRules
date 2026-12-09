@@ -52,19 +52,8 @@ jobs:
         run: |
           npm test
           npm run check
-      - name: Download and verify pinned Mihomo
-        run: |
-          read -r URL SHA256 <<EOF
-          $(node -e 'const l = require("./tools/mihomo.lock.json"), s = l.platforms["linux-x64"]; console.log(`${l.release}/${s.archive} ${s.sha256}`);')
-          EOF
-          curl -fsSL --retry 3 "$URL" -o /tmp/mihomo.gz
-          printf '%s  /tmp/mihomo.gz\n' "$SHA256" | sha256sum -c -
-          gzip -d /tmp/mihomo.gz
-          chmod +x /tmp/mihomo
-      - name: Validate native routing
-        run: |
-          node tools/download-rules.js .local/rules
-          node tools/native-check.js /tmp/mihomo .local/rules
+      - name: Validate pinned Mihomo and loopback routing
+        run: sh tools/verify-native-ci.sh
       - name: Publish synchronized icons
         run: |
           set -euo pipefail

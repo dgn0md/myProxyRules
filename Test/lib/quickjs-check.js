@@ -4,15 +4,16 @@
  * 覆盖两层验证：
  * 1. 语法解析 + 顶层执行（含所有正则字面量编译）
  * 2. 集成验证：在 QuickJS 上下文实际调用 main() 处理 typicalSubscription 配置，
- *    确认输出结构完整（proxies / proxy-groups / rules / dns / hosts）。
+ *    对比 Node.js 与 QuickJS 生成的完整配置及规则顺序。
  *
  * 由 Test/run-tests.js 调用（./tools/nodew Test/run-tests.js --quickjs，需要已安装 quickjs-emscripten）。
  */
 'use strict';
 
-const fs = require('fs');
-const path = require('path');
+const fs = require('node:fs');
+const path = require('node:path');
 const { SCRIPT_FILES } = require('./scripts');
+const { loadScript } = require('./loader');
 
 const ROOT = path.resolve(__dirname, '..', '..');
 
@@ -27,18 +28,22 @@ function tryLoadQuickJS() {
   }
 }
 
-/** 在 QuickJS 上下文执行代码，返回 { ok, value, error } */
-function run(ctx, code, filename) {
-  const res = ctx.evalCode(code, filename);
-  if (res.error) {
-    const errText = String(ctx.dump(res.error));
-    res.error.dispose();
-    if (res.value) res.value.dispose();
-    return { ok: false, error: errText };
+/** QuickJS 的返回值归上下文所有，转成宿主值后立即释放句柄。 */
+function evaluate(context, source, file) {
+  const result = context.evalCode(source, file);
+  if (result.error) {
+    try {
+      throw new Error(String(context.dump(result.error)));
+    } finally {
+      result.error.dispose();
+      result.value?.dispose();
+    }
   }
-  const value = ctx.dump(res.value);
-  res.value.dispose();
-  return { ok: true, value };
+  try {
+    return context.dump(result.value);
+  } finally {
+    result.value.dispose();
+  }
 }
 
 /**
@@ -59,50 +64,27 @@ async function runQuickJSChecks({ harness, fixtures }) {
 
   const QuickJS = await quickjs.getQuickJS();
 
-  // ---------- 1. 语法解析 + 顶层执行（含所有正则字面量编译） ----------
-  harness.section('QuickJS：语法解析 + 顶层执行');
-  for (const rel of SCRIPT_FILES) {
-    const code = fs.readFileSync(path.join(ROOT, rel), 'utf8');
-    harness.test(`${rel}（${code.split('\n').length} 行）`, () => {
-      const ctx = QuickJS.newContext();
-      try {
-        const r = run(ctx, code, rel);
-        harness.assert(r.ok, r.error || 'QuickJS 解析/执行失败');
-      } finally {
-        ctx.dispose();
-      }
-    });
-  }
-
-  // ---------- 2. 集成验证：QuickJS 中实际调用 main()，并与 Node 引擎对照 ----------
-  harness.section('QuickJS：实际调用 main()');
-  for (const rel of SCRIPT_FILES) {
-    const code = fs.readFileSync(path.join(ROOT, rel), 'utf8');
-    const cfgJson = JSON.stringify(fixtures.typicalSubscription());
-    const ctx = QuickJS.newContext();
-    let out = null;
+  for (const file of SCRIPT_FILES) {
+    const source = fs.readFileSync(path.join(ROOT, file), 'utf8');
+    const subscription = fixtures.typicalSubscription();
+    const input = JSON.stringify(JSON.stringify(subscription));
+    const context = QuickJS.newContext();
     try {
-      harness.test(`${rel}：main() 正常运行并产出完整配置`, () => {
-        // 加载脚本并把 main 暴露到 globalThis，然后传入模拟订阅配置并调用
-        const driver = `
-${code}
-globalThis.__main = main;
-globalThis.__out = JSON.stringify(__main(JSON.parse(${JSON.stringify(cfgJson)})));
-`;
-        const r = run(ctx, driver, rel);
-        harness.assert(r.ok, r.error || 'main() 执行失败');
-
-        const outHandle = ctx.getProp(ctx.global, '__out');
-        out = JSON.parse(String(ctx.dump(outHandle)));
-        outHandle.dispose();
-
-        harness.assert(Array.isArray(out.proxies) && out.proxies.length > 0, 'proxies 缺失或为空');
-        harness.assert(Array.isArray(out['proxy-groups']) && out['proxy-groups'].length > 0, 'proxy-groups 缺失或为空');
-        harness.assert(Array.isArray(out.rules) && out.rules.length > 0, 'rules 缺失或为空');
-        harness.assert(out.dns && out.hosts, 'dns/hosts 缺失');
+      harness.section(`QuickJS · ${file}`);
+      let loaded = false;
+      harness.test('解析并执行脚本顶层代码', () => {
+        evaluate(context, source, file);
+        loaded = true;
+      });
+      if (!loaded) continue;
+      harness.test('main() 输出与 Node.js 一致', () => {
+        const actual = evaluate(context, `JSON.stringify(main(JSON.parse(${input})))`, file);
+        const expected = JSON.stringify(loadScript(file).main(subscription));
+        harness.assertDeep(JSON.parse(actual), JSON.parse(expected));
+        harness.assert(actual === expected, '配置字段或 DNS policy 顺序不一致');
       });
     } finally {
-      ctx.dispose();
+      context.dispose();
     }
   }
 }

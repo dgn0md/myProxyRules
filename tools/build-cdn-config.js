@@ -1,7 +1,7 @@
 'use strict';
 const fs = require('node:fs');
 const path = require('node:path');
-const { createHash } = require('node:crypto');
+const { EMPTY_SHA256, replaceMarker, stampSha256 } = require('./artifact-sha');
 const { computeConfigSha256 } = require('./config-sha');
 
 const ROOT = path.resolve(__dirname, '..');
@@ -12,19 +12,8 @@ const CDN_LINK =
 const CDN_HASH_FIELD = /^([ \t]*# 缓存 CDN SHA-256：)[0-9a-f]{64}$/gm;
 const RAW_HASH_FIELD = /^# 最新 Raw SHA-256：([0-9a-f]{64})$/gm;
 
-function replaceCdnHash(source, value) {
-  let count = 0;
-  const text = source.replace(CDN_HASH_FIELD, (_line, prefix) => {
-    count++;
-    return `${prefix}${value}`;
-  });
-  if (count !== 1) throw new Error('CDN YAML 必须且只能包含一个 CDN SHA-256 标识');
-  return text;
-}
-
-function computeCdnConfigSha256(source) {
-  const normalized = replaceCdnHash(source, '0'.repeat(64));
-  return createHash('sha256').update(normalized, 'utf8').digest('hex');
+function stampCdnConfig(source) {
+  return stampSha256(source, CDN_HASH_FIELD, 'CDN YAML必须且只能包含一个 CDN SHA-256 标识');
 }
 
 function buildCdnConfig(source) {
@@ -32,14 +21,14 @@ function buildCdnConfig(source) {
   const rawHashes = [...source.matchAll(RAW_HASH_FIELD)];
   if (rawHashes.length !== 1 || rawHashes[0][1] !== rawSha256) throw new Error('源 YAML 的 Raw SHA-256 标识已过期');
 
-  let count = 0;
-  const template = source.replace(CDN_LINK, (line) => {
-    count++;
-    return `${line}\n# 缓存 CDN SHA-256：${'0'.repeat(64)}`;
-  });
-  if (count !== 1) throw new Error('源 YAML 必须且只能包含一个 CDN YAML 链接');
-  const cdnSha256 = computeCdnConfigSha256(template);
-  return { text: replaceCdnHash(template, cdnSha256), rawSha256, cdnSha256 };
+  const template = replaceMarker(
+    source,
+    CDN_LINK,
+    (line) => `${line}\n# 缓存 CDN SHA-256：${EMPTY_SHA256}`,
+    '源 YAML必须且只能包含一个 CDN YAML链接',
+  );
+  const { text, sha256: cdnSha256 } = stampCdnConfig(template);
+  return { text, rawSha256, cdnSha256 };
 }
 
 function writeCdnConfig({ check = false } = {}) {
@@ -61,7 +50,6 @@ function cli(args) {
   console.log(`Generated CDN YAML (Raw ${rawSha256}; CDN ${cdnSha256})`);
 }
 
-module.exports = { buildCdnConfig, computeCdnConfigSha256, writeCdnConfig };
 if (require.main === module) {
   try {
     cli(process.argv.slice(2));

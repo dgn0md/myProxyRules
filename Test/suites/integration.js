@@ -409,8 +409,8 @@ function runIntegrationTests(h, api, fx, loadScript, scriptFile) {
     // 注入带 ip-version 的自定义节点，验证其不参与改写
     const customApi = loadScript(scriptFile, (code) =>
       code.replace(
-        'const customizeProxies = [];',
-        `const customizeProxies = [{
+        'const customNodes = [];',
+        `const customNodes = [{
           name: '自建独享', type: 'ss', server: 'custom2.example.com', port: 443,
           cipher: 'aes-256-gcm', password: 'x', 'ip-version': 'ipv6-prefer',
         }];`,
@@ -470,8 +470,8 @@ function runIntegrationTests(h, api, fx, loadScript, scriptFile) {
     // 重新加载脚本并注入自定义节点（与订阅节点“香港 01 | 中转”标准化后重名）
     const customApi = loadScript(scriptFile, (code) =>
       code.replace(
-        'const customizeProxies = [];',
-        `const customizeProxies = [
+        'const customNodes = [];',
+        `const customNodes = [
           { name: '香港 01 | 中转', type: 'ss', server: 'custom1.example.com', port: 443, cipher: 'aes-256-gcm', password: 'x' },
           { name: '自建独享', type: 'vmess', server: 'custom2.example.com', port: 443, uuid: 'x', alterId: 0 },
         ];`,
@@ -519,16 +519,14 @@ function runIntegrationTests(h, api, fx, loadScript, scriptFile) {
   // ---------------- 链式代理 ----------------
   h.section('集成测试 · 链式代理');
   // 注入自定义节点（首个节点自带 dialer-proxy，用于验证覆盖行为；与订阅节点“香港 01 | 中转”标准化后重名）
-  const chainCustomInjection = `const customizeProxies = [
+  const chainCustomInjection = `const customNodes = [
     { name: '香港 01 | 中转', type: 'ss', server: 'custom1.example.com', port: 443, cipher: 'aes-256-gcm', password: 'x', 'dialer-proxy': '旧中转' },
     { name: '自建独享', type: 'vmess', server: 'custom2.example.com', port: 443, uuid: 'x', alterId: 0 },
     { name: 'Custom-日本-01', type: 'trojan', server: 'custom3.example.com', port: 443, password: 'x' },
   ];`;
 
   h.test('未启用链式代理：自定义节点保持 Custom- 前缀且 dialer-proxy 不被修改', () => {
-    const customApi = loadScript(scriptFile, (code) =>
-      code.replace('const customizeProxies = [];', chainCustomInjection),
-    );
+    const customApi = loadScript(scriptFile, (code) => code.replace('const customNodes = [];', chainCustomInjection));
     const out = customApi.main(fx.typicalSubscription());
     const n = proxyNames(out.proxies);
     h.assert(n.includes('🇭🇰 Custom-香港 01 | 中转'), '重名自定义节点应加 Custom- 前缀');
@@ -542,9 +540,7 @@ function runIntegrationTests(h, api, fx, loadScript, scriptFile) {
   });
 
   h.test('启用链式代理：生成 Chain Relay 组、Custom- 前缀、强制 dialer-proxy', () => {
-    const customApi = loadScript(scriptFile, (code) =>
-      code.replace('const customizeProxies = [];', chainCustomInjection),
-    );
+    const customApi = loadScript(scriptFile, (code) => code.replace('const customNodes = [];', chainCustomInjection));
     withOptions(customApi, { 'Chain Proxy': true }, () => {
       const out = customApi.main(fx.typicalSubscription());
       const n = proxyNames(out.proxies);

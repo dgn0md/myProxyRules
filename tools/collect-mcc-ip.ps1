@@ -28,6 +28,8 @@ if ($env:OS -eq 'Windows_NT') {
     [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
 }
 
+#region 缓存采样与地址校验
+
 function Format-MccError {
     param([string] $Detail)
     if ($Detail -match '^\[MCC-E[0-9]{3}\]') { return $Detail }
@@ -72,6 +74,8 @@ function Read-MccList {
     return ,$items
 }
 
+# Caching 只提供候选地址，Downloading 字节增长才计入有效监测日。
+# 同一轮无法唯一定位的 FileId 不用于跨轮比较。
 function Get-MccSnapshot {
     param([ref] $CachingHosts)
     $result = @{}
@@ -118,6 +122,10 @@ function Find-MccObserved {
     }
     return ,$found
 }
+
+#endregion
+
+#region 本机状态与有效监测日
 
 function Write-MccAtomic {
     param([string] $Path, [string] $Content)
@@ -176,23 +184,30 @@ function Write-MccMirror {
     Write-MccAtomic $Path $content
 }
 
+function Read-MccActivity {
+    param([string] $Path)
+    $state = @{ version = 1; dayCount = 0; lastDay = ''; hosts = @{} }
+    if (-not [System.IO.File]::Exists($Path)) { return $state }
+
+    $old = Get-Content -LiteralPath $Path -Raw | ConvertFrom-Json
+    if ($old.version -ne 1 -or $old.dayCount -lt 0 -or ($old.lastDay -and $old.lastDay -notmatch '^\d{4}-\d{2}-\d{2}$') -or $null -eq $old.hosts) {
+        throw '[MCC-E003] MCC 活动记录无效，已暂停过期判断。'
+    }
+    $state.dayCount = [int] $old.dayCount
+    $state.lastDay = [string] $old.lastDay
+    foreach ($entry in $old.hosts.PSObject.Properties) {
+        [void] (Read-MccList $entry.Name)
+        if ($entry.Value -lt 0 -or $entry.Value -gt $state.dayCount) { throw '[MCC-E003] MCC 活动计数无效。' }
+        $state.hosts[$entry.Name] = [int] $entry.Value
+    }
+    return $state
+}
+
+# 已发布地址以远端集合为准，计数使用观察到字节增长的日期。
 function Update-MccActivity {
     param([string] $Path, [object] $Remote, [object] $Observed, [string] $Day)
-    $state = @{ version = 1; dayCount = 0; lastDay = ''; hosts = @{} }
-    if ([System.IO.File]::Exists($Path)) {
-        $old = Get-Content -LiteralPath $Path -Raw | ConvertFrom-Json
-        if ($old.version -ne 1 -or $old.dayCount -lt 0 -or ($old.lastDay -and $old.lastDay -notmatch '^\d{4}-\d{2}-\d{2}$') -or $null -eq $old.hosts) {
-            throw '[MCC-E003] MCC 活动记录无效，已暂停过期判断。'
-        }
-        $state.dayCount = [int] $old.dayCount
-        $state.lastDay = [string] $old.lastDay
-        foreach ($entry in $old.hosts.PSObject.Properties) {
-            [void] (Read-MccList $entry.Name)
-            if ($entry.Value -lt 0 -or $entry.Value -gt $state.dayCount) { throw '[MCC-E003] MCC 活动计数无效。' }
-            $state.hosts[$entry.Name] = [int] $entry.Value
-        }
-    }
-    # While offline, keep the last known hosts and record observations; never infer removals.
+    $state = Read-MccActivity $Path
+    # 离线时保留此前的远端地址，仅写入本机活动记录。
     if ($null -ne $Remote) {
         foreach ($entry in $Remote) {
             if (-not $state.hosts.ContainsKey($entry)) { $state.hosts[$entry] = $state.dayCount }
@@ -215,6 +230,10 @@ function Update-MccActivity {
     Write-MccAtomic $Path (($state | ConvertTo-Json -Depth 5 -Compress) + "`n")
     return ,$expired
 }
+
+#endregion
+
+#region 远端列表与 GitHub CLI
 
 function Get-MccRemoteList {
     $uri = $script:RemoteListUrl + '?v=' + [guid]::NewGuid().ToString('N')
@@ -249,6 +268,10 @@ function Get-MccGhPath {
     }
     return $null
 }
+
+#endregion
+
+#region 提示与监测窗口
 
 function Show-MccMessage {
     param([string] $Message, [switch] $Question)
@@ -311,6 +334,10 @@ function Set-MccWork {
     param([string] $Work)
     if ($Watch) { Show-MccDashboard $script:mccSummary $script:mccAddresses $Work }
 }
+
+#endregion
+
+#region 本机仓库快进
 
 function Invoke-MccGit {
     param([string] $RepositoryRoot, [string[]] $GitArguments)
@@ -380,6 +407,10 @@ function Set-MccRepository {
     }
 }
 
+#endregion
+
+#region 批次确认与工作流
+
 function Start-MccSync {
     param([string[]] $Batch, [string] $RunFile, [ValidateSet('add', 'remove')] [string] $Operation = 'add')
     if ($Batch.Count -lt 1 -or $Batch.Count -gt $script:MaxBatch) { throw '[MCC-E002] MCC 批次必须包含 1 至 50 个地址。' }
@@ -392,6 +423,17 @@ function Start-MccSync {
     Write-MccAtomic $RunFile (($run | ConvertTo-Json -Compress) + "`n")
     [void] (Invoke-MccGh @('workflow', 'run', $script:Workflow, '--repo', $script:Repository,
         '--ref', 'main', '-f', "candidates=$addresses", '-f', "request_id=$requestId", '-f', "operation=$Operation"))
+}
+
+# 进入此函数时，界面已确认具体批次；调度失败仍由监测循环核查本机任务记录。
+function Submit-MccBatch {
+    param([string[]] $Batch, [string] $RunFile, [ValidateSet('add', 'remove')] [string] $Operation, [string] $SuccessMessage)
+    try {
+        Start-MccSync $Batch $RunFile $Operation
+        Show-MccMessage $SuccessMessage
+    } catch {
+        Show-MccMessage ((Format-MccError $_.Exception.Message) + ' 如果请求已发送，脚本会继续核查工作流；请勿重复提交。')
+    }
 }
 
 function Get-MccRunStatus {
@@ -419,6 +461,10 @@ function Get-MccRunStatus {
     }
     return 'pending'
 }
+
+#endregion
+
+#region Windows 安装与启动
 
 function Install-MccWatcher {
     param([string] $Root)
@@ -510,6 +556,10 @@ function Start-MccSetup {
     }
 }
 
+#endregion
+
+#region 监测循环
+
 function Start-MccMonitor {
     param([string] $Root)
     [void] (New-Item -ItemType Directory -Force -Path $Root)
@@ -531,6 +581,7 @@ function Start-MccMonitor {
         Set-MccWork '读取 Windows 传递优化的初始状态。'
         $nextCleanupWarning = [DateTime]::MinValue
         $nextCycleWarning = [DateTime]::MinValue
+        # 写入 pending.list 与 activity.json 使用独立积压，成功落盘后才各自清空。
         $unwritten = Read-MccList ''
         $unrecorded = Read-MccList ''
         $pendingFile = Join-Path $Root 'pending.list'
@@ -707,12 +758,7 @@ function Start-MccMonitor {
                             if ($questionOperation -eq 'remove' -and $expired -notcontains $entry) { $valid = $false }
                         }
                         if ($valid) {
-                            try {
-                                Start-MccSync $questionBatch $runFile $questionOperation
-                                Show-MccMessage '已开始 MCC 同步。GitHub 将先运行项目门禁，通过后才会推送。'
-                            } catch {
-                                Show-MccMessage ((Format-MccError $_.Exception.Message) + ' 如果请求已发送，脚本会继续核查工作流；请勿重复提交。')
-                            }
+                            Submit-MccBatch $questionBatch $runFile $questionOperation '已开始 MCC 同步。GitHub 将先运行项目门禁，通过后才会推送。'
                         } else {
                             Show-MccMessage 'MCC 候选或活动状态已变化，本次确认未提交；如仍需要，将重新询问。'
                         }
@@ -728,12 +774,7 @@ function Start-MccMonitor {
                         $questionOperation = 'add'
                         $questionJob = Start-MccQuestion $message
                     } elseif (Show-MccMessage $message -Question) {
-                        try {
-                            Start-MccSync $batch $runFile
-                            Show-MccMessage '已开始 MCC 同步。GitHub 将先运行项目门禁，通过后才会推送。'
-                        } catch {
-                            Show-MccMessage ((Format-MccError $_.Exception.Message) + ' 如果请求已发送，脚本会继续核查工作流；请勿重复提交。')
-                        }
+                        Submit-MccBatch $batch $runFile 'add' '已开始 MCC 同步。GitHub 将先运行项目门禁，通过后才会推送。'
                     }
                     $nextPrompt = [DateTime]::UtcNow.AddHours(24)
                 }
@@ -747,10 +788,7 @@ function Start-MccMonitor {
                         $questionOperation = 'remove'
                         $questionJob = Start-MccQuestion $message
                     } elseif (Show-MccMessage $message -Question) {
-                        try {
-                            Start-MccSync $batch $runFile 'remove'
-                            Show-MccMessage '已开始同步删除。GitHub 将先运行项目门禁，通过后才会推送。'
-                        } catch { Show-MccMessage ((Format-MccError $_.Exception.Message) + ' 如果请求已发送，脚本会继续核查工作流；请勿重复提交。') }
+                        Submit-MccBatch $batch $runFile 'remove' '已开始同步删除。GitHub 将先运行项目门禁，通过后才会推送。'
                     }
                     $nextExpiryPrompt = [DateTime]::UtcNow.AddHours(24)
                 }
@@ -797,6 +835,9 @@ function Start-MccMonitor {
     }
 }
 
+#endregion
+
+# 点加载时只声明函数，便于在测试中注入 Windows 和 GitHub 替身。
 if ($MyInvocation.InvocationName -ne '.') {
     try {
         if (-not $StateRoot) {

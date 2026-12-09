@@ -96,4 +96,4 @@ function createSnapshotReader({ binary, rulesDir, temp, providers }) {
   return { read };
 }
 
-module.exports = { createSnapshotReader, matchesDomain };
+module.exports = { createSnapshotReader };

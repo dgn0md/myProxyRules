@@ -2,7 +2,8 @@
 
 const { build } = require('./build');
 
-function nativeRuleProviders() {
+/** Union of providers required by the default and proxy-QUIC validation configurations. */
+function ruleInventory() {
   const configs = [build().config, build({ settings: { options: { 'Block Proxy QUIC': true } } }).config];
   const providers = new Map();
   for (const config of configs)
@@ -10,4 +11,4 @@ function nativeRuleProviders() {
   return providers;
 }
 
-module.exports = { nativeRuleProviders };
+module.exports = { ruleInventory };

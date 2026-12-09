@@ -8,7 +8,7 @@ const { spawnSync } = require('node:child_process');
 const { build, load } = require('../tools/build');
 const { loadScript } = require('../Test/lib/loader');
 const YAML = require('yaml');
-const fx = require('../Test/lib/fixtures');
+const fixtures = require('../Test/lib/fixtures');
 const siriAiGroup = 'Siri Ai/Apple Intelligence';
 const siriAiOption = 'Apple Intelligence';
 const appleProxyGroup = 'AppleProxy';
@@ -20,12 +20,12 @@ const siriDnsResolvers = [
   `https://dns.google/dns-query#${siriAiGroup}`,
 ];
 const dnsRouteFor = (resolver) => resolver.split('#')[1]?.split('&')[0];
-const autoSelectExMainlandHongKongGroup = 'Auto (ex CN&HK)';
-const autoSelectExMainlandHongKongOption = 'Auto (ex CN&HK)';
+const autoGroup = 'Auto (ex CN&HK)';
 const proxy = (name) => ({ name, type: 'ss', server: '192.0.2.1', port: 443, cipher: 'aes-128-gcm', password: 'test' });
 const clean = () => ({
   proxies: [proxy('美国 测试')],
 });
+// Combined DNS policy keys retain each provider name in their ordered comma-separated key.
 function policyKeyForRuleSet(config, provider) {
   const prefix = 'rule-set:';
   return Object.keys(config.dns['nameserver-policy']).find(
@@ -56,7 +56,7 @@ function providerPayload(config, name) {
   }
   return [];
 }
-function graph(config) {
+function assertPolicyGraph(config) {
   const groups = new Map(config['proxy-groups'].map((g) => [g.name, g]));
   const nodes = new Set(config.proxies.map((p) => p.name));
   const builtins = new Set(['DIRECT', 'REJECT', 'REJECT-DROP', 'PASS', 'COMPATIBLE']);
@@ -130,8 +130,7 @@ function encryptedDns(config) {
     'https://1.12.12.12/dns-query#DIRECT&name-cert-verify=doh.pub',
   ]);
   const expectedDefaultNameserverGroup =
-    config['proxy-groups'].some((g) => g.name === 'Final') &&
-    config['proxy-groups'].some((g) => g.name === autoSelectExMainlandHongKongGroup)
+    config['proxy-groups'].some((g) => g.name === 'Final') && config['proxy-groups'].some((g) => g.name === autoGroup)
       ? 'Auto (ex CN%26HK)'
       : 'Proxy';
   assert.deepEqual(dns.nameserver, [
@@ -330,7 +329,7 @@ test('mainland/Hong Kong auto-select group excludes those labels and keeps Taiwa
     ],
   };
   const config = build({ subscription }).config;
-  const group = config['proxy-groups'].find((entry) => entry.name === autoSelectExMainlandHongKongGroup);
+  const group = config['proxy-groups'].find((entry) => entry.name === autoGroup);
   assert.ok(group);
   assert.equal(group.type, 'url-test');
   assert.equal(group.interval, 600);
@@ -340,20 +339,12 @@ test('mainland/Hong Kong auto-select group excludes those labels and keeps Taiwa
   assert.deepEqual(group.proxies, ['🇹🇼 中国台湾 TW 01', '🇯🇵 日本 01', '🇺🇸 US Los Angeles 01']);
 
   const staticConfig = build().config;
-  const staticGroup = staticConfig['proxy-groups'].find((entry) => entry.name === autoSelectExMainlandHongKongGroup);
+  const staticGroup = staticConfig['proxy-groups'].find((entry) => entry.name === autoGroup);
   assert.equal(staticGroup['include-all-providers'], true);
   assert.match(staticGroup['exclude-filter'], /香港/);
   assert.match(staticGroup['exclude-filter'], /大陆/);
-  assert.ok(
-    staticConfig['proxy-groups']
-      .find((entry) => entry.name === 'Proxy')
-      .proxies.includes(autoSelectExMainlandHongKongGroup),
-  );
-  assert.ok(
-    staticConfig['proxy-groups']
-      .find((entry) => entry.name === 'GLOBAL')
-      .proxies.includes(autoSelectExMainlandHongKongGroup),
-  );
+  assert.ok(staticConfig['proxy-groups'].find((entry) => entry.name === 'Proxy').proxies.includes(autoGroup));
+  assert.ok(staticConfig['proxy-groups'].find((entry) => entry.name === 'GLOBAL').proxies.includes(autoGroup));
   assert.ok(!staticConfig['proxy-groups'].some((entry) => entry.name === '自动选择'));
   const serviceGroupsWithGeneralCandidates = [
     'FCM',
@@ -378,40 +369,36 @@ test('mainland/Hong Kong auto-select group excludes those labels and keeps Taiwa
   ];
   for (const name of serviceGroupsWithGeneralCandidates) {
     assert.ok(
-      staticConfig['proxy-groups']
-        .find((entry) => entry.name === name)
-        .proxies.includes(autoSelectExMainlandHongKongGroup),
+      staticConfig['proxy-groups'].find((entry) => entry.name === name).proxies.includes(autoGroup),
       `${name} should offer the replacement auto-select group`,
     );
   }
   for (const name of ['Google', 'AI', 'TikTok', 'Meta', siriAiGroup]) {
     assert.ok(
-      !staticConfig['proxy-groups']
-        .find((entry) => entry.name === name)
-        .proxies.includes(autoSelectExMainlandHongKongGroup),
+      !staticConfig['proxy-groups'].find((entry) => entry.name === name).proxies.includes(autoGroup),
       `${name} should retain its restricted regional candidates`,
     );
   }
 
-  const disabled = build({ settings: { options: { [autoSelectExMainlandHongKongOption]: false } } }).config;
-  assert.ok(!disabled['proxy-groups'].some((entry) => entry.name === autoSelectExMainlandHongKongGroup));
+  const disabled = build({ settings: { options: { [autoGroup]: false } } }).config;
+  assert.ok(!disabled['proxy-groups'].some((entry) => entry.name === autoGroup));
   const migrated = build({ settings: { options: { 自动选择: false } } });
-  assert.ok(!migrated.config['proxy-groups'].some((entry) => entry.name === autoSelectExMainlandHongKongGroup));
-  assert.equal(YAML.parse(migrated.text)['x-myProxyRules'].options[autoSelectExMainlandHongKongOption], false);
+  assert.ok(!migrated.config['proxy-groups'].some((entry) => entry.name === autoGroup));
+  assert.equal(YAML.parse(migrated.text)['x-myProxyRules'].options[autoGroup], false);
   const explicitNewOptionWins = build({
-    settings: { options: { 自动选择: false, [autoSelectExMainlandHongKongOption]: true } },
+    settings: { options: { 自动选择: false, [autoGroup]: true } },
   }).config;
-  assert.ok(explicitNewOptionWins['proxy-groups'].some((entry) => entry.name === autoSelectExMainlandHongKongGroup));
+  assert.ok(explicitNewOptionWins['proxy-groups'].some((entry) => entry.name === autoGroup));
 });
 
 test('GLOBAL and default proxy prefer the requested available groups', () => {
-  for (const subscription of [undefined, fx.typicalSubscription(), fx.minimalSubscription()]) {
+  for (const subscription of [undefined, fixtures.typicalSubscription(), fixtures.minimalSubscription()]) {
     for (const enabled of [false, true]) {
       const config = build({
         subscription,
         settings: {
           options: {
-            [autoSelectExMainlandHongKongOption]: enabled,
+            [autoGroup]: enabled,
           },
         },
       }).config;
@@ -420,11 +407,11 @@ test('GLOBAL and default proxy prefer the requested available groups', () => {
       const proxy = groups.get('Proxy');
       if (groups.has('🇺🇸 United States')) assert.equal(global.proxies[0], '🇺🇸 United States');
       else assert.ok(!global.proxies.includes('🇺🇸 United States'));
-      if (enabled) assert.equal(proxy.proxies[0], autoSelectExMainlandHongKongGroup);
-      else assert.ok(!(proxy.proxies || []).includes(autoSelectExMainlandHongKongGroup));
+      if (enabled) assert.equal(proxy.proxies[0], autoGroup);
+      else assert.ok(!(proxy.proxies || []).includes(autoGroup));
       assert.equal(new Set(global.proxies).size, global.proxies.length);
       assert.equal(new Set(proxy.proxies || []).size, (proxy.proxies || []).length);
-      graph(config);
+      assertPolicyGraph(config);
     }
   }
 });
@@ -509,7 +496,7 @@ test('domestic vendor DNS policies follow the route toggle and match domestic se
         assert.equal(policyForRuleSet(config, name), undefined);
         assert.equal(policyForRuleSet(config, `${name}_noncn`), undefined);
       }
-      graph(config);
+      assertPolicyGraph(config);
     }
   }
 });
@@ -535,7 +522,7 @@ test('static provider applies enabled rate filters to every node-bearing group',
 
 test('regional selectors default to their own auto-select groups only when those groups exist', () => {
   const regions = load().regionDefinitions.map((entry) => entry.name);
-  for (const config of [build().config, build({ subscription: fx.typicalSubscription() }).config]) {
+  for (const config of [build().config, build({ subscription: fixtures.typicalSubscription() }).config]) {
     const groups = new Map(config['proxy-groups'].map((entry) => [entry.name, entry]));
     for (const region of regions) {
       const group = groups.get(region);
@@ -551,7 +538,7 @@ test('regional selectors default to their own auto-select groups only when those
       );
   }
   const noAutoSelect = build({
-    subscription: fx.typicalSubscription(),
+    subscription: fixtures.typicalSubscription(),
     settings: { options: { 'Region Auto Groups': false } },
   }).config;
   for (const region of regions) {
@@ -561,8 +548,8 @@ test('regional selectors default to their own auto-select groups only when those
 });
 
 test('default script and provider YAML have complete graphs and encrypted DNS', () => {
-  for (const config of [build({ subscription: fx.typicalSubscription() }).config, build().config]) {
-    graph(config);
+  for (const config of [build({ subscription: fixtures.typicalSubscription() }).config, build().config]) {
+    assertPolicyGraph(config);
     encryptedDns(config);
     assert.equal(config['allow-lan'], false);
     assert.equal(config.tun.stack, 'mips');
@@ -974,7 +961,7 @@ test('required proxy IP routes survive disabled service groups without resolving
   for (const subscription of [undefined, clean()]) {
     for (const options of modes) {
       const config = build({ subscription, settings: { options } }).config;
-      graph(config);
+      assertPolicyGraph(config);
       assert.ok(config.rules.includes('RULE-SET,private_ip,Direct,no-resolve'));
       const groups = new Map(config['proxy-groups'].map((group) => [group.name, group]));
       const nodes = new Map(config.proxies.map((node) => [node.name, node]));
@@ -1252,7 +1239,7 @@ test('shared iCloud endpoints use Siri Ai/Apple Intelligence and matching DNS', 
     assert.ok(config.dns['fake-ip-filter'].includes('rule-set:apple_siri_domains'));
     assert.ok(!config['proxy-groups'].some((entry) => entry.name === 'Other Apple Service'));
     assert.equal(config['proxy-groups'].find((entry) => entry.name === appleBulkDirectGroup).proxies[0], 'Direct');
-    graph(config);
+    assertPolicyGraph(config);
     encryptedDns(config);
     const disabled = build({
       subscription,
@@ -1268,7 +1255,7 @@ test('international iCloud content suffix shares priority routing and DNS while 
       subscription,
       settings: { options: { 'Block Proxy QUIC': true } },
     }).config;
-    graph(config);
+    assertPolicyGraph(config);
     encryptedDns(config);
     assert.ok(!config['rule-providers'].apple_ai_edge);
     assert.ok(!config.rules.includes(`RULE-SET,apple_ai_edge,${siriAiGroup}`));
@@ -1291,7 +1278,7 @@ test('international iCloud content suffix shares priority routing and DNS while 
       assert.ok(!providerPayload(config, 'apple_icloud_content').includes(host));
     }
     const off = build({ subscription, settings: { options: { [siriAiOption]: false } } }).config;
-    graph(off);
+    assertPolicyGraph(off);
     assert.ok(!off.rules.includes(`RULE-SET,apple_icloud_content,${siriAiGroup}`));
     assert.equal(off['rule-providers'].apple_icloud_content, undefined);
     assert.equal(policyForRuleSet(off, 'apple_icloud_content'), undefined);
@@ -1360,7 +1347,7 @@ test('airport DNS policy does not override the script-owned node resolver policy
   ]);
 });
 test('private hosts rewrite still removes local-loop DNS before strict validation', () => {
-  const config = build({ subscription: fx.hostsMappedSubscription() }).config;
+  const config = build({ subscription: fixtures.hostsMappedSubscription() }).config;
   encryptedDns(config);
   assert.ok(config.proxies.some((p) => p.server === 'node-a1b2c3.example-apt.com'));
 });
@@ -1371,7 +1358,7 @@ test('each boolean option is accepted, takes part in generation and leaves valid
     if (key === 'Chain Proxy') settings.customProxies = [{ ...clean().proxies[0], name: '自建 日本' }];
     for (const subscription of [undefined, clean()]) {
       const result = build({ settings, subscription });
-      graph(result.config);
+      assertPolicyGraph(result.config);
       assert.equal(YAML.parse(result.text)['x-myProxyRules'].options[key], !value);
       if (key !== 'Strict DNS Check') encryptedDns(result.config);
     }
@@ -1406,7 +1393,9 @@ test('Apple/CDN/PCDN/IPv6/TUN/LAN switches change their advertised behavior', ()
 test('invalid true/false values and unknown options are rejected', () => {
   for (const value of ['ture', 'false', 1, null])
     assert.throws(() => build({ settings: { options: { [siriAiOption]: value } } }), /true.*false/);
-  assert.throws(() => build({ settings: { options: { typo: true } } }), /未知配置项/);
+  for (const key of ['typo', 'constructor', 'toString', '__proto__']) {
+    assert.throws(() => build({ settings: { options: { [key]: true } } }), /未知配置项/);
+  }
 });
 test('default YAML is deterministic, commented and contains no template credentials', () => {
   const { config, text } = build();
@@ -1422,7 +1411,7 @@ test('default YAML is deterministic, commented and contains no template credenti
 test('provider cleanup preserves nested route, Fake-IP, DNS policy and inline DNS dependencies', () => {
   const api = loadScript('Script/mihomoScript.js', (source) => {
     const transformed = source.replace(
-      '  return finalizeMyProxyRules(newConfig);',
+      '  pruneProviders(newConfig);',
       `  const cleanupProvider = { type: 'inline', behavior: 'domain', payload: [] };
   for (const name of [
     'cleanup_nested_route',
@@ -1441,18 +1430,18 @@ test('provider cleanup preserves nested route, Fake-IP, DNS policy and inline DN
     format: 'text',
     payload: ['AND,((RULE-SET,cleanup_dns_predicate_full),(NOT,((RULE-SET,cleanup_dns_predicate_noncn))))'],
   };
-  newConfig.rules.push('RULE-SET,cleanup_nested_route,Proxy,no-resolve');
+  newConfig.rules.push('AND,((RULE-SET,cleanup_nested_route),(NETWORK,TCP)),Proxy');
   newConfig.dns['fake-ip-filter'].push('rule-set:cleanup_fake_ip');
   newConfig.dns['nameserver-policy']['rule-set:cleanup_dns_policy'] = 'rcode://success';
   newConfig.dns['nameserver-policy']['rule-set:cleanup_dns_predicate'] = 'rcode://success';
   newConfig.dns['proxy-server-nameserver-policy']['rule-set:cleanup_proxy_dns_policy'] = 'rcode://success';
-  return finalizeMyProxyRules(newConfig);`,
+  pruneProviders(newConfig);`,
     );
     assert.notEqual(transformed, source);
     return transformed;
   });
   const config = api.main(clean());
-  graph(config);
+  assertPolicyGraph(config);
   for (const name of [
     'cleanup_nested_route',
     'cleanup_fake_ip',
@@ -1480,8 +1469,8 @@ test('combined group switches and custom chain stay acyclic', () => {
     },
     customProxies: [{ ...clean().proxies[0], name: '日本 自建 住宅' }],
   };
-  graph(build({ settings }).config);
-  graph(build({ settings, subscription: clean() }).config);
+  assertPolicyGraph(build({ settings }).config);
+  assertPolicyGraph(build({ settings, subscription: clean() }).config);
 });
 test('AppleProxy and Apple product endpoints share one regional group; overseas media stays opt-in', () => {
   const defaults = build().config;
@@ -1696,7 +1685,7 @@ test('Active Apple DNS policies retain the Siri selector with Siri and AppleProx
   assert.deepEqual(policyForRuleSet(config, 'apple'), siriDnsResolvers);
   assert.deepEqual(policyForRuleSet(config, 'apple_cdn_regex'), siriDnsResolvers);
   assert.deepEqual(policyForRuleSet(config, 'apple_bulk_direct'), domesticDnsResolvers);
-  graph(config);
+  assertPolicyGraph(config);
 });
 test('Apple download direct retains domestic DNS while proxy Apple routes fail closed when no eligible Siri region exists', () => {
   const config = build({ subscription: { proxies: [proxy('香港 测试')] } }).config;
@@ -1838,6 +1827,16 @@ test('renamed option keys migrate to their English names and explicit English na
   }
 });
 
+test('contradictory legacy aliases combine independently of input order', () => {
+  const configFor = (options) => build({ settings: { options }, subscription: clean() }).config;
+  const enabled = configFor({ Games: true });
+  const disabled = configFor({ Games: false });
+  assert.deepEqual(configFor({ 海外游戏: true, Steam: false }), enabled);
+  assert.deepEqual(configFor({ Steam: false, 海外游戏: true }), enabled);
+  assert.deepEqual(configFor({ Steam: false, 海外游戏: false }), disabled);
+  assert.deepEqual(configFor({ Steam: true, Games: false, 海外游戏: true }), disabled);
+});
+
 test('AppleFlow PCC and Siri endpoints use the eligible selector with US default after global QUIC rejection', () => {
   const config = build({ subscription: clean(), settings: { options: { 'Block Proxy QUIC': true } } }).config;
   const expectedSiriDomains = [
@@ -1952,7 +1951,7 @@ test('domestic DNS policy covers explicit direct routes, geolocation-cn and defa
         options: { Microsoft: false, Games: false, 'Direct Domestic Services': false },
       },
     }).config;
-    graph(config);
+    assertPolicyGraph(config);
     assert.equal(config.dns['direct-nameserver'], undefined);
     assert.equal(config.dns['direct-nameserver-follow-policy'], undefined);
     for (const provider of [
@@ -2690,11 +2689,20 @@ test('CLI refuses private subscription output inside tracked repository paths', 
   }
 });
 
-test('Compatible_With_Bettbox policyGroupOptions align with ruleOptionsEnable keys and DNS arrays do not alias across runs', () => {
+test('Bettbox lists group switches once in the same order as their generated policy groups', () => {
   const api = loadScript('Script/mihomoScript.js');
-  for (const option of api.Compatible_With_Bettbox.policyGroupOptions) {
+  const { policyGroupOptions } = api.Compatible_With_Bettbox;
+  for (const option of policyGroupOptions) {
     assert.ok(Object.hasOwn(api.ruleOptionsEnable, option), `unknown policyGroupOption ${option}`);
   }
+  const expected = Array.from(policyGroupOptions, (key) => (key === siriAiOption ? siriAiGroup : key));
+  const groups = api.main(clean())['proxy-groups'].map(({ name }) => name);
+  assert.equal(new Set(expected).size, expected.length);
+  assert.deepEqual(Array.from(groups.slice(groups.indexOf('Proxy') + 1, groups.indexOf('Final'))), expected);
+});
+
+test('generated DNS arrays are independent between script calls', () => {
+  const api = loadScript('Script/mihomoScript.js');
   const first = api.main(clean());
   first.dns.nameserver.push('mutated');
   first.dns['proxy-server-nameserver'].push('mutated');

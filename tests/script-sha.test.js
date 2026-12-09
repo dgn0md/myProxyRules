@@ -9,7 +9,8 @@ const { buildCdnScript, computeCdnScriptSha256 } = require('../tools/build-cdn-s
 const rawUrl = 'https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Script/mihomoScript.js';
 const cdnUrl = 'https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Script/mihomoScript.cdn.js';
 
-const MARKERS = `/**
+// Compare the embedded identifiers against hashes computed with their own field zeroed.
+const SCRIPT_HEADER = `/**
  * 最新 Raw SHA-256：${'0'.repeat(64)}
  * Raw 脚本：${rawUrl}
  * CDN 脚本：${cdnUrl}
@@ -18,7 +19,7 @@ const MARKERS = `/**
 `;
 
 test('script SHA-256 is stable when its own identifier fields are updated', () => {
-  const result = updateScriptSha256(MARKERS);
+  const result = updateScriptSha256(SCRIPT_HEADER);
   assert.match(result.sha256, /^[a-f0-9]{64}$/);
   assert.equal(computeScriptSha256(result.text), result.sha256);
   assert.equal(result.text.match(new RegExp(result.sha256, 'g')).length, 1);

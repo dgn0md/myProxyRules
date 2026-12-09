@@ -9,8 +9,8 @@ const { once } = require('node:events');
 const { spawn } = require('node:child_process');
 const YAML = require('yaml');
 const { build } = require('./build');
-const { fixtures, freePort } = require('./runtime-routing');
-const { createSnapshotReader, matchesDomain } = require('./native-snapshot');
+const { createLoopbackFixtures, freePort } = require('./native-routing');
+const { createSnapshotReader } = require('./native-snapshot');
 
 const REPO_RULES_PREFIX = 'https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Rules/';
 
@@ -64,6 +64,7 @@ function policyForRuleSet(config, providerName) {
   return key ? config.dns['nameserver-policy'][key] : undefined;
 }
 
+// Sample the real vendor difference and its excluded overseas intersection.
 function readDomesticDnsSamples(snapshotReader, config) {
   const providers = config['rule-providers'];
   assert.ok(providers.domestic_vendors, 'missing domestic_vendors rule-set');
@@ -265,7 +266,7 @@ async function verifyProxyNodeBootstrapDns({ binary, temp, domestic, foreign, lo
 async function verifyDnsWhitelist({ binary, rulesDir, temp, snapshotReader }) {
   const domestic = await dnsStub();
   const foreign = await dnsStub();
-  const local = await fixtures();
+  const local = await createLoopbackFixtures();
   const defaultConfig = build().config;
   const configProviders = defaultConfig['rule-providers'];
   const reader = snapshotReader || createSnapshotReader({ binary, rulesDir, temp, providers: configProviders });
@@ -426,12 +427,12 @@ async function verifyDnsWhitelist({ binary, rulesDir, temp, snapshotReader }) {
               ['software-static.download.prss.microsoft.com', true],
               [
                 'dl.steam.clngaa.com',
-                options['Games Bulk Direct'] !== false || matchesDomain(geolocationCn, 'dl.steam.clngaa.com'),
+                options['Games Bulk Direct'] !== false || geolocationCn.matches('dl.steam.clngaa.com'),
               ],
               [
                 'alibaba.cdn.steampipe.steamcontent.com',
                 options['Games Bulk Direct'] !== false ||
-                  matchesDomain(geolocationCn, 'alibaba.cdn.steampipe.steamcontent.com'),
+                  geolocationCn.matches('alibaba.cdn.steampipe.steamcontent.com'),
               ],
               ['cache1-sha1.steamcontent.com', options['Games Bulk Direct'] !== false],
               ['epicgames-download1.akamaized.net', options['Games Bulk Direct'] !== false],
@@ -447,11 +448,11 @@ async function verifyDnsWhitelist({ binary, rulesDir, temp, snapshotReader }) {
               ['api.steamserver.net', false],
               ['store.steampowered.com', false],
               ['steamcommunity.com', false],
-              ['www.baidu.com', matchesDomain(geolocationCn, 'www.baidu.com')],
-              ['www.qq.com', matchesDomain(geolocationCn, 'www.qq.com')],
-              ['www.bilibili.com', matchesDomain(geolocationCn, 'www.bilibili.com')],
-              ['download.dns-whitelist-probe.net', matchesDomain(geolocationCn, 'download.dns-whitelist-probe.net')],
-              ['fsend.cn', options['Direct Domestic Services'] !== false || matchesDomain(geolocationCn, 'fsend.cn')],
+              ['www.baidu.com', geolocationCn.matches('www.baidu.com')],
+              ['www.qq.com', geolocationCn.matches('www.qq.com')],
+              ['www.bilibili.com', geolocationCn.matches('www.bilibili.com')],
+              ['download.dns-whitelist-probe.net', geolocationCn.matches('download.dns-whitelist-probe.net')],
+              ['fsend.cn', options['Direct Domestic Services'] !== false || geolocationCn.matches('fsend.cn')],
               ['chatgpt.com', false],
               ['guzzoni.apple.com', false],
               ['mesu.apple.com', false],

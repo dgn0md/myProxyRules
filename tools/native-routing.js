@@ -4,6 +4,7 @@ const net = require('node:net');
 const dgram = require('node:dgram');
 const assert = require('node:assert/strict');
 const { once } = require('node:events');
+/** Find a port available to both transports for the core’s mixed listener. */
 async function freePort() {
   for (let attempt = 0; attempt < 64; attempt++) {
     const udp = dgram.createSocket('udp4');
@@ -30,7 +31,8 @@ async function listen(server) {
   await once(server, 'listening');
   return server.address().port;
 }
-async function fixtures() {
+/** SOCKS and TCP fixtures terminate traffic locally and record probe activity. */
+async function createLoopbackFixtures() {
   const sockets = new Set();
   let datagrams = 0;
   const track = (socket) => {
@@ -513,4 +515,4 @@ async function verifyAppleDnsPolicy(api) {
   }
   return evidence;
 }
-module.exports = { fixtures, verifyRouting, verifyAppleDnsPolicy, CASES, freePort };
+module.exports = { createLoopbackFixtures, verifyRouting, verifyAppleDnsPolicy, CASES, freePort };

@@ -16,12 +16,14 @@ on:
       - tools/build-cdn-script.js
       - tools/build-cdn-config.js
       - tools/config-sha.js
+      - tools/artifact-sha.js
       - tools/script-sha.js
       - tools/download-rules.js
       - package.json
       - package-lock.json
       - .github/workflows/sync-config.yml
       - tools/mihomo.lock.json
+      - tools/verify-native-ci.sh
   workflow_dispatch:
 
 permissions: {}
@@ -74,20 +76,8 @@ jobs:
       - name: Run behavior tests before publication
         run: npm test
 
-      - name: Download and verify pinned Mihomo
-        run: |
-          read -r URL SHA256 <<EOF
-          $(node -e 'const l = require("./tools/mihomo.lock.json"), s = l.platforms["linux-x64"]; console.log(`${l.release}/${s.archive} ${s.sha256}`);')
-          EOF
-          curl -fsSL --retry 3 "$URL" -o /tmp/mihomo.gz
-          printf '%s  /tmp/mihomo.gz\n' "$SHA256" | sha256sum -c -
-          gzip -d /tmp/mihomo.gz
-          chmod +x /tmp/mihomo
-
-      - name: Validate public rules and native routing before publication
-        run: |
-          node tools/download-rules.js .local/rules
-          node tools/native-check.js /tmp/mihomo .local/rules
+      - name: Validate pinned Mihomo and loopback routing
+        run: sh tools/verify-native-ci.sh
 
       - name: Commit generated config when it changes
         run: |

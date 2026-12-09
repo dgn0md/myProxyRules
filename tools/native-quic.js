@@ -9,7 +9,7 @@ const { once } = require('node:events');
 const assert = require('node:assert/strict');
 
 const hmac = (key, data) => crypto.createHmac('sha256', key).update(data).digest();
-function expand(secret, label, length) {
+function expandLabel(secret, label, length) {
   const name = Buffer.from(`tls13 ${label}`);
   const info = Buffer.concat([Buffer.from([0, length, name.length]), name, Buffer.from([0, 1])]);
   return hmac(secret, info).subarray(0, length);
@@ -41,7 +41,8 @@ async function clientHello(host) {
   secure.destroy();
   return records.subarray(5, 5 + length);
 }
-async function initial(host, version) {
+async function initialPacket(host, version) {
+  // Supply an actual SNI-bearing ClientHello to the core’s loopback sniffer.
   const hello = await clientHello(host);
   const v2 = version === 2;
   const salt = Buffer.from(
@@ -49,10 +50,10 @@ async function initial(host, version) {
     'hex',
   );
   const dcid = Buffer.from('8394c8f03e515708', 'hex');
-  const secret = expand(hmac(salt, dcid), 'client in', 32);
-  const key = expand(secret, v2 ? 'quicv2 key' : 'quic key', 16);
-  const iv = expand(secret, v2 ? 'quicv2 iv' : 'quic iv', 12);
-  const hp = expand(secret, v2 ? 'quicv2 hp' : 'quic hp', 16);
+  const secret = expandLabel(hmac(salt, dcid), 'client in', 32);
+  const key = expandLabel(secret, v2 ? 'quicv2 key' : 'quic key', 16);
+  const iv = expandLabel(secret, v2 ? 'quicv2 iv' : 'quic iv', 12);
+  const hp = expandLabel(secret, v2 ? 'quicv2 hp' : 'quic hp', 16);
   const cryptoFrame = Buffer.concat([Buffer.from([6, 0]), varint(hello.length), hello]);
   // The fixed header, four-byte packet number and authentication tag occupy 38 bytes.
   const plaintext = Buffer.concat([cryptoFrame, Buffer.alloc(Math.max(0, 1200 - 38 - cryptoFrame.length))]);
@@ -105,7 +106,7 @@ async function probeQuic({
     assert.equal(reply[1], 0);
     assert.equal(reply[3], 1);
     const relayPort = reply.readUInt16BE(8);
-    const payload = await initial(host, version);
+    const payload = await initialPacket(host, version);
     const header = Buffer.from([0, 0, 0, 1, ...ip.split('.').map(Number), 0, 0]);
     header.writeUInt16BE(destinationPort, 8);
     const envelope = Buffer.concat([header, payload]);

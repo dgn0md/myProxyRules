@@ -3,7 +3,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const { createHash } = require('node:crypto');
-const { nativeRuleProviders } = require('./native-rule-providers');
+const { ruleInventory } = require('./rule-inventory');
 const { readList } = require('./mcc-ip');
 const YAML = require('yaml');
 const RETRYABLE_STATUSES = new Set([403, 408, 425, 429, 500, 502, 503, 504]);
@@ -37,8 +37,7 @@ async function fetchRule(name, url, { sleep = (ms) => new Promise((resolve) => s
   const fallback = upstreamUrl(url);
   const sources = fallback ? [url, fallback] : [url];
   let lastError;
-  for (let sourceIndex = 0; sourceIndex < sources.length; sourceIndex++) {
-    const source = sources[sourceIndex];
+  for (const source of sources) {
     for (let attempt = 0; attempt < 3; attempt++) {
       let response;
       try {
@@ -57,16 +56,64 @@ async function fetchRule(name, url, { sleep = (ms) => new Promise((resolve) => s
       }
       if (attempt < 2) await sleep(1000 * 2 ** attempt);
     }
-    if (sourceIndex + 1 < sources.length) console.warn(`${lastError.message}; retrying from upstream GitHub`);
+    if (source === url && fallback) console.warn(`${lastError.message}; retrying from upstream GitHub`);
   }
   throw lastError || new Error(`${name}: rule download failed`);
+}
+
+function validTextRule(line) {
+  if (/^DOMAIN(?:-SUFFIX)?,[a-z0-9.-]+$/i.test(line) || /^DOMAIN-WILDCARD,[a-z0-9.*?-]+$/i.test(line)) return true;
+  if (/^DOMAIN-KEYWORD,[^\s,]+$/i.test(line)) return true;
+  if (/^DOMAIN-REGEX,[^\s,]+$/i.test(line)) {
+    try {
+      new RegExp(line.slice('DOMAIN-REGEX,'.length), 'i');
+      return true;
+    } catch {
+      return false;
+    }
+  }
+  const andMatch = /^AND,\(\(DOMAIN-REGEX,(.+?)\),\(NOT,\(\(DOMAIN-REGEX,(.+?)\)\)\)\)$/.exec(line);
+  if (andMatch) {
+    try {
+      new RegExp(andMatch[1], 'i');
+      new RegExp(andMatch[2], 'i');
+      return true;
+    } catch {
+      return false;
+    }
+  }
+  return false;
+}
+
+/** Verify file shape before writing the snapshot. The pinned core separately validates Mihomo syntax. */
+function validateRule(name, spec, bytes) {
+  if (spec.format === 'mrs') {
+    // MRS is Zstandard-compressed; semantic validation is done by native-check.js with Mihomo.
+    if (bytes.length < 16 || bytes.subarray(0, 4).toString('hex') !== '28b52ffd')
+      throw new Error(`${name}: invalid compressed MRS header`);
+  } else if (name === 'mcc_ip' && spec.format === 'text' && spec.behavior === 'ipcidr') {
+    // The initially empty, comment-only list is intentional. Every later entry
+    // must remain a unique public IPv4 /32; never weaken other providers.
+    readList(new TextDecoder('utf-8', { fatal: true }).decode(bytes));
+  } else if (spec.format === 'text' && spec.behavior === 'classical') {
+    const lines = new TextDecoder('utf-8', { fatal: true })
+      .decode(bytes)
+      .split(/\r?\n/)
+      .map((line) => line.trim())
+      .filter((line) => line && !line.startsWith('#'));
+    if (!lines.length || lines.some((line) => !validTextRule(line)))
+      throw new Error(`${name}: invalid domain-only classical rules`);
+  } else if (spec.format === 'yaml' && spec.behavior === 'classical') {
+    validateYamlClassicalRules(name, bytes);
+  } else throw new Error(`${name}: unsupported rule format ${spec.format}/${spec.behavior}`);
 }
 
 async function run() {
   const dir = path.resolve(process.argv[2] || '.local/rules');
   fs.mkdirSync(dir, { recursive: true });
-  const entries = [...nativeRuleProviders()].filter(([, spec]) => spec.type !== 'inline');
+  const entries = [...ruleInventory()].filter(([, spec]) => spec.type !== 'inline');
   const manifest = [];
+  // Each worker claims a distinct provider before yielding to a download.
   let cursor = 0;
   async function worker() {
     while (cursor < entries.length) {
@@ -82,50 +129,8 @@ async function run() {
         source = fetched.source;
         bytes = Buffer.from(await fetched.response.arrayBuffer());
       }
+      validateRule(name, spec, bytes);
       const digest = createHash('sha256').update(bytes).digest('hex');
-      if (spec.format === 'mrs') {
-        // MRS is Zstandard-compressed; semantic validation is done by native-check.js with Mihomo.
-        if (bytes.length < 16 || bytes.subarray(0, 4).toString('hex') !== '28b52ffd')
-          throw new Error(`${name}: invalid compressed MRS header`);
-      } else if (name === 'mcc_ip' && spec.format === 'text' && spec.behavior === 'ipcidr') {
-        // The initially empty, comment-only list is intentional. Every later entry
-        // must remain a unique public IPv4 /32; never weaken other providers.
-        readList(new TextDecoder('utf-8', { fatal: true }).decode(bytes));
-      } else if (spec.format === 'text' && spec.behavior === 'classical') {
-        const lines = new TextDecoder('utf-8', { fatal: true })
-          .decode(bytes)
-          .split(/\r?\n/)
-          .map((line) => line.trim())
-          .filter((line) => line && !line.startsWith('#'));
-        const validTextLine = (line) => {
-          if (/^DOMAIN(?:-SUFFIX)?,[a-z0-9.-]+$/i.test(line) || /^DOMAIN-WILDCARD,[a-z0-9.*?-]+$/i.test(line))
-            return true;
-          if (/^DOMAIN-KEYWORD,[^\s,]+$/i.test(line)) return true;
-          if (/^DOMAIN-REGEX,[^\s,]+$/i.test(line)) {
-            try {
-              new RegExp(line.slice('DOMAIN-REGEX,'.length), 'i');
-              return true;
-            } catch {
-              return false;
-            }
-          }
-          const andMatch = /^AND,\(\(DOMAIN-REGEX,(.+?)\),\(NOT,\(\(DOMAIN-REGEX,(.+?)\)\)\)\)$/.exec(line);
-          if (andMatch) {
-            try {
-              new RegExp(andMatch[1], 'i');
-              new RegExp(andMatch[2], 'i');
-              return true;
-            } catch {
-              return false;
-            }
-          }
-          return false;
-        };
-        if (!lines.length || lines.some((line) => !validTextLine(line)))
-          throw new Error(`${name}: invalid domain-only classical rules`);
-      } else if (spec.format === 'yaml' && spec.behavior === 'classical') {
-        validateYamlClassicalRules(name, bytes);
-      } else throw new Error(`${name}: unsupported rule format ${spec.format}/${spec.behavior}`);
       fs.writeFileSync(path.join(dir, `${name}${path.extname(spec.path)}`), bytes);
       manifest.push({
         name,

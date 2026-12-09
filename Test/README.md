@@ -22,7 +22,7 @@
 
 | 套件                           | 覆盖内容                                                                                                                |
 | ------------------------------ | ----------------------------------------------------------------------------------------------------------------------- |
-| `Test/run-tests.js`            | 节点过滤、补旗、去重、分类、hosts 与订阅隔离；ES2026 和 QuickJS 兼容性。                                                |
+| `Test/run-tests.js`            | 节点过滤、补旗、去重、分类、hosts 与订阅隔离；Raw 和 CDN 的 ES2026 语法与 QuickJS 完整输出对照。                                                |
 | `tests/*.test.js`              | 配置图、服务路由、Apple、国内模块、DNS、MCC 规则和构建一致性。                                                          |
 | `tests/mcc-collector.test.ps1` | Windows PowerShell 5.1 下的合成采集、确认、去重和向导；由 Windows CI 运行。                                             |
 | `tools/native-check.js`        | Mihomo 语法和隔离回环；公开快照抽样、DNS、HTTP / TLS / QUIC 嗅探及健康检查。通过 `./tools/npmw run native:check` 运行。 |

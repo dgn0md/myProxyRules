@@ -1,9 +1,8 @@
 'use strict';
 
-const util = require('util');
-const isDeepStrictEqual = util.isDeepStrictEqual;
+const { isDeepStrictEqual } = require('node:util');
 
-function fmt(value) {
+function formatValue(value) {
   if (typeof value === 'string') return `'${value}'`;
   try {
     return JSON.stringify(value);
@@ -48,7 +47,7 @@ class Harness {
 
   assertEqual(actual, expected, msg = '值不相等') {
     if (actual !== expected) {
-      throw new Error(`${msg} | 期望 ${fmt(expected)}，实际 ${fmt(actual)}`);
+      throw new Error(`${msg} | 期望 ${formatValue(expected)}，实际 ${formatValue(actual)}`);
     }
   }
 
@@ -64,7 +63,7 @@ class Harness {
       e = expected;
     }
     if (!isDeepStrictEqual(a, e)) {
-      throw new Error(`${msg} | 期望 ${fmt(expected)}，实际 ${fmt(actual)}`);
+      throw new Error(`${msg} | 期望 ${formatValue(expected)}，实际 ${formatValue(actual)}`);
     }
   }
 

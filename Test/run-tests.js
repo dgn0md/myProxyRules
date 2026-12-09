@@ -2,12 +2,12 @@
 
 const { loadScript } = require('./lib/loader');
 const { Harness } = require('./lib/harness');
-const fx = require('./lib/fixtures');
+const fixtures = require('./lib/fixtures');
 const { runUnitTests } = require('./suites/unit');
 const { runIntegrationTests } = require('./suites/integration');
 const { runES2026Checks } = require('./lib/es2026-check');
 const { runQuickJSChecks } = require('./lib/quickjs-check');
-const { SCRIPTS } = require('./lib/scripts');
+const { SCRIPT_FILES } = require('./lib/scripts');
 
 // 运行范围筛选：--node / --es2026 / --quickjs；不传参数则全部运行
 const ARGS = new Set(process.argv.slice(2));
@@ -19,7 +19,7 @@ const shouldRunQuickJS = runAll || ARGS.has('--quickjs');
 /** 打印一份覆写结果概览，便于快速确认输出规模 */
 function printDemo(api, label) {
   try {
-    const out = api.main(fx.typicalSubscription());
+    const out = api.main(fixtures.typicalSubscription());
     const groups = out['proxy-groups'];
     const regionNames = new Set(api.regionDefinitions.map((r) => r.name));
     const regionSelect = groups.filter((g) => g.type === 'select' && regionNames.has(g.name)).map((g) => g.name);
@@ -43,21 +43,22 @@ async function main() {
 
   // Node 单元 + 集成测试
   if (shouldRunNode) {
-    for (const script of SCRIPTS) {
+    for (const file of SCRIPT_FILES) {
+      const label = file.split('/').at(-1);
       console.log(`\n${'='.repeat(64)}`);
-      console.log(`  测试对象: ${script.label}  (${script.file})`);
+      console.log(`  测试对象: ${label}  (${file})`);
       console.log(`${'='.repeat(64)}`);
 
-      const api = loadScript(script.file);
+      const api = loadScript(file);
       // 节点兼容回归验证节点识别与整理行为；严格默认与 Apple 新行为由 tests/ 独立覆盖。
       api.ruleOptionsEnable['Strict DNS Check'] = false;
       api.ruleOptionsEnable['Apple Intelligence'] = false;
       api.ruleOptionsEnable['AppleProxy'] = false;
-      const h = new Harness(script.label);
+      const h = new Harness(label);
 
       runUnitTests(h, api);
-      runIntegrationTests(h, api, fx, loadScript, script.file);
-      printDemo(api, script.label);
+      runIntegrationTests(h, api, fixtures, loadScript, file);
+      printDemo(api, label);
 
       const s = h.summary();
       totalPassed += s.passed;
@@ -65,7 +66,7 @@ async function main() {
     }
   }
 
-  // ES2026 兼容性检查（语法 + 内置 API 静态扫描，未安装 espree 时自动跳过）
+  // espree 检查语法基线，QuickJS 验证内置 API 与实际执行。
   if (shouldRunES2026) {
     const hES2026 = new Harness('ES2026 兼容性检查');
     runES2026Checks({ harness: hES2026 });
@@ -74,10 +75,10 @@ async function main() {
     totalFailed += se.failed;
   }
 
-  // QuickJS 引擎兼容性验证（真实引擎加载 + 实际调用 main，未安装依赖时自动跳过）
+  // 对比两个引擎的完整配置，包括 DNS policy 与路由顺序。
   if (shouldRunQuickJS) {
     const hQuickJS = new Harness('QuickJS 引擎验证');
-    await runQuickJSChecks({ harness: hQuickJS, fixtures: fx });
+    await runQuickJSChecks({ harness: hQuickJS, fixtures });
     const sq = hQuickJS.summary();
     totalPassed += sq.passed;
     totalFailed += sq.failed;
