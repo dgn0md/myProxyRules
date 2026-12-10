@@ -48,7 +48,6 @@ function convertProviderToSingboxRuleSet(name, provider, { cdn = false } = {}) {
       type: 'remote',
       format: 'source',
       url: SUKKA_DOMESTIC_CDN_URL,
-      download_detour: 'Proxy',
       update_interval: '1d',
     };
   }
@@ -61,7 +60,6 @@ function convertProviderToSingboxRuleSet(name, provider, { cdn = false } = {}) {
       type: 'remote',
       format: 'binary',
       url: `${prefix}${baseName}.srs`,
-      download_detour: 'Proxy',
       update_interval: '1d',
     };
   }
@@ -74,7 +72,6 @@ function convertProviderToSingboxRuleSet(name, provider, { cdn = false } = {}) {
       type: 'remote',
       format: 'binary',
       url: `${prefix}${rel}`,
-      download_detour: 'Proxy',
       update_interval: '1d',
     };
   }
@@ -739,6 +736,7 @@ function buildSingboxTemplate({
 
   const config = {
     log: { level: 'info', timestamp: true },
+    http_clients: [{ tag: 'rule-download', detour: 'Proxy' }],
     experimental: {
       cache_file: { enabled: true, store_fakeip: true },
     },
@@ -748,6 +746,7 @@ function buildSingboxTemplate({
     route: {
       auto_detect_interface: true,
       default_domain_resolver: 'dns_cn',
+      default_http_client: 'rule-download',
       rules: routes,
       rule_set: ruleSets,
       final: 'Final',

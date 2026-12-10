@@ -104,6 +104,9 @@ test('buildSingboxTemplate enforces strict encrypted DNS, isomorphic hybrid orde
     // No deprecated 1.14 options
     assert.equal(config.dns.independent_cache, undefined);
     assert.equal(config.experimental.cache_file.store_rdrc, undefined);
+    assert.deepEqual(config.http_clients, [{ tag: 'rule-download', detour: 'Proxy' }]);
+    assert.equal(config.route.default_http_client, 'rule-download');
+    assert.ok(config.route.rule_set.every((ruleSet) => !('download_detour' in ruleSet)));
 
     // No blackmatrix7 AppleProxy.yaml; Option 1 uses apple_proxy_custom/apple_tv/apple_media_regex + apple/apple_cdn_regex
     const ruleSetTags = new Set(config.route.rule_set.map((rs) => rs.tag));
@@ -249,6 +252,21 @@ test('injectSingboxNodes classifies nodes, strips announcements/invisible chars,
   assert.ok(tags.has('Residential'));
   assert.ok(tags.has('Other'));
   assert.ok(!tags.has('🇸🇬 Singapore'));
+});
+
+test('traffic announcements with region codes do not displace a real UK node', () => {
+  const nodes = ['GB London 01', 'GB Remaining：100 GB', 'UK Traffic: 20 GB', 'GB Expire: 2027-01-01'].map((tag) => ({
+    tag,
+    type: 'shadowsocks',
+    server: '192.0.2.10',
+    server_port: 443,
+  }));
+  const config = substore.injectSingboxNodes(buildSingboxTemplate(), nodes);
+  const uk = config.outbounds.find((outbound) => outbound.tag === '🇬🇧 United Kingdom');
+  assert.ok(config.outbounds.some((outbound) => outbound.tag === '🇬🇧 GB London 01'));
+  assert.ok(uk.outbounds.includes('🇬🇧 GB London 01'));
+  assert.ok(!config.outbounds.some((outbound) => /Remaining|Traffic|Expire/i.test(outbound.tag)));
+  assert.ok(!uk.outbounds.some((tag) => /Remaining|Traffic|Expire/i.test(tag)));
 });
 
 test('injectSingboxNodes degrades restricted groups and Auto cleanly on HK-only subscription', () => {

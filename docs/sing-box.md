@@ -2,10 +2,10 @@
 
 [文档首页](../README.md) / sing-box 全平台适配
 
-项目提供面向 **sing-box 1.12+ / 1.14+** 的全平台配置方案，支持 **本地直接转换 Clash / Mihomo YAML 订阅（免 Sub-Store / Docker）** 与 **Sub-Store 远程模板注入** 两种接入方式，可在 **iOS / iPadOS（官方 SFI）**、**macOS（官方 SFM / CLI）**、**Windows / Linux / Android** 复用同一套服务组、大流量直连、Apple 分流、严格加密 DoH 与二进制规则集（`.srs`）。
+项目提供面向 **sing-box 1.14+** 的全平台配置方案，支持 **本地直接转换 Clash / Mihomo YAML 订阅（免 Sub-Store / Docker）** 与 **Sub-Store 远程模板注入** 两种接入方式，可在 **iOS / iPadOS（官方 SFI）**、**macOS（官方 SFM / CLI）**、**Windows / Linux / Android** 复用同一套服务组、大流量直连、Apple 分流、严格加密 DoH 与二进制规则集（`.srs`）。
 
 > [!NOTE]
-> 请使用 **sing-box 1.12+**（推荐 **1.14+**）核心；1.11 及更早版本不支持新版 Typed DNS Server、`predefined` DNS Action 与路由 `action` 语法。
+> 请使用 **sing-box 1.14+** 核心；规则集下载使用 1.14 引入的 HTTP 客户端配置，并经 `Proxy` 出口下载。
 
 ## 入口文件
 
@@ -92,7 +92,7 @@ cp Config/mihomoConfig.yaml .local/settings.yaml
    - 填写 `substoreSingbox.js`（或 `substoreSingbox.cdn.js`）地址，并通过 `#` 传入订阅名和可选参数，例如：
    - **iOS / iPadOS（SFI）**：`https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Script/substoreSingbox.js#name=你的订阅名&type=0`
    - **macOS / Windows（开启本地 `mixed` 端口给终端工具）**：`https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Script/substoreSingbox.js#name=你的订阅名&type=0&mixedPort=7890`
-4. 保存后复制该文件的 Sub-Store 订阅链接，在客户端（SFI / SFM / SFA / sing-box 1.12+ 客户端）作为 Remote Profile 导入并启用。
+4. 保存后复制该文件的 Sub-Store 订阅链接，在客户端（SFI / SFM / SFA / sing-box 1.14+ 客户端）作为 Remote Profile 导入并启用。
 
 ### Sub-Store `#参数` 说明
 

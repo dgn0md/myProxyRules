@@ -89,7 +89,7 @@
 
 生成文件包含实际节点，只能保存在 `.local/` 或显式指定的仓库外临时目录，不要提交或分享。静态配置中的旧键 `x-myClashRules` 需要迁移为 `x-myProxyRules`。
 
-若要直接将同一份 Clash/Mihomo YAML 订阅展开为 **sing-box 1.12+ / 1.14+** 完整配置（支持 `--cdn`、`--mixed-port` 与 `--settings`），可执行：
+若要直接将同一份 Clash/Mihomo YAML 订阅展开为 **sing-box 1.14+** 完整配置（支持 `--cdn`、`--mixed-port` 与 `--settings`），可执行：
 
 ```sh
 ./tools/nodew tools/build-singbox.js --subscription .local/subscription.yaml --output .local/singbox-expanded.json --cdn

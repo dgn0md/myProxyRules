@@ -54,6 +54,26 @@ function runIntegrationTests(h, api, fx, loadScript, scriptFile) {
     h.assert(!n.some((x) => /剩余流量|套餐到期|Remaining/i.test(x)), '不应包含带流量/到期信息节点');
     h.assert(!groupByName(out['proxy-groups'], '🇬🇧 United Kingdom'), '不应因 GB 单位生成英国地区组');
   });
+  h.test('流量公告过滤保留真实英国节点并排除带地区名的英文公告', () => {
+    const cfg = fx.minimalSubscription();
+    for (const name of ['GB London 01', 'GB Remaining：100 GB', 'UK Traffic: 20 GB', 'GB Expire: 2027-01-01']) {
+      cfg.proxies.push({
+        name,
+        type: 'ss',
+        server: 'node.example.invalid',
+        port: 443,
+        cipher: 'aes-256-gcm',
+        password: 'x',
+      });
+    }
+    const out = api.main(cfg);
+    const names = proxyNames(out.proxies);
+    h.assert(names.includes('🇬🇧 GB London 01'), '真实英国节点应保留');
+    h.assert(!names.some((name) => /Remaining|Traffic|Expire/i.test(name)), '英文公告不应进入节点');
+    const uk = groupByName(out['proxy-groups'], '🇬🇧 United Kingdom');
+    h.assert(uk && uk.proxies.includes('🇬🇧 GB London 01'), '真实英国节点应进入英国组');
+    h.assert(!uk.proxies.some((name) => /Remaining|Traffic|Expire/i.test(name)), '英文公告不应进入英国组');
+  });
   h.test('dialer-proxy 引用修复：重命名同步 / 存活保留 / 被过滤移除', () => {
     const out = api.main(fx.typicalSubscription());
     // 指向被重命名节点 → 引用同步更新
