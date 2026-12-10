@@ -34,8 +34,10 @@ function createSnapshotReader({ binary, rulesDir, temp, providers }) {
       const output = path.join(temp, `${name}-samples.txt`);
       const result = spawnSync(binary, ['convert-ruleset', 'domain', 'mrs', input, output], {
         encoding: 'utf8',
-        timeout: 10000,
+        // Large snapshots can take longer on mounted filesystems, especially under WSL.
+        timeout: 120000,
       });
+      if (result.error) throw new Error(`${name}: Mihomo ruleset conversion failed: ${result.error.message}`);
       assert.equal(result.status, 0, `${name}: ${result.stdout}\n${result.stderr}`);
       rules = fs
         .readFileSync(output, 'utf8')
