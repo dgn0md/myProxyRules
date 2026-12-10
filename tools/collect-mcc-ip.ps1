@@ -724,12 +724,13 @@ function Start-MccMonitor {
                             $nextExpiryPrompt = [DateTime]::UtcNow.AddHours(24)
                             Show-MccMessage '[MCC-E011] MCC 同步失败，候选地址仍保留在本机。请检查 GitHub Actions 的运行结果。'
                         } elseif ($status -eq 'pending' -and [DateTime]::UtcNow -gt ([DateTime] $run.createdUtc).ToUniversalTime().AddMinutes(10)) {
-                            Remove-Item -LiteralPath $runFile
-                            $nextPrompt = [DateTime]::UtcNow.AddHours(24)
-                            $nextExpiryPrompt = [DateTime]::UtcNow.AddHours(24)
-                            Show-MccMessage '[MCC-E012] 未找到本次 MCC 工作流，候选地址仍保留在本机。请检查 GitHub Actions。'
+                            $syncDescription = "尚未找到本次工作流；$checkedAt 核查，约 60 秒后重试"
+                            if ([DateTime]::UtcNow -ge $nextRunWarning) {
+                                Show-MccMessage '[MCC-E012] 未找到本次 MCC 工作流，任务记录和候选地址仍保留；脚本会继续核查，请检查 GitHub Actions，勿重复提交。'
+                                $nextRunWarning = [DateTime]::UtcNow.AddHours(24)
+                            }
                         }
-                        if ($status -ne 'success' -or -not $unverified.Count) { $nextRunWarning = [DateTime]::MinValue }
+                        if ($status -eq 'success' -and -not $unverified.Count) { $nextRunWarning = [DateTime]::MinValue }
                     } catch {
                         $syncDescription = "工作流或本机任务记录核查失败；$(Get-Date -Format 'HH:mm:ss')，约 60 秒后重试"
                         # Keep the in-flight record and retry: an offline check is not a failed run.

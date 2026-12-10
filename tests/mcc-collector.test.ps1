@@ -252,6 +252,14 @@ try {
     function Get-MccRunStatus { param($Run); return 'success' }
     Start-MccMonitor $syncDir
     Assert-True (-not (Test-Path -LiteralPath $syncRun) -and -not (Read-MccPending (Join-Path $syncDir 'pending.list')).Contains('8.8.4.4/32')) 'Remote confirmation did not clear the pending candidate'
+    # A dispatch that cannot yet be found remains uncertain even after ten minutes.
+    [IO.File]::WriteAllText($syncRun, '{"requestId":"test","operation":"add","candidates":["8.8.4.4/32"],"createdUtc":"2020-01-01T00:00:00Z"}')
+    Write-MccPending (Join-Path $syncDir 'pending.list') (Read-MccList '8.8.4.4/32')
+    function Get-MccRemoteList { return ,(Read-MccList '8.8.8.8/32') }
+    function Get-MccRunStatus { param($Run); return 'pending' }
+    $global:mccSubmitted = @()
+    Start-MccMonitor $syncDir
+    Assert-True ((Test-Path -LiteralPath $syncRun) -and (Read-MccPending (Join-Path $syncDir 'pending.list')).Contains('8.8.4.4/32') -and $global:mccSubmitted.Count -eq 0) 'Uncertain dispatch was discarded or submitted again'
     Remove-Item Function:Get-MccRunStatus
     function Get-MccRemoteList { return ,(Read-MccList "# existing`n8.8.8.8/32`n") }
 
