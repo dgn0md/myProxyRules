@@ -9,8 +9,6 @@ on:
     paths:
       - Script/mihomoScript.js
       - Script/mihomoScript.cdn.js
-      - Script/substoreSingbox.js
-      - Script/substoreSingbox.cdn.js
       - Config/mihomoConfig.yaml
       - Config/mihomoConfig.cdn.yaml
       - Config/singboxTemplate.json
@@ -22,6 +20,16 @@ on:
       - tools/build-singbox.js
       - tools/build-cdn-singbox.js
       - tools/clash-to-singbox.js
+      - tools/singbox-nodes.js
+      - tools/singbox-subscriptions.js
+      - tools/singbox-workbench.js
+      - tools/start-singbox-windows.ps1
+      - tools/Start-Singbox.cmd
+      - tools/Start-Singbox.command
+      - tools/nodew.cmd
+      - tools/npmw.cmd
+      - tests/singbox-workbench.test.js
+      - Workbench/**
       - tools/compile-srs.js
       - tools/singbox-bin.js
       - tools/singbox-native-check.js
@@ -44,6 +52,17 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  workbench-windows:
+    if: github.ref == 'refs/heads/main'
+    runs-on: windows-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v6
+      - name: Verify local Windows setup and workbench
+        shell: powershell
+        run: ./tools/start-singbox-windows.ps1 -Verify
   mcc-windows:
     if: github.ref == 'refs/heads/main'
     runs-on: windows-latest
@@ -57,7 +76,7 @@ jobs:
         run: ./tests/mcc-collector.test.ps1
   generate:
     if: github.ref == 'refs/heads/main'
-    needs: mcc-windows
+    needs: [mcc-windows, workbench-windows]
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
@@ -93,13 +112,13 @@ jobs:
       - name: Commit generated config when it changes
         run: |
           set -euo pipefail
-          if git diff --quiet -- Config/mihomoConfig.yaml Config/mihomoConfig.cdn.yaml Config/singboxTemplate.json Config/singboxTemplate.cdn.json Script/mihomoScript.js Script/mihomoScript.cdn.js Script/substoreSingbox.cdn.js Rules/sing-box; then
+          if git diff --quiet -- Config/mihomoConfig.yaml Config/mihomoConfig.cdn.yaml Config/singboxTemplate.json Config/singboxTemplate.cdn.json Script/mihomoScript.js Script/mihomoScript.cdn.js Rules/sing-box; then
             echo 'Generated config is already up to date.'
             exit 0
           fi
 
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add -- Config/mihomoConfig.yaml Config/mihomoConfig.cdn.yaml Config/singboxTemplate.json Config/singboxTemplate.cdn.json Script/mihomoScript.js Script/mihomoScript.cdn.js Script/substoreSingbox.cdn.js Rules/sing-box
+          git add -- Config/mihomoConfig.yaml Config/mihomoConfig.cdn.yaml Config/singboxTemplate.json Config/singboxTemplate.cdn.json Script/mihomoScript.js Script/mihomoScript.cdn.js Rules/sing-box
           git commit -m 'chore: refresh script and config SHA, CDN copies'
           git push

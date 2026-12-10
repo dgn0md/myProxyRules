@@ -1,160 +1,38 @@
-// CDN 镜像副本：与 Script/substoreSingbox.js 功能完全一致。
 /**
- * myProxyRules sing-box (1.12+ / 1.14+) Sub-Store 节点注入与跨平台适配脚本
- * 项目地址：dgn0md/myProxyRules
+ * myProxyRules sing-box 节点处理核心。
  * 许可：MIT License；Copyright (c) 2026 dgn0md、AIsouler。
- *
- * Raw 脚本：https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Script/substoreSingbox.js
- * CDN 脚本：https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Script/substoreSingbox.cdn.js
  */
+'use strict';
 
+const { load } = require('./build');
+const sourceApi = load();
 const TEMPLATE_PLACEHOLDER = '__TEMPLATE_PLACEHOLDER__';
-const AUTO_GROUP = 'Auto (ex CN&HK)';
-const SIRI_GROUP = 'Siri AI';
-const US_GROUP = '🇺🇸 United States';
-const RESTRICTED_SERVICE_GROUPS = new Set([SIRI_GROUP, 'Google', 'AI', 'TikTok', 'Meta']);
-const ALLOW_DIRECT_GROUPS = new Set([
-  'Apple Services',
-  'Apple Bulk',
-  'Microsoft Bulk',
-  'Games Bulk',
-  'PikPak Bulk',
-  'Google FCM',
-  'Microsoft',
-  'Game Services',
-  'Emby',
-  'PikPak',
-  'BT/PT',
-  'Spotify',
-  'EHentai',
-]);
-const DEFAULT_PREFERENCES = {
-  'Apple Bulk': 'Direct',
-  'Microsoft Bulk': 'Direct',
-  'Games Bulk': 'Direct',
-  'PikPak Bulk': 'Direct',
-  [SIRI_GROUP]: US_GROUP,
-  'Apple Services': US_GROUP,
-  Google: US_GROUP,
-  AI: US_GROUP,
-  TikTok: US_GROUP,
-  Meta: US_GROUP,
-  Crypto: '🇯🇵 Japan',
-  PayPal: US_GROUP,
-  Patreon: '🇭🇰 Hong Kong',
-  EHentai: US_GROUP,
-  [AUTO_GROUP]: null,
-  Manual: null,
-};
-
+const AUTO_GROUP = sourceApi.autoGroup;
+const SIRI_GROUP = sourceApi.siriGroup;
+const US_GROUP = sourceApi.usGroup;
+const RESTRICTED_SERVICE_GROUPS = new Set(
+  sourceApi.displayOrder.filter((spec) => spec.members === 'regions').map((spec) => spec.name),
+);
+const ALLOW_DIRECT_GROUPS = new Set(sourceApi.displayOrder.filter((spec) => spec.allowDirect).map((spec) => spec.name));
+const DEFAULT_PREFERENCES = Object.fromEntries(sourceApi.displayOrder.map((spec) => [spec.name, spec.first ?? null]));
 const DNS_CN_SERVERS = {
   ali: { server: '223.5.5.5', server_name: 'dns.alidns.com' },
   tencent: { server: '1.12.12.12', server_name: 'doh.pub' },
 };
-
 const DNS_FOREIGN_SERVERS = {
   cloudflare: { server: '1.1.1.1', server_name: 'cloudflare-dns.com' },
   google: { server: '8.8.8.8', server_name: 'dns.google' },
 };
-
-const INVISIBLE_CHARS_REGEX =
-  /[\u00AD\u180E\u200B\u200E\u200F\u202A-\u202E\u2060-\u206F\uFEFF\u115F\u1160\u3164\uFFA0]/g;
-
-const FLAG_REGEX = /[\u{1F1E6}-\u{1F1FF}]{2}/u;
-
-const ANNOUNCEMENT_FILTER =
-  /(官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z]+(\/\S*)?)/i;
-
-const EXCLUDE_FILTER =
-  /群|返利|循环|官网|客服|网站|网址|获取|订阅|流量|到期|机场|下次|版本|官址|过期|已用|联系|邮箱|工单|贩卖|通知|倒卖|防止|国内|地址|频道|电报|无法|说明|提示|访问|支持|教程|关注|更新|作者|加入|超时|收藏|优惠|福利|邀请|好友|失联|选择|剩余|公益|发布|DIZTNA|通路|登录|禁止|定时|渠道|牢记|永久|余额|阁下|本站|刷新|导航|建议|重置|以下|过滤|⚠️|@|t\.me\/\+|\bexpire\b|\bhttps?:\/\/|\.com|\btraffic\b/iu;
-
-const AUTO_EXCLUDE_REGEX = /🇭🇰|香港|\b(HK|HKG)\b|hong\s*kong|🇨🇳|大陆|内地|\b(CN|CHN|PRC)\b|\bChina\b|\bMainland\b/i;
-
-function defineRegion(name, flag, nameRegex, exactCodeRegex = null) {
-  return {
-    name,
-    flag,
-    nameRegex,
-    exactCodeRegex,
-    regex: new RegExp(`${flag}|${nameRegex.source}`, 'i'),
-  };
-}
-
-const REGION_DEFINITIONS = [
-  defineRegion('🇭🇰 Hong Kong', '🇭🇰', /香港|\b(HK|HKG)\b|hong\s*kong/i),
-  defineRegion('🇯🇵 Japan', '🇯🇵', /日本|东京|大阪|京都|\b(JP|JPN)\b|japan/i),
-  defineRegion(
-    US_GROUP,
-    '🇺🇸',
-    /美国|纽约|洛杉矶|旧金山|芝加哥|休斯顿|迈阿密|西雅图|波士顿|华盛顿|拉斯维加斯|圣何塞|\b(US|USA)\b|america|united\s*states/i,
-  ),
-  defineRegion('🇸🇬 Singapore', '🇸🇬', /新加坡|狮城|\b(SG|SGP)\b|singapore/i),
-  defineRegion('🇹🇼 Taiwan', '🇹🇼', /台湾|台北|高雄|\b(TW|TWN)\b|taiwan/i),
-  defineRegion('🇰🇷 South Korea', '🇰🇷', /韩国|首尔|釜山|\b(KR|KOR)\b|south\s*korea|korea/i),
-  defineRegion('🇦🇺 Australia', '🇦🇺', /澳大利亚|澳洲|悉尼|墨尔本|珀斯|\b(AU|AUS)\b|australia/i),
-  defineRegion('🇮🇩 Indonesia', '🇮🇩', /印度尼西亚|印尼|雅加达|\b(IDN)\b|indonesia/i, /\b(ID)\b/),
-  defineRegion('🇮🇳 India', '🇮🇳', /印度($|[^尼])|孟买|新德里|\b(IND)\b|india/i, /\b(IN)\b/),
-  defineRegion('🇨🇦 Canada', '🇨🇦', /加拿大|多伦多|温哥华|蒙特利尔|\b(CA|CAN)\b|canada/i),
-  defineRegion('🇩🇪 Germany', '🇩🇪', /德国|法兰克福|柏林|\b(DE|DEU)\b|germany/i),
-  defineRegion('🇬🇧 United Kingdom', '🇬🇧', /英国|伦敦|曼彻斯特|\b(UK|GB|GBR)\b|united\s*kingdom|britain|england/i),
-  defineRegion('🇫🇷 France', '🇫🇷', /法国|巴黎|\b(FR|FRA)\b|france/i),
-  defineRegion('🇳🇱 Netherlands', '🇳🇱', /荷兰|阿姆斯特丹|\b(NL|NLD)\b|netherlands|holland/i),
-  defineRegion('🇪🇸 Spain', '🇪🇸', /西班牙|马德里|\b(ES|ESP)\b|spain/i),
-  defineRegion('🇷🇺 Russia', '🇷🇺', /俄罗斯|莫斯科|\b(RU|RUS)\b|russia/i),
-  defineRegion('🇺🇦 Ukraine', '🇺🇦', /乌克兰|基辅|\b(UA|UKR)\b|ukraine/i),
-  defineRegion('🇹🇷 Turkey', '🇹🇷', /土耳其|伊斯坦布尔|\b(TR|TUR)\b|turkey|türkiye/i),
-  defineRegion('🇳🇴 Norway', '🇳🇴', /挪威|奥斯陆|\b(NOR)\b|norway/i, /\b(NO)\b/),
-  defineRegion('🇨🇭 Switzerland', '🇨🇭', /瑞士|苏黎世|\b(CH|CHE)\b|switzerland|swiss/i),
-  defineRegion('🇸🇪 Sweden', '🇸🇪', /瑞典|斯德哥尔摩|\b(SE|SWE)\b|sweden/i),
-  defineRegion('🇮🇪 Ireland', '🇮🇪', /爱尔兰|都柏林|\b(IE|IRL)\b|ireland/i),
-  defineRegion('🇵🇭 Philippines', '🇵🇭', /菲律宾|马尼拉|\b(PH|PHL)\b|philippines/i),
-  defineRegion('🇻🇳 Vietnam', '🇻🇳', /越南|河内|胡志明|\b(VN|VNM)\b|vietnam/i),
-  defineRegion('🇹🇭 Thailand', '🇹🇭', /泰国|曼谷|\b(TH|THA)\b|thailand/i),
-  defineRegion('🇲🇾 Malaysia', '🇲🇾', /马来西亚|吉隆坡|\b(MY|MYS)\b|malaysia/i),
-];
-
-const RATE_DEFINITIONS = [
-  {
-    name: 'Low Rate',
-    regex: new RegExp(
-      '(^|[^A-Za-z0-9.])([*×✕✖⨯⨉xX] *(0(\\.[0-5][0-9]*)?|\\.[0-5][0-9]*)|(0(\\.[0-5][0-9]*)?|\\.[0-5][0-9]*) *(倍(率)?|[*×✕✖⨯⨉xX]))($|[^A-Za-z0-9.])|低倍|免费|\\bfree\\b',
-      'i',
-    ),
-  },
-  {
-    name: 'High Rate',
-    regex: new RegExp(
-      '(^|[^A-Za-z0-9.])([*×✕✖⨯⨉xX] *(([2-9][0-9]*|[1-9][0-9]+)(\\.[0-9]+)?|1\\.[0-9]*[1-9][0-9]*)|(([2-9][0-9]*|[1-9][0-9]+)(\\.[0-9]+)?|1\\.[0-9]*[1-9][0-9]*) *(倍(率)?|[*×✕✖⨯⨉xX]))($|[^A-Za-z0-9.])',
-      'i',
-    ),
-  },
-];
-
-const HOME_DEFINITIONS = [
-  {
-    name: 'Residential',
-    regex: /家宽|住宅|原生(\s*IP)?|家庭宽带|家庭网络|\bISP\b|\bRES\b|residential|home\s*broadband|native\s*IP/i,
-  },
-];
-
-const EXCLUDED_SERVICE_REGIONS = new Set([
-  '🇭🇰 Hong Kong',
-  '🇲🇴 Macau',
-  '🇨🇳 Mainland China',
-  '🇨🇳 China',
-  '🇷🇺 Russia',
-  '🇧🇾 Belarus',
-  '🇨🇺 Cuba',
-  '🇮🇷 Iran',
-  '🇰🇵 North Korea',
-  'Crimea',
-  'Donetsk',
-  'Luhansk',
-]);
-
-const SERVICE_REGION_NAMES = new Set(
-  REGION_DEFINITIONS.filter((r) => !EXCLUDED_SERVICE_REGIONS.has(r.name)).map((r) => r.name),
-);
+const INVISIBLE_CHARS_REGEX = sourceApi.invisibleCharsRegex;
+const FLAG_REGEX = sourceApi.flagRegex;
+const ANNOUNCEMENT_FILTER = sourceApi.announcementFilter;
+const EXCLUDE_FILTER = sourceApi.excludeFilter;
+const AUTO_EXCLUDE_REGEX = sourceApi.autoExcludeRegex;
+const REGION_DEFINITIONS = sourceApi.regionDefinitions;
+const RATE_DEFINITIONS = sourceApi.rateRegionDefinitions;
+const HOME_DEFINITIONS = sourceApi.homeRegionDefinitions;
+const EXCLUDED_SERVICE_REGIONS = sourceApi.excludedServiceRegionNames;
+const SERVICE_REGION_NAMES = sourceApi.serviceRegionNames;
 
 const COUNTRY_REGION_SET = new Set(REGION_DEFINITIONS);
 const COUNTRY_REGION_NAMES = new Set(REGION_DEFINITIONS.map((r) => r.name));
@@ -185,11 +63,7 @@ function parseOptionalInt(value) {
 }
 
 function parseArgs(rawArgs = {}) {
-  const rawType = rawArgs.type ?? 'subscription';
-  const type = /^1$|col|组合/i.test(String(rawType)) ? 'collection' : 'subscription';
   return {
-    type,
-    name: rawArgs.name ? String(rawArgs.name) : '',
     mixedPort: parseOptionalInt(rawArgs.mixedPort),
     allowLan: rawArgs.allowLan !== undefined ? parseBoolArg(rawArgs.allowLan, false) : undefined,
     ipv6: rawArgs.ipv6 !== undefined ? parseBoolArg(rawArgs.ipv6, true) : undefined,
@@ -207,6 +81,7 @@ function parseArgs(rawArgs = {}) {
     dnsCn: rawArgs.dnsCn ? String(rawArgs.dnsCn).toLowerCase() : undefined,
     dnsForeign: rawArgs.dnsForeign ? String(rawArgs.dnsForeign).toLowerCase() : undefined,
     customOutbounds: Array.isArray(rawArgs.customOutbounds) ? rawArgs.customOutbounds : [],
+    defaultOutbounds: rawArgs.defaultOutbounds || {},
   };
 }
 
@@ -232,7 +107,7 @@ function classifyNode(tag, cache = new Map(), matchName) {
 
 function normalizeNode(outbound, cache = new Map(), matchName) {
   const originalTag = outbound.tag ?? outbound.name;
-  const flag = originalTag.match(FLAG_REGEX)?.[0];
+  const flag = (matchName ?? originalTag).match(FLAG_REGEX)?.[0];
   const nameWithoutFlag = (flag ? originalTag.replace(flag, '') : originalTag).replace(/\s+/g, ' ').trim();
   const matchedRegions = classifyNode(originalTag, cache, matchName);
   const regionFlag = matchedRegions.find((region) => region.flag)?.flag || flag;
@@ -277,6 +152,7 @@ const VALID_IP_STRATEGIES = new Set(['prefer_ipv4', 'prefer_ipv6', 'ipv4_only', 
 function sanitizeAirportOutbound(outbound) {
   const clean = { ...outbound };
   delete clean.name;
+  delete clean.__classificationName;
   for (const field of UNTRUSTED_NODE_FIELDS) delete clean[field];
   if (clean.tls && typeof clean.tls === 'object' && 'certificate_sha256' in clean.tls) {
     const tls = { ...clean.tls };
@@ -322,7 +198,7 @@ function prepareOutbounds(rawOutbounds, opts, cache, reservedTags = new Set()) {
     const rawTag = item.tag ?? item.name;
     if (typeof rawTag !== 'string' || !rawTag.trim()) continue;
 
-    const matchableName = stripInvisible(rawTag);
+    const matchableName = stripInvisible(item.__classificationName || rawTag);
     if (lowRateRegex?.test(matchableName) || highRateRegex?.test(matchableName)) continue;
 
     if (opts.filterInfoNodes) {
@@ -342,6 +218,10 @@ function prepareOutbounds(rawOutbounds, opts, cache, reservedTags = new Set()) {
       clean.tag = finalTag;
     }
     if (clean.tag !== rawTag) renameMap.set(rawTag, clean.tag);
+    const classificationTag = item.__classificationName
+      ? normalizeNode({ ...sanitized, tag: item.__classificationName }, cache, matchableName).tag
+      : clean.tag;
+    opts.matchNames?.set(clean.tag, stripInvisible(classificationTag));
     uniqueTags.add(clean.tag);
     normalized.push(clean);
   }
@@ -615,6 +495,7 @@ function collectReferencedDns(dns) {
 function injectSingboxNodes(template, rawOutbounds, rawArgs = {}) {
   const config = JSON.parse(JSON.stringify(template));
   const opts = parseArgs(rawArgs);
+  opts.matchNames = new Map();
   const cache = new Map();
   const reservedTags = new Set([
     ...config.outbounds.map((o) => o.tag),
@@ -667,7 +548,7 @@ function injectSingboxNodes(template, rawOutbounds, rawArgs = {}) {
 
   const autoNodeTags = subscriptionTags
     .concat(customTags)
-    .filter((tag) => !AUTO_EXCLUDE_REGEX.test(stripInvisible(tag)));
+    .filter((tag) => !AUTO_EXCLUDE_REGEX.test(opts.matchNames.get(tag) || stripInvisible(tag)));
   const activeBaseTags = baseGroupTags.filter((tag) => tag !== AUTO_GROUP || autoNodeTags.length > 0);
   const hasAuto = activeBaseTags.includes(AUTO_GROUP);
 
@@ -736,14 +617,14 @@ function injectSingboxNodes(template, rawOutbounds, rawArgs = {}) {
         degradedGroups.push(ob.tag);
         continue;
       }
-      const members = preferFirst(eligibleServiceRegions, DEFAULT_PREFERENCES[ob.tag]);
+      const members = preferFirst(eligibleServiceRegions, opts.defaultOutbounds[ob.tag] ?? DEFAULT_PREFERENCES[ob.tag]);
       preservedOutbounds.push({ ...ob, outbounds: members, default: members[0] });
       continue;
     }
 
     const allowDirect = ALLOW_DIRECT_GROUPS.has(ob.tag) || ob.outbounds?.includes('Direct');
     const rawMembers = allowDirect ? [...serviceMembers, 'Direct'] : [...serviceMembers];
-    const members = preferFirst(rawMembers, DEFAULT_PREFERENCES[ob.tag]);
+    const members = preferFirst(rawMembers, opts.defaultOutbounds[ob.tag] ?? DEFAULT_PREFERENCES[ob.tag]);
     preservedOutbounds.push({ ...ob, outbounds: members, default: members[0] });
   }
 
@@ -784,43 +665,6 @@ function injectSingboxNodes(template, rawOutbounds, rawArgs = {}) {
   return config;
 }
 
-async function operator(inputContent) {
-  const args = parseArgs(typeof $arguments !== 'undefined' ? $arguments : {});
-  if (!args.name) {
-    throw new Error('缺少 Sub-Store 订阅参数 #name=订阅名称');
-  }
-  const isFileContext = Boolean(
-    inputContent && typeof inputContent === 'object' && ('$content' in inputContent || '$files' in inputContent),
-  );
-  const rawTemplate = isFileContext
-    ? inputContent.$content || (Array.isArray(inputContent.$files) ? inputContent.$files[0] : undefined)
-    : (inputContent ??
-      (typeof $content !== 'undefined' ? $content : undefined) ??
-      (typeof $files !== 'undefined' && Array.isArray($files) ? $files[0] : undefined));
-  if (typeof rawTemplate !== 'string' || !rawTemplate.trim()) {
-    throw new Error('未读取到 sing-box 模板内容，请先在 Sub-Store 文件中关联 singboxTemplate.json');
-  }
-  const template = JSON.parse(rawTemplate);
-  const rawOutbounds = await produceArtifact({
-    type: args.type,
-    name: args.name,
-    platform: 'sing-box',
-    produceType: 'internal',
-  });
-  const parsedOutbounds = typeof rawOutbounds === 'string' ? JSON.parse(rawOutbounds) : rawOutbounds;
-  const nodeList = Array.isArray(parsedOutbounds) ? parsedOutbounds : parsedOutbounds?.outbounds || [];
-  const result = injectSingboxNodes(template, nodeList, typeof $arguments !== 'undefined' ? $arguments : {});
-  const output = JSON.stringify(result, null, 2);
-  if (isFileContext) {
-    inputContent.$content = output;
-    return inputContent;
-  }
-  if (typeof $content !== 'undefined') {
-    $content = output;
-  }
-  return output;
-}
-
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = {
     ALL_REGION_DEFINITIONS,
@@ -835,7 +679,6 @@ if (typeof module !== 'undefined' && module.exports) {
     SERVICE_REGION_NAMES,
     classifyNode,
     injectSingboxNodes,
-    operator,
     parseArgs,
     prepareOutbounds,
     stripInvisible,

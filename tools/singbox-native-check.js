@@ -8,7 +8,7 @@ const { load: loadMihomoApi } = require('./build');
 const { ensureSingBox } = require('./singbox-bin');
 const { compileAll, listRuleFiles, listToRuleSetJson } = require('./compile-srs');
 const { buildSingbox, buildSingboxTemplate, validateSingboxConfig } = require('./build-singbox');
-const { injectSingboxNodes } = require('../Script/substoreSingbox');
+const { injectSingboxNodes } = require('./singbox-nodes');
 
 const ROOT = path.resolve(__dirname, '..');
 const LOCAL_TMP = path.join(ROOT, '.local', 'tmp');
@@ -76,7 +76,7 @@ async function runNativeSingboxCheck(explicitBin = null) {
       checked++;
     }
 
-    // 4. Sub-Store injected cross-platform scenarios.
+    // 4. Injected and workbench-generated cross-platform scenarios.
     const multiRegion = [
       ss('HK 01', '192.0.2.11'),
       ss('US 01 洛杉矶', '192.0.2.12'),
@@ -86,6 +86,29 @@ async function runNativeSingboxCheck(explicitBin = null) {
     ];
     const baseTemplate = buildSingboxTemplate();
     const scenarios = [
+      [
+        'workbench-multiple-sources-and-default',
+        buildSingbox({
+          sources: ['A', 'B'].map((label, index) => ({
+            id: label,
+            label,
+            subscription: {
+              proxies: [
+                {
+                  name: 'US Sample',
+                  type: 'ss',
+                  server: `192.0.2.${40 + index}`,
+                  port: 443,
+                  cipher: 'aes-128-gcm',
+                  password: 'test',
+                },
+              ],
+            },
+          })),
+          settings: { groupDefaults: { 'Apple Bulk': '🇯🇵 Japan' }, options: { TUN: false, 'Block Proxy QUIC': true } },
+          mixedPort: 7890,
+        }).config,
+      ],
       ['substore-multi-region', injectSingboxNodes(baseTemplate, multiRegion)],
       ['substore-hk-only-degraded', injectSingboxNodes(baseTemplate, [ss('HK 01', '192.0.2.21')])],
       [

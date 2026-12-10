@@ -332,7 +332,13 @@ function cli(args) {
     console.log(`Generated ${output}`);
   }
 }
-module.exports = { load, build, applySettings, readYaml };
+module.exports = {
+  load,
+  build,
+  applySettings,
+  readYaml,
+  optionDescriptions: () => ({ ...compileScript().descriptions }),
+};
 if (require.main === module) {
   try {
     cli(process.argv.slice(2));

@@ -13,6 +13,11 @@ case "$SYSTEM:$ARCH" in
     NODE_ARCHIVE="node-v$NODE_VERSION-darwin-arm64.tar.xz"
     NODE_SHA256=3f1cf157479c1480352083105e13faf9d008ede98e7e157746b6df940d197b94
     ;;
+  Darwin:x86_64)
+    PLATFORM=darwin-x64
+    NODE_ARCHIVE="node-v$NODE_VERSION-darwin-x64.tar.xz"
+    NODE_SHA256=d35e95230f46f6f0751df497c56622c6735e05d5e1fb1630996a005b9d328fe4
+    ;;
   Linux:x86_64)
     PLATFORM=linux-x64
     NODE_ARCHIVE="node-v$NODE_VERSION-linux-x64.tar.xz"

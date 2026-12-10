@@ -12,7 +12,7 @@
 | ------------------- | -------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | **Mihomo 脚本覆写** | 客户端支持执行 `main(config)`，需要处理订阅中的实际节点及符合条件的节点 hosts。  | [Raw 脚本](https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Script/mihomoScript.js) · [CDN 脚本](https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Script/mihomoScript.cdn.js)     |
 | **Mihomo 静态配置** | 使用 Mihomo 通过 HTTP provider 拉取节点订阅。                                    | [Raw 配置](https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Config/mihomoConfig.yaml) · [CDN 配置](https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Config/mihomoConfig.cdn.yaml) |
-| **sing-box 全平台** | iOS/iPadOS (SFI)、macOS (SFM/CLI)、Windows/Android，支持**本地一键转换 Clash YAML** 或通过 Sub-Store 注入节点。 | [本地转换与使用指南](docs/sing-box.md) · [Raw 模板](https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Config/singboxTemplate.json) · [Sub-Store 脚本](https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Script/substoreSingbox.js)（[CDN 模板](https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Config/singboxTemplate.cdn.json) · [CDN 脚本](https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Script/substoreSingbox.cdn.js)） |
+| **sing-box 本地工作台** | 在 Mac 或 Windows 合并 Clash YAML 订阅，浏览器配置并下载导入 SFI / SFM。 | [本地部署与使用指南](docs/sing-box.md) |
 
 两种方式共享同一套分流功能，但节点处理能力不同。需要在本地将订阅展开为完整配置时，参见[配置模式](docs/feature-matrix.md#配置模式)。
 
@@ -35,13 +35,9 @@
 
 静态 provider 由内核拉取订阅，生成配置时无法读取远端节点名或机场 hosts。`x-myProxyRules` 是构建选项，不会由 Mihomo 直接执行；更改开关后需要重新生成配置。不要提交包含真实订阅地址的配置副本。
 
-### 使用 sing-box（Clash YAML 本地转换 / Sub-Store）
+### 使用 sing-box
 
-- **本地一键转换 Clash YAML**（免 Sub-Store / Docker）：将机场订阅保存为 `.local/subscription.yaml`，运行以下命令生成完整 `.json` 后通过 AirDrop / iCloud 导入 SFI/SFM（桌面端需本地代理可加 `--mixed-port 7890`）：
-  ```sh
-  ./tools/nodew tools/build-singbox.js --subscription .local/subscription.yaml --output .local/singbox-expanded.json --cdn
-  ```
-- **Sub-Store 远程自动更新**：在 Sub-Store 文件管理关联 `singboxTemplate.json` 并挂载 `substoreSingbox.js#name=你的订阅名&type=0`。详细参数与协议支持参见 [sing-box 全平台适配](docs/sing-box.md)。
+按[本地工作台指南](docs/sing-box.md)在 Mac 或 Windows 启动，在浏览器添加一个或多个 Clash / Mihomo 订阅、设置服务组，下载 JSON 后导入客户端。更新由用户手动触发。
 
 ## 默认行为
 
@@ -56,7 +52,7 @@
 
 **使用与配置**
 
-- [sing-box 全平台适配](docs/sing-box.md)：Clash YAML 一键转 sing-box、Sub-Store 参数与 `.srs` 规则集。
+- [sing-box 全平台适配](docs/sing-box.md)：本地部署、多订阅配置与 `.srs` 规则集。
 - [功能与默认值](docs/feature-matrix.md)：策略组、开关和三种配置模式。
 - [Apple 路由](docs/apple-routing.md)：传输、Siri 和产品服务的分流边界。
 - [DNS 分工与白名单](docs/dns-whitelist.md)：解析器、匹配顺序和安全边界。

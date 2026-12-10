@@ -177,11 +177,11 @@ function buildMultiplex(proxy) {
   };
 }
 
-function buildPluginOptsString(opts) {
+function buildPluginOptsString(opts, plugin) {
   if (!opts || typeof opts !== 'object') return typeof opts === 'string' ? opts : undefined;
   const parts = [];
-  if (opts.mode) parts.push(`obfs=${opts.mode}`);
-  if (opts.host) parts.push(`obfs-host=${opts.host}`);
+  if (opts.mode) parts.push(`${plugin === 'obfs' ? 'obfs' : 'mode'}=${opts.mode}`);
+  if (opts.host) parts.push(`${plugin === 'obfs' ? 'obfs-host' : 'host'}=${opts.host}`);
   for (const [k, v] of Object.entries(opts)) {
     if (k === 'mode' || k === 'host' || v === undefined || v === null || v === false) continue;
     parts.push(v === true ? k : `${k}=${v}`);
@@ -207,6 +207,31 @@ function convertClashProxy(proxy) {
   if (!type || SKIPPED_NON_NODE_TYPES.has(type)) return { skipped: null };
   if (typeof tag !== 'string' || !tag.trim()) return { skipped: 'missing proxy name' };
   if (!proxy.server || !proxy.port) return { skipped: `${tag}: missing server or port` };
+  if (
+    typeof proxy.server !== 'string' ||
+    !proxy.server.trim() ||
+    !Number.isInteger(Number(proxy.port)) ||
+    Number(proxy.port) < 1 ||
+    Number(proxy.port) > 65535
+  ) {
+    return { skipped: `${tag}: invalid server or port` };
+  }
+  if (
+    ['vmess', 'vless', 'tuic'].includes(type) &&
+    !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(proxy.uuid || ''))
+  ) {
+    return { skipped: `${tag}: invalid UUID` };
+  }
+  if (
+    ['vmess', 'vless', 'trojan'].includes(type) &&
+    proxy.network &&
+    !['tcp', 'ws', 'grpc', 'h2', 'http', 'httpupgrade'].includes(String(proxy.network).toLowerCase())
+  ) {
+    return { skipped: `${tag}: unsupported transport` };
+  }
+  if (type === 'ss' && proxy.plugin && !['obfs', 'v2ray-plugin'].includes(String(proxy.plugin))) {
+    return { skipped: `${tag}: unsupported Shadowsocks plugin` };
+  }
 
   const base = {
     tag,
@@ -223,7 +248,7 @@ function convertClashProxy(proxy) {
     };
     if (proxy.plugin) {
       out.plugin = proxy.plugin === 'obfs' ? 'obfs-local' : String(proxy.plugin);
-      const pluginOpts = buildPluginOptsString(proxy['plugin-opts']);
+      const pluginOpts = buildPluginOptsString(proxy['plugin-opts'], proxy.plugin);
       if (pluginOpts) out.plugin_opts = pluginOpts;
     }
     if (proxy['udp-over-tcp'] === true) out.udp_over_tcp = true;
@@ -386,23 +411,27 @@ function isClashProxy(entry) {
   );
 }
 
-function convertClashSubscription(subscription, { rewriteServers } = {}) {
+function convertClashSubscription(subscription, { rewriteServers, allowEmpty = false } = {}) {
   const rawProxies = Array.isArray(subscription?.proxies) ? subscription.proxies : [];
   const rewritten = typeof rewriteServers === 'function' ? rewriteServers(subscription, rawProxies) : rawProxies;
 
   const outbounds = [];
   const skipped = [];
-  for (const proxy of rewritten) {
+  const failures = [];
+  for (const [index, proxy] of rewritten.entries()) {
     const result = convertClashProxy(proxy);
     if (result.outbound) outbounds.push(result.outbound);
-    else if (result.skipped) skipped.push(result.skipped);
+    else if (result.skipped) {
+      skipped.push(result.skipped);
+      failures.push({ index, reason: result.skipped, node: rawProxies[index] });
+    }
   }
 
-  if (!outbounds.length) {
+  if (!outbounds.length && !allowEmpty) {
     throw new Error('Clash 订阅中未找到可转换为 sing-box 的代理节点');
   }
 
-  return { outbounds, skipped };
+  return { outbounds, skipped, failures };
 }
 
 module.exports = {

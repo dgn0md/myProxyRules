@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="dark light" />
+    <title>sing-box 配置工作台 · myProxyRules</title>
+    <link rel="stylesheet" href="/style.css" />
+    <script defer src="/app.js"></script>
+  </head>
+  <body>
+    <div class="app-shell">
+      <aside class="sidebar">
+        <div class="brand">
+          <span class="brand-mark">m<span>p</span></span>
+          <div><strong>myProxyRules</strong><small>LOCAL WORKBENCH</small></div>
+        </div>
+        <p class="sidebar-label">配置空间</p>
+        <nav id="navigation" aria-label="工作台导航">
+          <button type="button" class="nav-item active" data-page="subscriptions"><span>◈</span>订阅来源</button>
+          <button type="button" class="nav-item" data-page="services"><span>▦</span>服务与分流</button>
+          <button type="button" class="nav-item" data-page="network"><span>◎</span>网络与 DNS</button>
+          <button type="button" class="nav-item" data-page="nodes"><span>⌘</span>节点与代理</button>
+          <button type="button" class="nav-item" data-page="export"><span>↓</span>生成与导出</button>
+        </nav>
+        <div class="sidebar-bottom">
+          <span class="privacy-dot"></span>
+          <div><strong>仅在本机运行</strong><small>订阅与配置不会上传至云端</small></div>
+        </div>
+      </aside>
+      <main class="main">
+        <header class="topbar">
+          <div class="breadcrumb">myProxyRules <span>/</span> <strong id="breadcrumb">订阅来源</strong></div>
+          <span class="local-pill"><span></span>本地工作台</span>
+        </header>
+        <div class="content">
+          <section class="page active" id="page-subscriptions">
+            <div class="heading">
+              <div>
+                <p class="eyebrow">YOUR SOURCES</p>
+                <h1>订阅来源</h1>
+                <p>管理多个机场订阅，将节点合并到同一份配置。</p>
+              </div>
+              <button class="button secondary" id="add-source" type="button">＋ 添加订阅</button>
+            </div>
+            <div class="notice">
+              <strong>你的订阅由你掌控</strong>
+              <p>订阅地址只保存在当前浏览器。本地服务仅在请求时临时读取，不记录地址或节点。</p>
+            </div>
+            <div id="source-list" class="stack"></div>
+            <div class="hint-line">支持 Clash / Mihomo YAML 订阅链接或本地文件。关闭的来源不会参与本次更新。</div>
+          </section>
+          <section class="page" id="page-services" hidden>
+            <div class="heading">
+              <div>
+                <p class="eyebrow">ROUTING &amp; SERVICES</p>
+                <h1>服务与分流</h1>
+                <p>控制服务组，并选择生成配置时的默认出口。</p>
+              </div>
+              <button class="button secondary" type="button" data-reset-defaults>恢复项目默认</button>
+            </div>
+            <div class="notice">
+              <strong>设置会一同生效</strong>
+              <p>修改默认出口时，相关路由和 DNS 会随配置重新生成。不可用的默认出口会在生成后提示回退。</p>
+            </div>
+            <div id="service-list" class="service-grid"></div>
+          </section>
+          <section class="page" id="page-network" hidden>
+            <div class="heading">
+              <div>
+                <p class="eyebrow">NETWORK &amp; DNS</p>
+                <h1>网络与 DNS</h1>
+                <p>项目管理 DNS 和路由，不继承机场配置。</p>
+              </div>
+            </div>
+            <div class="panel">
+              <div class="panel-heading">
+                <div>
+                  <h2>解析与入站</h2>
+                  <p>设置本机使用的 DNS 提供商与可选混合端口。</p>
+                </div>
+              </div>
+              <div class="field-grid">
+                <label
+                  >国内加密 DNS<select id="dns-cn">
+                    <option value="ali">阿里 DoH</option>
+                    <option value="tencent">腾讯 DoH</option>
+                  </select></label
+                ><label
+                  >海外加密 DNS<select id="dns-foreign">
+                    <option value="cloudflare">Cloudflare DoH</option>
+                    <option value="google">Google DoH</option>
+                  </select></label
+                ><label
+                  >本地混合端口（可选）<input
+                    id="mixed-port"
+                    type="number"
+                    min="1"
+                    max="65535"
+                    placeholder="留空不启用" /></label
+                ><label
+                  >规则来源<select id="cdn">
+                    <option value="raw">GitHub Raw</option>
+                    <option value="cdn">CDN</option>
+                  </select></label
+                >
+              </div>
+            </div>
+            <div class="panel">
+              <div class="panel-heading">
+                <div>
+                  <h2>网络行为</h2>
+                  <p>设置接管、解析与保护规则。</p>
+                </div>
+              </div>
+              <div id="network-options"></div>
+            </div>
+          </section>
+          <section class="page" id="page-nodes" hidden>
+            <div class="heading">
+              <div>
+                <p class="eyebrow">NODES &amp; OUTBOUNDS</p>
+                <h1>节点与代理</h1>
+                <p>配置节点筛选、地区分组和链式代理。</p>
+              </div>
+            </div>
+            <div class="panel">
+              <div class="panel-heading">
+                <div>
+                  <h2>节点处理</h2>
+                  <p>设置由项目功能源提供，生成时统一应用。</p>
+                </div>
+              </div>
+              <div id="node-options"></div>
+            </div>
+            <div class="panel">
+              <div class="panel-heading">
+                <div>
+                  <h2>自定义节点</h2>
+                  <p>可选：输入 Clash 格式或 sing-box 格式的 JSON 数组，保存在当前浏览器。</p>
+                </div>
+              </div>
+              <label class="full-label" for="custom-nodes"
+                >节点数组<textarea id="custom-nodes" rows="6" spellcheck="false" placeholder="[]"></textarea>
+              </label>
+            </div>
+          </section>
+          <section class="page" id="page-export" hidden>
+            <div class="heading">
+              <div>
+                <p class="eyebrow">READY TO BUILD</p>
+                <h1>生成与导出</h1>
+                <p>手动更新订阅，检查配置并下载。</p>
+              </div>
+            </div>
+            <div class="panel export-panel">
+              <div class="export-icon">↓</div>
+              <h2>生成 sing-box 配置</h2>
+              <p>所有已启用的订阅都会参与合并。遇到拉取或节点转换错误时，保留上一次有效配置。</p>
+              <div class="actions">
+                <button class="button primary" type="button" data-generate>检查并生成</button
+                ><button class="button secondary" type="button" id="download-last" disabled>下载上次有效配置</button>
+              </div>
+              <p id="export-status" class="result" aria-live="polite">尚未生成配置</p>
+              <div id="diagnostics"></div>
+            </div>
+          </section>
+        </div>
+        <footer class="bottom-bar">
+          <span id="footer-status">加载设置中…</span
+          ><button class="button primary" type="button" data-generate>检查并生成 <span>↓</span></button>
+        </footer>
+      </main>
+    </div>
+  </body>
+</html>

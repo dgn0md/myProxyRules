@@ -8,7 +8,7 @@
 | --- | --- |
 | **独立维护与署名** | `myProxyRules` 独立演进，不与 MyClash 同步。最初基于 AIsouler/MyClash（`4861619be366c7bacabfed6d581bb8c450de1ca1`），保留来源与版权声明。`docs/upstream/icon-guidelines.md` 仅为历史资料。 |
 | **唯一功能源** | `Script/mihomoScript.js` 是 Mihomo 唯一功能源，也是策略开关、分组目录、正则与路由顺序的单一定义源；全仓采用单一全量精细分流架构。YAML 中的 `x-myProxyRules` 仅供构建工具读取，Mihomo 内核不执行。 |
-| **自动化构建** | Mihomo Raw/CDN YAML、`Rules/sing-box/*.srs` 二进制规则集与 `sing-box 1.12+` Raw/CDN 模板及 Sub-Store 副本均由校验门禁通过后生成；Mihomo 产物保留各自 Raw/CDN SHA-256。 |
+| **自动化构建** | Mihomo Raw/CDN YAML、`Rules/sing-box/*.srs` 二进制规则集与 `sing-box 1.12+` Raw/CDN 模板与本地节点注入均由校验门禁通过后生成；Mihomo 产物保留各自 Raw/CDN SHA-256。 |
 | **图标规范** | 策略组与地区图标引用 `Icons/svg` 中 Qure-Style-SVG 原始 SVG，不修改素材；同步时保留版权声明、不删除被引用的图标，不补回 CDN 域名直连规则。 |
 
 ## 2. 模块化与规则集边界

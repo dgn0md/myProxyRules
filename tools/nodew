@@ -10,6 +10,7 @@ SYSTEM=$(uname -s)
 ARCH=$(uname -m)
 case "$SYSTEM:$ARCH" in
   Darwin:arm64) PLATFORM=darwin-arm64 ;;
+  Darwin:x86_64) PLATFORM=darwin-x64 ;;
   Linux:x86_64) PLATFORM=linux-x64 ;;
   *)
     echo "本地 Node 工具链暂不支持 $SYSTEM/$ARCH" >&2

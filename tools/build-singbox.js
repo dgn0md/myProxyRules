@@ -39,6 +39,27 @@ function preferFirst(members, first) {
   return first && members.includes(first) ? [first, ...members.filter((name) => name !== first)] : [...members];
 }
 
+function applyGroupDefaults(api, groupDefaults = {}) {
+  if (!groupDefaults || typeof groupDefaults !== 'object' || Array.isArray(groupDefaults)) {
+    throw new Error('groupDefaults 必须为策略组到默认出口的对象');
+  }
+  const regions = api.regionDefinitions.map((region) => region.name);
+  for (const [name, selected] of Object.entries(groupDefaults)) {
+    const spec = api.displayOrder.find((item) => item.name === name);
+    if (!spec || spec.members === 'nodes' || spec.members === 'block') {
+      throw new Error(`不支持设置默认出口的策略组：${name}`);
+    }
+    const allowed =
+      spec.members === 'regions'
+        ? [...api.serviceRegionNames]
+        : ['Proxy', 'Manual', api.autoGroup, ...regions, ...(spec.allowDirect ? ['Direct'] : [])];
+    if (typeof selected !== 'string' || !allowed.includes(selected)) {
+      throw new Error(`策略组 ${name} 不允许默认出口 ${selected}`);
+    }
+    spec.first = selected;
+  }
+}
+
 function convertProviderToSingboxRuleSet(name, provider, { cdn = false } = {}) {
   if (!provider || provider.type === 'inline') return null;
   if (name === 'apple_proxy') return null; // Option 1: sing-box uses apple_proxy_custom/apple_tv/apple_media_regex + apple/apple_cdn_regex.
@@ -638,6 +659,17 @@ function validateSingboxConfig(config, { strictDns = true } = {}) {
       }
     }
   }
+  for (const outbound of config.outbounds || []) {
+    for (const member of outbound.outbounds || []) {
+      if (!outboundTags.has(member)) throw new Error(`策略组 ${outbound.tag} 引用了不存在的出口 ${member}`);
+    }
+    if (outbound.default && !outbound.outbounds?.includes(outbound.default)) {
+      throw new Error(`策略组 ${outbound.tag} 的默认出口不存在于候选列表`);
+    }
+    if (outbound.detour && !outboundTags.has(outbound.detour)) {
+      throw new Error(`出口 ${outbound.tag} 引用了不存在的 detour ${outbound.detour}`);
+    }
+  }
   const ruleSetTags = new Set((config.route?.rule_set || []).map((r) => r.tag));
   const dnsTags = new Set((config.dns?.servers || []).map((s) => s.tag));
 
@@ -687,6 +719,7 @@ function buildSingboxTemplate({
 } = {}) {
   const api = loadMihomoApi();
   applySettings(api, settings);
+  applyGroupDefaults(api, settings.groupDefaults);
 
   const options = api.ruleOptionsEnable;
   for (const [key, value] of Object.entries(options)) {
@@ -697,16 +730,18 @@ function buildSingboxTemplate({
   const ipv6 = options.IPv6;
   const allowLan = options['Allow LAN'];
 
-  const inbounds = [
-    {
-      tag: 'tun-in',
-      type: 'tun',
-      address: ipv6 ? ['172.19.0.1/30', 'fdfe:dcba:9876::1/126'] : ['172.19.0.1/30'],
-      auto_route: true,
-      strict_route: true,
-      stack: 'mixed',
-    },
-  ];
+  const inbounds = options.TUN
+    ? [
+        {
+          tag: 'tun-in',
+          type: 'tun',
+          address: ipv6 ? ['172.19.0.1/30', 'fdfe:dcba:9876::1/126'] : ['172.19.0.1/30'],
+          auto_route: true,
+          strict_route: true,
+          stack: 'mixed',
+        },
+      ]
+    : [];
   if (mixedPort != null) {
     if (!Number.isInteger(mixedPort) || mixedPort < 1 || mixedPort > 65535) {
       throw new Error(`无效 mixedPort：${mixedPort}`);
@@ -764,23 +799,37 @@ function buildSingbox({
   mixedPort = null,
   dnsCn = 'ali',
   dnsForeign = 'cloudflare',
+  sources = null,
 } = {}) {
   const template = buildSingboxTemplate({ settings, cdn, mixedPort, dnsCn, dnsForeign });
-  if (!subscription) {
+  if (!subscription && !sources) {
     return { config: template, text: JSON.stringify(template, null, 2) + '\n', skipped: [] };
   }
   const api = loadMihomoApi();
   applySettings(api, settings);
   const opts = api.ruleOptionsEnable;
-  const { injectSingboxNodes } = require('../Script/substoreSingbox');
+  const { injectSingboxNodes } = require('./singbox-nodes');
 
   let rawNodes;
   let skipped = [];
-  if (!Array.isArray(subscription) && Array.isArray(subscription.proxies) && !Array.isArray(subscription.outbounds)) {
+  if (sources) {
+    const { mergeSubscriptions } = require('./singbox-subscriptions');
+    rawNodes = mergeSubscriptions(sources, api, opts);
+  } else if (
+    !Array.isArray(subscription) &&
+    Array.isArray(subscription.proxies) &&
+    !Array.isArray(subscription.outbounds)
+  ) {
+    require('./singbox-subscriptions').mergeSubscriptions([{ id: 'single', label: '订阅', subscription }], api, opts);
     const converted = convertClashSubscription(subscription, { rewriteServers: api.rewriteSubscriptionServers });
     rawNodes = converted.outbounds;
     skipped = converted.skipped;
   } else if (Array.isArray(subscription) && subscription.some(isClashProxy)) {
+    require('./singbox-subscriptions').mergeSubscriptions(
+      [{ id: 'single', label: '订阅', subscription: { proxies: subscription } }],
+      api,
+      opts,
+    );
     const converted = convertClashSubscription({ proxies: subscription });
     rawNodes = converted.outbounds;
     skipped = converted.skipped;
@@ -790,12 +839,22 @@ function buildSingbox({
 
   const customOutbounds = (settings.customProxies || []).map((entry) => {
     if (!isClashProxy(entry)) return entry;
+    const unsupported = require('./singbox-subscriptions').unsupportedField(entry);
+    if (unsupported) {
+      const error = new Error('自定义节点包含无法转换的字段');
+      error.issues = [{ source: '自定义节点', reason: `无法保留节点字段：${unsupported}`, node: entry }];
+      throw error;
+    }
     const res = convertClashProxy(entry);
-    if (!res.outbound) throw new Error(`自定义节点转换失败：${res.skipped || entry.name}`);
+    if (!res.outbound) {
+      const error = new Error('自定义节点转换失败');
+      error.issues = [{ source: '自定义节点', reason: res.skipped || '节点无效', node: entry }];
+      throw error;
+    }
     return res.outbound;
   });
 
-  const config = injectSingboxNodes(template, rawNodes, {
+  const injectOptions = {
     ...(mixedPort != null ? { mixedPort } : {}),
     ...(customOutbounds.length ? { customOutbounds } : {}),
     filterLowRate: opts['Filter Low Rate'],
@@ -809,9 +868,30 @@ function buildSingbox({
     preferIpv6Nodes: opts['Prefer IPv6 Nodes'],
     dnsCn,
     dnsForeign,
-  });
+    defaultOutbounds: settings.groupDefaults || {},
+  };
+  let config = injectSingboxNodes(template, rawNodes, injectOptions);
+  const warnings = [];
+  const actualDefaults = { ...(settings.groupDefaults || {}) };
+  for (const [group, requested] of Object.entries(settings.groupDefaults || {})) {
+    const selected = config.outbounds.find((outbound) => outbound.tag === group)?.default;
+    if (selected !== requested) {
+      warnings.push({ group, requested, selected: selected || null });
+      if (selected) actualDefaults[group] = selected;
+    }
+  }
+  if (
+    warnings.some(
+      ({ group, selected }) =>
+        selected && ['Apple Bulk', 'Microsoft Bulk', 'Games Bulk', 'PikPak Bulk'].includes(group),
+    )
+  ) {
+    const correctedSettings = { ...settings, groupDefaults: actualDefaults };
+    const corrected = buildSingboxTemplate({ settings: correctedSettings, cdn, mixedPort, dnsCn, dnsForeign });
+    config = injectSingboxNodes(corrected, rawNodes, { ...injectOptions, defaultOutbounds: actualDefaults });
+  }
   validateSingboxConfig(config, { strictDns: opts['Strict DNS Check'] });
-  return { config, text: JSON.stringify(config, null, 2) + '\n', skipped };
+  return { config, text: JSON.stringify(config, null, 2) + '\n', skipped, warnings };
 }
 
 function parseArgs(args) {

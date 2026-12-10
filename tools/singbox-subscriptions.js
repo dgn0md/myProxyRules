@@ -1,0 +1,183 @@
+'use strict';
+
+const { createHash } = require('node:crypto');
+const { convertClashSubscription } = require('./clash-to-singbox');
+const { classifyNode, REGION_DEFINITIONS, RATE_DEFINITIONS, stripInvisible } = require('./singbox-nodes');
+
+// Refuse fields we cannot faithfully map; otherwise a node can look valid while losing transport semantics.
+const COMMON_FIELDS = ['name', 'type', 'server', 'port', 'dialer-proxy', 'tfo', 'mptcp', 'ip-version', 'smux'];
+const TLS_FIELDS = ['tls', 'sni', 'servername', 'skip-cert-verify', 'alpn', 'client-fingerprint', 'reality-opts'];
+const TRANSPORT_FIELDS = ['network', 'ws-opts', 'grpc-opts', 'h2-opts', 'http-opts', 'httpupgrade-opts'];
+const PROTOCOL_FIELDS = {
+  ss: ['cipher', 'password', 'plugin', 'plugin-opts', 'udp-over-tcp', 'udp'],
+  vmess: ['uuid', 'cipher', 'alterId', 'alter-id', 'packet-encoding', 'udp', ...TLS_FIELDS, ...TRANSPORT_FIELDS],
+  vless: ['uuid', 'flow', 'packet-encoding', 'udp', ...TLS_FIELDS, ...TRANSPORT_FIELDS],
+  trojan: ['password', 'udp', ...TLS_FIELDS, ...TRANSPORT_FIELDS],
+  hysteria2: ['ports', 'password', 'up', 'down', 'obfs', 'obfs-password', 'hop-interval', ...TLS_FIELDS],
+  tuic: [
+    'uuid',
+    'password',
+    'congestion-controller',
+    'udp-relay-mode',
+    'reduce-rtt',
+    'heartbeat-interval',
+    ...TLS_FIELDS,
+  ],
+  anytls: ['password', 'idle-session-check-interval', 'idle-session-timeout', 'min-idle-session', ...TLS_FIELDS],
+  hysteria: ['up', 'down', 'obfs', 'auth-str', 'auth_str', ...TLS_FIELDS],
+  socks5: ['username', 'password', 'udp'],
+  http: ['username', 'password', ...TLS_FIELDS],
+};
+const NESTED_FIELDS = {
+  'reality-opts': ['public-key', 'short-id'],
+  'ws-opts': ['path', 'headers', 'max-early-data', 'early-data-header-name'],
+  'httpupgrade-opts': ['path', 'headers'],
+  'grpc-opts': ['grpc-service-name'],
+  'h2-opts': ['host', 'path'],
+  'http-opts': ['headers', 'path', 'method'],
+  smux: ['enabled', 'protocol', 'max-connections', 'min-streams', 'max-streams', 'padding'],
+};
+
+function unsupportedField(proxy) {
+  const type = String(proxy.type || '').toLowerCase();
+  const fields = PROTOCOL_FIELDS[type];
+  if (!fields) return null;
+  const allowed = new Set([...COMMON_FIELDS, ...fields]);
+  for (const key of Object.keys(proxy)) {
+    if (!allowed.has(key)) return key;
+    if (NESTED_FIELDS[key] && proxy[key] && typeof proxy[key] === 'object') {
+      const extra = Object.keys(proxy[key]).find((field) => !NESTED_FIELDS[key].includes(field));
+      if (extra) return `${key}.${extra}`;
+    }
+  }
+  if (['ss', 'trojan', 'hysteria2', 'tuic', 'anytls'].includes(type) && typeof proxy.password !== 'string') {
+    return 'password（缺失或类型无效）';
+  }
+  if (type === 'ss' && (typeof proxy.cipher !== 'string' || !proxy.cipher)) return 'cipher（缺失或类型无效）';
+  if (proxy['ip-version'] && !['ipv4-prefer', 'ipv6-prefer', 'ipv4', 'ipv6'].includes(proxy['ip-version'])) {
+    return 'ip-version（不支持的值）';
+  }
+  const network = String(proxy.network || 'tcp').toLowerCase();
+  const transportOptions = {
+    'ws-opts': ['ws', 'httpupgrade'],
+    'httpupgrade-opts': ['httpupgrade'],
+    'grpc-opts': ['grpc'],
+    'h2-opts': ['h2'],
+    'http-opts': ['http'],
+  };
+  for (const [key, networks] of Object.entries(transportOptions)) {
+    if (proxy[key] && !networks.includes(network)) return `${key}（与 network 不匹配）`;
+  }
+  if (proxy['http-opts']?.path && Array.isArray(proxy['http-opts'].path) && proxy['http-opts'].path.length > 1) {
+    return 'http-opts.path（多个路径无法保留）';
+  }
+  if (proxy['h2-opts']?.host && !Array.isArray(proxy['h2-opts'].host)) return 'h2-opts.host（需要数组）';
+  if (['vmess', 'vless', 'http'].includes(type) && !proxy.tls && !proxy['reality-opts']?.['public-key']) {
+    const tlsField = TLS_FIELDS.filter((field) => field !== 'tls').find((field) => proxy[field] !== undefined);
+    if (tlsField) return `${tlsField}（未启用 TLS）`;
+  }
+  return null;
+}
+
+function isFiltered(proxy, api, options) {
+  const name = typeof proxy?.name === 'string' ? stripInvisible(proxy.name) : '';
+  if (!name) return false;
+  if (options['Filter Low Rate'] && RATE_DEFINITIONS[0].regex.test(name)) return true;
+  if (options['Filter High Rate'] && RATE_DEFINITIONS[1].regex.test(name)) return true;
+  if (!options['Filter Info Nodes']) return false;
+  if (api.announcementFilter.test(name)) return true;
+  const isCountry = classifyNode(name).some((region) => REGION_DEFINITIONS.includes(region));
+  return !isCountry && api.excludeFilter.test(name);
+}
+
+function mergeSubscriptions(sources, api, options) {
+  if (!Array.isArray(sources) || !sources.length || sources.length > 64) {
+    throw new Error('请选择 1 至 64 个订阅来源');
+  }
+  const ids = new Set();
+  const prepared = sources.map((source, index) => {
+    const id = String(source?.id || '');
+    if (!id || id.length > 128 || ids.has(id)) throw new Error('订阅来源标识缺失或重复');
+    ids.add(id);
+    const label = stripInvisible(String(source.label || `来源 ${index + 1}`))
+      .replace(/[\x00-\x1f\x7f]/g, '')
+      .trim();
+    if (!label || label.length > 80) throw new Error('订阅来源名称不能为空或超过 80 个字符');
+    if (!source.subscription || !Array.isArray(source.subscription.proxies)) {
+      throw new Error(`订阅 ${label} 缺少 proxies 节点列表`);
+    }
+    return { id, label, subscription: source.subscription };
+  });
+  const labels = new Map();
+  for (const source of prepared) labels.set(source.label, (labels.get(source.label) || 0) + 1);
+
+  const merged = [];
+  const issues = [];
+  for (const source of prepared) {
+    const proxies = source.subscription.proxies.filter((proxy) => !isFiltered(proxy, api, options));
+    for (const proxy of proxies) {
+      if (!proxy || typeof proxy !== 'object' || !proxy.type) {
+        issues.push({ source: source.label, reason: '节点缺少类型或格式无效', node: proxy });
+      } else {
+        const field = unsupportedField(proxy);
+        if (field) issues.push({ source: source.label, reason: `无法保留节点字段：${field}`, node: proxy });
+      }
+    }
+    const filtered = { ...source.subscription, proxies };
+    const converted = convertClashSubscription(filtered, {
+      rewriteServers: api.rewriteSubscriptionServers,
+      allowEmpty: true,
+    });
+    for (const failure of converted.failures) {
+      issues.push({ source: source.label, reason: failure.reason, node: failure.node });
+    }
+    const counts = new Map();
+    for (const outbound of converted.outbounds) counts.set(outbound.tag, (counts.get(outbound.tag) || 0) + 1);
+    for (const outbound of converted.outbounds) {
+      if (outbound.detour && counts.get(outbound.detour) !== 1) {
+        issues.push({
+          source: source.label,
+          reason: '链式中转节点不存在或名称不唯一',
+          node: proxies.find((proxy) => proxy?.name === outbound.tag),
+        });
+      }
+    }
+    const byTag = new Map(converted.outbounds.map((outbound) => [outbound.tag, outbound]));
+    for (const outbound of converted.outbounds) {
+      const visited = new Set();
+      let current = outbound;
+      while (current?.detour && counts.get(current.tag) === 1) {
+        if (visited.has(current.tag)) {
+          issues.push({
+            source: source.label,
+            reason: '链式中转存在循环',
+            node: proxies.find((proxy) => proxy?.name === outbound.tag),
+          });
+          break;
+        }
+        visited.add(current.tag);
+        current = byTag.get(current.detour);
+      }
+    }
+    if (!converted.outbounds.length && !converted.failures.length) {
+      issues.push({ source: source.label, reason: '没有通过过滤且可转换的节点', node: null });
+    }
+    const suffix = ` · ${source.label}${labels.get(source.label) > 1 ? ` ${createHash('sha256').update(source.id).digest('hex').slice(0, 8)}` : ''}`;
+    for (const outbound of converted.outbounds) {
+      merged.push({
+        ...outbound,
+        __classificationName: outbound.tag,
+        tag: outbound.tag + suffix,
+        ...(outbound.detour ? { detour: outbound.detour + suffix } : {}),
+      });
+    }
+  }
+  if (issues.length) {
+    const error = new Error('订阅包含无法转换的节点，已停止生成');
+    error.issues = issues;
+    throw error;
+  }
+  return merged;
+}
+
+module.exports = { mergeSubscriptions, unsupportedField };
