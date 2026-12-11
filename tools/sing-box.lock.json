@@ -13,6 +13,10 @@
     "linux-x64": {
       "archive": "sing-box-1.14.8-linux-amd64.tar.gz",
       "sha256": "6e8f1df4be5a483351e55a2e6ab24e21b7a2c804d2d787a7899c7a969ee9f9b7"
+    },
+    "win32-x64": {
+      "archive": "sing-box-1.14.8-windows-amd64.zip",
+      "sha256": "2d92eebbfe43cba7830eabac506309a97bf7ba6b2e8ba54543dc49baf3fb84f6"
     }
   }
 }

@@ -19,6 +19,18 @@ jobs:
         run: |
           test "$(./tools/nodew --version | tr -d '\r')" = "v$(cat .node-version)"
           test "$(./tools/npmw --version | tr -d '\r')" = "$(cat .npm-version)"
+      - name: Run Windows tests and native validation
+        shell: bash
+        run: sh .githooks/run-validation
+  verify-macos:
+    runs-on: macos-15
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+      - name: Initialize pinned macOS toolchain
+        run: ./tools/bootstrap-local-environment.sh
+      - name: Run macOS tests and native validation
+        run: sh .githooks/run-validation
   mcc-windows:
     runs-on: windows-latest
     timeout-minutes: 5

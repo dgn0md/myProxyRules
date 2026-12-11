@@ -1,0 +1,13 @@
+#!/bin/sh
+set -eu
+
+run_gate() {
+  result=0
+  ./tools/npmw "$@" || result=$?
+  ./tools/nodew ./tools/clean-validation-temp.js
+  return "$result"
+}
+
+run_gate test
+run_gate run check
+run_gate run native:check

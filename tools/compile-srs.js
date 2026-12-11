@@ -5,11 +5,12 @@ const path = require('node:path');
 const { spawnSync } = require('node:child_process');
 const { readList } = require('./mcc-ip');
 const { ensureSingBox, sha256 } = require('./singbox-bin');
+const platformPaths = require('./platform-paths');
 
 const ROOT = path.resolve(__dirname, '..');
 const RULES_DIR = path.join(ROOT, 'Rules');
 const SRS_DIR = path.join(RULES_DIR, 'sing-box');
-const LOCAL_TMP = path.join(ROOT, '.local', 'tmp');
+const LOCAL_TMP = platformPaths.temp;
 
 /**
  * Convert a single repository `Rules/<name>.list` file into a sing-box Headless Rule-Set (v3) JSON object.

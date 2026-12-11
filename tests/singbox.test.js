@@ -497,7 +497,9 @@ test('convertClashProxy and buildSingbox expand Clash YAML subscriptions across 
   assert.equal(anyTlsNode.detour, '🇭🇰 HK SS');
 
   // CLI end-to-end test: YAML subscription -> JSON in .local/tmp
-  const tmpDir = fs.mkdtempSync(path.join(ROOT, '.local', 'tmp-clash-cli-'));
+  const tempRoot = require('../tools/platform-paths').temp;
+  fs.mkdirSync(tempRoot, { recursive: true });
+  const tmpDir = fs.mkdtempSync(path.join(tempRoot, 'clash-cli-'));
   try {
     const yamlPath = path.join(tmpDir, 'sub.yaml');
     const outPath = path.join(tmpDir, 'out.json');

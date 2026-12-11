@@ -9,9 +9,10 @@ const { ensureSingBox } = require('./singbox-bin');
 const { compileAll, listRuleFiles, listToRuleSetJson } = require('./compile-srs');
 const { buildSingbox, buildSingboxTemplate, validateSingboxConfig } = require('./build-singbox');
 const { injectSingboxNodes } = require('./singbox-nodes');
+const platformPaths = require('./platform-paths');
 
 const ROOT = path.resolve(__dirname, '..');
-const LOCAL_TMP = path.join(ROOT, '.local', 'tmp');
+const LOCAL_TMP = platformPaths.temp;
 
 function assertSingBoxCheckPasses(bin, config, tempFile, label) {
   fs.writeFileSync(tempFile, JSON.stringify(config, null, 2));

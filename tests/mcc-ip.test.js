@@ -67,7 +67,7 @@ test(
     const workflow = YAML.parse(fs.readFileSync(path.join(root, '.github/workflows/sync-mcc-ip.yml'), 'utf8'));
     const steps = workflow.jobs['validate-and-push'].steps;
     const commit = steps.find((step) => step.name === 'Create the candidate commit').run;
-    const tempRoot = path.join(root, '.local/tmp');
+    const tempRoot = require('../tools/platform-paths').temp;
     fs.mkdirSync(tempRoot, { recursive: true });
     const dir = fs.mkdtempSync(path.join(tempRoot, 'mcc-workflow-test-'));
     const env = { ...process.env, GIT_CONFIG_NOSYSTEM: '1', GIT_CONFIG_GLOBAL: '/dev/null' };

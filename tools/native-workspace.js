@@ -7,6 +7,7 @@ const { gunzipSync } = require('node:zlib');
 const { spawnSync } = require('node:child_process');
 const { ruleInventory } = require('./rule-inventory');
 const { ensureSingBox } = require('./singbox-bin');
+const platformPaths = require('./platform-paths');
 
 const ROOT = path.resolve(__dirname, '..');
 const NODE_VERSION = fs.readFileSync(path.join(ROOT, '.node-version'), 'utf8').trim();
@@ -14,14 +15,18 @@ const NPM_VERSION = fs.readFileSync(path.join(ROOT, '.npm-version'), 'utf8').tri
 const MIHOMO_LOCK = JSON.parse(fs.readFileSync(path.join(__dirname, 'mihomo.lock.json'), 'utf8'));
 const LOCAL = path.join(ROOT, '.local');
 const TOOLCHAIN = path.join(LOCAL, 'toolchain');
-const RULES_DIR = path.join(LOCAL, 'rules');
+const RULES_DIR = platformPaths.rules;
 const REPO_RULES_PREFIX = 'https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Rules/';
 const PLATFORM = `${process.platform}-${process.arch}`;
-const NODE_DIR = path.join(TOOLCHAIN, 'node-v' + NODE_VERSION + '-' + PLATFORM);
-const EXPECTED_NODE = path.join(NODE_DIR, 'bin', 'node');
-const NATIVE_DIR = path.join(LOCAL, 'native', 'mihomo', 'v' + MIHOMO_LOCK.version);
-const MIHOMO_BIN = path.join(NATIVE_DIR, 'mihomo');
-const ARCHIVE_DIR = path.join(LOCAL, 'native', 'downloads');
+const NODE_DIR = path.join(
+  TOOLCHAIN,
+  'node-v' + NODE_VERSION + '-' + (process.platform === 'win32' ? `win-${process.arch}` : PLATFORM),
+);
+const EXPECTED_NODE =
+  process.platform === 'win32' ? path.join(NODE_DIR, 'node.exe') : path.join(NODE_DIR, 'bin', 'node');
+const NATIVE_DIR = path.join(LOCAL, 'native', 'mihomo', 'v' + MIHOMO_LOCK.version, PLATFORM);
+const MIHOMO_BIN = path.join(NATIVE_DIR, process.platform === 'win32' ? 'mihomo.exe' : 'mihomo');
+const ARCHIVE_DIR = platformPaths.downloads;
 const SPEC = MIHOMO_LOCK.platforms[PLATFORM];
 
 function fail(message) {
@@ -59,9 +64,24 @@ function hasPinnedVersion() {
   return result.status === 0 && ((result.stdout || '') + (result.stderr || '')).includes('v' + MIHOMO_LOCK.version);
 }
 
-function writeBinary(compressed) {
+function archiveBinary(compressed, archivePath) {
   if (sha256(compressed) !== SPEC.sha256) fail('Mihomo 归档 SHA-256 不匹配。');
-  const binary = gunzipSync(compressed);
+  if (!SPEC.archive.endsWith('.zip')) return gunzipSync(compressed);
+  const tmp = platformPaths.temp;
+  fs.mkdirSync(tmp, { recursive: true });
+  const dir = fs.mkdtempSync(path.join(tmp, 'mihomo-extract-'));
+  try {
+    const member = 'mihomo-windows-amd64-compatible.exe';
+    const tar = path.join(process.env.SystemRoot, 'System32', 'tar.exe');
+    const result = spawnSync(tar, ['-xf', archivePath, '-C', dir, member], { encoding: 'utf8' });
+    if (result.status !== 0) fail('解压 Mihomo 归档失败：' + (result.stderr || result.error || result.status));
+    return fs.readFileSync(path.join(dir, member));
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+}
+
+function writeBinary(binary) {
   fs.mkdirSync(NATIVE_DIR, { recursive: true });
   const temp = MIHOMO_BIN + '.tmp';
   fs.writeFileSync(temp, binary, { mode: 0o755 });
@@ -83,7 +103,7 @@ async function ensureMihomo() {
   if (
     compressed &&
     fs.existsSync(MIHOMO_BIN) &&
-    sha256(fs.readFileSync(MIHOMO_BIN)) === sha256(gunzipSync(compressed)) &&
+    sha256(fs.readFileSync(MIHOMO_BIN)) === sha256(archiveBinary(compressed, archivePath)) &&
     hasPinnedVersion()
   ) {
     console.log('复用摘要已校验的本地 Mihomo v' + MIHOMO_LOCK.version);
@@ -98,7 +118,7 @@ async function ensureMihomo() {
     if (sha256(compressed) !== SPEC.sha256) fail('Mihomo 归档 SHA-256 不匹配。');
     fs.writeFileSync(archivePath, compressed);
   }
-  writeBinary(compressed);
+  writeBinary(archiveBinary(compressed, archivePath));
 }
 
 function expectedRuleFiles() {

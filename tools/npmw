@@ -8,29 +8,49 @@ if [ -L "$ROOT/.local" ] || [ -L "$ROOT/node_modules" ]; then
 fi
 # Resolve the same pinned Node executable for npm itself and its child scripts.
 NODE_BIN=$("$ROOT/tools/nodew" --print-bin)
+case "$NODE_BIN" in
+  */bin) TOOLCHAIN_DIR=$(dirname "$NODE_BIN") ;;
+  *) TOOLCHAIN_DIR="$NODE_BIN" ;;
+esac
+PLATFORM=$(basename "$TOOLCHAIN_DIR")
+PLATFORM=${PLATFORM#node-v$(cat "$ROOT/.node-version")-}
+case "$PLATFORM" in win-*) PLATFORM="win32-${PLATFORM#win-}" ;; esac
 NPM_VERSION=$(cat "$ROOT/.npm-version")
-NPM_CLI="$ROOT/.local/toolchain/npm/node_modules/npm/bin/npm-cli.js"
+NPM_PREFIX="$ROOT/.local/toolchain/npm/$PLATFORM"
+NPM_CLI="$NPM_PREFIX/node_modules/npm/bin/npm-cli.js"
 if [ ! -f "$NPM_CLI" ]; then
   echo "项目本地 npm 尚未安装。请运行 ./tools/bootstrap-local-environment.sh" >&2
   exit 1
 fi
-mkdir -p "$ROOT/.local/toolchain/npm/etc" "$ROOT/.local/home" "$ROOT/.local/tmp" "$ROOT/.local/npm-cache"
-if [ ! -f "$ROOT/.local/toolchain/npm/etc/npmrc" ]; then
-  : > "$ROOT/.local/toolchain/npm/etc/npmrc"
+mkdir -p "$NPM_PREFIX/etc" "$ROOT/.local/home/$PLATFORM" "$ROOT/.local/tmp/$PLATFORM" "$ROOT/.local/npm-cache/$PLATFORM"
+if [ ! -f "$NPM_PREFIX/etc/npmrc" ]; then
+  : > "$NPM_PREFIX/etc/npmrc"
 fi
-export HOME="$ROOT/.local/home"
-export TMPDIR="$ROOT/.local/tmp"
-export PATH="$NODE_BIN:$ROOT/node_modules/.bin:$PATH"
+export HOME="$ROOT/.local/home/$PLATFORM"
+export TMPDIR="$ROOT/.local/tmp/$PLATFORM"
+case "$(uname -s)" in
+  MINGW*|MSYS*|CYGWIN*)
+    export USERPROFILE="$(cygpath -w "$HOME")"
+    export APPDATA="$USERPROFILE\\AppData\\Roaming"
+    export LOCALAPPDATA="$USERPROFILE\\AppData\\Local"
+    export TEMP="$(cygpath -w "$TMPDIR")"
+    export TMP="$TEMP"
+    ;;
+esac
+export PATH="$NODE_BIN:$ROOT/node_modules/.platform/$PLATFORM/node_modules/.bin:$PATH"
 unset NPM_CONFIG_USERCONFIG NPM_CONFIG_GLOBALCONFIG NPM_CONFIG_CACHE NPM_CONFIG_GLOBAL NPM_CONFIG_PREFIX NPM_CONFIG_REGISTRY
 unset npm_config_userconfig npm_config_globalconfig npm_config_cache npm_config_global npm_config_prefix npm_config_registry
 export npm_config_userconfig="$ROOT/.npmrc"
-export npm_config_globalconfig="$ROOT/.local/toolchain/npm/etc/npmrc"
-export npm_config_cache="$ROOT/.local/npm-cache"
+export npm_config_globalconfig="$NPM_PREFIX/etc/npmrc"
+export npm_config_cache="$ROOT/.local/npm-cache/$PLATFORM"
 export npm_config_global=false
 export npm_config_registry=https://registry.npmjs.org/
 export NODE_USE_ENV_PROXY=1
 export MYPROXY_LOCAL_RUNTIME=1
 unset NODE_PATH NODE_OPTIONS
+PRELOAD="$ROOT/tools/runtime-isolation.js"
+case "$PLATFORM" in win32-*) PRELOAD=$(cygpath -m "$PRELOAD") ;; esac
+export NODE_OPTIONS="--require=\"$PRELOAD\""
 if [ "$(command -v node)" != "$NODE_BIN/node" ] && [ "$(command -v node)" != "$NODE_BIN/node.exe" ]; then
   echo "PATH 中没有优先使用项目本地 Node；拒绝继续。" >&2
   exit 1
@@ -40,6 +60,31 @@ if [ "$LOCAL_NPM_VERSION" != "$NPM_VERSION" ]; then
   echo "项目 npm 版本不匹配：需要 $NPM_VERSION，当前 $LOCAL_NPM_VERSION。请重新运行 ./tools/bootstrap-local-environment.sh" >&2
   exit 1
 fi
+if { [ "${1:-}" = "--install-platform-deps" ] || [ "${1:-}" = "ci" ]; } && [ "$#" -eq 1 ]; then
+  DEPS="$ROOT/node_modules/.platform/$PLATFORM"
+  if [ -L "$ROOT/node_modules/.platform" ] || [ -L "$DEPS" ]; then
+    echo '拒绝使用链接的依赖目录。' >&2
+    exit 1
+  fi
+  mkdir -p "$DEPS"
+  cp "$ROOT/package.json" "$ROOT/package-lock.json" "$DEPS/"
+  exec "$NODE_BIN/node" "$NPM_CLI" ci --prefix "$DEPS" --no-audit --no-fund
+fi
+DEPS="$ROOT/node_modules/.platform/$PLATFORM"
+if [ -L "$ROOT/node_modules/.platform" ] || [ -L "$DEPS" ] || [ -L "$DEPS/node_modules" ]; then
+  echo '拒绝使用链接的依赖目录。' >&2
+  exit 1
+fi
+if [ ! -f "$DEPS/package-lock.json" ] || ! cmp -s "$ROOT/package-lock.json" "$DEPS/package-lock.json"; then
+  echo '当前平台依赖缺失或锁文件已更新，请运行 ./tools/npmw ci。' >&2
+  exit 1
+fi
+case "${1:-}" in
+  ci|install|i|update|uninstall|remove|rm|rebuild|prune|link)
+    echo '请使用 ./tools/npmw ci 按锁文件安装当前平台的依赖。' >&2
+    exit 2
+    ;;
+esac
 for arg in "$@"; do
   case "$arg" in
     -g*|--global*|--prefix*|--location*)

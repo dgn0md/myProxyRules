@@ -5,6 +5,11 @@ repo_root=$(git rev-parse --show-toplevel)
 cd "$repo_root"
 
 # Check generated artifacts and behavior before running the pinned core.
-./tools/npmw test
-./tools/npmw run check
-./tools/npmw run native:check
+sh ./.githooks/run-validation
+
+# Windows Git performs the push; WSL runs the independent Linux validation only.
+case "$(uname -s)" in
+  MINGW*|MSYS*|CYGWIN*)
+    wsl.exe --cd "$(pwd -W)" --exec sh ./.githooks/run-validation
+    ;;
+esac

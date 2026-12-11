@@ -38,17 +38,17 @@ NODE_URL="https://nodejs.org/dist/v$NODE_VERSION/$NODE_ARCHIVE"
 NODE_MIRROR_URL="https://mirrors.huaweicloud.com/nodejs/$NODE_VERSION/$NODE_ARCHIVE"
 NODE_TARBALL="$DOWNLOADS/$NODE_ARCHIVE"
 BUNDLED_NPM_CLI="$NODE_DIR/lib/node_modules/npm/bin/npm-cli.js"
-NPM_PREFIX="$TOOLCHAIN/npm"
+NPM_PREFIX="$TOOLCHAIN/npm/$PLATFORM"
 NPM_CLI="$NPM_PREFIX/node_modules/npm/bin/npm-cli.js"
-LOCAL_HOME="$LOCAL/home"
-LOCAL_TMP="$LOCAL/tmp"
+LOCAL_HOME="$LOCAL/home/$PLATFORM"
+LOCAL_TMP="$LOCAL/tmp/$PLATFORM"
 for path in "$LOCAL" "$ROOT/node_modules"; do
   if [ -L "$path" ]; then
     echo "拒绝使用工作区外部链接：$path" >&2
     exit 1
   fi
 done
-mkdir -p "$DOWNLOADS" "$LOCAL/npm-cache" "$LOCAL_HOME" "$LOCAL_TMP" "$NPM_PREFIX/etc"
+mkdir -p "$DOWNLOADS" "$LOCAL/npm-cache/$PLATFORM" "$LOCAL_HOME" "$LOCAL_TMP" "$NPM_PREFIX/etc"
 
 # Keep npm configuration, its cache, HOME-based tool caches, and temp files
 # inside the repository so deleting this directory removes the whole toolchain.
@@ -58,7 +58,7 @@ unset NPM_CONFIG_USERCONFIG NPM_CONFIG_GLOBALCONFIG NPM_CONFIG_CACHE NPM_CONFIG_
 unset npm_config_userconfig npm_config_globalconfig npm_config_cache npm_config_global npm_config_prefix npm_config_registry
 export npm_config_userconfig="$ROOT/.npmrc"
 export npm_config_globalconfig="$NPM_PREFIX/etc/npmrc"
-export npm_config_cache="$LOCAL/npm-cache"
+export npm_config_cache="$LOCAL/npm-cache/$PLATFORM"
 export npm_config_global=false
 export npm_config_registry=https://registry.npmjs.org/
 export NODE_USE_ENV_PROXY=1
@@ -116,7 +116,7 @@ if [ "$LOCAL_NPM_VERSION" != "$NPM_VERSION" ]; then
   echo "在项目本地安装 npm@${NPM_VERSION}（引导 npm ${BUNDLED_NPM_VERSION}）..."
   PATH="$NODE_DIR/bin:$PATH" "$NODE_BIN" "$BUNDLED_NPM_CLI" install \
     --prefix "$NPM_PREFIX" "npm@$NPM_VERSION" --save-exact \
-    --ignore-scripts --no-audit --no-fund --cache "$LOCAL/npm-cache" \
+    --ignore-scripts --no-audit --no-fund --cache "$LOCAL/npm-cache/$PLATFORM" \
     --userconfig "$ROOT/.npmrc" --globalconfig "$NPM_PREFIX/etc/npmrc"
 fi
 
@@ -126,6 +126,6 @@ if [ "$("$NODE_BIN" "$NPM_CLI" --version)" != "$NPM_VERSION" ]; then
 fi
 
 echo "使用项目隔离的 Node v$NODE_VERSION 和 npm v$NPM_VERSION"
-"$ROOT/tools/npmw" ci
+"$ROOT/tools/npmw" --install-platform-deps
 "$ROOT/tools/npmw" run native:setup
 echo "项目本地环境就绪；后续命令使用 ./tools/npmw，不调用系统 Node/npm。"

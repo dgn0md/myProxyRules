@@ -24,24 +24,33 @@ $NodeDir = Join-Path $Toolchain "node-v$NodeVersion-$Platform"
 $Node = Join-Path $NodeDir 'node.exe'
 $ArchiveName = "node-v$NodeVersion-$Platform.zip"
 $Archive = Join-Path $Toolchain "downloads\$ArchiveName"
-$NpmPrefix = Join-Path $Toolchain 'npm'
+$RuntimePlatform = $Platform -replace '^win-', 'win32-'
+$NpmPrefix = Join-Path $Toolchain "npm\$RuntimePlatform"
+$DependencyPrefix = Join-Path $Modules ".platform\$RuntimePlatform"
+foreach ($Directory in @((Join-Path $Modules '.platform'), $DependencyPrefix, (Join-Path $DependencyPrefix 'node_modules'))) {
+    if ((Test-Path -LiteralPath $Directory) -and ((Get-Item -Force -LiteralPath $Directory).Attributes -band [IO.FileAttributes]::ReparsePoint)) {
+        throw "拒绝使用链接目录：$Directory"
+    }
+}
 $NpmCli = Join-Path $NpmPrefix 'node_modules\npm\bin\npm-cli.js'
 @($Toolchain, (Split-Path $Archive), (Join-Path $Local 'home'), (Join-Path $Local 'tmp'), (Join-Path $Local 'npm-cache'), (Join-Path $NpmPrefix 'etc')) | ForEach-Object { New-Item -Force -ItemType Directory $_ | Out-Null }
 if (-not (Test-Path (Join-Path $NpmPrefix 'etc\npmrc'))) { New-Item -ItemType File (Join-Path $NpmPrefix 'etc\npmrc') | Out-Null }
-$env:HOME = Join-Path $Local 'home'
+$env:HOME = Join-Path $Local "home\$RuntimePlatform"
 $env:USERPROFILE = $env:HOME
-$env:APPDATA = Join-Path $Local 'home\AppData\Roaming'
-$env:LOCALAPPDATA = Join-Path $Local 'home\AppData\Local'
-$env:TEMP = Join-Path $Local 'tmp'
+$env:APPDATA = Join-Path $env:HOME 'AppData\Roaming'
+$env:LOCALAPPDATA = Join-Path $env:HOME 'AppData\Local'
+$env:TEMP = Join-Path $Local "tmp\$RuntimePlatform"
 $env:TMP = $env:TEMP
 $env:npm_config_userconfig = Join-Path $Root '.npmrc'
 $env:npm_config_globalconfig = Join-Path $NpmPrefix 'etc\npmrc'
-$env:npm_config_cache = Join-Path $Local 'npm-cache'
+$env:npm_config_cache = Join-Path $Local "npm-cache\$RuntimePlatform"
 $env:npm_config_global = 'false'
 $env:npm_config_registry = 'https://registry.npmjs.org/'
 $env:NODE_USE_ENV_PROXY = '1'
 $env:MYPROXY_LOCAL_RUNTIME = '1'
 Remove-Item Env:NODE_PATH, Env:NODE_OPTIONS, Env:npm_config_prefix -ErrorAction SilentlyContinue
+$env:NODE_OPTIONS = '--require="' + ((Join-Path $PSScriptRoot 'runtime-isolation.js') -replace '\\', '/') + '"'
+@($env:HOME, $env:TEMP, $env:npm_config_cache) | ForEach-Object { New-Item -Force -ItemType Directory $_ | Out-Null }
 if (-not (Test-Path $Node) -or (& $Node --version) -ne "v$NodeVersion") {
     if (-not (Test-Path $Archive)) {
         Write-Host "首次启动：下载 Node.js $NodeVersion..."
@@ -67,7 +76,7 @@ if (-not (Test-Path $Node) -or (& $Node --version) -ne "v$NodeVersion") {
 if ((& $Node --version) -ne "v$NodeVersion") { throw '本地 Node 版本校验失败。' }
 $env:MYPROXY_NODE_BIN = $Node
 $env:MYPROXY_NPM_CLI = $NpmCli
-$env:PATH = "$NodeDir;$(Join-Path $Modules '.bin');$env:PATH"
+$env:PATH = "$NodeDir;$(Join-Path $DependencyPrefix 'node_modules\.bin');$env:PATH"
 $BundledNpm = Join-Path $NodeDir 'node_modules\npm\bin\npm-cli.js'
 $ActualNpm = if (Test-Path $NpmCli) { & $Node $NpmCli --version } else { '' }
 if ($ActualNpm -ne $NpmVersion) {
@@ -76,9 +85,13 @@ if ($ActualNpm -ne $NpmVersion) {
     if ($LASTEXITCODE -ne 0) { throw '安装本地 npm 失败。' }
 }
 if ((& $Node $NpmCli --version) -ne $NpmVersion) { throw '本地 npm 版本校验失败。' }
-if (-not (Test-Path (Join-Path $Modules 'yaml'))) {
+$DependencyLock = Join-Path $DependencyPrefix 'package-lock.json'
+$LockMatches = (Test-Path -LiteralPath $DependencyLock) -and ((Get-FileHash -Algorithm SHA256 -LiteralPath $DependencyLock).Hash -eq (Get-FileHash -Algorithm SHA256 -LiteralPath (Join-Path $Root 'package-lock.json')).Hash)
+if (-not (Test-Path (Join-Path $DependencyPrefix 'node_modules\yaml')) -or -not $LockMatches) {
     Write-Host '安装项目依赖...'
-    & (Join-Path $PSScriptRoot 'npmw.cmd') ci
+    New-Item -ItemType Directory -Force -Path $DependencyPrefix | Out-Null
+    Copy-Item -LiteralPath (Join-Path $Root 'package.json'), (Join-Path $Root 'package-lock.json') -Destination $DependencyPrefix -Force
+    & (Join-Path $PSScriptRoot 'npmw.cmd') ci --prefix $DependencyPrefix
     if ($LASTEXITCODE -ne 0) { throw '安装项目依赖失败。' }
 }
 if ($Verify) {

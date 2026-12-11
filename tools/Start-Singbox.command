@@ -2,7 +2,7 @@
 set -eu
 ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 cd "$ROOT"
-if [ ! -d node_modules/yaml ] || ! ./tools/npmw --version >/dev/null 2>&1; then
+if ! ./tools/nodew -e "require.resolve('yaml')" >/dev/null 2>&1 || ! ./tools/npmw --version >/dev/null 2>&1; then
   echo '首次启动：正在安装项目本地环境，可能需要几分钟。'
   ./tools/bootstrap-local-environment.sh
 fi

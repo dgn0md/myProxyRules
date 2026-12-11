@@ -109,7 +109,7 @@ function validateRule(name, spec, bytes) {
 }
 
 async function run() {
-  const dir = path.resolve(process.argv[2] || '.local/rules');
+  const dir = path.resolve(process.argv[2] || require('./platform-paths').rules);
   fs.mkdirSync(dir, { recursive: true });
   const entries = [...ruleInventory()].filter(([, spec]) => spec.type !== 'inline');
   const manifest = [];

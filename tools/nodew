@@ -32,13 +32,33 @@ if [ ! -x "$NODE_BIN/node" ]; then
   exit 1
 fi
 LOCAL="$ROOT/.local"
-mkdir -p "$LOCAL/home" "$LOCAL/tmp"
-export HOME="$LOCAL/home"
-export TMPDIR="$LOCAL/tmp"
+RUNTIME_PLATFORM="$PLATFORM"
+case "$PLATFORM" in win-*) RUNTIME_PLATFORM="win32-${PLATFORM#win-}" ;; esac
+for directory in "$ROOT/node_modules" "$ROOT/node_modules/.platform" "$ROOT/node_modules/.platform/$RUNTIME_PLATFORM" "$ROOT/node_modules/.platform/$RUNTIME_PLATFORM/node_modules"; do
+  if [ -L "$directory" ]; then
+    echo '拒绝使用链接的依赖目录。' >&2
+    exit 1
+  fi
+done
+mkdir -p "$LOCAL/home/$RUNTIME_PLATFORM" "$LOCAL/tmp/$RUNTIME_PLATFORM"
+export HOME="$LOCAL/home/$RUNTIME_PLATFORM"
+export TMPDIR="$LOCAL/tmp/$RUNTIME_PLATFORM"
+case "$PLATFORM" in
+  win-*)
+    export USERPROFILE="$(cygpath -w "$HOME")"
+    export APPDATA="$USERPROFILE\\AppData\\Roaming"
+    export LOCALAPPDATA="$USERPROFILE\\AppData\\Local"
+    export TEMP="$(cygpath -w "$TMPDIR")"
+    export TMP="$TEMP"
+    ;;
+esac
 export PATH="$NODE_BIN:$PATH"
 export NODE_USE_ENV_PROXY=1
 export MYPROXY_LOCAL_RUNTIME=1
 unset NODE_PATH NODE_OPTIONS NPM_CONFIG_PREFIX npm_config_prefix
+PRELOAD="$ROOT/tools/runtime-isolation.js"
+case "$PLATFORM" in win-*) PRELOAD=$(cygpath -m "$PRELOAD") ;; esac
+export NODE_OPTIONS="--require=\"$PRELOAD\""
 if [ "$("$NODE_BIN/node" --version | tr -d '\r')" != "v$NODE_VERSION" ]; then
   echo "项目 Node 版本不匹配，请重新初始化本地工具链。" >&2
   exit 1

@@ -4,11 +4,12 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { createHash } = require('node:crypto');
 const { spawnSync } = require('node:child_process');
+const platformPaths = require('./platform-paths');
 
 const ROOT = path.resolve(__dirname, '..');
 const LOCK_PATH = path.join(__dirname, 'sing-box.lock.json');
 const LOCAL = path.join(ROOT, '.local');
-const ARCHIVE_DIR = path.join(LOCAL, 'native', 'downloads');
+const ARCHIVE_DIR = platformPaths.downloads;
 
 function loadLock() {
   return JSON.parse(fs.readFileSync(LOCK_PATH, 'utf8'));
@@ -21,13 +22,13 @@ function sha256(bytes) {
 function singBoxPaths(lock = loadLock()) {
   const platform = `${process.platform}-${process.arch}`;
   const spec = lock.platforms[platform];
-  const nativeDir = path.join(LOCAL, 'native', 'sing-box', `v${lock.version}`);
+  const nativeDir = path.join(LOCAL, 'native', 'sing-box', `v${lock.version}`, platform);
   return {
     lock,
     platform,
     spec,
     nativeDir,
-    binPath: path.join(nativeDir, 'sing-box'),
+    binPath: path.join(nativeDir, process.platform === 'win32' ? 'sing-box.exe' : 'sing-box'),
   };
 }
 
@@ -38,13 +39,14 @@ function hasPinnedVersion(binPath, version) {
 }
 
 function extractBinaryFromArchive(archivePath, archiveName) {
-  const tmpBase = path.join(LOCAL, 'tmp');
+  const tmpBase = platformPaths.temp;
   fs.mkdirSync(tmpBase, { recursive: true });
   const tempDir = fs.mkdtempSync(path.join(tmpBase, 'sb-extract-'));
   try {
-    const innerDir = archiveName.replace(/\.tar\.gz$/, '');
-    const member = `${innerDir}/sing-box`;
-    const result = spawnSync('tar', ['-xzf', archivePath, '-C', tempDir, member], {
+    const innerDir = archiveName.replace(/\.(tar\.gz|zip)$/, '');
+    const member = `${innerDir}/${archiveName.endsWith('.zip') ? 'sing-box.exe' : 'sing-box'}`;
+    const tar = process.platform === 'win32' ? path.join(process.env.SystemRoot, 'System32', 'tar.exe') : 'tar';
+    const result = spawnSync(tar, ['-xf', archivePath, '-C', tempDir, member], {
       encoding: 'utf8',
       timeout: 30000,
     });

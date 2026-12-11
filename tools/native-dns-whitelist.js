@@ -176,6 +176,7 @@ async function verifyProxyNodeBootstrapDns({ binary, temp, domestic, foreign, lo
       const response = await responsePromise;
       assert.match(response.toString(), /200 Connection established/i, logs);
       // Mihomo can acknowledge CONNECT before resolving the upstream node.
+      socket.write('myproxy-node-bootstrap-probe');
       const deadline = Date.now() + 5000;
       while (Date.now() < deadline && !domestic.queries.some((query) => query.host === nodeHost)) {
         await new Promise((resolve) => setTimeout(resolve, 25));

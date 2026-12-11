@@ -1,5 +1,7 @@
 # The launcher is also downloaded as a raw file and must retain Windows CRLF line endings.
 tools/Start-MCC.cmd -text whitespace=cr-at-eol
+tools/nodew.cmd text eol=crlf
+tools/npmw.cmd text eol=crlf
 tools/nodew text eol=lf
 tools/npmw text eol=lf
 .node-version text eol=lf
