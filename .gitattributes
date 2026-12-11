@@ -1,3 +1,7 @@
+# Keep generated content and hash inputs deterministic across platforms.
+* text=auto eol=lf
+*.cmd text eol=crlf
+
 # The launcher is also downloaded as a raw file and must retain Windows CRLF line endings.
 tools/Start-MCC.cmd -text whitespace=cr-at-eol
 tools/nodew.cmd text eol=crlf
