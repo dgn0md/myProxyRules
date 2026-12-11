@@ -17,6 +17,8 @@ Mihomo 的路由规则决定连接走向，`nameserver-policy` 决定匹配域�
 | 其他查询                               | Cloudflare / Google HTTPS DoH，经 `Auto (ex CN&HK)`；该组关闭时经 `Proxy`。            |
 | 私网 / 拦截集合                        | 私网返回 `rcode://success`；广告、HTTPDNS 和浏览器 DoH 探测域按配置返回 `name_error`。 |
 
+sing-box 按服务路由的先后次序处理重叠集合。例如 Microsoft Bulk 在 Microsoft 国内集合之前选择解析方式，Apple 精确产品域在广告集合之前选择解析方式。受限组缺少合格节点时，匹配该组的地址查询返回 NXDOMAIN。
+
 ### 大流量组的 DNS
 
 生成配置时，四个大流量组的 DNS policy 根据组的首项确定。默认首项为 `Direct`，因此对应集合使用阿里/腾讯 DoH；如果生成时首项不是 `Direct`，则使用目标组的解析路径。

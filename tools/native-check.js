@@ -83,6 +83,17 @@ async function verifySyntax(binary, temp) {
   });
   cases.push({ name: 'expanded-subscription', settings: {}, subscription: { proxies: [node] } });
   cases.push({
+    name: 'expanded-reserved-node',
+    settings: {},
+    subscription: {
+      proxies: [
+        { ...node, name: 'Proxy' },
+        { ...node, name: 'HK Relay', 'dialer-proxy': 'Proxy' },
+      ],
+    },
+  });
+  cases.push({ name: 'expanded-hk-only', settings: {}, subscription: { proxies: [{ ...node, name: 'HK Relay' }] } });
+  cases.push({
     name: 'expanded-chain',
     settings: { options: { 'Chain Proxy': true }, customProxies: [{ ...node, name: '美国 自建' }] },
     subscription: { proxies: [node] },

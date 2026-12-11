@@ -152,7 +152,10 @@ test('buildSingboxTemplate enforces strict encrypted DNS, isomorphic hybrid orde
     const idxAds = findDnsRuleIndex(dnsRules, (r) => r.rule_set?.includes('category-ads-all'));
     const idxPhaseBFakeip = findDnsRuleIndex(
       dnsRules,
-      (r) => r.type === 'logical' && r.server === 'dns_fakeip' && r.rules.some((sub) => sub.rule_set && !sub.invert),
+      (r) =>
+        r.type === 'logical' &&
+        r.server === 'dns_fakeip' &&
+        r.rules.some((sub) => sub.rule_set?.includes('ai') && !sub.invert),
     );
     const idxAiNonA = findDnsRuleIndex(dnsRules, (r) => r.rule_set?.includes('ai') && r.server === 'dns_ai');
     const idxAppleNonBulk = findDnsRuleIndex(dnsRules, (r) => r.rule_set?.includes('apple') && r.server === 'dns_siri');
@@ -610,4 +613,25 @@ test('injectSingboxNodes strips hostile airport sing-box JSON settings, node fie
   assert.deepEqual(hostileSub.outbounds[2].tls.certificate_sha256, ['AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=']);
   assert.equal(directNode.detour, undefined);
   assert.equal(usNode.detour, 'Proxy Node');
+});
+
+test('Clash conversion preserves protocol duration units and rejects unusable ranges and multiplex settings', () => {
+  const proxy = { name: 'fixture', server: '192.0.2.12', port: 443, password: 'test' };
+  const hy2 = { ...proxy, type: 'hysteria2' };
+  for (const interval of [30, '30s']) {
+    assert.equal(
+      convertClashProxy({ ...hy2, ports: '8000-8002', 'hop-interval': interval }).outbound.hop_interval,
+      '30s',
+    );
+  }
+  for (const ports of ['8000,bad', '2-1', '1-65536', '0'])
+    assert.match(convertClashProxy({ ...hy2, ports }).skipped, /port range/);
+  const { outbound } = convertClashProxy({
+    ...proxy,
+    type: 'tuic',
+    uuid: '00000000-0000-0000-0000-000000000001',
+    'heartbeat-interval': 1500,
+  });
+  assert.equal(outbound.heartbeat, '1500ms');
+  assert.match(convertClashProxy({ ...proxy, type: 'http', smux: { enabled: true } }).skipped, /smux/);
 });

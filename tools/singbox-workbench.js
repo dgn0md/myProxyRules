@@ -203,7 +203,7 @@ function createWorkbenchHandler({ fetcher = fetchSubscription } = {}) {
       return;
     }
     const route = (request.url || '').split('?')[0];
-    if (request.method === 'GET' && FILES[route]) {
+    if (request.method === 'GET' && Object.hasOwn(FILES, route)) {
       const [file, type] = FILES[route];
       try {
         const data = fs.readFileSync(path.join(PUBLIC_DIR, file));
@@ -250,7 +250,11 @@ function createWorkbenchHandler({ fetcher = fetchSubscription } = {}) {
         } catch {
           throw new Error(`订阅「${String(source.label || '未命名').slice(0, 80)}」拉取失败，请检查网络和地址`);
         }
-        sources.push({ id: source.id, label: source.label, subscription: parseSubscription(text) });
+        try {
+          sources.push({ id: source.id, label: source.label, subscription: parseSubscription(text) });
+        } catch {
+          throw new Error(`订阅「${String(source.label || '未命名').slice(0, 80)}」的 YAML 内容无效或过大`);
+        }
       }
       const settings = {
         options: body.options || {},

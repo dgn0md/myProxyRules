@@ -1141,6 +1141,62 @@ test('unsupported UDP/443 proxy routes reject globally before lower-priority dir
   }
 });
 
+test('expanded HK-only subscription uses a live Proxy default when the automatic group has no candidates', () => {
+  const subscription = { proxies: [proxy('HK Relay')] };
+  const { config } = build({ subscription });
+  assertPolicyGraph(config);
+  assert.ok(!config['proxy-groups'].some((group) => group.name === autoGroup));
+  assert.equal(config['proxy-groups'].find((group) => group.name === 'Proxy').proxies[0], '🇭🇰 Hong Kong');
+  assert.ok(config.dns.nameserver.every((server) => dnsRouteFor(server) === 'Proxy'));
+  const withCustom = build({ subscription, settings: { customProxies: [proxy('US Relay')] } }).config;
+  assert.equal(withCustom['proxy-groups'].find((group) => group.name === 'Proxy').proxies[0], autoGroup);
+});
+
+test('IP-only proxy fallbacks preserve no-resolve in provider and expanded configs', () => {
+  for (const subscription of [undefined, clean()]) {
+    const { rules } = build({ subscription }).config;
+    const ipRules = rules.filter((r) => /^RULE-SET,[^,]+,(?!Direct,)[^,]+,no-resolve$/.test(r));
+    assert.ok(ipRules.length > 0);
+    for (const route of ipRules) {
+      const provider = route.split(',')[1];
+      assert.equal(
+        rules[rules.indexOf(route) + 1],
+        `AND,((RULE-SET,${provider},no-resolve),(NETWORK,UDP),(DST-PORT,443)),REJECT`,
+      );
+    }
+  }
+});
+
+test('reserved node names keep independent dialers and custom nodes survive static seed removal', () => {
+  const subscription = {
+    proxies: [
+      null,
+      proxy('DIRECT'),
+      proxy('Proxy'),
+      proxy('Proxy Node'),
+      { ...proxy('exit'), 'dialer-proxy': 'Proxy' },
+      { ...proxy('exit2'), 'dialer-proxy': 'Proxy Node' },
+    ],
+  };
+  const custom = { ...proxy('Final'), password: 'template' };
+  const { config } = build({ subscription, settings: { customProxies: [custom] } });
+  assertPolicyGraph(config);
+  const dialers = ['exit', 'exit2'].map((name) => config.proxies.find((p) => p.name === name)['dialer-proxy']);
+  assert.equal(new Set(dialers).size, 2);
+  for (const dialer of dialers) assert.ok(config.proxies.some((p) => p.type === 'ss' && p.name === dialer));
+  assert.ok(!config.proxies.some((p) => p.name === 'DIRECT'));
+  assert.throws(
+    () =>
+      build({
+        subscription: { proxies: [{ ...proxy('US relay'), 'dialer-proxy': '🇺🇸 US relay' }, proxy('🇺🇸 US relay')] },
+      }),
+    /dialer-proxy.*循环/,
+  );
+  const provider = build({ settings: { customProxies: [custom] } }).config;
+  assertPolicyGraph(provider);
+  assert.equal(provider.proxies.filter((p) => p.type === 'ss' && p.password === 'template').length, 1);
+});
+
 test('global QUIC rejection covers Siri and preserves direct exceptions and DNS', () => {
   const rejectRule = 'RULE-SET,block_foreign_quic,REJECT';
   const providers = ['apple_siri_domains', 'apple_icloud_content', 'apple_siri_regex'];
@@ -2688,6 +2744,31 @@ test('CLI refuses private subscription output inside tracked repository paths', 
     assert.match(withUrl.stderr, /只能输出到仓库内 .local/);
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('private CLI exports replace an existing file without modifying its other hard links', () => {
+  const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'myproxy-export-'));
+  try {
+    const input = path.join(directory, 'subscription.yaml');
+    fs.writeFileSync(input, YAML.stringify(clean()));
+    for (const script of ['build', 'build-singbox']) {
+      const original = path.join(directory, script + '-original');
+      const output = path.join(directory, script + '-output');
+      fs.writeFileSync(original, 'previous export', { mode: 0o644 });
+      fs.linkSync(original, output);
+      const result = spawnSync(
+        process.execPath,
+        ['tools/' + script + '.js', '--subscription', input, '--output', output],
+        { encoding: 'utf8' },
+      );
+      assert.equal(result.status, 0, result.stderr);
+      assert.equal(fs.readFileSync(original, 'utf8'), 'previous export');
+      assert.ok(fs.statSync(output).size > 100);
+      if (process.platform !== 'win32') assert.equal(fs.statSync(output).mode & 0o777, 0o600);
+    }
+  } finally {
+    fs.rmSync(directory, { recursive: true, force: true });
   }
 });
 

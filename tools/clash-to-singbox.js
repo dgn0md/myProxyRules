@@ -31,21 +31,20 @@ function parseHysteria2Ports(ports) {
     .split(',')
     .map((s) => s.trim())
     .filter(Boolean)) {
-    const rangeMatch = /^(\d+)[-/](\d+)$/.exec(part);
-    if (rangeMatch) {
-      result.push(`${rangeMatch[1]}:${rangeMatch[2]}`);
-    } else if (/^\d+$/.test(part)) {
-      result.push(`${part}:${part}`);
-    }
+    const range = /^(\d+)(?:[-/](\d+))?$/.exec(part);
+    if (!range) return undefined;
+    const start = Number(range[1]);
+    const end = Number(range[2] ?? range[1]);
+    if (start < 1 || end < start || end > 65535) return undefined;
+    result.push(`${start}:${end}`);
   }
   return result.length ? result : undefined;
 }
 
-function formatDurationMs(value) {
+function formatDuration(value, defaultUnit) {
   if (value === undefined || value === null || value === '') return undefined;
-  if (typeof value === 'number') return `${Math.max(1, Math.round(value / 1000))}s`;
   const text = String(value).trim();
-  return /^\d+$/.test(text) ? `${Math.max(1, Math.round(Number(text) / 1000))}s` : text;
+  return /^\d+(?:\.\d+)?$/.test(text) ? text + defaultUnit : text;
 }
 
 function buildTls(proxy, { forceEnabled = false } = {}) {
@@ -232,6 +231,9 @@ function convertClashProxy(proxy) {
   if (type === 'ss' && proxy.plugin && !['obfs', 'v2ray-plugin'].includes(String(proxy.plugin))) {
     return { skipped: `${tag}: unsupported Shadowsocks plugin` };
   }
+  if (proxy.smux?.enabled && !['ss', 'vmess', 'vless', 'trojan'].includes(type)) {
+    return { skipped: `${tag}: ${type} does not support smux` };
+  }
 
   const base = {
     tag,
@@ -304,6 +306,7 @@ function convertClashProxy(proxy) {
 
   if (type === 'hysteria2') {
     const serverPorts = parseHysteria2Ports(proxy.ports);
+    if (proxy.ports != null && !serverPorts) return { skipped: `${tag}: invalid Hysteria2 port range` };
     const out = {
       tag,
       type: 'hysteria2',
@@ -322,7 +325,7 @@ function convertClashProxy(proxy) {
         ...(proxy['obfs-password'] ? { password: String(proxy['obfs-password']) } : {}),
       };
     }
-    if (proxy['hop-interval']) out.hop_interval = `${proxy['hop-interval']}s`;
+    if (proxy['hop-interval'] != null) out.hop_interval = formatDuration(proxy['hop-interval'], 's');
     return { outbound: applyCommonDialFields(out, proxy) };
   }
 
@@ -337,7 +340,7 @@ function convertClashProxy(proxy) {
     if (proxy['congestion-controller']) out.congestion_control = String(proxy['congestion-controller']);
     if (proxy['udp-relay-mode']) out.udp_relay_mode = String(proxy['udp-relay-mode']);
     if (proxy['reduce-rtt'] === true) out.zero_rtt_handshake = true;
-    const heartbeat = formatDurationMs(proxy['heartbeat-interval']);
+    const heartbeat = formatDuration(proxy['heartbeat-interval'], 'ms');
     if (heartbeat) out.heartbeat = heartbeat;
     return { outbound: applyCommonDialFields(out, proxy) };
   }
@@ -350,10 +353,10 @@ function convertClashProxy(proxy) {
       tls: buildTls(proxy, { forceEnabled: true }),
     };
     if (proxy['idle-session-check-interval']) {
-      out.idle_session_check_interval = `${proxy['idle-session-check-interval']}s`;
+      out.idle_session_check_interval = formatDuration(proxy['idle-session-check-interval'], 's');
     }
     if (proxy['idle-session-timeout']) {
-      out.idle_session_timeout = `${proxy['idle-session-timeout']}s`;
+      out.idle_session_timeout = formatDuration(proxy['idle-session-timeout'], 's');
     }
     if (proxy['min-idle-session']) out.min_idle_session = Number(proxy['min-idle-session']);
     return { outbound: applyCommonDialFields(out, proxy) };
@@ -418,10 +421,13 @@ function convertClashSubscription(subscription, { rewriteServers, allowEmpty = f
   const outbounds = [];
   const skipped = [];
   const failures = [];
-  for (const [index, proxy] of rewritten.entries()) {
+  for (const [index, proxy] of rawProxies.entries()) {
     const result = convertClashProxy(proxy);
-    if (result.outbound) outbounds.push(result.outbound);
-    else if (result.skipped) {
+    if (result.outbound) {
+      // TLS defaults (in particular the certificate name) belong to the original endpoint.
+      result.outbound.server = rewritten[index].server;
+      outbounds.push(result.outbound);
+    } else if (result.skipped) {
       skipped.push(result.skipped);
       failures.push({ index, reason: result.skipped, node: rawProxies[index] });
     }

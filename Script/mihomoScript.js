@@ -4,7 +4,7 @@
  * 来源：最初基于 AIsouler/MyClash（commit 4861619be366c7bacabfed6d581bb8c450de1ca1），现由本项目独立维护。
  * 许可：MIT License；Copyright (c) 2026 dgn0md、AIsouler。
  *
- * 最新 Raw SHA-256：7b44361cee8acfdd0be5c98ac71e30cd239f75df79ebfc5f3c13f1d76fc1a94c
+ * 最新 Raw SHA-256：6f593490b865ec356e936c853bc261ede93b01e837a594c6398e13242818bb5d
  * Raw 脚本：https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Script/mihomoScript.js
  * CDN 脚本：https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Script/mihomoScript.cdn.js
  */
@@ -764,6 +764,23 @@ const appleSpecs = [
 const groupSpecs = [...baseGroupSpecs, ...bulkServiceSpecs, ...serviceSpecs, ...appleSpecs];
 const bulkSpecs = [...appleSpecs, ...bulkServiceSpecs].filter(({ bulkProvider }) => bulkProvider);
 const optionKey = ({ name, option }) => option ?? name;
+const reservedProxyNames = new Set([
+  'DIRECT',
+  'REJECT',
+  'REJECT-DROP',
+  'PASS',
+  'COMPATIBLE',
+  'GLOBAL',
+  'Proxy',
+  'Final',
+  'Direct',
+  'Custom Nodes',
+  'Chain Exit',
+  dialerProxyName,
+  ...directProxyNames,
+  ...groupSpecs.map(({ name }) => name),
+  ...[...allRegionDefinitions.map(({ name }) => name), 'Other'].flatMap((name) => [name, `${name}-Auto`]),
+]);
 
 const displayOrder = [
   ...baseGroupSpecs,
@@ -898,15 +915,16 @@ function prepareNodes(subscription, classificationCache = new Map()) {
     ? rateRegionDefinitions.find((r) => r.name === highRateRegionName)?.regex
     : null;
 
-  const originalProxies = subscription.proxies || [];
-  const hasDialerProxy = originalProxies.some((proxy) => proxy['dialer-proxy']);
-  const renameMap = hasDialerProxy ? new Map() : null;
+  const originalProxies = Array.isArray(subscription?.proxies) ? subscription.proxies : [];
+  const renameMap = new Map();
+  const canonicalNames = new Map();
   const normalizedProxies = [];
   const uniqueNames = new Set();
 
   for (const rawProxy of originalProxies) {
-    const type = String(rawProxy.type ?? '').toLowerCase();
-    if (type === 'direct' || type === 'reject' || type === 'rematch') continue;
+    if (typeof rawProxy?.name !== 'string' || !rawProxy.name.trim() || typeof rawProxy.type !== 'string') continue;
+    const type = rawProxy.type.toLowerCase();
+    if (!type || type === 'dns' || type === 'direct' || type === 'reject' || type === 'rematch') continue;
 
     const matchableName = stripInvisible(rawProxy.name);
     if (lowRateRegex?.test(matchableName) || highRateRegex?.test(matchableName)) continue;
@@ -920,22 +938,38 @@ function prepareNodes(subscription, classificationCache = new Map()) {
     }
 
     const normalized = normalizeNode(rawProxy, classificationCache, matchableName);
-    if (renameMap && normalized.name !== rawProxy.name) {
-      renameMap.set(rawProxy.name, normalized.name);
+    let name = canonicalNames.get(normalized.name);
+    if (name === undefined) {
+      name = normalized.name;
+      while (reservedProxyNames.has(name) || uniqueNames.has(name)) name += ' Node';
+      canonicalNames.set(normalized.name, name);
+      uniqueNames.add(name);
+      if (name !== normalized.name) classificationCache.set(name, classifyNode(normalized.name, classificationCache));
+      normalizedProxies.push(name === normalized.name ? normalized : { ...normalized, name });
     }
-    if (!uniqueNames.has(normalized.name)) {
-      uniqueNames.add(normalized.name);
-      normalizedProxies.push(normalized);
-    }
+    if (name !== rawProxy.name) renameMap.set(rawProxy.name, name);
   }
 
-  let filteredProxies = normalizedProxies;
-  if (renameMap) {
-    filteredProxies = normalizedProxies.map((proxy) => repairDialer(proxy, renameMap, uniqueNames));
-  }
+  const filteredProxies = normalizedProxies.map((proxy) => repairDialer(proxy, renameMap, uniqueNames));
 
   if (!filteredProxies.length) {
     throw new Error('配置文件中未找到任何代理节点，请使用机场提供的配置文件进行覆写');
+  }
+
+  const relays = new Map();
+  for (const proxy of filteredProxies) {
+    if (proxy['dialer-proxy']) relays.set(proxy.name, proxy['dialer-proxy']);
+  }
+  // Resolve each chain once. Normalization can collapse two names into a self-reference.
+  for (const name of relays.keys()) {
+    let current = name;
+    const chain = new Set();
+    while (relays.has(current)) {
+      if (chain.has(current)) throw new Error(`订阅节点的 dialer-proxy 存在循环：${current}`);
+      chain.add(current);
+      current = relays.get(current);
+    }
+    for (const visited of chain) relays.delete(visited);
   }
 
   const ipVersionPreference = nodeIpPreference(ruleOptionsEnable);
@@ -1043,7 +1077,7 @@ function buildCustomGroup(filteredProxies, nodes = customNodes, classificationCa
     return { customProxies: [], customGroup: null };
   }
 
-  const usedNames = new Set(filteredProxies.map(({ name }) => name));
+  const usedNames = new Set([...reservedProxyNames, ...filteredProxies.map(({ name }) => name)]);
   const customPrefix = 'Custom-';
   const customProxies = [];
 
@@ -1389,7 +1423,7 @@ function rewriteNodeHosts(proxies, hosts) {
   };
 
   return proxies.map((proxy) => {
-    if (typeof proxy.server !== 'string') return proxy;
+    if (typeof proxy?.server !== 'string') return proxy;
     const server = resolve(proxy.server);
     return server === proxy.server ? proxy : { ...proxy, server };
   });
@@ -1408,6 +1442,7 @@ function rewriteSubscriptionServers(config, proxies) {
   const listenValue = originalDnsConfig['listen'];
 
   const shouldRewriteByHosts =
+    Array.isArray(proxyServerNameservers) &&
     proxyServerNameservers.length === 1 &&
     typeof listenValue === 'string' &&
     listenValue.length > 0 &&
@@ -1419,9 +1454,7 @@ function rewriteSubscriptionServers(config, proxies) {
 }
 
 /** 生成项目管理的 DNS 与 hosts，订阅中的同名配置只在节点地址改写时读取。 */
-function buildDnsAndHosts() {
-  const defaultNameserverGroup = ruleOptionsEnable[autoGroup] ? autoGroup : 'Proxy';
-
+function buildDnsAndHosts(defaultNameserverGroup) {
   const dns = {
     enable: true,
     ipv6: true,
@@ -1475,7 +1508,10 @@ function main(subscription) {
   const regionGroups = buildRegionGroups(filteredProxies, customProxies, classificationCache);
 
   const options = ruleOptionsEnable;
-  const active = groupSpecs.filter((spec) => options[optionKey(spec)]);
+  const hasAutoNodes =
+    options[autoGroup] &&
+    [...filteredProxies, ...customProxies].some((proxy) => !autoExcludeRegex.test(stripInvisible(proxy.name)));
+  const active = groupSpecs.filter((spec) => options[optionKey(spec)] && (spec.name !== autoGroup || hasAutoNodes));
   const { globalGroup, policyGroups, chainGroup, directGroup } = buildPolicyGroups(
     filteredProxies,
     regionGroups,
@@ -1484,7 +1520,7 @@ function main(subscription) {
     options,
   );
 
-  const { dns, hosts } = buildDnsAndHosts();
+  const { dns, hosts } = buildDnsAndHosts(hasAutoNodes ? autoGroup : 'Proxy');
   const mappedProxies = rewriteSubscriptionServers(subscription, filteredProxies);
 
   const routes = collectServiceRules(active);
@@ -1658,7 +1694,7 @@ function addUdp443Fallbacks(config, routes) {
   ]);
   const udp443RejectFallback = (rule, target, noResolve) => {
     const suffix = `,${target}${noResolve ? ',no-resolve' : ''}`;
-    const matcher = rule.slice(0, rule.lastIndexOf(suffix));
+    const matcher = rule.slice(0, rule.lastIndexOf(suffix)) + (noResolve ? ',no-resolve' : '');
     const udpConditions = ',(NETWORK,UDP),(DST-PORT,443)';
     const condition =
       matcher.startsWith('AND,(') && matcher.endsWith(')')

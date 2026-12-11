@@ -68,9 +68,7 @@ async function ensureSingBox() {
     const existingArchive = fs.readFileSync(archivePath);
     if (sha256(existingArchive) === spec.sha256) {
       verifiedArchive = true;
-    } else {
-      fs.rmSync(archivePath);
-    }
+    } else throw new Error('本地 sing-box 归档 SHA-256 不匹配。');
   }
 
   if (!verifiedArchive) {

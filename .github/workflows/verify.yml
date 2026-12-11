@@ -14,6 +14,11 @@ jobs:
       - name: Verify local Windows setup and workbench
         shell: powershell
         run: ./tools/start-singbox-windows.ps1 -Verify
+      - name: Verify the initialized toolchain from Git Bash
+        shell: bash
+        run: |
+          test "$(./tools/nodew --version | tr -d '\r')" = "v$(cat .node-version)"
+          test "$(./tools/npmw --version | tr -d '\r')" = "$(cat .npm-version)"
   mcc-windows:
     runs-on: windows-latest
     timeout-minutes: 5

@@ -184,3 +184,94 @@ test('subscription fetch rejects private and loopback IPs, including mapped IPv6
   assert.equal(isPublicAddress('2606:4700:4700::1111'), true);
   await assert.rejects(fetchSubscription('https://127.0.0.1/private'));
 });
+
+test('expanded mixed inbound keeps the requested LAN binding in both input modes', () => {
+  const input = source('a', 'A', '192.0.2.10');
+  for (const options of [{ sources: [input] }, { subscription: input.subscription }]) {
+    for (const allowLan of [true, false]) {
+      const { config } = buildSingbox({
+        ...options,
+        settings: { options: { 'Allow LAN': allowLan } },
+        mixedPort: 7890,
+      });
+      assert.equal(config.inbounds.find((inbound) => inbound.type === 'mixed').listen, allowLan ? '::' : '127.0.0.1');
+    }
+  }
+});
+
+test('overlapping DNS sets follow first route even with a proxied bulk default or an unavailable region', () => {
+  const settings = { groupDefaults: { 'Apple Bulk': 'Proxy', 'Microsoft Bulk': 'Proxy' } };
+  const input = source('a', 'A', '192.0.2.10');
+  input.subscription.proxies = [{ ...input.subscription.proxies[0], name: 'HK Relay' }];
+  const { config } = buildSingbox({ sources: [input], settings });
+  const resolve = (sets, query_type) => {
+    const matches = (r) => {
+      const match = r.rules
+        ? r.rules.every(matches)
+        : r.rule_set
+          ? r.rule_set.some((s) => sets.includes(s))
+          : r.query_type?.includes(query_type);
+      return r.invert ? !match : match;
+    };
+    const rule = config.dns.rules.find(matches);
+    return rule?.rcode || rule?.server;
+  };
+  for (const type of ['A', 'AAAA', 'HTTPS']) {
+    assert.equal(
+      resolve(['apple_bulk_direct', 'apple_icloud_content'], type),
+      type === 'HTTPS' ? 'dns_apple_bulk' : 'dns_fakeip',
+    );
+    assert.equal(
+      resolve(['microsoft_bulk_direct', 'microsoft_cn'], type),
+      type === 'HTTPS' ? 'dns_microsoft_bulk' : 'dns_fakeip',
+    );
+    assert.equal(resolve(['ai_custom', 'microsoft'], type), 'NXDOMAIN');
+    assert.equal(resolve(['apple_proxy_custom', 'httpdns', 'microsoft'], type), 'NXDOMAIN');
+  }
+});
+
+test('hosts rewrite changes the dial address while keeping the implicit TLS certificate name', () => {
+  const input = source('a', 'A', '192.0.2.10');
+  input.subscription.proxies[0] = {
+    name: 'US Relay',
+    type: 'trojan',
+    server: 'relay.example.test',
+    port: 443,
+    password: 'test',
+  };
+  for (const options of [{ sources: [input] }, { subscription: input.subscription }]) {
+    const { config } = buildSingbox(options);
+    const relay = config.outbounds.find((o) => o.type === 'trojan');
+    assert.equal(relay.server, '192.0.2.10');
+    assert.equal(relay.tls.server_name, 'relay.example.test');
+  }
+});
+
+test('sing-box keeps distinct reserved tag aliases and rejects a final detour cycle', () => {
+  const outbound = (tag, detour) => ({
+    type: 'shadowsocks',
+    tag,
+    detour,
+    server: '192.0.2.1',
+    server_port: 443,
+    password: 'test',
+    method: 'aes-128-gcm',
+  });
+  const { config } = buildSingbox({
+    subscription: [outbound('Proxy'), outbound('Proxy Node'), outbound('US Exit', 'Proxy Node')],
+  });
+  const nodes = config.outbounds.filter((o) => o.type === 'shadowsocks');
+  assert.equal(nodes.length, 3);
+  assert.equal(nodes[2].detour, nodes[1].tag);
+  assert.throws(() => buildSingbox({ subscription: [outbound('A', 'B'), outbound('B', 'A')] }), /循环/);
+  assert.throws(() => buildSingbox({ settings: { options: { 'Chain Proxy': true } } }), /自定义节点/);
+});
+
+test('invalid YAML identifies the source and leaves its contents out of the message', async () => {
+  const response = await requestWorkbench({
+    sources: [{ id: 'a', label: 'fixture A', kind: 'file', content: 'proxies: [broken-fixture' }],
+  });
+  assert.equal(response.status, 400);
+  assert.match(response.body.error, /fixture A/);
+  assert.doesNotMatch(response.body.error, /broken-fixture/);
+});

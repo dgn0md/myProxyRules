@@ -1,7 +1,7 @@
 # myProxyRules Mihomo 全量静态配置
 # 来源：最初基于 AIsouler/MyClash（commit 4861619be366c7bacabfed6d581bb8c450de1ca1），现由本项目独立维护。
 # 许可：MIT License；Copyright (c) 2026 dgn0md、AIsouler。
-# 最新 Raw SHA-256：ae391ce00f4e231cc21aa20c8da7ec94ba94d33628a36bcb5d41df0df368063e
+# 最新 Raw SHA-256：e2cfc321aa0b1cf06834a695c17e36ec311f1713266b0b8130f3e7686dc5cab4
 # Raw 配置：https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Config/mihomoConfig.yaml
 # CDN 配置：https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Config/mihomoConfig.cdn.yaml
 # 仅适用于 Mihomo。关闭客户端 DNS 覆写。第一次使用请填 proxy-providers.Subscription.url。
@@ -394,7 +394,7 @@ proxy-groups:
     name: Manual
     icon: https://fastly.jsdelivr.net/gh/dgn0md/myProxyRules@main/Icons/svg/common/Static.svg
     include-all-providers: true
-    exclude-type: DIRECT|REJECT|REMATCH
+    exclude-type: DIRECT|REJECT|REMATCH|DNS
     exclude-filter: (?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z]+(\/\S*)?))
   - timeout: 5000
     url: https://www.apple.com/library/test/success.html
@@ -405,7 +405,7 @@ proxy-groups:
     interval: 600
     lazy: true
     tolerance: 50
-    exclude-type: DIRECT|REJECT|REMATCH
+    exclude-type: DIRECT|REJECT|REMATCH|DNS
     icon: https://fastly.jsdelivr.net/gh/dgn0md/myProxyRules@main/Icons/svg/common/Auto.svg
     hidden: true
     name: Auto (ex CN&HK)
@@ -1562,7 +1562,7 @@ proxy-groups:
       - 🇭🇰 Hong Kong-Auto
     hidden: false
     include-all-providers: true
-    exclude-type: DIRECT|REJECT|REMATCH
+    exclude-type: DIRECT|REJECT|REMATCH|DNS
     filter: (?i)🇭🇰|香港|\b(H​*K|H​*K​*G)\b|hong\s*kong
     exclude-filter: (?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z]+(\/\S*)?))
   - timeout: 5000
@@ -1574,7 +1574,7 @@ proxy-groups:
     interval: 600
     lazy: true
     tolerance: 50
-    exclude-type: DIRECT|REJECT|REMATCH
+    exclude-type: DIRECT|REJECT|REMATCH|DNS
     icon: https://fastly.jsdelivr.net/gh/dgn0md/myProxyRules@main/Icons/svg/common/Auto.svg
     hidden: true
     name: 🇭🇰 Hong Kong-Auto
@@ -1592,7 +1592,7 @@ proxy-groups:
       - 🇯🇵 Japan-Auto
     hidden: false
     include-all-providers: true
-    exclude-type: DIRECT|REJECT|REMATCH
+    exclude-type: DIRECT|REJECT|REMATCH|DNS
     filter: (?i)🇯🇵|日本|东京|大阪|京都|\b(J​*P|J​*P​*N)\b|japan
     exclude-filter: (?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z]+(\/\S*)?))
   - timeout: 5000
@@ -1604,7 +1604,7 @@ proxy-groups:
     interval: 600
     lazy: true
     tolerance: 50
-    exclude-type: DIRECT|REJECT|REMATCH
+    exclude-type: DIRECT|REJECT|REMATCH|DNS
     icon: https://fastly.jsdelivr.net/gh/dgn0md/myProxyRules@main/Icons/svg/common/Auto.svg
     hidden: true
     name: 🇯🇵 Japan-Auto
@@ -1622,7 +1622,7 @@ proxy-groups:
       - 🇺🇸 United States-Auto
     hidden: false
     include-all-providers: true
-    exclude-type: DIRECT|REJECT|REMATCH
+    exclude-type: DIRECT|REJECT|REMATCH|DNS
     filter: (?i)🇺🇸|美国|纽约|洛杉矶|旧金山|芝加哥|休斯顿|迈阿密|西雅图|波士顿|华盛顿|拉斯维加斯|圣何塞|\b(U​*S|U​*S​*A)\b|america|united\s*states
     exclude-filter: (?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z]+(\/\S*)?))
   - timeout: 5000
@@ -1634,7 +1634,7 @@ proxy-groups:
     interval: 600
     lazy: true
     tolerance: 50
-    exclude-type: DIRECT|REJECT|REMATCH
+    exclude-type: DIRECT|REJECT|REMATCH|DNS
     icon: https://fastly.jsdelivr.net/gh/dgn0md/myProxyRules@main/Icons/svg/common/Auto.svg
     hidden: true
     name: 🇺🇸 United States-Auto
@@ -1652,7 +1652,7 @@ proxy-groups:
       - 🇸🇬 Singapore-Auto
     hidden: false
     include-all-providers: true
-    exclude-type: DIRECT|REJECT|REMATCH
+    exclude-type: DIRECT|REJECT|REMATCH|DNS
     filter: (?i)🇸🇬|新加坡|狮城|\b(S​*G|S​*G​*P)\b|singapore
     exclude-filter: (?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z]+(\/\S*)?))
   - timeout: 5000
@@ -1664,7 +1664,7 @@ proxy-groups:
     interval: 600
     lazy: true
     tolerance: 50
-    exclude-type: DIRECT|REJECT|REMATCH
+    exclude-type: DIRECT|REJECT|REMATCH|DNS
     icon: https://fastly.jsdelivr.net/gh/dgn0md/myProxyRules@main/Icons/svg/common/Auto.svg
     hidden: true
     name: 🇸🇬 Singapore-Auto
@@ -1682,7 +1682,7 @@ proxy-groups:
       - 🇹🇼 Taiwan-Auto
     hidden: false
     include-all-providers: true
-    exclude-type: DIRECT|REJECT|REMATCH
+    exclude-type: DIRECT|REJECT|REMATCH|DNS
     filter: (?i)🇹🇼|台湾|台北|高雄|\b(T​*W|T​*W​*N)\b|taiwan
     exclude-filter: (?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z]+(\/\S*)?))
   - timeout: 5000
@@ -1694,7 +1694,7 @@ proxy-groups:
     interval: 600
     lazy: true
     tolerance: 50
-    exclude-type: DIRECT|REJECT|REMATCH
+    exclude-type: DIRECT|REJECT|REMATCH|DNS
     icon: https://fastly.jsdelivr.net/gh/dgn0md/myProxyRules@main/Icons/svg/common/Auto.svg
     hidden: true
     name: 🇹🇼 Taiwan-Auto
@@ -1712,7 +1712,7 @@ proxy-groups:
       - 🇰🇷 South Korea-Auto
     hidden: false
     include-all-providers: true
-    exclude-type: DIRECT|REJECT|REMATCH
+    exclude-type: DIRECT|REJECT|REMATCH|DNS
     filter: (?i)🇰🇷|韩国|首尔|釜山|\b(K​*R|K​*O​*R)\b|south\s*korea|korea
     exclude-filter: (?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z]+(\/\S*)?))
   - timeout: 5000
@@ -1724,7 +1724,7 @@ proxy-groups:
     interval: 600
     lazy: true
     tolerance: 50
-    exclude-type: DIRECT|REJECT|REMATCH
+    exclude-type: DIRECT|REJECT|REMATCH|DNS
     icon: https://fastly.jsdelivr.net/gh/dgn0md/myProxyRules@main/Icons/svg/common/Auto.svg
     hidden: true
     name: 🇰🇷 South Korea-Auto
@@ -1742,7 +1742,7 @@ proxy-groups:
       - 🇦🇺 Australia-Auto
     hidden: false
     include-all-providers: true
-    exclude-type: DIRECT|REJECT|REMATCH
+    exclude-type: DIRECT|REJECT|REMATCH|DNS
     filter: (?i)🇦🇺|澳大利亚|澳洲|悉尼|墨尔本|珀斯|\b(A​*U|A​*U​*S)\b|australia
     exclude-filter: (?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z]+(\/\S*)?))
   - timeout: 5000
@@ -1754,7 +1754,7 @@ proxy-groups:
     interval: 600
     lazy: true
     tolerance: 50
-    exclude-type: DIRECT|REJECT|REMATCH
+    exclude-type: DIRECT|REJECT|REMATCH|DNS
     icon: https://fastly.jsdelivr.net/gh/dgn0md/myProxyRules@main/Icons/svg/common/Auto.svg
     hidden: true
     name: 🇦🇺 Australia-Auto
@@ -1772,7 +1772,7 @@ proxy-groups:
       - 🇮🇩 Indonesia-Auto
     hidden: false
     include-all-providers: true
-    exclude-type: DIRECT|REJECT|REMATCH
+    exclude-type: DIRECT|REJECT|REMATCH|DNS
     filter: (?i)🇮🇩|印度尼西亚|印尼|雅加达|\b(I​*D​*N)\b|indonesia|(?-i:\b(I​*D)\b)
     exclude-filter: (?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z]+(\/\S*)?))
   - timeout: 5000
@@ -1784,7 +1784,7 @@ proxy-groups:
     interval: 600
     lazy: true
     tolerance: 50
-    exclude-type: DIRECT|REJECT|REMATCH
+    exclude-type: DIRECT|REJECT|REMATCH|DNS
     icon: https://fastly.jsdelivr.net/gh/dgn0md/myProxyRules@main/Icons/svg/common/Auto.svg
     hidden: true
     name: 🇮🇩 Indonesia-Auto
@@ -1802,7 +1802,7 @@ proxy-groups:
       - 🇮🇳 India-Auto
     hidden: false
     include-all-providers: true
-    exclude-type: DIRECT|REJECT|REMATCH
+    exclude-type: DIRECT|REJECT|REMATCH|DNS
     filter: (?i)🇮🇳|印度($|[^尼])|孟买|新德里|\b(I​*N​*D)\b|india|(?-i:\b(I​*N)\b)
     exclude-filter: (?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z]+(\/\S*)?))
   - timeout: 5000
@@ -1814,7 +1814,7 @@ proxy-groups:
     interval: 600
     lazy: true
     tolerance: 50
-    exclude-type: DIRECT|REJECT|REMATCH
+    exclude-type: DIRECT|REJECT|REMATCH|DNS
     icon: https://fastly.jsdelivr.net/gh/dgn0md/myProxyRules@main/Icons/svg/common/Auto.svg
     hidden: true
     name: 🇮🇳 India-Auto
@@ -1832,7 +1832,7 @@ proxy-groups:
       - 🇨🇦 Canada-Auto
     hidden: false
     include-all-providers: true
-    exclude-type: DIRECT|REJECT|REMATCH
+    exclude-type: DIRECT|REJECT|REMATCH|DNS
     filter: (?i)🇨🇦|加拿大|多伦多|温哥华|蒙特利尔|\b(C​*A|C​*A​*N)\b|canada
     exclude-filter: (?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z]+(\/\S*)?))
   - timeout: 5000
@@ -1844,7 +1844,7 @@ proxy-groups:
     interval: 600
     lazy: true
     tolerance: 50
-    exclude-type: DIRECT|REJECT|REMATCH
+    exclude-type: DIRECT|REJECT|REMATCH|DNS
     icon: https://fastly.jsdelivr.net/gh/dgn0md/myProxyRules@main/Icons/svg/common/Auto.svg
     hidden: true
     name: 🇨🇦 Canada-Auto
@@ -1862,7 +1862,7 @@ proxy-groups:
       - 🇩🇪 Germany-Auto
     hidden: false
     include-all-providers: true
-    exclude-type: DIRECT|REJECT|REMATCH
+    exclude-type: DIRECT|REJECT|REMATCH|DNS
     filter: (?i)🇩🇪|德国|法兰克福|柏林|\b(D​*E|D​*E​*U)\b|germany
     exclude-filter: (?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z]+(\/\S*)?))
   - timeout: 5000
@@ -1874,7 +1874,7 @@ proxy-groups:
     interval: 600
     lazy: true
     tolerance: 50
-    exclude-type: DIRECT|REJECT|REMATCH
+    exclude-type: DIRECT|REJECT|REMATCH|DNS
     icon: https://fastly.jsdelivr.net/gh/dgn0md/myProxyRules@main/Icons/svg/common/Auto.svg
     hidden: true
     name: 🇩🇪 Germany-Auto
@@ -1892,7 +1892,7 @@ proxy-groups:
       - 🇬🇧 United Kingdom-Auto
     hidden: false
     include-all-providers: true
-    exclude-type: DIRECT|REJECT|REMATCH
+    exclude-type: DIRECT|REJECT|REMATCH|DNS
     filter: (?i)🇬🇧|英国|伦敦|曼彻斯特|\b(U​*K|G​*B|G​*B​*R)\b|united\s*kingdom|britain|england
     exclude-filter: (?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z]+(\/\S*)?))
   - timeout: 5000
@@ -1904,7 +1904,7 @@ proxy-groups:
     interval: 600
     lazy: true
     tolerance: 50
-    exclude-type: DIRECT|REJECT|REMATCH
+    exclude-type: DIRECT|REJECT|REMATCH|DNS
     icon: https://fastly.jsdelivr.net/gh/dgn0md/myProxyRules@main/Icons/svg/common/Auto.svg
     hidden: true
     name: 🇬🇧 United Kingdom-Auto
@@ -1922,7 +1922,7 @@ proxy-groups:
       - 🇫🇷 France-Auto
     hidden: false
     include-all-providers: true
-    exclude-type: DIRECT|REJECT|REMATCH
+    exclude-type: DIRECT|REJECT|REMATCH|DNS
     filter: (?i)🇫🇷|法国|巴黎|\b(F​*R|F​*R​*A)\b|france
     exclude-filter: (?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z]+(\/\S*)?))
   - timeout: 5000
@@ -1934,7 +1934,7 @@ proxy-groups:
     interval: 600
     lazy: true
     tolerance: 50
-    exclude-type: DIRECT|REJECT|REMATCH
+    exclude-type: DIRECT|REJECT|REMATCH|DNS
     icon: https://fastly.jsdelivr.net/gh/dgn0md/myProxyRules@main/Icons/svg/common/Auto.svg
     hidden: true
     name: 🇫🇷 France-Auto
@@ -1952,7 +1952,7 @@ proxy-groups:
       - 🇳🇱 Netherlands-Auto
     hidden: false
     include-all-providers: true
-    exclude-type: DIRECT|REJECT|REMATCH
+    exclude-type: DIRECT|REJECT|REMATCH|DNS
     filter: (?i)🇳🇱|荷兰|阿姆斯特丹|\b(N​*L|N​*L​*D)\b|netherlands|holland
     exclude-filter: (?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z]+(\/\S*)?))
   - timeout: 5000
@@ -1964,7 +1964,7 @@ proxy-groups:
     interval: 600
     lazy: true
     tolerance: 50
-    exclude-type: DIRECT|REJECT|REMATCH
+    exclude-type: DIRECT|REJECT|REMATCH|DNS
     icon: https://fastly.jsdelivr.net/gh/dgn0md/myProxyRules@main/Icons/svg/common/Auto.svg
     hidden: true
     name: 🇳🇱 Netherlands-Auto
@@ -1982,7 +1982,7 @@ proxy-groups:
       - 🇪🇸 Spain-Auto
     hidden: false
     include-all-providers: true
-    exclude-type: DIRECT|REJECT|REMATCH
+    exclude-type: DIRECT|REJECT|REMATCH|DNS
     filter: (?i)🇪🇸|西班牙|马德里|\b(E​*S|E​*S​*P)\b|spain
     exclude-filter: (?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z]+(\/\S*)?))
   - timeout: 5000
@@ -1994,7 +1994,7 @@ proxy-groups:
     interval: 600
     lazy: true
     tolerance: 50
-    exclude-type: DIRECT|REJECT|REMATCH
+    exclude-type: DIRECT|REJECT|REMATCH|DNS
     icon: https://fastly.jsdelivr.net/gh/dgn0md/myProxyRules@main/Icons/svg/common/Auto.svg
     hidden: true
     name: 🇪🇸 Spain-Auto
@@ -2012,7 +2012,7 @@ proxy-groups:
       - 🇷🇺 Russia-Auto
     hidden: false
     include-all-providers: true
-    exclude-type: DIRECT|REJECT|REMATCH
+    exclude-type: DIRECT|REJECT|REMATCH|DNS
     filter: (?i)🇷🇺|俄罗斯|莫斯科|\b(R​*U|R​*U​*S)\b|russia
     exclude-filter: (?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z]+(\/\S*)?))
   - timeout: 5000
@@ -2024,7 +2024,7 @@ proxy-groups:
     interval: 600
     lazy: true
     tolerance: 50
-    exclude-type: DIRECT|REJECT|REMATCH
+    exclude-type: DIRECT|REJECT|REMATCH|DNS
     icon: https://fastly.jsdelivr.net/gh/dgn0md/myProxyRules@main/Icons/svg/common/Auto.svg
     hidden: true
     name: 🇷🇺 Russia-Auto
@@ -2042,7 +2042,7 @@ proxy-groups:
       - 🇺🇦 Ukraine-Auto
     hidden: false
     include-all-providers: true
-    exclude-type: DIRECT|REJECT|REMATCH
+    exclude-type: DIRECT|REJECT|REMATCH|DNS
     filter: (?i)🇺🇦|乌克兰|基辅|\b(U​*A|U​*K​*R)\b|ukraine
     exclude-filter: (?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z]+(\/\S*)?))
   - timeout: 5000
@@ -2054,7 +2054,7 @@ proxy-groups:
     interval: 600
     lazy: true
     tolerance: 50
-    exclude-type: DIRECT|REJECT|REMATCH
+    exclude-type: DIRECT|REJECT|REMATCH|DNS
     icon: https://fastly.jsdelivr.net/gh/dgn0md/myProxyRules@main/Icons/svg/common/Auto.svg
     hidden: true
     name: 🇺🇦 Ukraine-Auto
@@ -2072,7 +2072,7 @@ proxy-groups:
       - 🇹🇷 Turkey-Auto
     hidden: false
     include-all-providers: true
-    exclude-type: DIRECT|REJECT|REMATCH
+    exclude-type: DIRECT|REJECT|REMATCH|DNS
     filter: (?i)🇹🇷|土耳其|伊斯坦布尔|\b(T​*R|T​*U​*R)\b|turkey|türkiye
     exclude-filter: (?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z]+(\/\S*)?))
   - timeout: 5000
@@ -2084,7 +2084,7 @@ proxy-groups:
     interval: 600
     lazy: true
     tolerance: 50
-    exclude-type: DIRECT|REJECT|REMATCH
+    exclude-type: DIRECT|REJECT|REMATCH|DNS
     icon: https://fastly.jsdelivr.net/gh/dgn0md/myProxyRules@main/Icons/svg/common/Auto.svg
     hidden: true
     name: 🇹🇷 Turkey-Auto
@@ -2102,7 +2102,7 @@ proxy-groups:
       - 🇳🇴 Norway-Auto
     hidden: false
     include-all-providers: true
-    exclude-type: DIRECT|REJECT|REMATCH
+    exclude-type: DIRECT|REJECT|REMATCH|DNS
     filter: (?i)🇳🇴|挪威|奥斯陆|\b(N​*O​*R)\b|norway|(?-i:\b(N​*O)\b)
     exclude-filter: (?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z]+(\/\S*)?))
   - timeout: 5000
@@ -2114,7 +2114,7 @@ proxy-groups:
     interval: 600
     lazy: true
     tolerance: 50
-    exclude-type: DIRECT|REJECT|REMATCH
+    exclude-type: DIRECT|REJECT|REMATCH|DNS
     icon: https://fastly.jsdelivr.net/gh/dgn0md/myProxyRules@main/Icons/svg/common/Auto.svg
     hidden: true
     name: 🇳🇴 Norway-Auto
@@ -2132,7 +2132,7 @@ proxy-groups:
       - 🇨🇭 Switzerland-Auto
     hidden: false
     include-all-providers: true
-    exclude-type: DIRECT|REJECT|REMATCH
+    exclude-type: DIRECT|REJECT|REMATCH|DNS
     filter: (?i)🇨🇭|瑞士|苏黎世|\b(C​*H|C​*H​*E)\b|switzerland|swiss
     exclude-filter: (?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z]+(\/\S*)?))
   - timeout: 5000
@@ -2144,7 +2144,7 @@ proxy-groups:
     interval: 600
     lazy: true
     tolerance: 50
-    exclude-type: DIRECT|REJECT|REMATCH
+    exclude-type: DIRECT|REJECT|REMATCH|DNS
     icon: https://fastly.jsdelivr.net/gh/dgn0md/myProxyRules@main/Icons/svg/common/Auto.svg
     hidden: true
     name: 🇨🇭 Switzerland-Auto
@@ -2162,7 +2162,7 @@ proxy-groups:
       - 🇸🇪 Sweden-Auto
     hidden: false
     include-all-providers: true
-    exclude-type: DIRECT|REJECT|REMATCH
+    exclude-type: DIRECT|REJECT|REMATCH|DNS
     filter: (?i)🇸🇪|瑞典|斯德哥尔摩|\b(S​*E|S​*W​*E)\b|sweden
     exclude-filter: (?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z]+(\/\S*)?))
   - timeout: 5000
@@ -2174,7 +2174,7 @@ proxy-groups:
     interval: 600
     lazy: true
     tolerance: 50
-    exclude-type: DIRECT|REJECT|REMATCH
+    exclude-type: DIRECT|REJECT|REMATCH|DNS
     icon: https://fastly.jsdelivr.net/gh/dgn0md/myProxyRules@main/Icons/svg/common/Auto.svg
     hidden: true
     name: 🇸🇪 Sweden-Auto
@@ -2192,7 +2192,7 @@ proxy-groups:
       - 🇮🇪 Ireland-Auto
     hidden: false
     include-all-providers: true
-    exclude-type: DIRECT|REJECT|REMATCH
+    exclude-type: DIRECT|REJECT|REMATCH|DNS
     filter: (?i)🇮🇪|爱尔兰|都柏林|\b(I​*E|I​*R​*L)\b|ireland
     exclude-filter: (?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z]+(\/\S*)?))
   - timeout: 5000
@@ -2204,7 +2204,7 @@ proxy-groups:
     interval: 600
     lazy: true
     tolerance: 50
-    exclude-type: DIRECT|REJECT|REMATCH
+    exclude-type: DIRECT|REJECT|REMATCH|DNS
     icon: https://fastly.jsdelivr.net/gh/dgn0md/myProxyRules@main/Icons/svg/common/Auto.svg
     hidden: true
     name: 🇮🇪 Ireland-Auto
@@ -2222,7 +2222,7 @@ proxy-groups:
       - 🇵🇭 Philippines-Auto
     hidden: false
     include-all-providers: true
-    exclude-type: DIRECT|REJECT|REMATCH
+    exclude-type: DIRECT|REJECT|REMATCH|DNS
     filter: (?i)🇵🇭|菲律宾|马尼拉|\b(P​*H|P​*H​*L)\b|philippines
     exclude-filter: (?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z]+(\/\S*)?))
   - timeout: 5000
@@ -2234,7 +2234,7 @@ proxy-groups:
     interval: 600
     lazy: true
     tolerance: 50
-    exclude-type: DIRECT|REJECT|REMATCH
+    exclude-type: DIRECT|REJECT|REMATCH|DNS
     icon: https://fastly.jsdelivr.net/gh/dgn0md/myProxyRules@main/Icons/svg/common/Auto.svg
     hidden: true
     name: 🇵🇭 Philippines-Auto
@@ -2252,7 +2252,7 @@ proxy-groups:
       - 🇻🇳 Vietnam-Auto
     hidden: false
     include-all-providers: true
-    exclude-type: DIRECT|REJECT|REMATCH
+    exclude-type: DIRECT|REJECT|REMATCH|DNS
     filter: (?i)🇻🇳|越南|河内|胡志明|\b(V​*N|V​*N​*M)\b|vietnam
     exclude-filter: (?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z]+(\/\S*)?))
   - timeout: 5000
@@ -2264,7 +2264,7 @@ proxy-groups:
     interval: 600
     lazy: true
     tolerance: 50
-    exclude-type: DIRECT|REJECT|REMATCH
+    exclude-type: DIRECT|REJECT|REMATCH|DNS
     icon: https://fastly.jsdelivr.net/gh/dgn0md/myProxyRules@main/Icons/svg/common/Auto.svg
     hidden: true
     name: 🇻🇳 Vietnam-Auto
@@ -2282,7 +2282,7 @@ proxy-groups:
       - 🇹🇭 Thailand-Auto
     hidden: false
     include-all-providers: true
-    exclude-type: DIRECT|REJECT|REMATCH
+    exclude-type: DIRECT|REJECT|REMATCH|DNS
     filter: (?i)🇹🇭|泰国|曼谷|\b(T​*H|T​*H​*A)\b|thailand
     exclude-filter: (?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z]+(\/\S*)?))
   - timeout: 5000
@@ -2294,7 +2294,7 @@ proxy-groups:
     interval: 600
     lazy: true
     tolerance: 50
-    exclude-type: DIRECT|REJECT|REMATCH
+    exclude-type: DIRECT|REJECT|REMATCH|DNS
     icon: https://fastly.jsdelivr.net/gh/dgn0md/myProxyRules@main/Icons/svg/common/Auto.svg
     hidden: true
     name: 🇹🇭 Thailand-Auto
@@ -2312,7 +2312,7 @@ proxy-groups:
       - 🇲🇾 Malaysia-Auto
     hidden: false
     include-all-providers: true
-    exclude-type: DIRECT|REJECT|REMATCH
+    exclude-type: DIRECT|REJECT|REMATCH|DNS
     filter: (?i)🇲🇾|马来西亚|吉隆坡|\b(M​*Y|M​*Y​*S)\b|malaysia
     exclude-filter: (?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z]+(\/\S*)?))
   - timeout: 5000
@@ -2324,7 +2324,7 @@ proxy-groups:
     interval: 600
     lazy: true
     tolerance: 50
-    exclude-type: DIRECT|REJECT|REMATCH
+    exclude-type: DIRECT|REJECT|REMATCH|DNS
     icon: https://fastly.jsdelivr.net/gh/dgn0md/myProxyRules@main/Icons/svg/common/Auto.svg
     hidden: true
     name: 🇲🇾 Malaysia-Auto
@@ -2342,7 +2342,7 @@ proxy-groups:
       - Low Rate-Auto
     hidden: false
     include-all-providers: true
-    exclude-type: DIRECT|REJECT|REMATCH
+    exclude-type: DIRECT|REJECT|REMATCH|DNS
     filter: (?i)(^|[^A-Za-z0-9.])([*×✕✖⨯⨉xX] *(0(\.[0-5][0-9]*)?|\.[0-5][0-9]*)|(0(\.[0-5][0-9]*)?|\.[0-5][0-9]*)
       *(倍(率)?|[*×✕✖⨯⨉xX]))($|[^A-Za-z0-9.])|低倍|免费|\bfree\b
     exclude-filter: (?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z]+(\/\S*)?)|群|返利|循环|官网|客服|网站|网址|获取|订阅|流量|到期|机场|下次|版本|官址|过期|已用|联系|邮箱|工单|贩卖|通知|倒卖|防止|国内|地址|频道|电报|无法|说明|提示|访问|支持|教程|关注|更新|作者|加入|超时|收藏|优惠|福利|邀请|好友|失联|选择|剩余|公益|发布|DIZTNA|通路|登录|禁止|定时|渠道|牢记|永久|余额|阁下|本站|刷新|导航|建议|重置|以下|过滤|⚠️|@|t\.me\/\+|\bexpire\b|\bhttps?:\/\/|\.com|\btraffic\b)
@@ -2355,7 +2355,7 @@ proxy-groups:
     interval: 600
     lazy: true
     tolerance: 50
-    exclude-type: DIRECT|REJECT|REMATCH
+    exclude-type: DIRECT|REJECT|REMATCH|DNS
     icon: https://fastly.jsdelivr.net/gh/dgn0md/myProxyRules@main/Icons/svg/common/Auto.svg
     hidden: true
     name: Low Rate-Auto
@@ -2374,7 +2374,7 @@ proxy-groups:
       - High Rate-Auto
     hidden: false
     include-all-providers: true
-    exclude-type: DIRECT|REJECT|REMATCH
+    exclude-type: DIRECT|REJECT|REMATCH|DNS
     filter: (?i)(^|[^A-Za-z0-9.])([*×✕✖⨯⨉xX]
       *(([2-9][0-9]*|[1-9][0-9]+)(\.[0-9]+)?|1\.[0-9]*[1-9][0-9]*)|(([2-9][0-9]*|[1-9][0-9]+)(\.[0-9]+)?|1\.[0-9]*[1-9][0-9]*)
       *(倍(率)?|[*×✕✖⨯⨉xX]))($|[^A-Za-z0-9.])
@@ -2388,7 +2388,7 @@ proxy-groups:
     interval: 600
     lazy: true
     tolerance: 50
-    exclude-type: DIRECT|REJECT|REMATCH
+    exclude-type: DIRECT|REJECT|REMATCH|DNS
     icon: https://fastly.jsdelivr.net/gh/dgn0md/myProxyRules@main/Icons/svg/common/Auto.svg
     hidden: true
     name: High Rate-Auto
@@ -2408,7 +2408,7 @@ proxy-groups:
       - Residential-Auto
     hidden: false
     include-all-providers: true
-    exclude-type: DIRECT|REJECT|REMATCH
+    exclude-type: DIRECT|REJECT|REMATCH|DNS
     filter: (?i)家宽|住宅|原生(\s*IP)?|家庭宽带|家庭网络|\bISP\b|\bRES\b|residential|home\s*broadband|native\s*IP
     exclude-filter: (?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z]+(\/\S*)?)|群|返利|循环|官网|客服|网站|网址|获取|订阅|流量|到期|机场|下次|版本|官址|过期|已用|联系|邮箱|工单|贩卖|通知|倒卖|防止|国内|地址|频道|电报|无法|说明|提示|访问|支持|教程|关注|更新|作者|加入|超时|收藏|优惠|福利|邀请|好友|失联|选择|剩余|公益|发布|DIZTNA|通路|登录|禁止|定时|渠道|牢记|永久|余额|阁下|本站|刷新|导航|建议|重置|以下|过滤|⚠️|@|t\.me\/\+|\bexpire\b|\bhttps?:\/\/|\.com|\btraffic\b)
   - timeout: 5000
@@ -2420,7 +2420,7 @@ proxy-groups:
     interval: 600
     lazy: true
     tolerance: 50
-    exclude-type: DIRECT|REJECT|REMATCH
+    exclude-type: DIRECT|REJECT|REMATCH|DNS
     icon: https://fastly.jsdelivr.net/gh/dgn0md/myProxyRules@main/Icons/svg/common/Auto.svg
     hidden: true
     name: Residential-Auto
@@ -2438,7 +2438,7 @@ proxy-groups:
       - Other-Auto
     hidden: false
     include-all-providers: true
-    exclude-type: DIRECT|REJECT|REMATCH
+    exclude-type: DIRECT|REJECT|REMATCH|DNS
     exclude-filter: (?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z]+(\/\S*)?)|🇭🇰|香港|\b(H​*K|H​*K​*G)\b|hong\s*kong|🇯🇵|日本|东京|大阪|京都|\b(J​*P|J​*P​*N)\b|japan|🇺🇸|美国|纽约|洛杉矶|旧金山|芝加哥|休斯顿|迈阿密|西雅图|波士顿|华盛顿|拉斯维加斯|圣何塞|\b(U​*S|U​*S​*A)\b|america|united\s*states|🇸🇬|新加坡|狮城|\b(S​*G|S​*G​*P)\b|singapore|🇹🇼|台湾|台北|高雄|\b(T​*W|T​*W​*N)\b|taiwan|🇰🇷|韩国|首尔|釜山|\b(K​*R|K​*O​*R)\b|south\s*korea|korea|🇦🇺|澳大利亚|澳洲|悉尼|墨尔本|珀斯|\b(A​*U|A​*U​*S)\b|australia|🇮🇩|印度尼西亚|印尼|雅加达|\b(I​*D​*N)\b|indonesia|(?-i:\b(I​*D)\b)|🇮🇳|印度($|[^尼])|孟买|新德里|\b(I​*N​*D)\b|india|(?-i:\b(I​*N)\b)|🇨🇦|加拿大|多伦多|温哥华|蒙特利尔|\b(C​*A|C​*A​*N)\b|canada|🇩🇪|德国|法兰克福|柏林|\b(D​*E|D​*E​*U)\b|germany|🇬🇧|英国|伦敦|曼彻斯特|\b(U​*K|G​*B|G​*B​*R)\b|united\s*kingdom|britain|england|🇫🇷|法国|巴黎|\b(F​*R|F​*R​*A)\b|france|🇳🇱|荷兰|阿姆斯特丹|\b(N​*L|N​*L​*D)\b|netherlands|holland|🇪🇸|西班牙|马德里|\b(E​*S|E​*S​*P)\b|spain|🇷🇺|俄罗斯|莫斯科|\b(R​*U|R​*U​*S)\b|russia|🇺🇦|乌克兰|基辅|\b(U​*A|U​*K​*R)\b|ukraine|🇹🇷|土耳其|伊斯坦布尔|\b(T​*R|T​*U​*R)\b|turkey|türkiye|🇳🇴|挪威|奥斯陆|\b(N​*O​*R)\b|norway|(?-i:\b(N​*O)\b)|🇨🇭|瑞士|苏黎世|\b(C​*H|C​*H​*E)\b|switzerland|swiss|🇸🇪|瑞典|斯德哥尔摩|\b(S​*E|S​*W​*E)\b|sweden|🇮🇪|爱尔兰|都柏林|\b(I​*E|I​*R​*L)\b|ireland|🇵🇭|菲律宾|马尼拉|\b(P​*H|P​*H​*L)\b|philippines|🇻🇳|越南|河内|胡志明|\b(V​*N|V​*N​*M)\b|vietnam|🇹🇭|泰国|曼谷|\b(T​*H|T​*H​*A)\b|thailand|🇲🇾|马来西亚|吉隆坡|\b(M​*Y|M​*Y​*S)\b|malaysia|群|返利|循环|官网|客服|网站|网址|获取|订阅|流量|到期|机场|下次|版本|官址|过期|已用|联系|邮箱|工单|贩卖|通知|倒卖|防止|国内|地址|频道|电报|无法|说明|提示|访问|支持|教程|关注|更新|作者|加入|超时|收藏|优惠|福利|邀请|好友|失联|选择|剩余|公益|发布|DIZTNA|通路|登录|禁止|定时|渠道|牢记|永久|余额|阁下|本站|刷新|导航|建议|重置|以下|过滤|⚠️|@|t\.me\/\+|\bexpire\b|\bhttps?:\/\/|\.com|\btraffic\b)
   - timeout: 5000
     url: https://www.apple.com/library/test/success.html
@@ -2449,7 +2449,7 @@ proxy-groups:
     interval: 600
     lazy: true
     tolerance: 50
-    exclude-type: DIRECT|REJECT|REMATCH
+    exclude-type: DIRECT|REJECT|REMATCH|DNS
     icon: https://fastly.jsdelivr.net/gh/dgn0md/myProxyRules@main/Icons/svg/common/Auto.svg
     hidden: true
     name: Other-Auto
@@ -3198,27 +3198,27 @@ rules:
   - RULE-SET,geolocation-!cn,Proxy
   - AND,((RULE-SET,geolocation-!cn),(NETWORK,UDP),(DST-PORT,443)),REJECT
   - RULE-SET,apple_ip,Apple Services,no-resolve
-  - AND,((RULE-SET,apple_ip),(NETWORK,UDP),(DST-PORT,443)),REJECT
+  - AND,((RULE-SET,apple_ip,no-resolve),(NETWORK,UDP),(DST-PORT,443)),REJECT
   - RULE-SET,private_ip,Direct,no-resolve
   - AND,((NETWORK,TCP),(DST-PORT,80),(RULE-SET,mcc_ip,no-resolve),(NOT,((DOMAIN-REGEX,.+)))),Microsoft Bulk
   - RULE-SET,openai_ip,AI,no-resolve
-  - AND,((RULE-SET,openai_ip),(NETWORK,UDP),(DST-PORT,443)),REJECT
+  - AND,((RULE-SET,openai_ip,no-resolve),(NETWORK,UDP),(DST-PORT,443)),REJECT
   - RULE-SET,google_ip,Google,no-resolve
-  - AND,((RULE-SET,google_ip),(NETWORK,UDP),(DST-PORT,443)),REJECT
+  - AND,((RULE-SET,google_ip,no-resolve),(NETWORK,UDP),(DST-PORT,443)),REJECT
   - RULE-SET,microsoft_ip,Microsoft,no-resolve
-  - AND,((RULE-SET,microsoft_ip),(NETWORK,UDP),(DST-PORT,443)),REJECT
+  - AND,((RULE-SET,microsoft_ip,no-resolve),(NETWORK,UDP),(DST-PORT,443)),REJECT
   - RULE-SET,telegram_ip,Telegram,no-resolve
-  - AND,((RULE-SET,telegram_ip),(NETWORK,UDP),(DST-PORT,443)),REJECT
+  - AND,((RULE-SET,telegram_ip,no-resolve),(NETWORK,UDP),(DST-PORT,443)),REJECT
   - RULE-SET,tiktok_ip,TikTok,no-resolve
-  - AND,((RULE-SET,tiktok_ip),(NETWORK,UDP),(DST-PORT,443)),REJECT
+  - AND,((RULE-SET,tiktok_ip,no-resolve),(NETWORK,UDP),(DST-PORT,443)),REJECT
   - RULE-SET,twitter_ip,X (Twitter),no-resolve
-  - AND,((RULE-SET,twitter_ip),(NETWORK,UDP),(DST-PORT,443)),REJECT
+  - AND,((RULE-SET,twitter_ip,no-resolve),(NETWORK,UDP),(DST-PORT,443)),REJECT
   - RULE-SET,facebook_ip,Meta,no-resolve
-  - AND,((RULE-SET,facebook_ip),(NETWORK,UDP),(DST-PORT,443)),REJECT
+  - AND,((RULE-SET,facebook_ip,no-resolve),(NETWORK,UDP),(DST-PORT,443)),REJECT
   - RULE-SET,netflix_ip,Netflix,no-resolve
-  - AND,((RULE-SET,netflix_ip),(NETWORK,UDP),(DST-PORT,443)),REJECT
+  - AND,((RULE-SET,netflix_ip,no-resolve),(NETWORK,UDP),(DST-PORT,443)),REJECT
   - RULE-SET,spotify_ip,Spotify,no-resolve
-  - AND,((RULE-SET,spotify_ip),(NETWORK,UDP),(DST-PORT,443)),REJECT
+  - AND,((RULE-SET,spotify_ip,no-resolve),(NETWORK,UDP),(DST-PORT,443)),REJECT
   - RULE-SET,cn_ip,Direct,no-resolve
   - AND,((NETWORK,UDP),(DST-PORT,443)),Final
   - AND,((NETWORK,UDP),(DST-PORT,443)),REJECT
@@ -3249,7 +3249,7 @@ proxy-providers:
     path: ./proxy_provider/subscription.yaml
     interval: 86400
     proxy: DIRECT
-    exclude-type: DIRECT|REJECT|REMATCH
+    exclude-type: DIRECT|REJECT|REMATCH|DNS
     health-check:
       enable: true
       url: https://www.apple.com/library/test/success.html

@@ -2,9 +2,10 @@
 
 const fs = require('node:fs');
 const path = require('node:path');
+const { privateOutputPath, writePrivateOutput } = require('./private-output');
 const net = require('node:net');
 const { load: loadMihomoApi, applySettings, readYaml } = require('./build');
-const { convertClashProxy, convertClashSubscription, isClashProxy } = require('./clash-to-singbox');
+const { convertClashProxy, isClashProxy } = require('./clash-to-singbox');
 
 const ROOT = path.resolve(__dirname, '..');
 const DEFAULT_OUTPUT = path.join(ROOT, 'Config/singboxTemplate.json');
@@ -509,7 +510,6 @@ function buildIsomorphicHybridDns(api, options, active, { dnsCn = 'ali', dnsFore
     return tag;
   };
 
-  // Phase A: hard intercepts, default-Direct bulk sets, Siri Fake-IP exclusions, and domestic prefix sets.
   const rules = [
     { rule_set: ['private'], action: 'predefined', rcode: 'NOERROR' },
     { domain: ['use-application-dns.net'], action: 'predefined', rcode: 'NXDOMAIN' },
@@ -517,67 +517,47 @@ function buildIsomorphicHybridDns(api, options, active, { dnsCn = 'ali', dnsFore
   if (blockPcdn) {
     rules.push({ domain_suffix: [...PCDN_BLOCKED_SUFFIXES], action: 'predefined', rcode: 'NXDOMAIN' });
   }
-  if (appleBulkEnabled && appleBulkSpec.first === 'Direct') {
-    rules.push({ rule_set: ['apple_bulk_direct'], server: 'dns_cn' });
-  }
+
+  // Keep a service's address and real-DNS decisions together. A later overlapping
+  // provider must not preempt either decision, including after a group loses its nodes.
+  const fakeIpConditions = [
+    { query_type: ['A', 'AAAA'] },
+    { rule_set: ['fakeip_filter', 'apple_siri_domains', ...(siriEnabled ? ['apple_siri_regex'] : [])], invert: true },
+  ];
+  const addHybridRule = (sets, server) => {
+    rules.push(
+      { type: 'logical', mode: 'and', rules: [{ rule_set: sets }, ...fakeIpConditions], server: 'dns_fakeip' },
+      { rule_set: sets, server },
+    );
+  };
+  const addBulkRule = (spec) => {
+    if (spec.first === 'Direct') rules.push({ rule_set: [spec.bulkProvider], server: 'dns_cn' });
+    else addHybridRule([spec.bulkProvider], addGroupServer(spec.name));
+  };
+
+  if (appleBulkEnabled) addBulkRule(appleBulkSpec);
   if (siriEnabled) {
     rules.push({ rule_set: ['apple_siri_domains', 'apple_siri_regex'], server: 'dns_siri' });
+    addHybridRule(['apple_icloud_content'], 'dns_siri');
+  }
+  if (enabled.has(api.appleSpecs[2])) {
+    addHybridRule(Object.keys(api.appleSpecs[2].earlyDomains), 'dns_siri');
   }
   if (adBlockEnabled) {
     rules.push({ rule_set: ['category-ads-all', 'httpdns'], action: 'predefined', rcode: 'NXDOMAIN' });
   }
   for (const spec of api.bulkServiceSpecs) {
-    if (enabled.has(spec) && spec.first === 'Direct') {
-      rules.push({ rule_set: [spec.bulkProvider], server: 'dns_cn' });
-    }
+    if (enabled.has(spec)) addBulkRule(spec);
   }
   if (domestic) {
     rules.push({ rule_set: ['synology', 'nvidia_cn', 'microsoft_cn', 'domestic_custom_domains'], server: 'dns_cn' });
   }
-
-  // Phase B: proxied services + non-bulk Apple (prioritized BEFORE domestic fallback sets).
-  const phaseBRuleSets = [];
-  const phaseBRules = [];
-
-  if (appleBulkEnabled && appleBulkSpec.first !== 'Direct') {
-    phaseBRuleSets.push('apple_bulk_direct');
-    phaseBRules.push({ rule_set: ['apple_bulk_direct'], server: addGroupServer(appleBulkSpec.name) });
-  }
-  for (const spec of api.bulkServiceSpecs) {
-    if (enabled.has(spec) && spec.first !== 'Direct') {
-      phaseBRuleSets.push(spec.bulkProvider);
-      phaseBRules.push({ rule_set: [spec.bulkProvider], server: addGroupServer(spec.name) });
-    }
-  }
-
-  // Apple non-bulk sets (other than Siri Fake-IP exclusions already matched in Phase A).
-  const nonBulkApplePhaseB = [];
-  if (siriEnabled) nonBulkApplePhaseB.push('apple_icloud_content');
-  if (enabled.has(api.appleSpecs[2])) {
-    nonBulkApplePhaseB.push('apple_proxy_custom', 'apple_tv', 'apple_media_regex');
-  }
   for (const spec of api.serviceSpecs) {
     if (!enabled.has(spec) || spec.members === 'block') continue;
     const sets = Object.keys(spec.domains || {});
-    if (!sets.length) continue;
-    phaseBRuleSets.push(...sets);
-    if (spec.localDns) {
-      phaseBRules.push({ rule_set: sets, server: 'dns_cn' });
-    } else {
-      phaseBRules.push({ rule_set: sets, server: addGroupServer(spec.name) });
-    }
+    if (sets.length) addHybridRule(sets, spec.localDns ? 'dns_cn' : addGroupServer(spec.name));
   }
-  nonBulkApplePhaseB.push(...Object.keys(api.appleGeneralProviders));
-  phaseBRuleSets.push(...nonBulkApplePhaseB);
-  phaseBRules.push({ rule_set: nonBulkApplePhaseB, server: 'dns_siri' });
-
-  rules.push({
-    type: 'logical',
-    mode: 'and',
-    rules: [{ query_type: ['A', 'AAAA'] }, { rule_set: ['fakeip_filter'], invert: true }, { rule_set: phaseBRuleSets }],
-    server: 'dns_fakeip',
-  });
-  rules.push(...phaseBRules);
+  addHybridRule(Object.keys(api.appleGeneralProviders), 'dns_siri');
 
   // Phase C: domestic fallback sets (real domestic IP, never Fake-IP).
   rules.push({ rule_set: ['dns_domestic_cdn'], server: 'dns_cn' });
@@ -595,7 +575,7 @@ function buildIsomorphicHybridDns(api, options, active, { dnsCn = 'ali', dnsFore
   rules.push({
     type: 'logical',
     mode: 'and',
-    rules: [{ query_type: ['A', 'AAAA'] }, { rule_set: ['fakeip_filter'], invert: true }],
+    rules: fakeIpConditions,
     server: 'dns_fakeip',
   });
   rules.push({ rule_set: ['category-stun', 'geolocation-!cn'], server: 'dns_proxy' });
@@ -670,6 +650,35 @@ function validateSingboxConfig(config, { strictDns = true } = {}) {
       throw new Error(`出口 ${outbound.tag} 引用了不存在的 detour ${outbound.detour}`);
     }
   }
+  // Check the final graph after renaming and deduplication, including custom chain selectors.
+  const dependencies = new Map(
+    config.outbounds.map((outbound) => [
+      outbound.tag,
+      outbound.outbounds || (outbound.detour ? [outbound.detour] : []),
+    ]),
+  );
+  const checked = new Set();
+  const checking = new Set();
+  for (const tag of outboundTags) {
+    const pending = [{ tag, done: false }];
+    while (pending.length) {
+      const entry = pending.pop();
+      if (checked.has(entry.tag)) continue;
+      if (entry.done) {
+        checking.delete(entry.tag);
+        checked.add(entry.tag);
+      } else {
+        if (checking.has(entry.tag)) throw new Error(`出口依赖存在循环：${entry.tag}`);
+        checking.add(entry.tag);
+        pending.push({ tag: entry.tag, done: true });
+        for (const target of dependencies.get(entry.tag)) pending.push({ tag: target, done: false });
+      }
+    }
+  }
+  for (const rule of config.route?.rules || []) {
+    if (rule.outbound && !outboundTags.has(rule.outbound)) throw new Error(`路由引用了不存在的出口 ${rule.outbound}`);
+  }
+  if (!outboundTags.has(config.route?.final)) throw new Error('默认路由出口不存在');
   const ruleSetTags = new Set((config.route?.rule_set || []).map((r) => r.tag));
   const dnsTags = new Set((config.dns?.servers || []).map((s) => s.tag));
 
@@ -722,6 +731,7 @@ function buildSingboxTemplate({
   applyGroupDefaults(api, settings.groupDefaults);
 
   const options = api.ruleOptionsEnable;
+  if (options['Chain Proxy'] && !api.customNodes.length) throw new Error('启用链式代理需要自定义节点');
   for (const [key, value] of Object.entries(options)) {
     if (typeof value !== 'boolean') throw new Error(`配置项 ${key} 必须为 true 或 false`);
   }
@@ -811,35 +821,24 @@ function buildSingbox({
   const { injectSingboxNodes } = require('./singbox-nodes');
 
   let rawNodes;
-  let skipped = [];
+  const { mergeSubscriptions, unsupportedField } = require('./singbox-subscriptions');
   if (sources) {
-    const { mergeSubscriptions } = require('./singbox-subscriptions');
     rawNodes = mergeSubscriptions(sources, api, opts);
   } else if (
-    !Array.isArray(subscription) &&
-    Array.isArray(subscription.proxies) &&
-    !Array.isArray(subscription.outbounds)
+    (Array.isArray(subscription) && subscription.some(isClashProxy)) ||
+    (!Array.isArray(subscription) && Array.isArray(subscription.proxies) && !Array.isArray(subscription.outbounds))
   ) {
-    require('./singbox-subscriptions').mergeSubscriptions([{ id: 'single', label: '订阅', subscription }], api, opts);
-    const converted = convertClashSubscription(subscription, { rewriteServers: api.rewriteSubscriptionServers });
-    rawNodes = converted.outbounds;
-    skipped = converted.skipped;
-  } else if (Array.isArray(subscription) && subscription.some(isClashProxy)) {
-    require('./singbox-subscriptions').mergeSubscriptions(
-      [{ id: 'single', label: '订阅', subscription: { proxies: subscription } }],
-      api,
-      opts,
-    );
-    const converted = convertClashSubscription({ proxies: subscription });
-    rawNodes = converted.outbounds;
-    skipped = converted.skipped;
+    const single = Array.isArray(subscription) ? { proxies: subscription } : subscription;
+    rawNodes = mergeSubscriptions([{ id: 'single', label: '订阅', subscription: single }], api, opts, {
+      qualifyNames: false,
+    });
   } else {
     rawNodes = Array.isArray(subscription) ? subscription : subscription.outbounds || [];
   }
 
   const customOutbounds = (settings.customProxies || []).map((entry) => {
     if (!isClashProxy(entry)) return entry;
-    const unsupported = require('./singbox-subscriptions').unsupportedField(entry);
+    const unsupported = unsupportedField(entry);
     if (unsupported) {
       const error = new Error('自定义节点包含无法转换的字段');
       error.issues = [{ source: '自定义节点', reason: `无法保留节点字段：${unsupported}`, node: entry }];
@@ -855,7 +854,7 @@ function buildSingbox({
   });
 
   const injectOptions = {
-    ...(mixedPort != null ? { mixedPort } : {}),
+    allowLan: opts['Allow LAN'],
     ...(customOutbounds.length ? { customOutbounds } : {}),
     filterLowRate: opts['Filter Low Rate'],
     filterHighRate: opts['Filter High Rate'],
@@ -891,7 +890,7 @@ function buildSingbox({
     config = injectSingboxNodes(corrected, rawNodes, { ...injectOptions, defaultOutbounds: actualDefaults });
   }
   validateSingboxConfig(config, { strictDns: opts['Strict DNS Check'] });
-  return { config, text: JSON.stringify(config, null, 2) + '\n', skipped, warnings };
+  return { config, text: JSON.stringify(config, null, 2) + '\n', skipped: [], warnings };
 }
 
 function parseArgs(args) {
@@ -918,7 +917,8 @@ function cli(args) {
   }
   const settings = input['x-myProxyRules'] || input;
   const subscription = flags.subscription ? readYaml(flags.subscription) : null;
-  const output = path.resolve(
+  if (flags.subscription && !subscription) throw new Error('订阅内容为空或格式无效');
+  const requestedOutput = path.resolve(
     flags.output ||
       (subscription
         ? path.join(ROOT, '.local/singbox-expanded.json')
@@ -926,13 +926,8 @@ function cli(args) {
           ? path.join(ROOT, 'Config/singboxTemplate.cdn.json')
           : DEFAULT_OUTPUT),
   );
-  const relativeOutput = path.relative(ROOT, output);
-  const insideRepo =
-    relativeOutput !== '' && !relativeOutput.startsWith('..' + path.sep) && !path.isAbsolute(relativeOutput);
   const privateInput = Boolean(subscription || settings.customProxies?.length);
-  if (privateInput && insideRepo && relativeOutput !== '.local' && !relativeOutput.startsWith('.local' + path.sep)) {
-    throw new Error('订阅或真实节点只能输出到仓库内 .local/，或显式指定仓库外路径');
-  }
+  const output = privateInput ? privateOutputPath(requestedOutput) : requestedOutput;
 
   const { text, skipped } = buildSingbox({
     settings,
@@ -950,7 +945,8 @@ function cli(args) {
     console.log(`Verified ${path.basename(output)}`);
   } else {
     fs.mkdirSync(path.dirname(output), { recursive: true });
-    fs.writeFileSync(output, text, { mode: 0o600 });
+    if (privateInput) writePrivateOutput(output, text);
+    else fs.writeFileSync(output, text, { mode: 0o600 });
     if (skipped.length) {
       console.warn(`已跳过 ${skipped.length} 个不支持的节点：${skipped.join('；')}`);
     }

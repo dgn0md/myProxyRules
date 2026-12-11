@@ -171,16 +171,6 @@ function sanitizeAirportOutbound(outbound) {
   return clean;
 }
 
-function disambiguateReservedTag(tag, reservedTags, uniqueTags, seenNormalized) {
-  if (!reservedTags?.has(tag)) return tag;
-  let candidate = `${tag} Node`;
-  let index = 2;
-  while (reservedTags.has(candidate) || uniqueTags.has(candidate) || seenNormalized.has(candidate)) {
-    candidate = `${tag} Node ${index++}`;
-  }
-  return candidate;
-}
-
 function prepareOutbounds(rawOutbounds, opts, cache, reservedTags = new Set()) {
   const lowRateRegex = opts.filterLowRate ? RATE_DEFINITIONS[0].regex : null;
   const highRateRegex = opts.filterHighRate ? RATE_DEFINITIONS[1].regex : null;
@@ -189,7 +179,7 @@ function prepareOutbounds(rawOutbounds, opts, cache, reservedTags = new Set()) {
   const renameMap = new Map();
   const normalized = [];
   const uniqueTags = new Set();
-  const seenNormalized = new Set();
+  const finalTagByName = new Map();
 
   for (const item of rawOutbounds || []) {
     if (!item || typeof item !== 'object') continue;
@@ -209,14 +199,19 @@ function prepareOutbounds(rawOutbounds, opts, cache, reservedTags = new Set()) {
 
     const sanitized = sanitizeAirportOutbound(item);
     const clean = normalizeNode(sanitized, cache, matchableName);
-    if (seenNormalized.has(clean.tag)) continue;
-    seenNormalized.add(clean.tag);
-
-    const finalTag = disambiguateReservedTag(clean.tag, reservedTags, uniqueTags, seenNormalized);
-    if (finalTag !== clean.tag) {
-      cache.set(finalTag, classifyNode(clean.tag, cache, matchableName));
-      clean.tag = finalTag;
+    const existing = finalTagByName.get(clean.tag);
+    if (existing !== undefined) {
+      renameMap.set(rawTag, existing);
+      continue;
     }
+    const baseTag = clean.tag;
+    let index = 1;
+    while (reservedTags.has(clean.tag) || uniqueTags.has(clean.tag)) {
+      clean.tag = index === 1 ? `${baseTag} Node` : `${baseTag} Node ${index}`;
+      index++;
+    }
+    finalTagByName.set(baseTag, clean.tag);
+    if (clean.tag !== baseTag) cache.set(clean.tag, classifyNode(baseTag, cache, matchableName));
     if (clean.tag !== rawTag) renameMap.set(rawTag, clean.tag);
     const classificationTag = item.__classificationName
       ? normalizeNode({ ...sanitized, tag: item.__classificationName }, cache, matchableName).tag

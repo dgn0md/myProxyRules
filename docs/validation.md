@@ -6,7 +6,7 @@
 
 ## 准备环境
 
-提供的引导脚本支持 macOS Apple Silicon 和 Linux x86_64。在项目根目录初始化工具链和依赖：
+提供的引导脚本支持 macOS Apple Silicon、Intel Mac 和 Linux x86_64。在项目根目录初始化工具链和依赖：
 
 ```sh
 ./tools/bootstrap-local-environment.sh

@@ -315,6 +315,74 @@
         "server": "dns_siri"
       },
       {
+        "type": "logical",
+        "mode": "and",
+        "rules": [
+          {
+            "rule_set": [
+              "apple_icloud_content"
+            ]
+          },
+          {
+            "query_type": [
+              "A",
+              "AAAA"
+            ]
+          },
+          {
+            "rule_set": [
+              "fakeip_filter",
+              "apple_siri_domains",
+              "apple_siri_regex"
+            ],
+            "invert": true
+          }
+        ],
+        "server": "dns_fakeip"
+      },
+      {
+        "rule_set": [
+          "apple_icloud_content"
+        ],
+        "server": "dns_siri"
+      },
+      {
+        "type": "logical",
+        "mode": "and",
+        "rules": [
+          {
+            "rule_set": [
+              "apple_proxy_custom",
+              "apple_tv",
+              "apple_media_regex"
+            ]
+          },
+          {
+            "query_type": [
+              "A",
+              "AAAA"
+            ]
+          },
+          {
+            "rule_set": [
+              "fakeip_filter",
+              "apple_siri_domains",
+              "apple_siri_regex"
+            ],
+            "invert": true
+          }
+        ],
+        "server": "dns_fakeip"
+      },
+      {
+        "rule_set": [
+          "apple_proxy_custom",
+          "apple_tv",
+          "apple_media_regex"
+        ],
+        "server": "dns_siri"
+      },
+      {
         "rule_set": [
           "category-ads-all",
           "httpdns"
@@ -354,6 +422,12 @@
         "mode": "and",
         "rules": [
           {
+            "rule_set": [
+              "googlefcm",
+              "googlefcm_device"
+            ]
+          },
+          {
             "query_type": [
               "A",
               "AAAA"
@@ -361,59 +435,11 @@
           },
           {
             "rule_set": [
-              "fakeip_filter"
+              "fakeip_filter",
+              "apple_siri_domains",
+              "apple_siri_regex"
             ],
             "invert": true
-          },
-          {
-            "rule_set": [
-              "googlefcm",
-              "googlefcm_device",
-              "youtube",
-              "ai",
-              "ai_custom",
-              "google",
-              "github",
-              "github_cdn_regex",
-              "microsoft",
-              "microsoft_365",
-              "telegram",
-              "telegram_cdn_regex",
-              "overseas_games",
-              "overseas_games_cdn_regex",
-              "tiktok",
-              "tiktok_custom",
-              "twitter",
-              "twitter_cdn_regex",
-              "meta",
-              "meta_cdn_regex",
-              "line",
-              "line_cdn_regex",
-              "netflix",
-              "netflix_cdn_regex",
-              "emby",
-              "emby_custom",
-              "pikpak",
-              "pikpak_cdn_regex",
-              "tracker",
-              "public_tracker",
-              "spotify",
-              "spotify_cdn_regex",
-              "cryptocurrency",
-              "crypto_custom",
-              "paypal",
-              "paypal_cdn_regex",
-              "patreon",
-              "patreon_cdn_regex",
-              "ehentai",
-              "ehentai_cdn_regex",
-              "apple_icloud_content",
-              "apple_proxy_custom",
-              "apple_tv",
-              "apple_media_regex",
-              "apple",
-              "apple_cdn_regex"
-            ]
           }
         ],
         "server": "dns_fakeip"
@@ -426,10 +452,63 @@
         "server": "dns_cn"
       },
       {
+        "type": "logical",
+        "mode": "and",
+        "rules": [
+          {
+            "rule_set": [
+              "youtube"
+            ]
+          },
+          {
+            "query_type": [
+              "A",
+              "AAAA"
+            ]
+          },
+          {
+            "rule_set": [
+              "fakeip_filter",
+              "apple_siri_domains",
+              "apple_siri_regex"
+            ],
+            "invert": true
+          }
+        ],
+        "server": "dns_fakeip"
+      },
+      {
         "rule_set": [
           "youtube"
         ],
         "server": "dns_youtube"
+      },
+      {
+        "type": "logical",
+        "mode": "and",
+        "rules": [
+          {
+            "rule_set": [
+              "ai",
+              "ai_custom"
+            ]
+          },
+          {
+            "query_type": [
+              "A",
+              "AAAA"
+            ]
+          },
+          {
+            "rule_set": [
+              "fakeip_filter",
+              "apple_siri_domains",
+              "apple_siri_regex"
+            ],
+            "invert": true
+          }
+        ],
+        "server": "dns_fakeip"
       },
       {
         "rule_set": [
@@ -439,10 +518,63 @@
         "server": "dns_ai"
       },
       {
+        "type": "logical",
+        "mode": "and",
+        "rules": [
+          {
+            "rule_set": [
+              "google"
+            ]
+          },
+          {
+            "query_type": [
+              "A",
+              "AAAA"
+            ]
+          },
+          {
+            "rule_set": [
+              "fakeip_filter",
+              "apple_siri_domains",
+              "apple_siri_regex"
+            ],
+            "invert": true
+          }
+        ],
+        "server": "dns_fakeip"
+      },
+      {
         "rule_set": [
           "google"
         ],
         "server": "dns_google"
+      },
+      {
+        "type": "logical",
+        "mode": "and",
+        "rules": [
+          {
+            "rule_set": [
+              "github",
+              "github_cdn_regex"
+            ]
+          },
+          {
+            "query_type": [
+              "A",
+              "AAAA"
+            ]
+          },
+          {
+            "rule_set": [
+              "fakeip_filter",
+              "apple_siri_domains",
+              "apple_siri_regex"
+            ],
+            "invert": true
+          }
+        ],
+        "server": "dns_fakeip"
       },
       {
         "rule_set": [
@@ -452,11 +584,65 @@
         "server": "dns_github"
       },
       {
+        "type": "logical",
+        "mode": "and",
+        "rules": [
+          {
+            "rule_set": [
+              "microsoft",
+              "microsoft_365"
+            ]
+          },
+          {
+            "query_type": [
+              "A",
+              "AAAA"
+            ]
+          },
+          {
+            "rule_set": [
+              "fakeip_filter",
+              "apple_siri_domains",
+              "apple_siri_regex"
+            ],
+            "invert": true
+          }
+        ],
+        "server": "dns_fakeip"
+      },
+      {
         "rule_set": [
           "microsoft",
           "microsoft_365"
         ],
         "server": "dns_cn"
+      },
+      {
+        "type": "logical",
+        "mode": "and",
+        "rules": [
+          {
+            "rule_set": [
+              "telegram",
+              "telegram_cdn_regex"
+            ]
+          },
+          {
+            "query_type": [
+              "A",
+              "AAAA"
+            ]
+          },
+          {
+            "rule_set": [
+              "fakeip_filter",
+              "apple_siri_domains",
+              "apple_siri_regex"
+            ],
+            "invert": true
+          }
+        ],
+        "server": "dns_fakeip"
       },
       {
         "rule_set": [
@@ -466,11 +652,65 @@
         "server": "dns_telegram"
       },
       {
+        "type": "logical",
+        "mode": "and",
+        "rules": [
+          {
+            "rule_set": [
+              "overseas_games",
+              "overseas_games_cdn_regex"
+            ]
+          },
+          {
+            "query_type": [
+              "A",
+              "AAAA"
+            ]
+          },
+          {
+            "rule_set": [
+              "fakeip_filter",
+              "apple_siri_domains",
+              "apple_siri_regex"
+            ],
+            "invert": true
+          }
+        ],
+        "server": "dns_fakeip"
+      },
+      {
         "rule_set": [
           "overseas_games",
           "overseas_games_cdn_regex"
         ],
         "server": "dns_game_services"
+      },
+      {
+        "type": "logical",
+        "mode": "and",
+        "rules": [
+          {
+            "rule_set": [
+              "tiktok",
+              "tiktok_custom"
+            ]
+          },
+          {
+            "query_type": [
+              "A",
+              "AAAA"
+            ]
+          },
+          {
+            "rule_set": [
+              "fakeip_filter",
+              "apple_siri_domains",
+              "apple_siri_regex"
+            ],
+            "invert": true
+          }
+        ],
+        "server": "dns_fakeip"
       },
       {
         "rule_set": [
@@ -480,11 +720,65 @@
         "server": "dns_tiktok"
       },
       {
+        "type": "logical",
+        "mode": "and",
+        "rules": [
+          {
+            "rule_set": [
+              "twitter",
+              "twitter_cdn_regex"
+            ]
+          },
+          {
+            "query_type": [
+              "A",
+              "AAAA"
+            ]
+          },
+          {
+            "rule_set": [
+              "fakeip_filter",
+              "apple_siri_domains",
+              "apple_siri_regex"
+            ],
+            "invert": true
+          }
+        ],
+        "server": "dns_fakeip"
+      },
+      {
         "rule_set": [
           "twitter",
           "twitter_cdn_regex"
         ],
         "server": "dns_x_twitter"
+      },
+      {
+        "type": "logical",
+        "mode": "and",
+        "rules": [
+          {
+            "rule_set": [
+              "meta",
+              "meta_cdn_regex"
+            ]
+          },
+          {
+            "query_type": [
+              "A",
+              "AAAA"
+            ]
+          },
+          {
+            "rule_set": [
+              "fakeip_filter",
+              "apple_siri_domains",
+              "apple_siri_regex"
+            ],
+            "invert": true
+          }
+        ],
+        "server": "dns_fakeip"
       },
       {
         "rule_set": [
@@ -494,11 +788,65 @@
         "server": "dns_meta"
       },
       {
+        "type": "logical",
+        "mode": "and",
+        "rules": [
+          {
+            "rule_set": [
+              "line",
+              "line_cdn_regex"
+            ]
+          },
+          {
+            "query_type": [
+              "A",
+              "AAAA"
+            ]
+          },
+          {
+            "rule_set": [
+              "fakeip_filter",
+              "apple_siri_domains",
+              "apple_siri_regex"
+            ],
+            "invert": true
+          }
+        ],
+        "server": "dns_fakeip"
+      },
+      {
         "rule_set": [
           "line",
           "line_cdn_regex"
         ],
         "server": "dns_line"
+      },
+      {
+        "type": "logical",
+        "mode": "and",
+        "rules": [
+          {
+            "rule_set": [
+              "netflix",
+              "netflix_cdn_regex"
+            ]
+          },
+          {
+            "query_type": [
+              "A",
+              "AAAA"
+            ]
+          },
+          {
+            "rule_set": [
+              "fakeip_filter",
+              "apple_siri_domains",
+              "apple_siri_regex"
+            ],
+            "invert": true
+          }
+        ],
+        "server": "dns_fakeip"
       },
       {
         "rule_set": [
@@ -508,11 +856,65 @@
         "server": "dns_netflix"
       },
       {
+        "type": "logical",
+        "mode": "and",
+        "rules": [
+          {
+            "rule_set": [
+              "emby",
+              "emby_custom"
+            ]
+          },
+          {
+            "query_type": [
+              "A",
+              "AAAA"
+            ]
+          },
+          {
+            "rule_set": [
+              "fakeip_filter",
+              "apple_siri_domains",
+              "apple_siri_regex"
+            ],
+            "invert": true
+          }
+        ],
+        "server": "dns_fakeip"
+      },
+      {
         "rule_set": [
           "emby",
           "emby_custom"
         ],
         "server": "dns_emby"
+      },
+      {
+        "type": "logical",
+        "mode": "and",
+        "rules": [
+          {
+            "rule_set": [
+              "pikpak",
+              "pikpak_cdn_regex"
+            ]
+          },
+          {
+            "query_type": [
+              "A",
+              "AAAA"
+            ]
+          },
+          {
+            "rule_set": [
+              "fakeip_filter",
+              "apple_siri_domains",
+              "apple_siri_regex"
+            ],
+            "invert": true
+          }
+        ],
+        "server": "dns_fakeip"
       },
       {
         "rule_set": [
@@ -522,11 +924,65 @@
         "server": "dns_pikpak"
       },
       {
+        "type": "logical",
+        "mode": "and",
+        "rules": [
+          {
+            "rule_set": [
+              "tracker",
+              "public_tracker"
+            ]
+          },
+          {
+            "query_type": [
+              "A",
+              "AAAA"
+            ]
+          },
+          {
+            "rule_set": [
+              "fakeip_filter",
+              "apple_siri_domains",
+              "apple_siri_regex"
+            ],
+            "invert": true
+          }
+        ],
+        "server": "dns_fakeip"
+      },
+      {
         "rule_set": [
           "tracker",
           "public_tracker"
         ],
         "server": "dns_bt_pt"
+      },
+      {
+        "type": "logical",
+        "mode": "and",
+        "rules": [
+          {
+            "rule_set": [
+              "spotify",
+              "spotify_cdn_regex"
+            ]
+          },
+          {
+            "query_type": [
+              "A",
+              "AAAA"
+            ]
+          },
+          {
+            "rule_set": [
+              "fakeip_filter",
+              "apple_siri_domains",
+              "apple_siri_regex"
+            ],
+            "invert": true
+          }
+        ],
+        "server": "dns_fakeip"
       },
       {
         "rule_set": [
@@ -536,11 +992,65 @@
         "server": "dns_spotify"
       },
       {
+        "type": "logical",
+        "mode": "and",
+        "rules": [
+          {
+            "rule_set": [
+              "cryptocurrency",
+              "crypto_custom"
+            ]
+          },
+          {
+            "query_type": [
+              "A",
+              "AAAA"
+            ]
+          },
+          {
+            "rule_set": [
+              "fakeip_filter",
+              "apple_siri_domains",
+              "apple_siri_regex"
+            ],
+            "invert": true
+          }
+        ],
+        "server": "dns_fakeip"
+      },
+      {
         "rule_set": [
           "cryptocurrency",
           "crypto_custom"
         ],
         "server": "dns_crypto"
+      },
+      {
+        "type": "logical",
+        "mode": "and",
+        "rules": [
+          {
+            "rule_set": [
+              "paypal",
+              "paypal_cdn_regex"
+            ]
+          },
+          {
+            "query_type": [
+              "A",
+              "AAAA"
+            ]
+          },
+          {
+            "rule_set": [
+              "fakeip_filter",
+              "apple_siri_domains",
+              "apple_siri_regex"
+            ],
+            "invert": true
+          }
+        ],
+        "server": "dns_fakeip"
       },
       {
         "rule_set": [
@@ -550,11 +1060,65 @@
         "server": "dns_paypal"
       },
       {
+        "type": "logical",
+        "mode": "and",
+        "rules": [
+          {
+            "rule_set": [
+              "patreon",
+              "patreon_cdn_regex"
+            ]
+          },
+          {
+            "query_type": [
+              "A",
+              "AAAA"
+            ]
+          },
+          {
+            "rule_set": [
+              "fakeip_filter",
+              "apple_siri_domains",
+              "apple_siri_regex"
+            ],
+            "invert": true
+          }
+        ],
+        "server": "dns_fakeip"
+      },
+      {
         "rule_set": [
           "patreon",
           "patreon_cdn_regex"
         ],
         "server": "dns_patreon"
+      },
+      {
+        "type": "logical",
+        "mode": "and",
+        "rules": [
+          {
+            "rule_set": [
+              "ehentai",
+              "ehentai_cdn_regex"
+            ]
+          },
+          {
+            "query_type": [
+              "A",
+              "AAAA"
+            ]
+          },
+          {
+            "rule_set": [
+              "fakeip_filter",
+              "apple_siri_domains",
+              "apple_siri_regex"
+            ],
+            "invert": true
+          }
+        ],
+        "server": "dns_fakeip"
       },
       {
         "rule_set": [
@@ -564,11 +1128,34 @@
         "server": "dns_ehentai"
       },
       {
+        "type": "logical",
+        "mode": "and",
+        "rules": [
+          {
+            "rule_set": [
+              "apple",
+              "apple_cdn_regex"
+            ]
+          },
+          {
+            "query_type": [
+              "A",
+              "AAAA"
+            ]
+          },
+          {
+            "rule_set": [
+              "fakeip_filter",
+              "apple_siri_domains",
+              "apple_siri_regex"
+            ],
+            "invert": true
+          }
+        ],
+        "server": "dns_fakeip"
+      },
+      {
         "rule_set": [
-          "apple_icloud_content",
-          "apple_proxy_custom",
-          "apple_tv",
-          "apple_media_regex",
           "apple",
           "apple_cdn_regex"
         ],
@@ -617,7 +1204,9 @@
           },
           {
             "rule_set": [
-              "fakeip_filter"
+              "fakeip_filter",
+              "apple_siri_domains",
+              "apple_siri_regex"
             ],
             "invert": true
           }

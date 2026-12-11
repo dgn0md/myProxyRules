@@ -90,7 +90,7 @@ function isFiltered(proxy, api, options) {
   return !isCountry && api.excludeFilter.test(name);
 }
 
-function mergeSubscriptions(sources, api, options) {
+function mergeSubscriptions(sources, api, options, { qualifyNames = true } = {}) {
   if (!Array.isArray(sources) || !sources.length || sources.length > 64) {
     throw new Error('请选择 1 至 64 个订阅来源');
   }
@@ -161,6 +161,10 @@ function mergeSubscriptions(sources, api, options) {
     }
     if (!converted.outbounds.length && !converted.failures.length) {
       issues.push({ source: source.label, reason: '没有通过过滤且可转换的节点', node: null });
+    }
+    if (!qualifyNames) {
+      for (const outbound of converted.outbounds) merged.push(outbound);
+      continue;
     }
     const suffix = ` · ${source.label}${labels.get(source.label) > 1 ? ` ${createHash('sha256').update(source.id).digest('hex').slice(0, 8)}` : ''}`;
     for (const outbound of converted.outbounds) {

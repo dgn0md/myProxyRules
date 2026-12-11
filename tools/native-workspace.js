@@ -77,10 +77,7 @@ async function ensureMihomo() {
   let compressed;
   if (fs.existsSync(archivePath)) {
     compressed = fs.readFileSync(archivePath);
-    if (sha256(compressed) !== SPEC.sha256) {
-      fs.rmSync(archivePath);
-      compressed = undefined;
-    }
+    if (sha256(compressed) !== SPEC.sha256) fail('本地 Mihomo 归档 SHA-256 不匹配。');
   }
   // A version string alone does not establish that the executable came from the locked archive.
   if (

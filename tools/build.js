@@ -2,6 +2,7 @@
 // YAML is a static Mihomo document. This compiler applies the JS options before serialization.
 const fs = require('node:fs');
 const path = require('node:path');
+const { privateOutputPath, writePrivateOutput } = require('./private-output');
 const vm = require('node:vm');
 const YAML = require('yaml');
 const { EMPTY_SHA256 } = require('./artifact-sha');
@@ -148,6 +149,7 @@ function buildProviderConfig(api, settings) {
   const names = api.regionDefinitions
     .flatMap((r) => [`${r.name} 1x`, `${r.name} 0.5x 家宽`, `${r.name} 3x`])
     .concat(['🇩🇪 Germany 家宽', 'Unclassified fixture']);
+  const seedMarker = Symbol();
   const seeds = names.map((name, i) => ({
     name,
     type: 'ss',
@@ -155,9 +157,10 @@ function buildProviderConfig(api, settings) {
     port: 443,
     cipher: 'aes-128-gcm',
     password: 'template',
+    [seedMarker]: true,
   }));
   const out = api.main({ proxies: seeds });
-  const seedNames = new Set(out.proxies.filter((p) => p.password === 'template').map((p) => p.name));
+  const seedNames = new Set(out.proxies.filter((p) => p[seedMarker]).map((p) => p.name));
   out.proxies = out.proxies.filter((p) => !seedNames.has(p.name));
   const definitions = new Map(
     [...api.regionDefinitions, ...api.rateRegionDefinitions, ...api.homeRegionDefinitions].map((region) => [
@@ -185,7 +188,7 @@ function buildProviderConfig(api, settings) {
     if (!members.some((p) => seedNames.has(p))) continue;
     group.proxies = members.filter((p) => !seedNames.has(p));
     group['include-all-providers'] = true;
-    group['exclude-type'] = 'DIRECT|REJECT|REMATCH';
+    group['exclude-type'] = 'DIRECT|REJECT|REMATCH|DNS';
     const baseName = group.name.replace(/-Auto$/, '');
     const def = definitions.get(baseName);
     if (def) group.filter = `(?i)${includeZeroWidthAbbreviations(regionFilterSource(def))}`;
@@ -216,7 +219,7 @@ function buildProviderConfig(api, settings) {
       path: './proxy_provider/subscription.yaml',
       interval: 86400,
       proxy: 'DIRECT',
-      'exclude-type': 'DIRECT|REJECT|REMATCH',
+      'exclude-type': 'DIRECT|REJECT|REMATCH|DNS',
       'health-check': {
         enable: true,
         url: api.groupBaseOption.url,
@@ -302,33 +305,28 @@ function cli(args) {
   const settings = input['x-myProxyRules'] || input;
   const subscriptionUrl = input['proxy-providers']?.Subscription?.url || input['proxy-providers']?.订阅?.url;
   if (subscriptionUrl) settings.subscription = { url: subscriptionUrl };
-  const result = build({ settings, subscription: flags.subscription ? readYaml(flags.subscription) : undefined });
-  const output = path.resolve(
+  const subscription = flags.subscription ? readYaml(flags.subscription) : undefined;
+  if (flags.subscription && !subscription) throw new Error('订阅内容为空或格式无效');
+  const result = build({ settings, subscription });
+  const requestedOutput = path.resolve(
     flags.output || path.join(ROOT, flags.subscription ? '.local/expanded.yaml' : 'Config/mihomoConfig.yaml'),
   );
-  const relativeOutput = path.relative(ROOT, output);
-  const insideRepository =
-    relativeOutput !== '' && !relativeOutput.startsWith('..' + path.sep) && !path.isAbsolute(relativeOutput);
   const privateInput = Boolean(
     flags.subscription ||
     settings.customProxies?.length ||
     (settings.subscription?.url &&
       settings.subscription.url !== 'https://example.invalid/replace-with-your-subscription'),
   );
-  if (
-    privateInput &&
-    insideRepository &&
-    relativeOutput !== '.local' &&
-    !relativeOutput.startsWith('.local' + path.sep)
-  )
-    throw new Error('订阅、真实节点或私有 URL 只能输出到仓库内 .local/，或显式指定仓库外路径');
+  const output = privateInput ? privateOutputPath(requestedOutput) : requestedOutput;
+
   if (flags.check) {
     if (!fs.existsSync(output) || fs.readFileSync(output, 'utf8') !== result.text)
       throw new Error('生成配置与脚本不一致；请等待或手动运行 GitHub Actions：Sync script and generate config');
     console.log('Generated YAML is up to date.');
   } else {
     fs.mkdirSync(path.dirname(output), { recursive: true });
-    fs.writeFileSync(output, result.text, { mode: 0o600 });
+    if (privateInput) writePrivateOutput(output, result.text);
+    else fs.writeFileSync(output, result.text, { mode: 0o600 });
     console.log(`Generated ${output}`);
   }
 }

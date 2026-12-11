@@ -12,12 +12,21 @@ case "$SYSTEM:$ARCH" in
   Darwin:arm64) PLATFORM=darwin-arm64 ;;
   Darwin:x86_64) PLATFORM=darwin-x64 ;;
   Linux:x86_64) PLATFORM=linux-x64 ;;
+  MINGW*:*|MSYS*:*|CYGWIN*:*)
+    case "${PROCESSOR_ARCHITEW6432:-${PROCESSOR_ARCHITECTURE:-$ARCH}}" in
+      AMD64|amd64|x86_64) PLATFORM=win-x64 ;;
+      ARM64|arm64|aarch64) PLATFORM=win-arm64 ;;
+      *) echo "不支持此 Windows 处理器：$ARCH" >&2; exit 1 ;;
+    esac ;;
   *)
     echo "本地 Node 工具链暂不支持 $SYSTEM/$ARCH" >&2
     exit 1
     ;;
 esac
 NODE_BIN="$ROOT/.local/toolchain/node-v$NODE_VERSION-$PLATFORM/bin"
+case "$PLATFORM" in
+  win-*) NODE_BIN="$ROOT/.local/toolchain/node-v$NODE_VERSION-$PLATFORM" ;;
+esac
 if [ ! -x "$NODE_BIN/node" ]; then
   echo "项目本地 Node 尚未安装。请运行 ./tools/bootstrap-local-environment.sh" >&2
   exit 1
@@ -30,6 +39,10 @@ export PATH="$NODE_BIN:$PATH"
 export NODE_USE_ENV_PROXY=1
 export MYPROXY_LOCAL_RUNTIME=1
 unset NODE_PATH NODE_OPTIONS NPM_CONFIG_PREFIX npm_config_prefix
+if [ "$("$NODE_BIN/node" --version | tr -d '\r')" != "v$NODE_VERSION" ]; then
+  echo "项目 Node 版本不匹配，请重新初始化本地工具链。" >&2
+  exit 1
+fi
 # npmw reuses the resolved toolchain instead of searching the invoking shell’s PATH.
 if [ "${1:-}" = "--print-bin" ]; then
   printf '%s\n' "$NODE_BIN"
