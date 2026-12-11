@@ -2747,9 +2747,31 @@ test('CLI refuses private subscription output inside tracked repository paths', 
   }
 });
 
-test('private CLI exports replace an existing file without modifying its other hard links', () => {
+test('private CLI exports replace an existing file without modifying its other hard links', (t) => {
   const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'myproxy-export-'));
   try {
+    let supportsPosixModes = process.platform !== 'win32';
+    if (supportsPosixModes) {
+      const modeProbe = path.join(directory, 'mode-probe');
+      try {
+        fs.writeFileSync(modeProbe, 'probe', { mode: 0o600 });
+        fs.chmodSync(modeProbe, 0o600);
+        supportsPosixModes = (fs.statSync(modeProbe).mode & 0o777) === 0o600;
+      } catch (error) {
+        if (['EACCES', 'EPERM', 'ENOSYS', 'ENOTSUP', 'EOPNOTSUPP'].includes(error.code)) {
+          supportsPosixModes = false;
+        } else {
+          throw error;
+        }
+      } finally {
+        fs.rmSync(modeProbe, { force: true });
+      }
+    }
+    if (!supportsPosixModes) {
+      t.diagnostic(
+        'Filesystem does not expose POSIX mode bits; retaining hard-link checks and skipping the mode-bit assertion.',
+      );
+    }
     const input = path.join(directory, 'subscription.yaml');
     fs.writeFileSync(input, YAML.stringify(clean()));
     for (const script of ['build', 'build-singbox']) {
@@ -2765,7 +2787,7 @@ test('private CLI exports replace an existing file without modifying its other h
       assert.equal(result.status, 0, result.stderr);
       assert.equal(fs.readFileSync(original, 'utf8'), 'previous export');
       assert.ok(fs.statSync(output).size > 100);
-      if (process.platform !== 'win32') assert.equal(fs.statSync(output).mode & 0o777, 0o600);
+      if (supportsPosixModes) assert.equal(fs.statSync(output).mode & 0o777, 0o600);
     }
   } finally {
     fs.rmSync(directory, { recursive: true, force: true });

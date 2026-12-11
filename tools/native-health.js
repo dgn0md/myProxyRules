@@ -164,11 +164,38 @@ async function verifyHealth({ binary, temp }) {
     const group = await (await api('/proxies/automatic')).json();
     assert.equal(String(group.expectedStatus), '200');
     const candidate = 'H\u200bK sample';
-    assert.ok((await (await api('/proxies/hong-kong')).json()).all.includes(candidate));
+    const waitFor = async (route, predicate, description) => {
+      let latest;
+      for (let i = 0; i < 50; i++) {
+        if (child.exitCode !== null) throw new Error(logs);
+        try {
+          const response = await api(route);
+          if (response.ok) {
+            latest = await response.json();
+            if (predicate(latest)) return latest;
+          }
+        } catch (error) {
+          latest = { error: error.message };
+        }
+        await new Promise((resolve) => setTimeout(resolve, 100));
+      }
+      assert.fail(`${description} did not become ready: ${JSON.stringify(latest)}\n${logs}`);
+    };
+    // The fixture provider can be ready before Mihomo finishes loading the separate names provider.
+    const loadedNames = await waitFor(
+      '/providers/proxies/names',
+      (result) => result.proxies?.some((entry) => entry.name === candidate),
+      'names provider candidate',
+    );
+    const hongKong = await waitFor(
+      '/proxies/hong-kong',
+      (result) => result.all?.includes(candidate),
+      'Hong Kong candidate filter',
+    );
+    assert.ok(hongKong.all.includes(candidate));
     assert.ok(!(await (await api('/proxies/other')).json()).all.includes(candidate));
     assert.ok(!(await (await api('/proxies/exclude-hk')).json()).all.includes(candidate));
-    const names = await (await api('/providers/proxies/names')).json();
-    assert.equal(names.proxies.find((entry) => entry.name === candidate)['dialer-proxy'], 'anchor');
+    assert.equal(loadedNames.proxies.find((entry) => entry.name === candidate)['dialer-proxy'], 'anchor');
     const outcomes = [];
     for (const value of [200, 204, 500, 302, 0]) {
       // Mihomo coalesces repeated provider checks for one second.
