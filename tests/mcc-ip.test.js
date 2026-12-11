@@ -4,6 +4,8 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
+const { spawnSync } = require('node:child_process');
+const YAML = require('yaml');
 const { isPublicIpv4, normalizeHost, readList, mergeList, removeList } = require('../tools/mcc-ip');
 
 // Public address examples are parsed only. No collector observation or network request is performed.
@@ -56,3 +58,48 @@ test('MCC batch merge keeps existing content and adds each new host once', () =>
   assert.throws(() => mergeList(existing, ['8.8.8.8', '192.168.1.1']));
   assert.throws(() => mergeList(existing, Array(51).fill('1.0.0.1')));
 });
+
+test(
+  'MCC workflow commits both generated files and rejects unrelated changes',
+  { skip: process.platform === 'win32' },
+  () => {
+    const root = path.join(__dirname, '..');
+    const workflow = YAML.parse(fs.readFileSync(path.join(root, '.github/workflows/sync-mcc-ip.yml'), 'utf8'));
+    const steps = workflow.jobs['validate-and-push'].steps;
+    const commit = steps.find((step) => step.name === 'Create the candidate commit').run;
+    const tempRoot = path.join(root, '.local/tmp');
+    fs.mkdirSync(tempRoot, { recursive: true });
+    const dir = fs.mkdtempSync(path.join(tempRoot, 'mcc-workflow-test-'));
+    const env = { ...process.env, GIT_CONFIG_NOSYSTEM: '1', GIT_CONFIG_GLOBAL: '/dev/null' };
+    const run = (command, args) => spawnSync(command, args, { cwd: dir, env, encoding: 'utf8' });
+    const git = (...args) => {
+      const result = run('git', args);
+      assert.equal(result.status, 0, result.stderr);
+      return result.stdout.trim();
+    };
+    try {
+      git('init', '-q');
+      git('config', 'user.name', 'MCC test');
+      git('config', 'user.email', 'mcc-test@example.invalid');
+      fs.mkdirSync(path.join(dir, 'Rules/sing-box'), { recursive: true });
+      for (const file of ['Rules/mcc_ip.list', 'Rules/sing-box/mcc_ip.srs', 'unrelated'])
+        fs.writeFileSync(path.join(dir, file), 'before\n');
+      git('add', '.');
+      git('commit', '-qm', 'fixture');
+      for (const file of ['Rules/mcc_ip.list', 'Rules/sing-box/mcc_ip.srs'])
+        fs.writeFileSync(path.join(dir, file), 'after\n');
+      fs.writeFileSync(path.join(dir, 'unrelated'), 'unexpected\n');
+      assert.notEqual(run('bash', ['-c', commit]).status, 0, 'unrelated file was accepted');
+      fs.writeFileSync(path.join(dir, 'unrelated'), 'before\n');
+      const result = run('bash', ['-c', commit]);
+      assert.equal(result.status, 0, result.stderr);
+      assert.deepEqual(git('show', '--pretty=format:', '--name-only', 'HEAD').split('\n').sort(), [
+        'Rules/mcc_ip.list',
+        'Rules/sing-box/mcc_ip.srs',
+      ]);
+      assert.equal(git('status', '--porcelain'), '');
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  },
+);
