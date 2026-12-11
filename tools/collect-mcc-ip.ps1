@@ -443,7 +443,10 @@ function Get-MccRunStatus {
     $script:mccRunDetail = ''
     $raw = Invoke-MccGh @('run', 'list', '--repo', $script:Repository, '--workflow', $script:Workflow,
         '--event', 'workflow_dispatch', '--limit', '50', '--json', 'databaseId,displayTitle,status,conclusion')
-    foreach ($item in @($raw | ConvertFrom-Json)) {
+    # Windows PowerShell 5.1 emits a JSON array as one pipeline object.
+    # Assign it first so foreach examines each run rather than the array's properties.
+    $runs = ConvertFrom-Json -InputObject $raw
+    foreach ($item in $runs) {
         if ($item.displayTitle -eq "MCC IP $($Run.requestId)") {
             if ($item.status -ne 'completed') {
                 try {

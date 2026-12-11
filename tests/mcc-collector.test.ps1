@@ -196,6 +196,12 @@ try {
         return '{"jobs":[{"name":"validate-and-push","status":"in_progress","steps":[{"name":"Verify generated artifacts","status":"in_progress"}]}]}'
     }
     Assert-True ((Get-MccRunStatus ([pscustomobject] @{ requestId = 'sample' })) -eq 'running' -and $script:mccRunDetail -eq 'validate-and-push / Verify generated artifacts') 'Running workflow step was not shown'
+    function Invoke-MccGh([string[]] $Arguments) {
+        return '[{"databaseId":123,"displayTitle":"MCC IP failed-request","status":"completed","conclusion":"failure"},{"databaseId":124,"displayTitle":"MCC IP other-request","status":"completed","conclusion":"success"}]'
+    }
+    Assert-True ((Get-MccRunStatus ([pscustomobject] @{ requestId = 'failed-request' })) -eq 'failed') 'Unrelated successful workflow masked the requested failure'
+    Assert-True ((Get-MccRunStatus ([pscustomobject] @{ requestId = 'other-request' })) -eq 'success') 'Requested successful workflow was not matched'
+    Assert-True ((Get-MccRunStatus ([pscustomobject] @{ requestId = 'missing-request' })) -eq 'pending') 'Unrelated workflows matched a missing request'
     Set-Item Function:Invoke-MccGh $originalGh
 
     # Exercise the standalone monitoring flow without network access or Windows services.
