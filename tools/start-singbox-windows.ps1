@@ -1,4 +1,4 @@
-param([switch]$Verify)
+﻿param([switch]$Verify)
 $ErrorActionPreference = 'Stop'
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
 $Root = Split-Path -Parent $PSScriptRoot

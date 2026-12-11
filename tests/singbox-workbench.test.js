@@ -2,9 +2,16 @@
 
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
 const { Readable } = require('node:stream');
 const { buildSingbox } = require('../tools/build-singbox');
 const { createWorkbenchHandler, fetchSubscription, isPublicAddress } = require('../tools/singbox-workbench');
+
+test('Windows workbench launcher is UTF-8 with BOM for Windows PowerShell 5.1', () => {
+  const launcher = fs.readFileSync(path.join(__dirname, '../tools/start-singbox-windows.ps1'));
+  assert.deepEqual(launcher.subarray(0, 3), Buffer.from([0xef, 0xbb, 0xbf]));
+});
 
 function source(id, label, ip) {
   return {

@@ -6,6 +6,14 @@ on:
 permissions:
   contents: read
 jobs:
+  workbench-windows:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+      - name: Verify local Windows setup and workbench
+        shell: powershell
+        run: ./tools/start-singbox-windows.ps1 -Verify
   mcc-windows:
     runs-on: windows-latest
     timeout-minutes: 5
