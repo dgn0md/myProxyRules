@@ -40,6 +40,10 @@ IP 规则顺序为 `apple_ip` → `private_ip` → `mcc_ip` → 服务 IP → `c
 
 ## 维护规则时
 
-新增例外前，先核查上游集合及实际成员，说明范围、优先级和排除边界，并覆盖正反例。删除 provider 时，还须检查 DNS 和内联依赖；具体要求见[开发原则](development-principles.md)。
+新增或精简例外前，先核查最新上游集合及实际成员，说明范围、优先级和排除边界，并覆盖正反例：
 
-`cloudflare.epicgamescdn.com`、`gog-cdn-fastly-cp77.gog.com` 和 `download.cdp.bethesda.net` 的中国大陆 DNS、SNI 与 IP 连通性尚未由本项目实测。下载异常时可以将 `Games Bulk` 切换为代理。参考 [v2fly 游戏下载列表](https://raw.githubusercontent.com/v2fly/domain-list-community/master/data/category-game-platforms-download)。
+- **区分纯冗余与有意例外**：同目标组已被上游后缀完全覆盖且无额外优先级作用的条目可精简；承担跨组提权（如 `ai_custom`、`googlefcm_device`、`github_cdn_regex`、`tiktok_custom`）、先于 `AdBlock` 保护及 sing-box 产品域承接（`apple_proxy_custom`）、免 Fake-IP 边界（`apple_siri_*`）或大流量关闭后的代理兜底（`overseas_games_cdn_regex`）的条目须保留。
+- **保持内部干净与双端兼容**：规则文件不得含内部重复或被同文件 `DOMAIN-SUFFIX` 遮蔽的条目；所有 `DOMAIN-REGEX` 须同时兼容 Mihomo Go RE2（无 lookaround/反向引用）与 sing-box `.srs` 编译，伴生 `*_cdn_regex` 须以 `(^|\.)` 或 `^` 紧锚定服务自有域。
+- **删除 provider 时**：同步检查 `rules`、`fake-ip-filter`、`nameserver-policy`、sing-box 模板和内联依赖；具体要求见[开发原则](development-principles.md)。
+
+`cloudflare.epicgamescdn.com`、`gog-cdn-fastly-cp77.gog.com`、`download.cdp.bethesda.net` 和 `content.cdp.bethesda.net` 的中国大陆 DNS、SNI 与 IP 连通性尚未由本项目实测。下载异常时可以将 `Games Bulk` 切换为代理。参考 [v2fly 游戏下载列表](https://raw.githubusercontent.com/v2fly/domain-list-community/master/data/category-game-platforms-download)。

@@ -4,7 +4,7 @@
  * 来源：最初基于 AIsouler/MyClash（commit 4861619be366c7bacabfed6d581bb8c450de1ca1），现由本项目独立维护。
  * 许可：MIT License；Copyright (c) 2026 dgn0md、AIsouler。
  *
- * 最新 Raw SHA-256：6f593490b865ec356e936c853bc261ede93b01e837a594c6398e13242818bb5d
+ * 最新 Raw SHA-256：20d14c8c23a38beb20f0c4eabe35a3c52d078174ef18c2ded6ea93343fc3dfe3
  * Raw 脚本：https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Script/mihomoScript.js
  * CDN 脚本：https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Script/mihomoScript.cdn.js
  */
@@ -64,7 +64,7 @@ const ruleOptionsEnable = {
 
   // DNS、直连与网络行为
   'Strict DNS Check': true, // 校验脚本生成的加密 DNS；不从机场配置继承 DNS
-  'Direct Domestic Services': true, // 启用国内前置直连、13 组厂商差集与国内地理域名路由，厂商和 .cn 的 DNS policy 同步启停
+  'Direct Domestic Services': true, // 启用国内前置直连、geolocation-cn 与 domestic_cn（cn 排除出海域与非大陆域）路由，domestic_cn 的 DNS policy 同步启停
   TUN: true, // 接管 DNS 所必需；关闭仅适合上级路由器已经接管 DNS 的环境
   'Domain Sniffing': true, // 从 HTTP/TLS/QUIC 补充缺失域名，避免纯 IP 入站误走服务 IP 规则
   IPv6: true, // DNS AAAA 与全局 IPv6 同步；关闭后不返回 AAAA

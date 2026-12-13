@@ -2212,7 +2212,6 @@ test('dynamic AI provider and DNS policy share the AI egress group and precede G
   );
   for (const domain of [
     'openai-api.arkoselabs.com',
-    'cdn.openaimerge.com',
     'daily-cloudcode-pa.sandbox.googleapis.com',
     '+.ai.com',
     '+.g.ai',

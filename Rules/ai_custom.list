@@ -1,6 +1,5 @@
 # myProxyRules 自维护 AI 补充域名与 CDN CNAME / Google AI 环境正则规则集
 DOMAIN,openai-api.arkoselabs.com
-DOMAIN,cdn.openaimerge.com
 DOMAIN,daily-cloudcode-pa.sandbox.googleapis.com
 DOMAIN,copilot.github.com
 DOMAIN-SUFFIX,ai.com

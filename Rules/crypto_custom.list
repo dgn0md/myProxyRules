@@ -1,9 +1,7 @@
 # myProxyRules 自维护 Crypto 地区 API 与 CDN CNAME 正则规则集
 DOMAIN,api.bybit.tr
-DOMAIN,api.bybit.kz
 DOMAIN,api.bybitgeorgia.ge
 DOMAIN,api.bybit.ae
-DOMAIN,api.bybit.eu
 DOMAIN,api.bybit.id
 DOMAIN,api.manepa.jp
 DOMAIN,api-testnet.manepa.jp
