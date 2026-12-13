@@ -108,10 +108,12 @@ function buildDirectOutbounds(directProxies) {
   };
   return directProxies.map((proxy) => {
     const strategy = strategyByIpVersion[proxy['ip-version']];
+    const isPrefer = strategy === 'prefer_ipv4' || strategy === 'prefer_ipv6';
     return {
       tag: proxy.name,
       type: 'direct',
       domain_resolver: strategy ? { server: 'dns_cn', strategy } : 'dns_cn',
+      ...(isPrefer ? { fallback_delay: '150ms' } : {}),
     };
   });
 }
@@ -396,10 +398,16 @@ function collectSingboxRoutes(api, options, active) {
   const appleGeneralSets = Object.keys(api.appleGeneralProviders);
 
   const rules = [];
-  if (sniffing) rules.push({ action: 'sniff' });
-  rules.push({ protocol: 'dns', action: 'hijack-dns' });
   rules.push({ port: 53, action: 'hijack-dns' });
   rules.push({ port: 853, action: 'reject' });
+  if (sniffing) {
+    rules.push({
+      action: 'sniff',
+      sniffer: ['http', 'tls', 'quic', 'dns'],
+      timeout: '100ms',
+    });
+  }
+  rules.push({ protocol: 'dns', action: 'hijack-dns' });
 
   const bodyRules = [
     ...appleEarly,
@@ -443,16 +451,7 @@ function collectSingboxRoutes(api, options, active) {
     rules.push({
       type: 'logical',
       mode: 'and',
-      rules: [
-        { network: 'udp' },
-        { port: 443 },
-        {
-          type: 'logical',
-          mode: 'or',
-          rules: [{ rule_set: [...directRuleSets] }],
-          invert: true,
-        },
-      ],
+      rules: [{ network: 'udp' }, { port: 443 }, { rule_set: [...directRuleSets], invert: true }],
       action: 'reject',
     });
   }
@@ -527,17 +526,29 @@ function buildIsomorphicHybridDns(
 
   // Keep a service's address and real-DNS decisions together. A later overlapping
   // provider must not preempt either decision, including after a group loses its nodes.
-  const fakeIpConditions = [
-    { query_type: ['A', 'AAAA'] },
-    { rule_set: ['fakeip_filter', 'apple_siri_domains', ...(siriEnabled ? ['apple_siri_regex'] : [])], invert: true },
-  ];
-  const addHybridRule = (sets, targetTags) => {
+  const fakeIpExclusionRule = {
+    rule_set: ['fakeip_filter', 'apple_siri_domains', ...(siriEnabled ? ['apple_siri_regex'] : [])],
+    invert: true,
+  };
+  const fakeIpConditions = [{ query_type: ['A', 'AAAA'] }, fakeIpExclusionRule];
+  const httpsShortCircuitConditions = [{ query_type: ['HTTPS', 'SVCB'] }, fakeIpExclusionRule];
+  const pushFakeIpAndHttpsRules = (sets) => {
     rules.push({
       type: 'logical',
       mode: 'and',
-      rules: [{ rule_set: sets }, ...fakeIpConditions],
+      rules: [{ query_type: ['A', 'AAAA'] }, { rule_set: sets }, fakeIpExclusionRule],
       server: 'dns_fakeip',
     });
+    rules.push({
+      type: 'logical',
+      mode: 'and',
+      rules: [{ query_type: ['HTTPS', 'SVCB'] }, { rule_set: sets }, fakeIpExclusionRule],
+      action: 'predefined',
+      rcode: 'NOERROR',
+    });
+  };
+  const addHybridRule = (sets, targetTags) => {
+    pushFakeIpAndHttpsRules(sets);
     emitDnsServerRules(rules, { rule_set: sets }, targetTags, nextEvalId);
   };
   const addBulkRule = (spec) => {
@@ -570,11 +581,29 @@ function buildIsomorphicHybridDns(
       nextEvalId,
     );
   }
+  let pendingPhaseBBatch = [];
+  const flushPhaseBBatch = () => {
+    if (!pendingPhaseBBatch.length) return;
+    const mergedSets = pendingPhaseBBatch.flatMap((entry) => entry.sets);
+    pushFakeIpAndHttpsRules(mergedSets);
+    for (const entry of pendingPhaseBBatch) {
+      emitDnsServerRules(rules, { rule_set: entry.sets }, entry.targetTags, nextEvalId);
+    }
+    pendingPhaseBBatch = [];
+  };
   for (const spec of api.serviceSpecs) {
     if (!enabled.has(spec) || spec.members === 'block') continue;
     const sets = Object.keys(spec.domains || {});
-    if (sets.length) addHybridRule(sets, spec.localDns ? cnGroup.tags : addGroupServers(spec.name));
+    if (!sets.length) continue;
+    const targetTags = spec.localDns ? cnGroup.tags : addGroupServers(spec.name);
+    if (spec.members === 'regions') {
+      flushPhaseBBatch();
+      addHybridRule(sets, targetTags);
+    } else {
+      pendingPhaseBBatch.push({ sets, targetTags });
+    }
   }
+  flushPhaseBBatch();
   addHybridRule(Object.keys(api.appleGeneralProviders), siriGroup.tags);
 
   // Phase C: domestic fallback sets (real domestic IP, never Fake-IP).
@@ -593,12 +622,19 @@ function buildIsomorphicHybridDns(
     );
   }
 
-  // Phase D: foreign fallback & remaining queries (A/AAAA -> fakeip unless fakeip_filter; non-A/AAAA -> detour DoH).
+  // Phase D: foreign fallback & remaining queries (A/AAAA -> fakeip, HTTPS/SVCB -> empty NOERROR unless fakeip_filter; other qtypes -> detour DoH).
   rules.push({
     type: 'logical',
     mode: 'and',
     rules: fakeIpConditions,
     server: 'dns_fakeip',
+  });
+  rules.push({
+    type: 'logical',
+    mode: 'and',
+    rules: httpsShortCircuitConditions,
+    action: 'predefined',
+    rcode: 'NOERROR',
   });
   emitDnsServerRules(rules, { rule_set: ['category-stun', 'geolocation-!cn'] }, proxyGroup.tags, nextEvalId);
   emitDnsServerRules(rules, {}, defaultGroup.tags, nextEvalId, { isFinal: true });
@@ -607,6 +643,8 @@ function buildIsomorphicHybridDns(
     servers,
     rules,
     final: defaultGroup.tags[0],
+    cache_capacity: 8192,
+    optimistic: { enabled: true, timeout: '1h' },
     ...(ipv6 ? {} : { strategy: 'ipv4_only' }),
   };
 }

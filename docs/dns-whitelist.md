@@ -2,7 +2,7 @@
 
 [文档首页](../README.md) / DNS 分工与白名单
 
-Mihomo 的路由规则决定连接走向，`nameserver-policy` 决定匹配域名使用的解析器。sing-box（1.14+）模板采用同构混合模式：直连集、`apple_siri_*`、`fakeip_filter` 与非 `A`/`AAAA`（如 `HTTPS` Type 65 / `SVCB`）查询严格命中对应加密 DoH 或 `predefined` 应答（国内默认同时启用阿里 + 腾讯 DoH，海外默认同时启用 Cloudflare + Google DoH，均通过 `evaluate` / `race` / `respond` 并行竞速），其余代理 `A`/`AAAA` 经 `dns_fakeip` 由目标出口远端解析；详见 [sing-box 指南](sing-box.md)。两者需要分别检查；相同域名的解析结果与实际连接出口也可能受 Fake-IP 和客户端环境影响。
+Mihomo 的路由规则决定连接走向，`nameserver-policy` 决定匹配域名使用的解析器。sing-box（1.14+）模板采用同构混合模式并开启 `cache_capacity: 8192` 与 `optimistic`（`1h`）乐观缓存：直连集、`apple_siri_*`、`fakeip_filter` 与 `TXT`/`SRV` 等其他记录类型查询严格命中对应加密 DoH 或 `predefined` 应答（国内默认同时启用阿里 + 腾讯 DoH，海外默认同时启用 Cloudflare + Google DoH，均通过 `evaluate` / `race` / `respond` 并行竞速）；其余可走 Fake-IP 的代理查询中，`A`/`AAAA` 经 `dns_fakeip` 由目标出口远端解析，`HTTPS`（Type 65）/ `SVCB`（Type 64）则在本地短路返回空 `NOERROR`（与 Mihomo Fake-IP 行为一致），避免并发图片/资源请求在代理 DoH 与 H3/ECH 上额外阻塞；详见 [sing-box 指南](sing-box.md)。两者需要分别检查；相同域名的解析结果与实际连接出口也可能受 Fake-IP 和客户端环境影响。
 
 ## 解析器分工
 

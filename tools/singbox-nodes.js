@@ -234,7 +234,11 @@ function prepareOutbounds(rawOutbounds, opts, cache, reservedTags = new Set()) {
         ? 'prefer_ipv6'
         : null;
   if (ipStrategy) {
-    nodes = nodes.map((node) => ({ ...node, domain_resolver: { server: 'dns_cn', strategy: ipStrategy } }));
+    nodes = nodes.map((node) => ({
+      ...node,
+      domain_resolver: { server: 'dns_cn', strategy: ipStrategy },
+      fallback_delay: '150ms',
+    }));
   }
   return nodes;
 }
@@ -357,20 +361,7 @@ function applyOverrides(config, opts) {
   }
 }
 
-function syncQuicBlockRule(config, opts) {
-  const isQuicBlockRule = (rule) =>
-    rule.type === 'logical' &&
-    rule.mode === 'and' &&
-    rule.action === 'reject' &&
-    Array.isArray(rule.rules) &&
-    rule.rules.some((r) => r.network === 'udp') &&
-    rule.rules.some((r) => r.port === 443);
-
-  const existingIndex = config.route.rules.findIndex(isQuicBlockRule);
-  const shouldEnable = opts.blockProxyQuic !== undefined ? opts.blockProxyQuic : existingIndex !== -1;
-  if (existingIndex !== -1) config.route.rules.splice(existingIndex, 1);
-  if (!shouldEnable) return;
-
+function buildProxyQuicBlockRule(config) {
   const bulkMap = {
     'Apple Bulk': 'apple_bulk_direct',
     'Microsoft Bulk': 'microsoft_bulk_direct',
@@ -388,19 +379,125 @@ function syncQuicBlockRule(config, opts) {
       for (const s of rule.rule_set) directRuleSets.add(s);
     }
   }
-
-  const quicRule = {
+  return {
     type: 'logical',
     mode: 'and',
-    rules: [
-      { network: 'udp' },
-      { port: 443 },
-      { type: 'logical', mode: 'or', rules: [{ rule_set: [...directRuleSets] }], invert: true },
-    ],
+    rules: [{ network: 'udp' }, { port: 443 }, { rule_set: [...directRuleSets], invert: true }],
     action: 'reject',
   };
-  const insertAfter = config.route.rules.findIndex((r) => r.port === 853 && r.action === 'reject');
-  config.route.rules.splice(insertAfter !== -1 ? insertAfter + 1 : 0, 0, quicRule);
+}
+
+function findQuicInsertIndex(rules) {
+  const dnsIdx = rules.findIndex((r) => r.protocol === 'dns' && r.action === 'hijack-dns');
+  if (dnsIdx !== -1) return dnsIdx + 1;
+  const sniffIdx = rules.findIndex((r) => r.action === 'sniff');
+  if (sniffIdx !== -1) return sniffIdx + 1;
+  const reject853Idx = rules.findIndex((r) => r.port === 853 && r.action === 'reject');
+  return reject853Idx !== -1 ? reject853Idx + 1 : 0;
+}
+
+function applyNoUdpQuicFallback(config) {
+  const outboundMap = new Map((config.outbounds || []).map((ob) => [ob.tag, ob]));
+  const memo = new Map();
+  const outboundSupportsNonDirectUdp = (tag, visiting = new Set()) => {
+    if (memo.has(tag)) return memo.get(tag);
+    if (tag === 'Direct') return true;
+    const ob = outboundMap.get(tag);
+    if (!ob || visiting.has(tag)) return false;
+    if (ob.type === 'direct') return true;
+    visiting.add(tag);
+    let supported = false;
+    if (ob.type === 'selector') {
+      if (ob.default === 'Direct') {
+        supported = true;
+      } else {
+        supported = (ob.outbounds || [])
+          .filter((member) => member !== 'Direct')
+          .some((member) => outboundSupportsNonDirectUdp(member, visiting));
+      }
+    } else if (ob.type === 'urltest') {
+      supported = (ob.outbounds || []).some((member) => outboundSupportsNonDirectUdp(member, visiting));
+    } else {
+      supported =
+        ob.type !== 'http' && ob.network !== 'tcp' && (!ob.detour || outboundSupportsNonDirectUdp(ob.detour, visiting));
+    }
+    visiting.delete(tag);
+    memo.set(tag, supported);
+    return supported;
+  };
+
+  const isDirectTarget = (tag) => {
+    if (!tag || tag === 'Direct') return true;
+    const ob = outboundMap.get(tag);
+    return ob?.type === 'direct' || (ob?.type === 'selector' && ob.default === 'Direct');
+  };
+
+  const nonDirectTargets = new Set();
+  for (const rule of config.route.rules) {
+    if (rule.outbound && !isDirectTarget(rule.outbound)) nonDirectTargets.add(rule.outbound);
+  }
+  if (config.route?.final && !isDirectTarget(config.route.final)) {
+    nonDirectTargets.add(config.route.final);
+  }
+
+  if (nonDirectTargets.size > 0 && [...nonDirectTargets].every((target) => !outboundSupportsNonDirectUdp(target))) {
+    config.route.rules.splice(findQuicInsertIndex(config.route.rules), 0, buildProxyQuicBlockRule(config));
+    return;
+  }
+
+  const nextRules = [];
+  for (const rule of config.route.rules) {
+    if (
+      rule.outbound &&
+      !isDirectTarget(rule.outbound) &&
+      Array.isArray(rule.rule_set) &&
+      rule.rule_set.length > 0 &&
+      rule.network !== 'tcp' &&
+      !outboundSupportsNonDirectUdp(rule.outbound)
+    ) {
+      const prev = nextRules.at(-1);
+      const alreadyGuarded =
+        prev?.type === 'logical' &&
+        prev.mode === 'and' &&
+        prev.action === 'reject' &&
+        Array.isArray(prev.rules) &&
+        prev.rules.some((sub) => sub.network === 'udp') &&
+        prev.rules.some((sub) => sub.port === 443) &&
+        prev.rules.some(
+          (sub) => Array.isArray(sub.rule_set) && JSON.stringify(sub.rule_set) === JSON.stringify(rule.rule_set),
+        );
+      if (!alreadyGuarded) {
+        nextRules.push({
+          type: 'logical',
+          mode: 'and',
+          rules: [{ network: 'udp' }, { port: 443 }, { rule_set: [...rule.rule_set] }],
+          action: 'reject',
+        });
+      }
+    }
+    nextRules.push(rule);
+  }
+  config.route.rules = nextRules;
+}
+
+function syncQuicBlockRule(config, opts) {
+  const isQuicBlockRule = (rule) =>
+    rule.type === 'logical' &&
+    rule.mode === 'and' &&
+    rule.action === 'reject' &&
+    Array.isArray(rule.rules) &&
+    rule.rules.some((r) => r.network === 'udp') &&
+    rule.rules.some((r) => r.port === 443);
+
+  const existingIndex = config.route.rules.findIndex(isQuicBlockRule);
+  const shouldEnable = opts.blockProxyQuic !== undefined ? opts.blockProxyQuic : existingIndex !== -1;
+  if (existingIndex !== -1) config.route.rules.splice(existingIndex, 1);
+  if (!shouldEnable) {
+    applyNoUdpQuicFallback(config);
+    return;
+  }
+
+  config.route.rules.splice(findQuicInsertIndex(config.route.rules), 0, buildProxyQuicBlockRule(config));
 }
 
 function rewriteDegradedGroup(config, groupTag) {
@@ -455,14 +552,20 @@ function rewriteDegradedGroup(config, groupTag) {
   config.dns.rules = nextDnsRules;
 
   if (degradedRuleSets.size) {
+    const isFakeIpOrHttpsShortCircuit = (rule) =>
+      rule.type === 'logical' &&
+      rule.mode === 'and' &&
+      Array.isArray(rule.rules) &&
+      (rule.server === 'dns_fakeip' ||
+        (rule.action === 'predefined' &&
+          rule.rcode === 'NOERROR' &&
+          rule.rules.some(
+            (sub) =>
+              Array.isArray(sub.query_type) && (sub.query_type.includes('HTTPS') || sub.query_type.includes('SVCB')),
+          )));
     config.dns.rules = config.dns.rules
       .map((rule) => {
-        if (
-          rule.type !== 'logical' ||
-          rule.mode !== 'and' ||
-          rule.server !== 'dns_fakeip' ||
-          !Array.isArray(rule.rules)
-        ) {
+        if (!isFakeIpOrHttpsShortCircuit(rule)) {
           return rule;
         }
         const nextSubRules = [];

@@ -330,7 +330,12 @@ function applyCommonDialFields(outbound, proxy) {
   if (proxy.tfo === true) outbound.tcp_fast_open = true;
   if (proxy.mptcp === true) outbound.tcp_multi_path = true;
   const strategy = IP_STRATEGY_MAP[proxy['ip-version']];
-  if (strategy) outbound.domain_resolver = { server: 'dns_cn', strategy };
+  if (strategy) {
+    outbound.domain_resolver = { server: 'dns_cn', strategy };
+    if (strategy === 'prefer_ipv4' || strategy === 'prefer_ipv6') {
+      outbound.fallback_delay = '150ms';
+    }
+  }
   const { multiplex, error } = buildMultiplex(proxy);
   if (error) return { error };
   if (multiplex) outbound.multiplex = multiplex;

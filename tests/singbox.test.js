@@ -159,6 +159,16 @@ test('buildSingboxTemplate enforces strict encrypted DNS, isomorphic hybrid orde
       assert.notEqual(server.detour, 'direct');
     }
 
+    // DNS cache, optimistic caching, and Direct fallback_delay
+    assert.equal(config.dns.cache_capacity, 8192);
+    assert.deepEqual(config.dns.optimistic, { enabled: true, timeout: '1h' });
+    const directMap = new Map(config.outbounds.filter((o) => o.type === 'direct').map((o) => [o.tag, o]));
+    assert.equal(directMap.get('🇨🇳 Direct | Dual-Stack')?.fallback_delay, undefined);
+    assert.equal(directMap.get('🇨🇳 Direct | IPv4 Prefer')?.fallback_delay, '150ms');
+    assert.equal(directMap.get('🇨🇳 Direct | IPv6 Prefer')?.fallback_delay, '150ms');
+    assert.equal(directMap.get('🇨🇳 Direct | IPv4 Only')?.fallback_delay, undefined);
+    assert.equal(directMap.get('🇨🇳 Direct | IPv6 Only')?.fallback_delay, undefined);
+
     // DNS phase ordering: Phase A -> Phase B -> Phase C -> Phase D
     const dnsRules = config.dns.rules;
     const idxPrivate = findDnsRuleIndex(dnsRules, (r) => r.rule_set?.includes('private'));
@@ -171,6 +181,37 @@ test('buildSingboxTemplate enforces strict encrypted DNS, isomorphic hybrid orde
         r.server === 'dns_fakeip' &&
         r.rules.some((sub) => sub.rule_set?.includes('ai') && !sub.invert),
     );
+    const idxPhaseBHttps = findDnsRuleIndex(
+      dnsRules,
+      (r) =>
+        r.type === 'logical' &&
+        r.action === 'predefined' &&
+        r.rcode === 'NOERROR' &&
+        r.rules.some((sub) => sub.query_type?.includes('HTTPS') && sub.query_type?.includes('SVCB')) &&
+        r.rules.some((sub) => sub.rule_set?.includes('ai') && !sub.invert) &&
+        r.rules.some(
+          (sub) =>
+            sub.invert && sub.rule_set?.includes('fakeip_filter') && sub.rule_set?.includes('apple_siri_domains'),
+        ),
+    );
+    assert.ok(
+      dnsRules.some(
+        (r) =>
+          r.type === 'logical' &&
+          r.server === 'dns_fakeip' &&
+          r.rules.some((sub) => sub.rule_set?.includes('github') && sub.rule_set?.includes('microsoft')),
+      ),
+    );
+    assert.ok(
+      dnsRules.some(
+        (r) =>
+          r.type === 'logical' &&
+          r.action === 'predefined' &&
+          r.rcode === 'NOERROR' &&
+          r.rules.some((sub) => sub.query_type?.includes('HTTPS') && sub.query_type?.includes('SVCB')) &&
+          r.rules.some((sub) => sub.rule_set?.includes('line') && sub.rule_set?.includes('ehentai')),
+      ),
+    );
     const idxAiNonA = findDnsRuleIndex(dnsRules, (r) => r.rule_set?.includes('ai') && r.server === 'dns_ai');
     const idxAppleNonBulk = findDnsRuleIndex(dnsRules, (r) => r.rule_set?.includes('apple') && r.server === 'dns_siri');
     const idxGeoCn = findDnsRuleIndex(dnsRules, (r) => r.rule_set?.includes('geolocation-cn'));
@@ -182,19 +223,41 @@ test('buildSingboxTemplate enforces strict encrypted DNS, isomorphic hybrid orde
       dnsRules,
       (r) => r.type === 'logical' && r.server === 'dns_fakeip' && !r.rules.some((sub) => sub.rule_set && !sub.invert),
     );
+    const idxPhaseDHttps = findDnsRuleIndex(
+      dnsRules,
+      (r) =>
+        r.type === 'logical' &&
+        r.action === 'predefined' &&
+        r.rcode === 'NOERROR' &&
+        r.rules.some((sub) => sub.query_type?.includes('HTTPS') && sub.query_type?.includes('SVCB')) &&
+        !r.rules.some((sub) => sub.rule_set && !sub.invert) &&
+        r.rules.some(
+          (sub) =>
+            sub.invert && sub.rule_set?.includes('fakeip_filter') && sub.rule_set?.includes('apple_siri_domains'),
+        ),
+    );
+    const idxPhaseDDoH = findDnsRuleIndex(
+      dnsRules,
+      (r) => r.rule_set?.includes('geolocation-!cn') && r.server === 'dns_proxy',
+    );
     assert.ok(idxPrivate >= 0 && idxPrivate < idxSiri);
     assert.ok(idxSiri < idxAds);
     assert.ok(idxAds < idxPhaseBFakeip);
-    assert.ok(idxPhaseBFakeip < idxAiNonA);
+    assert.ok(idxPhaseBFakeip < idxPhaseBHttps);
+    assert.ok(idxPhaseBHttps < idxAiNonA);
     assert.ok(idxAiNonA < idxAppleNonBulk);
     assert.ok(idxAppleNonBulk < idxGeoCn);
     assert.ok(idxGeoCn < idxDomesticCn);
     assert.ok(idxDomesticCn < idxPhaseDFakeip);
+    assert.ok(idxPhaseDFakeip < idxPhaseDHttps);
+    assert.ok(idxPhaseDHttps < idxPhaseDDoH);
 
     // Route priority order
     const routeRules = config.route.rules;
-    const rSniff = findRouteRuleIndex(routeRules, (r) => r.action === 'sniff');
+    const rHijack53 = findRouteRuleIndex(routeRules, (r) => r.port === 53 && r.action === 'hijack-dns');
     const rReject853 = findRouteRuleIndex(routeRules, (r) => r.port === 853 && r.action === 'reject');
+    const rSniff = findRouteRuleIndex(routeRules, (r) => r.action === 'sniff');
+    const rHijackProtoDns = findRouteRuleIndex(routeRules, (r) => r.protocol === 'dns' && r.action === 'hijack-dns');
     const rAppleBulk = findRouteRuleIndex(routeRules, (r) => r.rule_set?.includes('apple_bulk_direct'));
     const rAdBlock = findRouteRuleIndex(routeRules, (r) => r.rule_set?.includes('category-ads-all'));
     const rAi = findRouteRuleIndex(routeRules, (r) => r.rule_set?.includes('ai'));
@@ -208,8 +271,16 @@ test('buildSingboxTemplate enforces strict encrypted DNS, isomorphic hybrid orde
       (r) => r.type === 'logical' && r.rules.some((sub) => sub.rule_set?.includes('mcc_ip')),
     );
     const rCnIp = findRouteRuleIndex(routeRules, (r) => r.rule_set?.includes('cn_ip'));
-    assert.ok(rSniff === 0);
-    assert.ok(rReject853 < rAppleBulk && rAppleBulk < rAdBlock && rAdBlock < rAi);
+    assert.equal(rHijack53, 0);
+    assert.equal(rReject853, 1);
+    assert.equal(rSniff, 2);
+    assert.deepEqual(routeRules[rSniff], {
+      action: 'sniff',
+      sniffer: ['http', 'tls', 'quic', 'dns'],
+      timeout: '100ms',
+    });
+    assert.equal(rHijackProtoDns, 3);
+    assert.ok(rHijackProtoDns < rAppleBulk && rAppleBulk < rAdBlock && rAdBlock < rAi);
     assert.ok(rAi < rAppleGen && rAppleGen < rDomesticCdn && rDomesticCdn < rGeoCn);
     assert.ok(rGeoCn < rForeign && rForeign < rAppleIp && rAppleIp < rMccIp && rMccIp < rCnIp);
   }
@@ -312,12 +383,31 @@ test('injectSingboxNodes degrades restricted groups and Auto cleanly on HK-only 
   assert.equal(siriDnsRule.rcode, 'NXDOMAIN');
   assert.equal(siriDnsRule.server, undefined);
 
-  const phaseBFakeip = config.dns.rules.find(
-    (r) => r.type === 'logical' && r.server === 'dns_fakeip' && r.rules.some((sub) => sub.rule_set && !sub.invert),
+  const phaseBFakeipRuleSets = new Set(
+    config.dns.rules
+      .filter(
+        (r) => r.type === 'logical' && r.server === 'dns_fakeip' && r.rules.some((sub) => sub.rule_set && !sub.invert),
+      )
+      .flatMap((r) => r.rules.find((sub) => sub.rule_set && !sub.invert).rule_set),
   );
-  const phaseBRuleSets = new Set(phaseBFakeip.rules.find((sub) => sub.rule_set && !sub.invert).rule_set);
+  const phaseBHttpsRuleSets = new Set(
+    config.dns.rules
+      .filter(
+        (r) =>
+          r.type === 'logical' &&
+          r.action === 'predefined' &&
+          r.rcode === 'NOERROR' &&
+          r.rules.some((sub) => sub.query_type?.includes('HTTPS') && sub.query_type?.includes('SVCB')) &&
+          r.rules.some((sub) => sub.rule_set && !sub.invert),
+      )
+      .flatMap((r) => r.rules.find((sub) => sub.rule_set && !sub.invert).rule_set),
+  );
   for (const degradedSet of ['apple_icloud_content', 'apple', 'ai', 'google', 'tiktok', 'meta']) {
-    assert.ok(!phaseBRuleSets.has(degradedSet), `${degradedSet} must not route to dns_fakeip when degraded`);
+    assert.ok(!phaseBFakeipRuleSets.has(degradedSet), `${degradedSet} must not route to dns_fakeip when degraded`);
+    assert.ok(
+      !phaseBHttpsRuleSets.has(degradedSet),
+      `${degradedSet} must not short-circuit HTTPS/SVCB to NOERROR when degraded`,
+    );
   }
 });
 
@@ -378,11 +468,16 @@ test('injectSingboxNodes applies cross-platform CLI/GUI overrides and Chain Prox
   assert.deepEqual(overridden.inbounds.find((ib) => ib.type === 'tun').address, ['172.19.0.1/30']);
   assert.equal(overridden.inbounds.find((ib) => ib.type === 'mixed').listen, '::');
   assert.equal(overridden.outbounds.find((o) => o.tag === '🇺🇸 US 01').domain_resolver.strategy, 'prefer_ipv4');
-  assert.ok(
-    overridden.route.rules.some(
-      (r) => r.type === 'logical' && r.action === 'reject' && r.rules.some((sub) => sub.network === 'udp'),
-    ),
+  assert.equal(overridden.outbounds.find((o) => o.tag === '🇺🇸 US 01').fallback_delay, '150ms');
+  const quicRuleIndex = overridden.route.rules.findIndex(
+    (r) => r.type === 'logical' && r.action === 'reject' && r.rules.some((sub) => sub.network === 'udp'),
   );
+  const sniffIndex = overridden.route.rules.findIndex((r) => r.action === 'sniff');
+  const hijackDnsIndex = overridden.route.rules.findIndex((r) => r.protocol === 'dns' && r.action === 'hijack-dns');
+  assert.ok(sniffIndex >= 0 && hijackDnsIndex > sniffIndex && quicRuleIndex > hijackDnsIndex);
+  const quicRule = overridden.route.rules[quicRuleIndex];
+  assert.ok(quicRule.rules.some((sub) => Array.isArray(sub.rule_set) && sub.invert === true));
+  assert.ok(!quicRule.rules.some((sub) => sub.mode === 'or'));
   assert.ok(!overridden.route.rules.some((r) => r.rule_set?.includes('geolocation-cn')));
   assert.ok(overridden.dns.rules.some((r) => r.rule_set?.includes('geolocation-cn')));
 });
@@ -834,4 +929,78 @@ test('Clash conversion preserves protocol duration units and rejects unusable ra
   const deprecatedTpl = buildSingboxTemplate();
   deprecatedTpl.inbounds[0].stack = 'mixed';
   assert.throws(() => validateSingboxConfig(deprecatedTpl), /stack/);
+});
+
+test('injectSingboxNodes auto-rejects proxy UDP/443 when outbounds lack UDP support', () => {
+  const isQuicReject = (r) =>
+    r.type === 'logical' &&
+    r.mode === 'and' &&
+    r.action === 'reject' &&
+    Array.isArray(r.rules) &&
+    r.rules.some((sub) => sub.network === 'udp') &&
+    r.rules.some((sub) => sub.port === 443);
+
+  // 1. All-UDP subscription: no UDP/443 reject rules when Block Proxy QUIC is false.
+  const udpCapable = buildSingbox({
+    subscription: {
+      proxies: [
+        { name: 'HK 01', type: 'ss', server: '192.0.2.10', port: 443, cipher: 'aes-128-gcm', password: 'pw' },
+        { name: 'US 01', type: 'ss', server: '192.0.2.11', port: 443, cipher: 'aes-128-gcm', password: 'pw' },
+      ],
+    },
+  }).config;
+  assert.ok(!udpCapable.route.rules.some(isQuicReject));
+
+  // 2. All non-UDP subscription: emits global proxy UDP/443 reject after protocol=dns hijack, exempting cn & bulk-direct.
+  const allTcp = buildSingbox({
+    subscription: {
+      proxies: [
+        {
+          name: 'HK TCP',
+          type: 'ss',
+          server: '192.0.2.10',
+          port: 443,
+          cipher: 'aes-128-gcm',
+          password: 'pw',
+          udp: false,
+        },
+        { name: 'US HTTP', type: 'http', server: '192.0.2.11', port: 8080 },
+      ],
+    },
+  }).config;
+  validateSingboxConfig(allTcp, { strictDns: true });
+  const globalRejectIdx = allTcp.route.rules.findIndex(
+    (r) => isQuicReject(r) && r.rules.some((sub) => sub.invert === true && Array.isArray(sub.rule_set)),
+  );
+  const protoDnsIdx = allTcp.route.rules.findIndex((r) => r.protocol === 'dns' && r.action === 'hijack-dns');
+  assert.ok(protoDnsIdx >= 0 && globalRejectIdx === protoDnsIdx + 1);
+  const exemptSets = new Set(allTcp.route.rules[globalRejectIdx].rules.find((sub) => sub.invert).rule_set);
+  assert.ok(exemptSets.has('cn') && exemptSets.has('apple_bulk_direct') && exemptSets.has('geolocation-cn'));
+
+  // 3. Mixed subscription (HK UDP, US TCP-only): no global reject; targeted reject before restricted US-only groups.
+  const mixedUdp = buildSingbox({
+    subscription: {
+      proxies: [
+        { name: 'HK UDP', type: 'ss', server: '192.0.2.10', port: 443, cipher: 'aes-128-gcm', password: 'pw' },
+        {
+          name: 'US TCP',
+          type: 'ss',
+          server: '192.0.2.11',
+          port: 443,
+          cipher: 'aes-128-gcm',
+          password: 'pw',
+          udp: false,
+        },
+      ],
+    },
+  }).config;
+  validateSingboxConfig(mixedUdp, { strictDns: true });
+  assert.ok(!mixedUdp.route.rules.some((r) => isQuicReject(r) && r.rules.some((sub) => sub.invert === true)));
+  const aiIdx = mixedUdp.route.rules.findIndex((r) => r.outbound === 'AI' && r.rule_set?.includes('ai'));
+  assert.ok(aiIdx > 0);
+  const aiReject = mixedUdp.route.rules[aiIdx - 1];
+  assert.ok(isQuicReject(aiReject));
+  assert.deepEqual(aiReject.rules.find((sub) => Array.isArray(sub.rule_set)).rule_set, ['ai', 'ai_custom']);
+  const ytIdx = mixedUdp.route.rules.findIndex((r) => r.outbound === 'YouTube');
+  assert.ok(!isQuicReject(mixedUdp.route.rules[ytIdx - 1]));
 });

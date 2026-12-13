@@ -226,15 +226,12 @@ test('overlapping DNS sets follow first route even with a proxied bulk default o
     const rule = config.dns.rules.find(matches);
     return rule?.rcode || rule?.server;
   };
-  for (const type of ['A', 'AAAA', 'HTTPS']) {
-    assert.equal(
-      resolve(['apple_bulk_direct', 'apple_icloud_content'], type),
-      type === 'HTTPS' ? 'dns_apple_bulk' : 'dns_fakeip',
-    );
-    assert.equal(
-      resolve(['microsoft_bulk_direct', 'microsoft_cn'], type),
-      type === 'HTTPS' ? 'dns_microsoft_bulk' : 'dns_fakeip',
-    );
+  for (const type of ['A', 'AAAA', 'HTTPS', 'SVCB', 'TXT']) {
+    const expectedBulk = (server) =>
+      type === 'A' || type === 'AAAA' ? 'dns_fakeip' : type === 'HTTPS' || type === 'SVCB' ? 'NOERROR' : server;
+    assert.equal(resolve(['apple_bulk_direct', 'apple_icloud_content'], type), expectedBulk('dns_apple_bulk'));
+    assert.equal(resolve(['microsoft_bulk_direct', 'microsoft_cn'], type), expectedBulk('dns_microsoft_bulk'));
+    assert.equal(resolve(['apple_bulk_direct', 'fakeip_filter'], type), 'dns_apple_bulk');
     assert.equal(resolve(['ai_custom', 'microsoft'], type), 'NXDOMAIN');
     assert.equal(resolve(['apple_proxy_custom', 'httpdns', 'microsoft'], type), 'NXDOMAIN');
   }
@@ -420,6 +417,7 @@ test('real-world Clash node fields, disabled group defaults, and invalid customP
         encryption: 'none',
         xudp: true,
         'disable-sni': true,
+        'ip-version': 'ipv4-prefer',
       },
     ],
   };
@@ -444,6 +442,8 @@ test('real-world Clash node fields, disabled group defaults, and invalid customP
   const vless = config.outbounds.find((o) => o.type === 'vless');
   assert.equal(vless.packet_encoding, 'xudp');
   assert.equal(vless.tls.disable_sni, true);
+  assert.equal(vless.domain_resolver.strategy, 'prefer_ipv4');
+  assert.equal(vless.fallback_delay, '150ms');
 
   assert.throws(
     () =>
