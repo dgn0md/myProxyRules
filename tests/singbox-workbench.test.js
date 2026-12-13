@@ -280,6 +280,7 @@ test('invalid YAML identifies the source and leaves its contents out of the mess
   });
   assert.equal(response.status, 400);
   assert.match(response.body.error, /fixture A/);
+  assert.match(response.body.error, /第 1 行/);
   assert.doesNotMatch(response.body.error, /broken-fixture/);
 });
 
@@ -545,4 +546,52 @@ test('skipUnsupportedNodes skips SHA-256 fingerprint, unsupported protocols, and
   });
   assert.equal(allBad.status, 400);
   assert.ok(allBad.body.issues.some((item) => item.reason.includes('fingerprint')));
+});
+
+test('parseSubscription handles YAML anchors/aliases, multi-doc YAML, malformed unused rules, and safe format diagnostics', async () => {
+  // 1. YAML 1.1 merge keys + >100 aliases
+  const aliasItems = Array.from({ length: 120 }, (_, i) => `  - <<: *base\n    name: US ${i + 1}`).join('\n');
+  const mergedYaml = `x-base: &base\n  type: ss\n  server: 192.0.2.1\n  port: 443\n  cipher: aes-128-gcm\n  password: pw\nproxies:\n${aliasItems}\n`;
+  const merged = parseSubscription(mergedYaml);
+  assert.equal(merged.proxies.length, 120);
+  assert.equal(merged.proxies[119].server, '192.0.2.1');
+
+  // 2. Multi-document YAML with trailing document separator
+  const multiDoc = parseSubscription(
+    'proxies:\n  - name: JP 01\n    type: ss\n    server: 192.0.2.2\n    port: 443\n    cipher: aes-128-gcm\n    password: pw\n---\n',
+  );
+  assert.equal(multiDoc.proxies.length, 1);
+
+  // 3. Valid proxies alongside malformed unused rules section
+  const noisyRules = parseSubscription(
+    'proxies:\n  - name: US 01\n    type: ss\n    server: 192.0.2.3\n    port: 443\n    cipher: aes-128-gcm\n    password: pw\nrules:\n  - DOMAIN,broken,DIRECT,[\n',
+  );
+  assert.equal(noisyRules.proxies.length, 1);
+
+  // 4. HTML response safe error without leaking HTML contents
+  const htmlErr = await requestWorkbench({
+    sources: [
+      {
+        id: 'a',
+        label: '订阅 1',
+        kind: 'file',
+        content: '<!DOCTYPE html><html><title>SecretLoginToken</title></html>',
+      },
+    ],
+  });
+  assert.equal(htmlErr.status, 400);
+  assert.match(htmlErr.body.error, /订阅 1.*网页/);
+  assert.doesNotMatch(htmlErr.body.error, /SecretLoginToken/);
+
+  // 5. Base64 proxy URI list safe error without leaking URI secrets
+  const b64 = Buffer.from('ss://YWVzLTEyOC1nY206c2VjcmV0@192.0.2.9:443#SecretNode\nvmess://abcd').toString('base64');
+  const b64Err = await requestWorkbench({
+    sources: [{ id: 'a', label: '订阅 1', kind: 'file', content: b64 }],
+  });
+  assert.equal(b64Err.status, 400);
+  assert.match(b64Err.body.error, /Base64.*Clash YAML/);
+  assert.doesNotMatch(b64Err.body.error, /SecretNode|192\.0\.2\.9/);
+
+  // 6. Oversized (> 10 MB) safe error
+  assert.throws(() => parseSubscription('a'.repeat(10 * 1024 * 1024 + 1)), /10 MB/);
 });

@@ -14,9 +14,12 @@ const { buildSingbox } = require('./build-singbox');
 const { DEFAULT_DNS_CN, DEFAULT_DNS_FOREIGN } = require('./singbox-dns');
 
 const PORT = 18847;
-const MAX_REQUEST = 12 * 1024 * 1024;
-const MAX_SUBSCRIPTION = 4 * 1024 * 1024;
+const MAX_REQUEST = 24 * 1024 * 1024;
+const MAX_SUBSCRIPTION = 10 * 1024 * 1024;
+const MAX_ALIAS_COUNT = 2000;
 const MAX_REDIRECTS = 5;
+const PROXY_URI_SCHEME_RE = /^(?:ss|ssr|vmess|vless|trojan|hysteria2?|hy2|tuic|anytls|socks5?):\/\//i;
+const RELEVANT_YAML_KEYS = new Set(['proxies', 'outbounds', 'dns', 'hosts']);
 const PUBLIC_DIR = path.join(__dirname, '..', 'Workbench');
 const FILES = {
   '/': ['index.html', 'text/html; charset=utf-8'],
@@ -64,6 +67,13 @@ class FetchError extends Error {
     super(message);
     this.safe = true;
     if (code) this.code = code;
+  }
+}
+
+class SubscriptionParseError extends Error {
+  constructor(message) {
+    super(message);
+    this.safe = true;
   }
 }
 
@@ -469,13 +479,121 @@ async function readBody(request) {
   }
 }
 
+function looksLikeHtml(trimmed) {
+  return /^<(?:!doctype\s+html|html|head|body|title|meta|script|div)\b/i.test(trimmed);
+}
+
+function looksLikeProxyUriList(trimmed) {
+  const sample = trimmed.slice(0, 4096);
+  if (PROXY_URI_SCHEME_RE.test(sample)) return true;
+  const compact = sample.replace(/\s+/g, '');
+  if (compact.length < 16 || !/^[A-Za-z0-9+/=_-]+$/.test(compact)) return false;
+  const normalized = compact.replace(/-/g, '+').replace(/_/g, '/');
+  const aligned = normalized.slice(0, normalized.length - (normalized.length % 4));
+  if (aligned.length < 16) return false;
+  const decoded = Buffer.from(aligned, 'base64').toString('utf8').trimStart();
+  return PROXY_URI_SCHEME_RE.test(decoded);
+}
+
+function extractRelevantYamlSections(cleaned) {
+  const trimmed = cleaned.trimStart();
+  if (trimmed.startsWith('{') || trimmed.startsWith('[')) return '';
+  const blocks = [];
+  let current = null;
+  for (const line of cleaned.split(/\r?\n/)) {
+    if (/^---\s*$/.test(line) || /^\.\.\.\s*$/.test(line)) {
+      if (current) blocks.push(current);
+      current = null;
+      continue;
+    }
+    const topMatch = /^([A-Za-z0-9_.-]+|"[^"]+"|'[^']+')\s*:(?:\s|$)/.exec(line);
+    if (topMatch) {
+      if (current) blocks.push(current);
+      const key = topMatch[1].replace(/^['"]|['"]$/g, '');
+      current = { key, lines: [line] };
+      continue;
+    }
+    if (current) current.lines.push(line);
+  }
+  if (current) blocks.push(current);
+  const kept = blocks.filter(
+    (block) => RELEVANT_YAML_KEYS.has(block.key) || block.lines.some((line) => /(?:^|\s)&\S+/.test(line)),
+  );
+  return kept.map((block) => block.lines.join('\n')).join('\n');
+}
+
+function toJsSafe(document) {
+  try {
+    return document.toJS({ maxAliasCount: MAX_ALIAS_COUNT });
+  } catch (error) {
+    if (/alias/i.test(String(error?.message || ''))) {
+      throw new SubscriptionParseError('包含过多 YAML 别名引用');
+    }
+    throw new SubscriptionParseError('的 YAML 内容无法解析');
+  }
+}
+
 function parseSubscription(text) {
-  if (typeof text !== 'string' || Buffer.byteLength(text, 'utf8') > MAX_SUBSCRIPTION)
-    throw new Error('订阅内容无效或过大');
+  if (typeof text !== 'string') throw new SubscriptionParseError('内容无效');
+  if (Buffer.byteLength(text, 'utf8') > MAX_SUBSCRIPTION) {
+    throw new SubscriptionParseError('体积超过 10 MB 上限');
+  }
   const cleaned = text.replace(/^\uFEFF/, '');
-  const document = YAML.parseDocument(cleaned, { uniqueKeys: false });
-  if (document.errors.length) throw new Error('订阅 YAML 无法解析，请检查文件格式');
-  return document.toJS({ maxAliasCount: 100 });
+  const trimmed = cleaned.trim();
+  if (!trimmed) throw new SubscriptionParseError('返回内容为空');
+  if (looksLikeHtml(trimmed)) {
+    throw new SubscriptionParseError('返回的是网页（可能是登录页、错误页或 Cloudflare 验证），不是 Clash YAML');
+  }
+  if (looksLikeProxyUriList(trimmed)) {
+    throw new SubscriptionParseError(
+      '返回的是 Base64 / 通用节点链接，不是 Clash YAML 格式（请改用 Clash 订阅地址或导入 Clash YAML 文件）',
+    );
+  }
+
+  const lineCounter = new YAML.LineCounter();
+  const parseOpts = { uniqueKeys: false, merge: true, strict: false, lineCounter };
+  const document = YAML.parseDocument(cleaned, parseOpts);
+  let parsed;
+  if (!document.errors.length) {
+    parsed = toJsSafe(document);
+  } else if (document.errors.some((error) => error.code === 'MULTIPLE_DOCS')) {
+    const docs = YAML.parseAllDocuments(cleaned, { uniqueKeys: false, merge: true, strict: false });
+    for (const entry of docs) {
+      if (entry.errors.length) continue;
+      const value = toJsSafe(entry);
+      if (value && typeof value === 'object') {
+        parsed = value;
+        break;
+      }
+    }
+  }
+
+  if (parsed === undefined && document.errors.length) {
+    const extracted = extractRelevantYamlSections(cleaned);
+    if (extracted && extracted !== cleaned && /(?:^|\n)(?:proxies|outbounds)\s*:/m.test(extracted)) {
+      const subDoc = YAML.parseDocument(extracted, { uniqueKeys: false, merge: true, strict: false });
+      if (!subDoc.errors.length) {
+        const value = toJsSafe(subDoc);
+        if (value && typeof value === 'object' && (Array.isArray(value.proxies) || Array.isArray(value.outbounds))) {
+          parsed = value;
+        }
+      }
+    }
+  }
+
+  if (parsed === undefined && document.errors.length) {
+    const firstError = document.errors[0];
+    const line =
+      firstError?.linePos?.[0]?.line || (firstError?.pos ? lineCounter.linePos(firstError.pos[0]).line : null);
+    const code = /^[A-Z0-9_]+$/.test(String(firstError?.code || '')) ? firstError.code : null;
+    const detail = [line ? `第 ${line} 行` : null, code].filter(Boolean).join('：');
+    throw new SubscriptionParseError(detail ? `的 YAML 语法无效（${detail}）` : '的 YAML 语法无效');
+  }
+
+  if (!parsed || typeof parsed !== 'object') {
+    throw new SubscriptionParseError('内容不是有效的 Clash YAML 或 sing-box JSON 对象');
+  }
+  return parsed;
 }
 
 function createWorkbenchHandler({ fetcher = fetchSubscription } = {}) {
@@ -541,8 +659,12 @@ function createWorkbenchHandler({ fetcher = fetchSubscription } = {}) {
         }
         try {
           sources.push({ id: source.id, label: source.label, subscription: parseSubscription(text) });
-        } catch {
-          throw new Error(`订阅「${String(source.label || '未命名').slice(0, 80)}」的 YAML 内容无效或过大`);
+        } catch (error) {
+          const label = String(source.label || '未命名').slice(0, 80);
+          if (error instanceof SubscriptionParseError && error.safe) {
+            throw new Error(`订阅「${label}」${error.message}`);
+          }
+          throw new Error(`订阅「${label}」的 YAML 内容无效或过大`);
         }
       }
       const settings = {
@@ -586,6 +708,7 @@ if (require.main === module) {
 
 module.exports = {
   FetchError,
+  SubscriptionParseError,
   createWorkbenchHandler,
   createWorkbenchServer,
   detectSystemProxy,

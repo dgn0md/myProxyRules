@@ -430,7 +430,7 @@
         if (source.kind === 'file') {
           const file = files.get(source.id);
           if (!file) throw new Error(`请重新选择「${source.label}」的订阅文件`);
-          if (file.size > 4 * 1024 * 1024) throw new Error(`「${source.label}」的订阅文件过大`);
+          if (file.size > 10 * 1024 * 1024) throw new Error(`「${source.label}」的订阅文件超过 10 MB 上限`);
           sources.push({ id: source.id, label: source.label, kind: 'file', content: await file.text() });
         } else {
           if (!source.url?.trim()) throw new Error(`请填写「${source.label}」的订阅地址`);
