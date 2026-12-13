@@ -6,6 +6,15 @@ const { privateOutputPath, writePrivateOutput } = require('./private-output');
 const net = require('node:net');
 const { load: loadMihomoApi, applySettings, readYaml } = require('./build');
 const { convertClashProxy, isClashProxy } = require('./clash-to-singbox');
+const {
+  DEFAULT_DNS_CN,
+  DEFAULT_DNS_FOREIGN,
+  DNS_CN_SERVERS,
+  DNS_FOREIGN_SERVERS,
+  buildDnsServerGroup,
+  emitDnsServerRules,
+  normalizeDnsProviders,
+} = require('./singbox-dns');
 
 const ROOT = path.resolve(__dirname, '..');
 const DEFAULT_OUTPUT = path.join(ROOT, 'Config/singboxTemplate.json');
@@ -17,16 +26,6 @@ const SUKKA_DOMESTIC_CDN_URL = 'https://ruleset.skk.moe/sing-box/non_ip/domestic
 const TEMPLATE_PLACEHOLDER = '__TEMPLATE_PLACEHOLDER__';
 
 const PCDN_BLOCKED_SUFFIXES = ['mcdn.bilivideo.com', 'mcdn.bilivideo.cn', 'edge.mountaintoys.cn', 'h2.smtcdns.net'];
-
-const DNS_CN_SERVERS = {
-  ali: { server: '223.5.5.5', server_name: 'dns.alidns.com' },
-  tencent: { server: '1.12.12.12', server_name: 'doh.pub' },
-};
-
-const DNS_FOREIGN_SERVERS = {
-  cloudflare: { server: '1.1.1.1', server_name: 'cloudflare-dns.com' },
-  google: { server: '8.8.8.8', server_name: 'dns.google' },
-};
 
 function groupDnsTag(groupName) {
   const slug = groupName
@@ -462,11 +461,14 @@ function collectSingboxRoutes(api, options, active) {
   return rules;
 }
 
-function buildIsomorphicHybridDns(api, options, active, { dnsCn = 'ali', dnsForeign = 'cloudflare' } = {}) {
-  const cnSpec = DNS_CN_SERVERS[dnsCn];
-  if (!cnSpec) throw new Error(`未知国内 DoH 提供商：${dnsCn}`);
-  const foreignSpec = DNS_FOREIGN_SERVERS[dnsForeign];
-  if (!foreignSpec) throw new Error(`未知海外 DoH 提供商：${dnsForeign}`);
+function buildIsomorphicHybridDns(
+  api,
+  options,
+  active,
+  { dnsCn = DEFAULT_DNS_CN, dnsForeign = DEFAULT_DNS_FOREIGN } = {},
+) {
+  const cnProviders = normalizeDnsProviders(dnsCn, DNS_CN_SERVERS, DEFAULT_DNS_CN, '国内 DoH');
+  const foreignProviders = normalizeDnsProviders(dnsForeign, DNS_FOREIGN_SERVERS, DEFAULT_DNS_FOREIGN, '海外 DoH');
 
   const enabled = new Set(active);
   const ipv6 = options.IPv6;
@@ -478,37 +480,42 @@ function buildIsomorphicHybridDns(api, options, active, { dnsCn = 'ali', dnsFore
   const appleBulkEnabled = enabled.has(appleBulkSpec);
   const defaultDnsDetour = options[api.autoGroup] ? api.autoGroup : 'Proxy';
 
-  const makeHttpsServer = (tag, spec, detour = undefined) => ({
-    tag,
-    type: 'https',
-    server: spec.server,
-    path: '/dns-query',
-    tls: { enabled: true, server_name: spec.server_name },
-    ...(detour ? { detour } : {}),
-  });
+  const cnGroup = buildDnsServerGroup('dns_cn', cnProviders, DNS_CN_SERVERS);
+  const defaultGroup = buildDnsServerGroup('dns_default', foreignProviders, DNS_FOREIGN_SERVERS, defaultDnsDetour);
+  const proxyGroup = buildDnsServerGroup('dns_proxy', foreignProviders, DNS_FOREIGN_SERVERS, 'Proxy');
+  const siriGroup = buildDnsServerGroup('dns_siri', foreignProviders, DNS_FOREIGN_SERVERS, api.siriGroup);
 
   const servers = [
-    makeHttpsServer('dns_cn', cnSpec),
+    ...cnGroup.servers,
     {
       tag: 'dns_fakeip',
       type: 'fakeip',
       inet4_range: '198.18.0.0/15',
       ...(ipv6 ? { inet6_range: '2001:2::/48' } : {}),
     },
-    makeHttpsServer('dns_default', foreignSpec, defaultDnsDetour),
-    makeHttpsServer('dns_proxy', foreignSpec, 'Proxy'),
-    makeHttpsServer('dns_siri', foreignSpec, api.siriGroup),
+    ...defaultGroup.servers,
+    ...proxyGroup.servers,
+    ...siriGroup.servers,
   ];
 
   const serverTags = new Set(servers.map((s) => s.tag));
-  const addGroupServer = (groupName) => {
-    const tag = groupDnsTag(groupName);
-    if (!serverTags.has(tag)) {
-      serverTags.add(tag);
-      servers.push(makeHttpsServer(tag, foreignSpec, groupName));
+  const groupTagLists = new Map();
+  const addGroupServers = (groupName) => {
+    if (groupTagLists.has(groupName)) return groupTagLists.get(groupName);
+    const baseTag = groupDnsTag(groupName);
+    const built = buildDnsServerGroup(baseTag, foreignProviders, DNS_FOREIGN_SERVERS, groupName);
+    for (const server of built.servers) {
+      if (!serverTags.has(server.tag)) {
+        serverTags.add(server.tag);
+        servers.push(server);
+      }
     }
-    return tag;
+    groupTagLists.set(groupName, built.tags);
+    return built.tags;
   };
+
+  let evalSeq = 0;
+  const nextEvalId = () => evalSeq++;
 
   const rules = [
     { rule_set: ['private'], action: 'predefined', rcode: 'NOERROR' },
@@ -524,24 +531,30 @@ function buildIsomorphicHybridDns(api, options, active, { dnsCn = 'ali', dnsFore
     { query_type: ['A', 'AAAA'] },
     { rule_set: ['fakeip_filter', 'apple_siri_domains', ...(siriEnabled ? ['apple_siri_regex'] : [])], invert: true },
   ];
-  const addHybridRule = (sets, server) => {
-    rules.push(
-      { type: 'logical', mode: 'and', rules: [{ rule_set: sets }, ...fakeIpConditions], server: 'dns_fakeip' },
-      { rule_set: sets, server },
-    );
+  const addHybridRule = (sets, targetTags) => {
+    rules.push({
+      type: 'logical',
+      mode: 'and',
+      rules: [{ rule_set: sets }, ...fakeIpConditions],
+      server: 'dns_fakeip',
+    });
+    emitDnsServerRules(rules, { rule_set: sets }, targetTags, nextEvalId);
   };
   const addBulkRule = (spec) => {
-    if (spec.first === 'Direct') rules.push({ rule_set: [spec.bulkProvider], server: 'dns_cn' });
-    else addHybridRule([spec.bulkProvider], addGroupServer(spec.name));
+    if (spec.first === 'Direct') {
+      emitDnsServerRules(rules, { rule_set: [spec.bulkProvider] }, cnGroup.tags, nextEvalId);
+    } else {
+      addHybridRule([spec.bulkProvider], addGroupServers(spec.name));
+    }
   };
 
   if (appleBulkEnabled) addBulkRule(appleBulkSpec);
   if (siriEnabled) {
-    rules.push({ rule_set: ['apple_siri_domains', 'apple_siri_regex'], server: 'dns_siri' });
-    addHybridRule(['apple_icloud_content'], 'dns_siri');
+    emitDnsServerRules(rules, { rule_set: ['apple_siri_domains', 'apple_siri_regex'] }, siriGroup.tags, nextEvalId);
+    addHybridRule(['apple_icloud_content'], siriGroup.tags);
   }
   if (enabled.has(api.appleSpecs[2])) {
-    addHybridRule(Object.keys(api.appleSpecs[2].earlyDomains), 'dns_siri');
+    addHybridRule(Object.keys(api.appleSpecs[2].earlyDomains), siriGroup.tags);
   }
   if (adBlockEnabled) {
     rules.push({ rule_set: ['category-ads-all', 'httpdns'], action: 'predefined', rcode: 'NXDOMAIN' });
@@ -550,25 +563,34 @@ function buildIsomorphicHybridDns(api, options, active, { dnsCn = 'ali', dnsFore
     if (enabled.has(spec)) addBulkRule(spec);
   }
   if (domestic) {
-    rules.push({ rule_set: ['synology', 'nvidia_cn', 'microsoft_cn', 'domestic_custom_domains'], server: 'dns_cn' });
+    emitDnsServerRules(
+      rules,
+      { rule_set: ['synology', 'nvidia_cn', 'microsoft_cn', 'domestic_custom_domains'] },
+      cnGroup.tags,
+      nextEvalId,
+    );
   }
   for (const spec of api.serviceSpecs) {
     if (!enabled.has(spec) || spec.members === 'block') continue;
     const sets = Object.keys(spec.domains || {});
-    if (sets.length) addHybridRule(sets, spec.localDns ? 'dns_cn' : addGroupServer(spec.name));
+    if (sets.length) addHybridRule(sets, spec.localDns ? cnGroup.tags : addGroupServers(spec.name));
   }
-  addHybridRule(Object.keys(api.appleGeneralProviders), 'dns_siri');
+  addHybridRule(Object.keys(api.appleGeneralProviders), siriGroup.tags);
 
   // Phase C: domestic fallback sets (real domestic IP, never Fake-IP).
-  rules.push({ rule_set: ['dns_domestic_cdn'], server: 'dns_cn' });
-  rules.push({ rule_set: ['geolocation-cn'], server: 'dns_cn' });
+  emitDnsServerRules(rules, { rule_set: ['dns_domestic_cdn'] }, cnGroup.tags, nextEvalId);
+  emitDnsServerRules(rules, { rule_set: ['geolocation-cn'] }, cnGroup.tags, nextEvalId);
   if (domestic) {
-    rules.push({
-      type: 'logical',
-      mode: 'and',
-      rules: [{ rule_set: ['cn'] }, { rule_set: ['category-cn-expat', 'geolocation-!cn'], invert: true }],
-      server: 'dns_cn',
-    });
+    emitDnsServerRules(
+      rules,
+      {
+        type: 'logical',
+        mode: 'and',
+        rules: [{ rule_set: ['cn'] }, { rule_set: ['category-cn-expat', 'geolocation-!cn'], invert: true }],
+      },
+      cnGroup.tags,
+      nextEvalId,
+    );
   }
 
   // Phase D: foreign fallback & remaining queries (A/AAAA -> fakeip unless fakeip_filter; non-A/AAAA -> detour DoH).
@@ -578,12 +600,13 @@ function buildIsomorphicHybridDns(api, options, active, { dnsCn = 'ali', dnsFore
     rules: fakeIpConditions,
     server: 'dns_fakeip',
   });
-  rules.push({ rule_set: ['category-stun', 'geolocation-!cn'], server: 'dns_proxy' });
+  emitDnsServerRules(rules, { rule_set: ['category-stun', 'geolocation-!cn'] }, proxyGroup.tags, nextEvalId);
+  emitDnsServerRules(rules, {}, defaultGroup.tags, nextEvalId, { isFinal: true });
 
   return {
     servers,
     rules,
-    final: 'dns_default',
+    final: defaultGroup.tags[0],
     ...(ipv6 ? {} : { strategy: 'ipv4_only' }),
   };
 }
@@ -660,12 +683,21 @@ function validateSingboxConfig(config, { strictDns = true } = {}) {
       throw new Error(`rule_set ${ruleSet.tag} 使用了 sing-box 1.14+ 已废弃字段 download_detour`);
     }
   }
+  const evalTags = new Set();
   for (const dnsRule of config.dns?.rules || []) {
     if (dnsRule.strategy !== undefined) {
       throw new Error('dns.rules[].strategy 在 sing-box 1.14+ 已废弃');
     }
     if (dnsRule.rule_set_ip_cidr_accept_empty !== undefined) {
       throw new Error('dns.rules[].rule_set_ip_cidr_accept_empty 在 sing-box 1.14+ 已废弃');
+    }
+    if (dnsRule.action === 'evaluate') {
+      if (!dnsRule.tag) throw new Error('dns.rules evaluate 规则缺少 tag');
+      if (evalTags.has(dnsRule.tag)) throw new Error(`dns.rules evaluate tag 重复：${dnsRule.tag}`);
+      evalTags.add(dnsRule.tag);
+    }
+    if (typeof dnsRule.match_response === 'string' && !evalTags.has(dnsRule.match_response)) {
+      throw new Error(`dns.rules match_response 引用了未定义的 evaluate tag：${dnsRule.match_response}`);
     }
   }
   const httpClientTags = new Set();
@@ -763,8 +795,8 @@ function buildSingboxTemplate({
   settings = {},
   cdn = false,
   mixedPort = null,
-  dnsCn = 'ali',
-  dnsForeign = 'cloudflare',
+  dnsCn = DEFAULT_DNS_CN,
+  dnsForeign = DEFAULT_DNS_FOREIGN,
 } = {}) {
   const api = loadMihomoApi();
   applySettings(api, settings);
@@ -846,8 +878,8 @@ function buildSingbox({
   subscription = null,
   cdn = false,
   mixedPort = null,
-  dnsCn = 'ali',
-  dnsForeign = 'cloudflare',
+  dnsCn = DEFAULT_DNS_CN,
+  dnsForeign = DEFAULT_DNS_FOREIGN,
   sources = null,
 } = {}) {
   const template = buildSingboxTemplate({ settings, cdn, mixedPort, dnsCn, dnsForeign });
@@ -875,8 +907,23 @@ function buildSingbox({
     rawNodes = Array.isArray(subscription) ? subscription : subscription.outbounds || [];
   }
 
+  const SKIPPED_CUSTOM_TYPES = new Set(['direct', 'block', 'dns', 'selector', 'urltest']);
   const customOutbounds = (settings.customProxies || []).map((entry) => {
-    if (!isClashProxy(entry)) return entry;
+    if (!entry || typeof entry !== 'object' || Array.isArray(entry)) {
+      const error = new Error('自定义节点格式无效');
+      error.issues = [{ source: '自定义节点', reason: '节点条目必须是对象', node: entry }];
+      throw error;
+    }
+    if (!isClashProxy(entry)) {
+      const tag = entry.tag ?? entry.name;
+      const type = String(entry.type || '').toLowerCase();
+      if (typeof tag !== 'string' || !tag.trim() || !type || SKIPPED_CUSTOM_TYPES.has(type)) {
+        const error = new Error('自定义节点包含无效节点条目');
+        error.issues = [{ source: '自定义节点', reason: '节点缺少有效 tag/name 或 type', node: entry }];
+        throw error;
+      }
+      return entry;
+    }
     const unsupported = unsupportedField(entry);
     if (unsupported) {
       const error = new Error('自定义节点包含无法转换的字段');
@@ -909,9 +956,13 @@ function buildSingbox({
     defaultOutbounds: settings.groupDefaults || {},
   };
   let config = injectSingboxNodes(template, rawNodes, injectOptions);
+  const activeGroupNames = new Set(
+    api.displayOrder.filter((spec) => opts[spec.option ?? spec.name]).map((spec) => spec.name),
+  );
   const warnings = [];
   const actualDefaults = { ...(settings.groupDefaults || {}) };
   for (const [group, requested] of Object.entries(settings.groupDefaults || {})) {
+    if (!activeGroupNames.has(group)) continue;
     const selected = config.outbounds.find((outbound) => outbound.tag === group)?.default;
     if (selected !== requested) {
       warnings.push({ group, requested, selected: selected || null });
@@ -973,8 +1024,8 @@ function cli(args) {
     subscription,
     cdn: Boolean(flags.cdn),
     mixedPort: flags.mixedPort ?? null,
-    dnsCn: flags.dnsCn || 'ali',
-    dnsForeign: flags.dnsForeign || 'cloudflare',
+    dnsCn: flags.dnsCn || DEFAULT_DNS_CN,
+    dnsForeign: flags.dnsForeign || DEFAULT_DNS_FOREIGN,
   });
 
   if (flags.check) {

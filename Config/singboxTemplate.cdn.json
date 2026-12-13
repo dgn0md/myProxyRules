@@ -28,6 +28,16 @@
         }
       },
       {
+        "tag": "dns_cn_tencent",
+        "type": "https",
+        "server": "1.12.12.12",
+        "path": "/dns-query",
+        "tls": {
+          "enabled": true,
+          "server_name": "doh.pub"
+        }
+      },
+      {
         "tag": "dns_fakeip",
         "type": "fakeip",
         "inet4_range": "198.18.0.0/15",
@@ -45,6 +55,17 @@
         "detour": "Auto (ex CN&HK)"
       },
       {
+        "tag": "dns_default_google",
+        "type": "https",
+        "server": "8.8.8.8",
+        "path": "/dns-query",
+        "tls": {
+          "enabled": true,
+          "server_name": "dns.google"
+        },
+        "detour": "Auto (ex CN&HK)"
+      },
+      {
         "tag": "dns_proxy",
         "type": "https",
         "server": "1.1.1.1",
@@ -52,6 +73,17 @@
         "tls": {
           "enabled": true,
           "server_name": "cloudflare-dns.com"
+        },
+        "detour": "Proxy"
+      },
+      {
+        "tag": "dns_proxy_google",
+        "type": "https",
+        "server": "8.8.8.8",
+        "path": "/dns-query",
+        "tls": {
+          "enabled": true,
+          "server_name": "dns.google"
         },
         "detour": "Proxy"
       },
@@ -67,6 +99,17 @@
         "detour": "Siri AI"
       },
       {
+        "tag": "dns_siri_google",
+        "type": "https",
+        "server": "8.8.8.8",
+        "path": "/dns-query",
+        "tls": {
+          "enabled": true,
+          "server_name": "dns.google"
+        },
+        "detour": "Siri AI"
+      },
+      {
         "tag": "dns_youtube",
         "type": "https",
         "server": "1.1.1.1",
@@ -74,6 +117,17 @@
         "tls": {
           "enabled": true,
           "server_name": "cloudflare-dns.com"
+        },
+        "detour": "YouTube"
+      },
+      {
+        "tag": "dns_youtube_google",
+        "type": "https",
+        "server": "8.8.8.8",
+        "path": "/dns-query",
+        "tls": {
+          "enabled": true,
+          "server_name": "dns.google"
         },
         "detour": "YouTube"
       },
@@ -89,6 +143,17 @@
         "detour": "AI"
       },
       {
+        "tag": "dns_ai_google",
+        "type": "https",
+        "server": "8.8.8.8",
+        "path": "/dns-query",
+        "tls": {
+          "enabled": true,
+          "server_name": "dns.google"
+        },
+        "detour": "AI"
+      },
+      {
         "tag": "dns_google",
         "type": "https",
         "server": "1.1.1.1",
@@ -96,6 +161,17 @@
         "tls": {
           "enabled": true,
           "server_name": "cloudflare-dns.com"
+        },
+        "detour": "Google"
+      },
+      {
+        "tag": "dns_google_google",
+        "type": "https",
+        "server": "8.8.8.8",
+        "path": "/dns-query",
+        "tls": {
+          "enabled": true,
+          "server_name": "dns.google"
         },
         "detour": "Google"
       },
@@ -111,6 +187,17 @@
         "detour": "GitHub"
       },
       {
+        "tag": "dns_github_google",
+        "type": "https",
+        "server": "8.8.8.8",
+        "path": "/dns-query",
+        "tls": {
+          "enabled": true,
+          "server_name": "dns.google"
+        },
+        "detour": "GitHub"
+      },
+      {
         "tag": "dns_telegram",
         "type": "https",
         "server": "1.1.1.1",
@@ -118,6 +205,17 @@
         "tls": {
           "enabled": true,
           "server_name": "cloudflare-dns.com"
+        },
+        "detour": "Telegram"
+      },
+      {
+        "tag": "dns_telegram_google",
+        "type": "https",
+        "server": "8.8.8.8",
+        "path": "/dns-query",
+        "tls": {
+          "enabled": true,
+          "server_name": "dns.google"
         },
         "detour": "Telegram"
       },
@@ -133,6 +231,17 @@
         "detour": "Game Services"
       },
       {
+        "tag": "dns_game_services_google",
+        "type": "https",
+        "server": "8.8.8.8",
+        "path": "/dns-query",
+        "tls": {
+          "enabled": true,
+          "server_name": "dns.google"
+        },
+        "detour": "Game Services"
+      },
+      {
         "tag": "dns_tiktok",
         "type": "https",
         "server": "1.1.1.1",
@@ -140,6 +249,17 @@
         "tls": {
           "enabled": true,
           "server_name": "cloudflare-dns.com"
+        },
+        "detour": "TikTok"
+      },
+      {
+        "tag": "dns_tiktok_google",
+        "type": "https",
+        "server": "8.8.8.8",
+        "path": "/dns-query",
+        "tls": {
+          "enabled": true,
+          "server_name": "dns.google"
         },
         "detour": "TikTok"
       },
@@ -155,6 +275,17 @@
         "detour": "X (Twitter)"
       },
       {
+        "tag": "dns_x_twitter_google",
+        "type": "https",
+        "server": "8.8.8.8",
+        "path": "/dns-query",
+        "tls": {
+          "enabled": true,
+          "server_name": "dns.google"
+        },
+        "detour": "X (Twitter)"
+      },
+      {
         "tag": "dns_meta",
         "type": "https",
         "server": "1.1.1.1",
@@ -162,6 +293,17 @@
         "tls": {
           "enabled": true,
           "server_name": "cloudflare-dns.com"
+        },
+        "detour": "Meta"
+      },
+      {
+        "tag": "dns_meta_google",
+        "type": "https",
+        "server": "8.8.8.8",
+        "path": "/dns-query",
+        "tls": {
+          "enabled": true,
+          "server_name": "dns.google"
         },
         "detour": "Meta"
       },
@@ -177,6 +319,17 @@
         "detour": "Line"
       },
       {
+        "tag": "dns_line_google",
+        "type": "https",
+        "server": "8.8.8.8",
+        "path": "/dns-query",
+        "tls": {
+          "enabled": true,
+          "server_name": "dns.google"
+        },
+        "detour": "Line"
+      },
+      {
         "tag": "dns_netflix",
         "type": "https",
         "server": "1.1.1.1",
@@ -184,6 +337,17 @@
         "tls": {
           "enabled": true,
           "server_name": "cloudflare-dns.com"
+        },
+        "detour": "Netflix"
+      },
+      {
+        "tag": "dns_netflix_google",
+        "type": "https",
+        "server": "8.8.8.8",
+        "path": "/dns-query",
+        "tls": {
+          "enabled": true,
+          "server_name": "dns.google"
         },
         "detour": "Netflix"
       },
@@ -199,6 +363,17 @@
         "detour": "Emby"
       },
       {
+        "tag": "dns_emby_google",
+        "type": "https",
+        "server": "8.8.8.8",
+        "path": "/dns-query",
+        "tls": {
+          "enabled": true,
+          "server_name": "dns.google"
+        },
+        "detour": "Emby"
+      },
+      {
         "tag": "dns_pikpak",
         "type": "https",
         "server": "1.1.1.1",
@@ -206,6 +381,17 @@
         "tls": {
           "enabled": true,
           "server_name": "cloudflare-dns.com"
+        },
+        "detour": "PikPak"
+      },
+      {
+        "tag": "dns_pikpak_google",
+        "type": "https",
+        "server": "8.8.8.8",
+        "path": "/dns-query",
+        "tls": {
+          "enabled": true,
+          "server_name": "dns.google"
         },
         "detour": "PikPak"
       },
@@ -221,6 +407,17 @@
         "detour": "BT/PT"
       },
       {
+        "tag": "dns_bt_pt_google",
+        "type": "https",
+        "server": "8.8.8.8",
+        "path": "/dns-query",
+        "tls": {
+          "enabled": true,
+          "server_name": "dns.google"
+        },
+        "detour": "BT/PT"
+      },
+      {
         "tag": "dns_spotify",
         "type": "https",
         "server": "1.1.1.1",
@@ -228,6 +425,17 @@
         "tls": {
           "enabled": true,
           "server_name": "cloudflare-dns.com"
+        },
+        "detour": "Spotify"
+      },
+      {
+        "tag": "dns_spotify_google",
+        "type": "https",
+        "server": "8.8.8.8",
+        "path": "/dns-query",
+        "tls": {
+          "enabled": true,
+          "server_name": "dns.google"
         },
         "detour": "Spotify"
       },
@@ -243,6 +451,17 @@
         "detour": "Crypto"
       },
       {
+        "tag": "dns_crypto_google",
+        "type": "https",
+        "server": "8.8.8.8",
+        "path": "/dns-query",
+        "tls": {
+          "enabled": true,
+          "server_name": "dns.google"
+        },
+        "detour": "Crypto"
+      },
+      {
         "tag": "dns_paypal",
         "type": "https",
         "server": "1.1.1.1",
@@ -250,6 +469,17 @@
         "tls": {
           "enabled": true,
           "server_name": "cloudflare-dns.com"
+        },
+        "detour": "PayPal"
+      },
+      {
+        "tag": "dns_paypal_google",
+        "type": "https",
+        "server": "8.8.8.8",
+        "path": "/dns-query",
+        "tls": {
+          "enabled": true,
+          "server_name": "dns.google"
         },
         "detour": "PayPal"
       },
@@ -265,6 +495,17 @@
         "detour": "Patreon"
       },
       {
+        "tag": "dns_patreon_google",
+        "type": "https",
+        "server": "8.8.8.8",
+        "path": "/dns-query",
+        "tls": {
+          "enabled": true,
+          "server_name": "dns.google"
+        },
+        "detour": "Patreon"
+      },
+      {
         "tag": "dns_ehentai",
         "type": "https",
         "server": "1.1.1.1",
@@ -272,6 +513,17 @@
         "tls": {
           "enabled": true,
           "server_name": "cloudflare-dns.com"
+        },
+        "detour": "EHentai"
+      },
+      {
+        "tag": "dns_ehentai_google",
+        "type": "https",
+        "server": "8.8.8.8",
+        "path": "/dns-query",
+        "tls": {
+          "enabled": true,
+          "server_name": "dns.google"
         },
         "detour": "EHentai"
       }
@@ -305,14 +557,90 @@
         "rule_set": [
           "apple_bulk_direct"
         ],
-        "server": "dns_cn"
+        "action": "evaluate",
+        "server": "dns_cn",
+        "tag": "eval_0_0"
+      },
+      {
+        "rule_set": [
+          "apple_bulk_direct"
+        ],
+        "action": "evaluate",
+        "server": "dns_cn_tencent",
+        "tag": "eval_0_1"
+      },
+      {
+        "match_response": "eval_0_0",
+        "response_rcode": "NOERROR",
+        "action": "respond",
+        "race": true
+      },
+      {
+        "match_response": "eval_0_1",
+        "response_rcode": "NOERROR",
+        "action": "respond",
+        "race": true
+      },
+      {
+        "match_response": "eval_0_0",
+        "action": "respond"
+      },
+      {
+        "match_response": "eval_0_1",
+        "action": "respond"
+      },
+      {
+        "rule_set": [
+          "apple_bulk_direct"
+        ],
+        "action": "predefined",
+        "rcode": "SERVFAIL"
       },
       {
         "rule_set": [
           "apple_siri_domains",
           "apple_siri_regex"
         ],
-        "server": "dns_siri"
+        "action": "evaluate",
+        "server": "dns_siri",
+        "tag": "eval_1_0"
+      },
+      {
+        "rule_set": [
+          "apple_siri_domains",
+          "apple_siri_regex"
+        ],
+        "action": "evaluate",
+        "server": "dns_siri_google",
+        "tag": "eval_1_1"
+      },
+      {
+        "match_response": "eval_1_0",
+        "response_rcode": "NOERROR",
+        "action": "respond",
+        "race": true
+      },
+      {
+        "match_response": "eval_1_1",
+        "response_rcode": "NOERROR",
+        "action": "respond",
+        "race": true
+      },
+      {
+        "match_response": "eval_1_0",
+        "action": "respond"
+      },
+      {
+        "match_response": "eval_1_1",
+        "action": "respond"
+      },
+      {
+        "rule_set": [
+          "apple_siri_domains",
+          "apple_siri_regex"
+        ],
+        "action": "predefined",
+        "rcode": "SERVFAIL"
       },
       {
         "type": "logical",
@@ -344,7 +672,44 @@
         "rule_set": [
           "apple_icloud_content"
         ],
-        "server": "dns_siri"
+        "action": "evaluate",
+        "server": "dns_siri",
+        "tag": "eval_2_0"
+      },
+      {
+        "rule_set": [
+          "apple_icloud_content"
+        ],
+        "action": "evaluate",
+        "server": "dns_siri_google",
+        "tag": "eval_2_1"
+      },
+      {
+        "match_response": "eval_2_0",
+        "response_rcode": "NOERROR",
+        "action": "respond",
+        "race": true
+      },
+      {
+        "match_response": "eval_2_1",
+        "response_rcode": "NOERROR",
+        "action": "respond",
+        "race": true
+      },
+      {
+        "match_response": "eval_2_0",
+        "action": "respond"
+      },
+      {
+        "match_response": "eval_2_1",
+        "action": "respond"
+      },
+      {
+        "rule_set": [
+          "apple_icloud_content"
+        ],
+        "action": "predefined",
+        "rcode": "SERVFAIL"
       },
       {
         "type": "logical",
@@ -380,7 +745,48 @@
           "apple_tv",
           "apple_media_regex"
         ],
-        "server": "dns_siri"
+        "action": "evaluate",
+        "server": "dns_siri",
+        "tag": "eval_3_0"
+      },
+      {
+        "rule_set": [
+          "apple_proxy_custom",
+          "apple_tv",
+          "apple_media_regex"
+        ],
+        "action": "evaluate",
+        "server": "dns_siri_google",
+        "tag": "eval_3_1"
+      },
+      {
+        "match_response": "eval_3_0",
+        "response_rcode": "NOERROR",
+        "action": "respond",
+        "race": true
+      },
+      {
+        "match_response": "eval_3_1",
+        "response_rcode": "NOERROR",
+        "action": "respond",
+        "race": true
+      },
+      {
+        "match_response": "eval_3_0",
+        "action": "respond"
+      },
+      {
+        "match_response": "eval_3_1",
+        "action": "respond"
+      },
+      {
+        "rule_set": [
+          "apple_proxy_custom",
+          "apple_tv",
+          "apple_media_regex"
+        ],
+        "action": "predefined",
+        "rcode": "SERVFAIL"
       },
       {
         "rule_set": [
@@ -394,19 +800,130 @@
         "rule_set": [
           "microsoft_bulk_direct"
         ],
-        "server": "dns_cn"
+        "action": "evaluate",
+        "server": "dns_cn",
+        "tag": "eval_4_0"
+      },
+      {
+        "rule_set": [
+          "microsoft_bulk_direct"
+        ],
+        "action": "evaluate",
+        "server": "dns_cn_tencent",
+        "tag": "eval_4_1"
+      },
+      {
+        "match_response": "eval_4_0",
+        "response_rcode": "NOERROR",
+        "action": "respond",
+        "race": true
+      },
+      {
+        "match_response": "eval_4_1",
+        "response_rcode": "NOERROR",
+        "action": "respond",
+        "race": true
+      },
+      {
+        "match_response": "eval_4_0",
+        "action": "respond"
+      },
+      {
+        "match_response": "eval_4_1",
+        "action": "respond"
+      },
+      {
+        "rule_set": [
+          "microsoft_bulk_direct"
+        ],
+        "action": "predefined",
+        "rcode": "SERVFAIL"
       },
       {
         "rule_set": [
           "overseas_games_bulk_direct"
         ],
-        "server": "dns_cn"
+        "action": "evaluate",
+        "server": "dns_cn",
+        "tag": "eval_5_0"
+      },
+      {
+        "rule_set": [
+          "overseas_games_bulk_direct"
+        ],
+        "action": "evaluate",
+        "server": "dns_cn_tencent",
+        "tag": "eval_5_1"
+      },
+      {
+        "match_response": "eval_5_0",
+        "response_rcode": "NOERROR",
+        "action": "respond",
+        "race": true
+      },
+      {
+        "match_response": "eval_5_1",
+        "response_rcode": "NOERROR",
+        "action": "respond",
+        "race": true
+      },
+      {
+        "match_response": "eval_5_0",
+        "action": "respond"
+      },
+      {
+        "match_response": "eval_5_1",
+        "action": "respond"
+      },
+      {
+        "rule_set": [
+          "overseas_games_bulk_direct"
+        ],
+        "action": "predefined",
+        "rcode": "SERVFAIL"
       },
       {
         "rule_set": [
           "pikpak_bulk_direct"
         ],
-        "server": "dns_cn"
+        "action": "evaluate",
+        "server": "dns_cn",
+        "tag": "eval_6_0"
+      },
+      {
+        "rule_set": [
+          "pikpak_bulk_direct"
+        ],
+        "action": "evaluate",
+        "server": "dns_cn_tencent",
+        "tag": "eval_6_1"
+      },
+      {
+        "match_response": "eval_6_0",
+        "response_rcode": "NOERROR",
+        "action": "respond",
+        "race": true
+      },
+      {
+        "match_response": "eval_6_1",
+        "response_rcode": "NOERROR",
+        "action": "respond",
+        "race": true
+      },
+      {
+        "match_response": "eval_6_0",
+        "action": "respond"
+      },
+      {
+        "match_response": "eval_6_1",
+        "action": "respond"
+      },
+      {
+        "rule_set": [
+          "pikpak_bulk_direct"
+        ],
+        "action": "predefined",
+        "rcode": "SERVFAIL"
       },
       {
         "rule_set": [
@@ -415,7 +932,50 @@
           "microsoft_cn",
           "domestic_custom_domains"
         ],
-        "server": "dns_cn"
+        "action": "evaluate",
+        "server": "dns_cn",
+        "tag": "eval_7_0"
+      },
+      {
+        "rule_set": [
+          "synology",
+          "nvidia_cn",
+          "microsoft_cn",
+          "domestic_custom_domains"
+        ],
+        "action": "evaluate",
+        "server": "dns_cn_tencent",
+        "tag": "eval_7_1"
+      },
+      {
+        "match_response": "eval_7_0",
+        "response_rcode": "NOERROR",
+        "action": "respond",
+        "race": true
+      },
+      {
+        "match_response": "eval_7_1",
+        "response_rcode": "NOERROR",
+        "action": "respond",
+        "race": true
+      },
+      {
+        "match_response": "eval_7_0",
+        "action": "respond"
+      },
+      {
+        "match_response": "eval_7_1",
+        "action": "respond"
+      },
+      {
+        "rule_set": [
+          "synology",
+          "nvidia_cn",
+          "microsoft_cn",
+          "domestic_custom_domains"
+        ],
+        "action": "predefined",
+        "rcode": "SERVFAIL"
       },
       {
         "type": "logical",
@@ -449,7 +1009,46 @@
           "googlefcm",
           "googlefcm_device"
         ],
-        "server": "dns_cn"
+        "action": "evaluate",
+        "server": "dns_cn",
+        "tag": "eval_8_0"
+      },
+      {
+        "rule_set": [
+          "googlefcm",
+          "googlefcm_device"
+        ],
+        "action": "evaluate",
+        "server": "dns_cn_tencent",
+        "tag": "eval_8_1"
+      },
+      {
+        "match_response": "eval_8_0",
+        "response_rcode": "NOERROR",
+        "action": "respond",
+        "race": true
+      },
+      {
+        "match_response": "eval_8_1",
+        "response_rcode": "NOERROR",
+        "action": "respond",
+        "race": true
+      },
+      {
+        "match_response": "eval_8_0",
+        "action": "respond"
+      },
+      {
+        "match_response": "eval_8_1",
+        "action": "respond"
+      },
+      {
+        "rule_set": [
+          "googlefcm",
+          "googlefcm_device"
+        ],
+        "action": "predefined",
+        "rcode": "SERVFAIL"
       },
       {
         "type": "logical",
@@ -481,7 +1080,44 @@
         "rule_set": [
           "youtube"
         ],
-        "server": "dns_youtube"
+        "action": "evaluate",
+        "server": "dns_youtube",
+        "tag": "eval_9_0"
+      },
+      {
+        "rule_set": [
+          "youtube"
+        ],
+        "action": "evaluate",
+        "server": "dns_youtube_google",
+        "tag": "eval_9_1"
+      },
+      {
+        "match_response": "eval_9_0",
+        "response_rcode": "NOERROR",
+        "action": "respond",
+        "race": true
+      },
+      {
+        "match_response": "eval_9_1",
+        "response_rcode": "NOERROR",
+        "action": "respond",
+        "race": true
+      },
+      {
+        "match_response": "eval_9_0",
+        "action": "respond"
+      },
+      {
+        "match_response": "eval_9_1",
+        "action": "respond"
+      },
+      {
+        "rule_set": [
+          "youtube"
+        ],
+        "action": "predefined",
+        "rcode": "SERVFAIL"
       },
       {
         "type": "logical",
@@ -515,7 +1151,46 @@
           "ai",
           "ai_custom"
         ],
-        "server": "dns_ai"
+        "action": "evaluate",
+        "server": "dns_ai",
+        "tag": "eval_10_0"
+      },
+      {
+        "rule_set": [
+          "ai",
+          "ai_custom"
+        ],
+        "action": "evaluate",
+        "server": "dns_ai_google",
+        "tag": "eval_10_1"
+      },
+      {
+        "match_response": "eval_10_0",
+        "response_rcode": "NOERROR",
+        "action": "respond",
+        "race": true
+      },
+      {
+        "match_response": "eval_10_1",
+        "response_rcode": "NOERROR",
+        "action": "respond",
+        "race": true
+      },
+      {
+        "match_response": "eval_10_0",
+        "action": "respond"
+      },
+      {
+        "match_response": "eval_10_1",
+        "action": "respond"
+      },
+      {
+        "rule_set": [
+          "ai",
+          "ai_custom"
+        ],
+        "action": "predefined",
+        "rcode": "SERVFAIL"
       },
       {
         "type": "logical",
@@ -547,7 +1222,44 @@
         "rule_set": [
           "google"
         ],
-        "server": "dns_google"
+        "action": "evaluate",
+        "server": "dns_google",
+        "tag": "eval_11_0"
+      },
+      {
+        "rule_set": [
+          "google"
+        ],
+        "action": "evaluate",
+        "server": "dns_google_google",
+        "tag": "eval_11_1"
+      },
+      {
+        "match_response": "eval_11_0",
+        "response_rcode": "NOERROR",
+        "action": "respond",
+        "race": true
+      },
+      {
+        "match_response": "eval_11_1",
+        "response_rcode": "NOERROR",
+        "action": "respond",
+        "race": true
+      },
+      {
+        "match_response": "eval_11_0",
+        "action": "respond"
+      },
+      {
+        "match_response": "eval_11_1",
+        "action": "respond"
+      },
+      {
+        "rule_set": [
+          "google"
+        ],
+        "action": "predefined",
+        "rcode": "SERVFAIL"
       },
       {
         "type": "logical",
@@ -581,7 +1293,46 @@
           "github",
           "github_cdn_regex"
         ],
-        "server": "dns_github"
+        "action": "evaluate",
+        "server": "dns_github",
+        "tag": "eval_12_0"
+      },
+      {
+        "rule_set": [
+          "github",
+          "github_cdn_regex"
+        ],
+        "action": "evaluate",
+        "server": "dns_github_google",
+        "tag": "eval_12_1"
+      },
+      {
+        "match_response": "eval_12_0",
+        "response_rcode": "NOERROR",
+        "action": "respond",
+        "race": true
+      },
+      {
+        "match_response": "eval_12_1",
+        "response_rcode": "NOERROR",
+        "action": "respond",
+        "race": true
+      },
+      {
+        "match_response": "eval_12_0",
+        "action": "respond"
+      },
+      {
+        "match_response": "eval_12_1",
+        "action": "respond"
+      },
+      {
+        "rule_set": [
+          "github",
+          "github_cdn_regex"
+        ],
+        "action": "predefined",
+        "rcode": "SERVFAIL"
       },
       {
         "type": "logical",
@@ -615,7 +1366,46 @@
           "microsoft",
           "microsoft_365"
         ],
-        "server": "dns_cn"
+        "action": "evaluate",
+        "server": "dns_cn",
+        "tag": "eval_13_0"
+      },
+      {
+        "rule_set": [
+          "microsoft",
+          "microsoft_365"
+        ],
+        "action": "evaluate",
+        "server": "dns_cn_tencent",
+        "tag": "eval_13_1"
+      },
+      {
+        "match_response": "eval_13_0",
+        "response_rcode": "NOERROR",
+        "action": "respond",
+        "race": true
+      },
+      {
+        "match_response": "eval_13_1",
+        "response_rcode": "NOERROR",
+        "action": "respond",
+        "race": true
+      },
+      {
+        "match_response": "eval_13_0",
+        "action": "respond"
+      },
+      {
+        "match_response": "eval_13_1",
+        "action": "respond"
+      },
+      {
+        "rule_set": [
+          "microsoft",
+          "microsoft_365"
+        ],
+        "action": "predefined",
+        "rcode": "SERVFAIL"
       },
       {
         "type": "logical",
@@ -649,7 +1439,46 @@
           "telegram",
           "telegram_cdn_regex"
         ],
-        "server": "dns_telegram"
+        "action": "evaluate",
+        "server": "dns_telegram",
+        "tag": "eval_14_0"
+      },
+      {
+        "rule_set": [
+          "telegram",
+          "telegram_cdn_regex"
+        ],
+        "action": "evaluate",
+        "server": "dns_telegram_google",
+        "tag": "eval_14_1"
+      },
+      {
+        "match_response": "eval_14_0",
+        "response_rcode": "NOERROR",
+        "action": "respond",
+        "race": true
+      },
+      {
+        "match_response": "eval_14_1",
+        "response_rcode": "NOERROR",
+        "action": "respond",
+        "race": true
+      },
+      {
+        "match_response": "eval_14_0",
+        "action": "respond"
+      },
+      {
+        "match_response": "eval_14_1",
+        "action": "respond"
+      },
+      {
+        "rule_set": [
+          "telegram",
+          "telegram_cdn_regex"
+        ],
+        "action": "predefined",
+        "rcode": "SERVFAIL"
       },
       {
         "type": "logical",
@@ -683,7 +1512,46 @@
           "overseas_games",
           "overseas_games_cdn_regex"
         ],
-        "server": "dns_game_services"
+        "action": "evaluate",
+        "server": "dns_game_services",
+        "tag": "eval_15_0"
+      },
+      {
+        "rule_set": [
+          "overseas_games",
+          "overseas_games_cdn_regex"
+        ],
+        "action": "evaluate",
+        "server": "dns_game_services_google",
+        "tag": "eval_15_1"
+      },
+      {
+        "match_response": "eval_15_0",
+        "response_rcode": "NOERROR",
+        "action": "respond",
+        "race": true
+      },
+      {
+        "match_response": "eval_15_1",
+        "response_rcode": "NOERROR",
+        "action": "respond",
+        "race": true
+      },
+      {
+        "match_response": "eval_15_0",
+        "action": "respond"
+      },
+      {
+        "match_response": "eval_15_1",
+        "action": "respond"
+      },
+      {
+        "rule_set": [
+          "overseas_games",
+          "overseas_games_cdn_regex"
+        ],
+        "action": "predefined",
+        "rcode": "SERVFAIL"
       },
       {
         "type": "logical",
@@ -717,7 +1585,46 @@
           "tiktok",
           "tiktok_custom"
         ],
-        "server": "dns_tiktok"
+        "action": "evaluate",
+        "server": "dns_tiktok",
+        "tag": "eval_16_0"
+      },
+      {
+        "rule_set": [
+          "tiktok",
+          "tiktok_custom"
+        ],
+        "action": "evaluate",
+        "server": "dns_tiktok_google",
+        "tag": "eval_16_1"
+      },
+      {
+        "match_response": "eval_16_0",
+        "response_rcode": "NOERROR",
+        "action": "respond",
+        "race": true
+      },
+      {
+        "match_response": "eval_16_1",
+        "response_rcode": "NOERROR",
+        "action": "respond",
+        "race": true
+      },
+      {
+        "match_response": "eval_16_0",
+        "action": "respond"
+      },
+      {
+        "match_response": "eval_16_1",
+        "action": "respond"
+      },
+      {
+        "rule_set": [
+          "tiktok",
+          "tiktok_custom"
+        ],
+        "action": "predefined",
+        "rcode": "SERVFAIL"
       },
       {
         "type": "logical",
@@ -751,7 +1658,46 @@
           "twitter",
           "twitter_cdn_regex"
         ],
-        "server": "dns_x_twitter"
+        "action": "evaluate",
+        "server": "dns_x_twitter",
+        "tag": "eval_17_0"
+      },
+      {
+        "rule_set": [
+          "twitter",
+          "twitter_cdn_regex"
+        ],
+        "action": "evaluate",
+        "server": "dns_x_twitter_google",
+        "tag": "eval_17_1"
+      },
+      {
+        "match_response": "eval_17_0",
+        "response_rcode": "NOERROR",
+        "action": "respond",
+        "race": true
+      },
+      {
+        "match_response": "eval_17_1",
+        "response_rcode": "NOERROR",
+        "action": "respond",
+        "race": true
+      },
+      {
+        "match_response": "eval_17_0",
+        "action": "respond"
+      },
+      {
+        "match_response": "eval_17_1",
+        "action": "respond"
+      },
+      {
+        "rule_set": [
+          "twitter",
+          "twitter_cdn_regex"
+        ],
+        "action": "predefined",
+        "rcode": "SERVFAIL"
       },
       {
         "type": "logical",
@@ -785,7 +1731,46 @@
           "meta",
           "meta_cdn_regex"
         ],
-        "server": "dns_meta"
+        "action": "evaluate",
+        "server": "dns_meta",
+        "tag": "eval_18_0"
+      },
+      {
+        "rule_set": [
+          "meta",
+          "meta_cdn_regex"
+        ],
+        "action": "evaluate",
+        "server": "dns_meta_google",
+        "tag": "eval_18_1"
+      },
+      {
+        "match_response": "eval_18_0",
+        "response_rcode": "NOERROR",
+        "action": "respond",
+        "race": true
+      },
+      {
+        "match_response": "eval_18_1",
+        "response_rcode": "NOERROR",
+        "action": "respond",
+        "race": true
+      },
+      {
+        "match_response": "eval_18_0",
+        "action": "respond"
+      },
+      {
+        "match_response": "eval_18_1",
+        "action": "respond"
+      },
+      {
+        "rule_set": [
+          "meta",
+          "meta_cdn_regex"
+        ],
+        "action": "predefined",
+        "rcode": "SERVFAIL"
       },
       {
         "type": "logical",
@@ -819,7 +1804,46 @@
           "line",
           "line_cdn_regex"
         ],
-        "server": "dns_line"
+        "action": "evaluate",
+        "server": "dns_line",
+        "tag": "eval_19_0"
+      },
+      {
+        "rule_set": [
+          "line",
+          "line_cdn_regex"
+        ],
+        "action": "evaluate",
+        "server": "dns_line_google",
+        "tag": "eval_19_1"
+      },
+      {
+        "match_response": "eval_19_0",
+        "response_rcode": "NOERROR",
+        "action": "respond",
+        "race": true
+      },
+      {
+        "match_response": "eval_19_1",
+        "response_rcode": "NOERROR",
+        "action": "respond",
+        "race": true
+      },
+      {
+        "match_response": "eval_19_0",
+        "action": "respond"
+      },
+      {
+        "match_response": "eval_19_1",
+        "action": "respond"
+      },
+      {
+        "rule_set": [
+          "line",
+          "line_cdn_regex"
+        ],
+        "action": "predefined",
+        "rcode": "SERVFAIL"
       },
       {
         "type": "logical",
@@ -853,7 +1877,46 @@
           "netflix",
           "netflix_cdn_regex"
         ],
-        "server": "dns_netflix"
+        "action": "evaluate",
+        "server": "dns_netflix",
+        "tag": "eval_20_0"
+      },
+      {
+        "rule_set": [
+          "netflix",
+          "netflix_cdn_regex"
+        ],
+        "action": "evaluate",
+        "server": "dns_netflix_google",
+        "tag": "eval_20_1"
+      },
+      {
+        "match_response": "eval_20_0",
+        "response_rcode": "NOERROR",
+        "action": "respond",
+        "race": true
+      },
+      {
+        "match_response": "eval_20_1",
+        "response_rcode": "NOERROR",
+        "action": "respond",
+        "race": true
+      },
+      {
+        "match_response": "eval_20_0",
+        "action": "respond"
+      },
+      {
+        "match_response": "eval_20_1",
+        "action": "respond"
+      },
+      {
+        "rule_set": [
+          "netflix",
+          "netflix_cdn_regex"
+        ],
+        "action": "predefined",
+        "rcode": "SERVFAIL"
       },
       {
         "type": "logical",
@@ -887,7 +1950,46 @@
           "emby",
           "emby_custom"
         ],
-        "server": "dns_emby"
+        "action": "evaluate",
+        "server": "dns_emby",
+        "tag": "eval_21_0"
+      },
+      {
+        "rule_set": [
+          "emby",
+          "emby_custom"
+        ],
+        "action": "evaluate",
+        "server": "dns_emby_google",
+        "tag": "eval_21_1"
+      },
+      {
+        "match_response": "eval_21_0",
+        "response_rcode": "NOERROR",
+        "action": "respond",
+        "race": true
+      },
+      {
+        "match_response": "eval_21_1",
+        "response_rcode": "NOERROR",
+        "action": "respond",
+        "race": true
+      },
+      {
+        "match_response": "eval_21_0",
+        "action": "respond"
+      },
+      {
+        "match_response": "eval_21_1",
+        "action": "respond"
+      },
+      {
+        "rule_set": [
+          "emby",
+          "emby_custom"
+        ],
+        "action": "predefined",
+        "rcode": "SERVFAIL"
       },
       {
         "type": "logical",
@@ -921,7 +2023,46 @@
           "pikpak",
           "pikpak_cdn_regex"
         ],
-        "server": "dns_pikpak"
+        "action": "evaluate",
+        "server": "dns_pikpak",
+        "tag": "eval_22_0"
+      },
+      {
+        "rule_set": [
+          "pikpak",
+          "pikpak_cdn_regex"
+        ],
+        "action": "evaluate",
+        "server": "dns_pikpak_google",
+        "tag": "eval_22_1"
+      },
+      {
+        "match_response": "eval_22_0",
+        "response_rcode": "NOERROR",
+        "action": "respond",
+        "race": true
+      },
+      {
+        "match_response": "eval_22_1",
+        "response_rcode": "NOERROR",
+        "action": "respond",
+        "race": true
+      },
+      {
+        "match_response": "eval_22_0",
+        "action": "respond"
+      },
+      {
+        "match_response": "eval_22_1",
+        "action": "respond"
+      },
+      {
+        "rule_set": [
+          "pikpak",
+          "pikpak_cdn_regex"
+        ],
+        "action": "predefined",
+        "rcode": "SERVFAIL"
       },
       {
         "type": "logical",
@@ -955,7 +2096,46 @@
           "tracker",
           "public_tracker"
         ],
-        "server": "dns_bt_pt"
+        "action": "evaluate",
+        "server": "dns_bt_pt",
+        "tag": "eval_23_0"
+      },
+      {
+        "rule_set": [
+          "tracker",
+          "public_tracker"
+        ],
+        "action": "evaluate",
+        "server": "dns_bt_pt_google",
+        "tag": "eval_23_1"
+      },
+      {
+        "match_response": "eval_23_0",
+        "response_rcode": "NOERROR",
+        "action": "respond",
+        "race": true
+      },
+      {
+        "match_response": "eval_23_1",
+        "response_rcode": "NOERROR",
+        "action": "respond",
+        "race": true
+      },
+      {
+        "match_response": "eval_23_0",
+        "action": "respond"
+      },
+      {
+        "match_response": "eval_23_1",
+        "action": "respond"
+      },
+      {
+        "rule_set": [
+          "tracker",
+          "public_tracker"
+        ],
+        "action": "predefined",
+        "rcode": "SERVFAIL"
       },
       {
         "type": "logical",
@@ -989,7 +2169,46 @@
           "spotify",
           "spotify_cdn_regex"
         ],
-        "server": "dns_spotify"
+        "action": "evaluate",
+        "server": "dns_spotify",
+        "tag": "eval_24_0"
+      },
+      {
+        "rule_set": [
+          "spotify",
+          "spotify_cdn_regex"
+        ],
+        "action": "evaluate",
+        "server": "dns_spotify_google",
+        "tag": "eval_24_1"
+      },
+      {
+        "match_response": "eval_24_0",
+        "response_rcode": "NOERROR",
+        "action": "respond",
+        "race": true
+      },
+      {
+        "match_response": "eval_24_1",
+        "response_rcode": "NOERROR",
+        "action": "respond",
+        "race": true
+      },
+      {
+        "match_response": "eval_24_0",
+        "action": "respond"
+      },
+      {
+        "match_response": "eval_24_1",
+        "action": "respond"
+      },
+      {
+        "rule_set": [
+          "spotify",
+          "spotify_cdn_regex"
+        ],
+        "action": "predefined",
+        "rcode": "SERVFAIL"
       },
       {
         "type": "logical",
@@ -1023,7 +2242,46 @@
           "cryptocurrency",
           "crypto_custom"
         ],
-        "server": "dns_crypto"
+        "action": "evaluate",
+        "server": "dns_crypto",
+        "tag": "eval_25_0"
+      },
+      {
+        "rule_set": [
+          "cryptocurrency",
+          "crypto_custom"
+        ],
+        "action": "evaluate",
+        "server": "dns_crypto_google",
+        "tag": "eval_25_1"
+      },
+      {
+        "match_response": "eval_25_0",
+        "response_rcode": "NOERROR",
+        "action": "respond",
+        "race": true
+      },
+      {
+        "match_response": "eval_25_1",
+        "response_rcode": "NOERROR",
+        "action": "respond",
+        "race": true
+      },
+      {
+        "match_response": "eval_25_0",
+        "action": "respond"
+      },
+      {
+        "match_response": "eval_25_1",
+        "action": "respond"
+      },
+      {
+        "rule_set": [
+          "cryptocurrency",
+          "crypto_custom"
+        ],
+        "action": "predefined",
+        "rcode": "SERVFAIL"
       },
       {
         "type": "logical",
@@ -1057,7 +2315,46 @@
           "paypal",
           "paypal_cdn_regex"
         ],
-        "server": "dns_paypal"
+        "action": "evaluate",
+        "server": "dns_paypal",
+        "tag": "eval_26_0"
+      },
+      {
+        "rule_set": [
+          "paypal",
+          "paypal_cdn_regex"
+        ],
+        "action": "evaluate",
+        "server": "dns_paypal_google",
+        "tag": "eval_26_1"
+      },
+      {
+        "match_response": "eval_26_0",
+        "response_rcode": "NOERROR",
+        "action": "respond",
+        "race": true
+      },
+      {
+        "match_response": "eval_26_1",
+        "response_rcode": "NOERROR",
+        "action": "respond",
+        "race": true
+      },
+      {
+        "match_response": "eval_26_0",
+        "action": "respond"
+      },
+      {
+        "match_response": "eval_26_1",
+        "action": "respond"
+      },
+      {
+        "rule_set": [
+          "paypal",
+          "paypal_cdn_regex"
+        ],
+        "action": "predefined",
+        "rcode": "SERVFAIL"
       },
       {
         "type": "logical",
@@ -1091,7 +2388,46 @@
           "patreon",
           "patreon_cdn_regex"
         ],
-        "server": "dns_patreon"
+        "action": "evaluate",
+        "server": "dns_patreon",
+        "tag": "eval_27_0"
+      },
+      {
+        "rule_set": [
+          "patreon",
+          "patreon_cdn_regex"
+        ],
+        "action": "evaluate",
+        "server": "dns_patreon_google",
+        "tag": "eval_27_1"
+      },
+      {
+        "match_response": "eval_27_0",
+        "response_rcode": "NOERROR",
+        "action": "respond",
+        "race": true
+      },
+      {
+        "match_response": "eval_27_1",
+        "response_rcode": "NOERROR",
+        "action": "respond",
+        "race": true
+      },
+      {
+        "match_response": "eval_27_0",
+        "action": "respond"
+      },
+      {
+        "match_response": "eval_27_1",
+        "action": "respond"
+      },
+      {
+        "rule_set": [
+          "patreon",
+          "patreon_cdn_regex"
+        ],
+        "action": "predefined",
+        "rcode": "SERVFAIL"
       },
       {
         "type": "logical",
@@ -1125,7 +2461,46 @@
           "ehentai",
           "ehentai_cdn_regex"
         ],
-        "server": "dns_ehentai"
+        "action": "evaluate",
+        "server": "dns_ehentai",
+        "tag": "eval_28_0"
+      },
+      {
+        "rule_set": [
+          "ehentai",
+          "ehentai_cdn_regex"
+        ],
+        "action": "evaluate",
+        "server": "dns_ehentai_google",
+        "tag": "eval_28_1"
+      },
+      {
+        "match_response": "eval_28_0",
+        "response_rcode": "NOERROR",
+        "action": "respond",
+        "race": true
+      },
+      {
+        "match_response": "eval_28_1",
+        "response_rcode": "NOERROR",
+        "action": "respond",
+        "race": true
+      },
+      {
+        "match_response": "eval_28_0",
+        "action": "respond"
+      },
+      {
+        "match_response": "eval_28_1",
+        "action": "respond"
+      },
+      {
+        "rule_set": [
+          "ehentai",
+          "ehentai_cdn_regex"
+        ],
+        "action": "predefined",
+        "rcode": "SERVFAIL"
       },
       {
         "type": "logical",
@@ -1159,19 +2534,132 @@
           "apple",
           "apple_cdn_regex"
         ],
-        "server": "dns_siri"
+        "action": "evaluate",
+        "server": "dns_siri",
+        "tag": "eval_29_0"
+      },
+      {
+        "rule_set": [
+          "apple",
+          "apple_cdn_regex"
+        ],
+        "action": "evaluate",
+        "server": "dns_siri_google",
+        "tag": "eval_29_1"
+      },
+      {
+        "match_response": "eval_29_0",
+        "response_rcode": "NOERROR",
+        "action": "respond",
+        "race": true
+      },
+      {
+        "match_response": "eval_29_1",
+        "response_rcode": "NOERROR",
+        "action": "respond",
+        "race": true
+      },
+      {
+        "match_response": "eval_29_0",
+        "action": "respond"
+      },
+      {
+        "match_response": "eval_29_1",
+        "action": "respond"
+      },
+      {
+        "rule_set": [
+          "apple",
+          "apple_cdn_regex"
+        ],
+        "action": "predefined",
+        "rcode": "SERVFAIL"
       },
       {
         "rule_set": [
           "dns_domestic_cdn"
         ],
-        "server": "dns_cn"
+        "action": "evaluate",
+        "server": "dns_cn",
+        "tag": "eval_30_0"
+      },
+      {
+        "rule_set": [
+          "dns_domestic_cdn"
+        ],
+        "action": "evaluate",
+        "server": "dns_cn_tencent",
+        "tag": "eval_30_1"
+      },
+      {
+        "match_response": "eval_30_0",
+        "response_rcode": "NOERROR",
+        "action": "respond",
+        "race": true
+      },
+      {
+        "match_response": "eval_30_1",
+        "response_rcode": "NOERROR",
+        "action": "respond",
+        "race": true
+      },
+      {
+        "match_response": "eval_30_0",
+        "action": "respond"
+      },
+      {
+        "match_response": "eval_30_1",
+        "action": "respond"
+      },
+      {
+        "rule_set": [
+          "dns_domestic_cdn"
+        ],
+        "action": "predefined",
+        "rcode": "SERVFAIL"
       },
       {
         "rule_set": [
           "geolocation-cn"
         ],
-        "server": "dns_cn"
+        "action": "evaluate",
+        "server": "dns_cn",
+        "tag": "eval_31_0"
+      },
+      {
+        "rule_set": [
+          "geolocation-cn"
+        ],
+        "action": "evaluate",
+        "server": "dns_cn_tencent",
+        "tag": "eval_31_1"
+      },
+      {
+        "match_response": "eval_31_0",
+        "response_rcode": "NOERROR",
+        "action": "respond",
+        "race": true
+      },
+      {
+        "match_response": "eval_31_1",
+        "response_rcode": "NOERROR",
+        "action": "respond",
+        "race": true
+      },
+      {
+        "match_response": "eval_31_0",
+        "action": "respond"
+      },
+      {
+        "match_response": "eval_31_1",
+        "action": "respond"
+      },
+      {
+        "rule_set": [
+          "geolocation-cn"
+        ],
+        "action": "predefined",
+        "rcode": "SERVFAIL"
       },
       {
         "type": "logical",
@@ -1190,7 +2678,70 @@
             "invert": true
           }
         ],
-        "server": "dns_cn"
+        "action": "evaluate",
+        "server": "dns_cn",
+        "tag": "eval_32_0"
+      },
+      {
+        "type": "logical",
+        "mode": "and",
+        "rules": [
+          {
+            "rule_set": [
+              "cn"
+            ]
+          },
+          {
+            "rule_set": [
+              "category-cn-expat",
+              "geolocation-!cn"
+            ],
+            "invert": true
+          }
+        ],
+        "action": "evaluate",
+        "server": "dns_cn_tencent",
+        "tag": "eval_32_1"
+      },
+      {
+        "match_response": "eval_32_0",
+        "response_rcode": "NOERROR",
+        "action": "respond",
+        "race": true
+      },
+      {
+        "match_response": "eval_32_1",
+        "response_rcode": "NOERROR",
+        "action": "respond",
+        "race": true
+      },
+      {
+        "match_response": "eval_32_0",
+        "action": "respond"
+      },
+      {
+        "match_response": "eval_32_1",
+        "action": "respond"
+      },
+      {
+        "type": "logical",
+        "mode": "and",
+        "rules": [
+          {
+            "rule_set": [
+              "cn"
+            ]
+          },
+          {
+            "rule_set": [
+              "category-cn-expat",
+              "geolocation-!cn"
+            ],
+            "invert": true
+          }
+        ],
+        "action": "predefined",
+        "rcode": "SERVFAIL"
       },
       {
         "type": "logical",
@@ -1218,7 +2769,76 @@
           "category-stun",
           "geolocation-!cn"
         ],
-        "server": "dns_proxy"
+        "action": "evaluate",
+        "server": "dns_proxy",
+        "tag": "eval_33_0"
+      },
+      {
+        "rule_set": [
+          "category-stun",
+          "geolocation-!cn"
+        ],
+        "action": "evaluate",
+        "server": "dns_proxy_google",
+        "tag": "eval_33_1"
+      },
+      {
+        "match_response": "eval_33_0",
+        "response_rcode": "NOERROR",
+        "action": "respond",
+        "race": true
+      },
+      {
+        "match_response": "eval_33_1",
+        "response_rcode": "NOERROR",
+        "action": "respond",
+        "race": true
+      },
+      {
+        "match_response": "eval_33_0",
+        "action": "respond"
+      },
+      {
+        "match_response": "eval_33_1",
+        "action": "respond"
+      },
+      {
+        "rule_set": [
+          "category-stun",
+          "geolocation-!cn"
+        ],
+        "action": "predefined",
+        "rcode": "SERVFAIL"
+      },
+      {
+        "action": "evaluate",
+        "server": "dns_default",
+        "tag": "eval_34_0"
+      },
+      {
+        "action": "evaluate",
+        "server": "dns_default_google",
+        "tag": "eval_34_1"
+      },
+      {
+        "match_response": "eval_34_0",
+        "response_rcode": "NOERROR",
+        "action": "respond",
+        "race": true
+      },
+      {
+        "match_response": "eval_34_1",
+        "response_rcode": "NOERROR",
+        "action": "respond",
+        "race": true
+      },
+      {
+        "match_response": "eval_34_0",
+        "action": "respond"
+      },
+      {
+        "match_response": "eval_34_1",
+        "action": "respond"
       }
     ],
     "final": "dns_default"

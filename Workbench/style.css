@@ -303,12 +303,70 @@ button {
 .field-grid .wide {
   grid-column: 1/-1;
 }
-label:not(.toggle) {
+label:not(.toggle):not(.dns-choice) {
   display: grid;
   gap: 7px;
   font-size: 13px;
   font-weight: 650;
   color: #46576d;
+}
+.dns-group {
+  border: 1px solid #dbe4ee;
+  border-radius: 10px;
+  padding: 12px 14px;
+  margin: 0;
+  background: #fff;
+  min-width: 0;
+}
+.dns-group legend {
+  padding: 0 6px;
+  font-size: 13px;
+  font-weight: 650;
+  color: #46576d;
+}
+.dns-choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin-top: 4px;
+}
+.dns-choice {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  color: #1a2b43;
+  cursor: pointer;
+}
+.dns-choice input[type='checkbox'] {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: #177b6d;
+  cursor: pointer;
+}
+.dns-choice input[type='checkbox']:disabled {
+  cursor: not-allowed;
+}
+.dns-hint {
+  margin: 8px 0 0;
+  font-size: 12px;
+  color: #8290a2;
+  line-height: 1.45;
+}
+.url-input-wrap {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.url-input-wrap input {
+  flex: 1;
+  min-width: 0;
+}
+.url-toggle {
+  padding: 10px 12px;
+  font-size: 13px;
 }
 input:not([type='checkbox']),
 select,

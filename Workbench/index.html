@@ -17,11 +17,21 @@
         </div>
         <p class="sidebar-label">配置空间</p>
         <nav id="navigation" aria-label="工作台导航">
-          <button type="button" class="nav-item active" data-page="subscriptions"><span>◈</span>订阅来源</button>
-          <button type="button" class="nav-item" data-page="services"><span>▦</span>服务与分流</button>
-          <button type="button" class="nav-item" data-page="network"><span>◎</span>网络与 DNS</button>
-          <button type="button" class="nav-item" data-page="nodes"><span>⌘</span>节点与代理</button>
-          <button type="button" class="nav-item" data-page="export"><span>↓</span>生成与导出</button>
+          <button type="button" class="nav-item active" data-page="subscriptions" data-title="订阅来源">
+            <span>◈</span>订阅来源
+          </button>
+          <button type="button" class="nav-item" data-page="services" data-title="服务与分流">
+            <span>▦</span>服务与分流
+          </button>
+          <button type="button" class="nav-item" data-page="network" data-title="网络与 DNS">
+            <span>◎</span>网络与 DNS
+          </button>
+          <button type="button" class="nav-item" data-page="nodes" data-title="节点与代理">
+            <span>⌘</span>节点与代理
+          </button>
+          <button type="button" class="nav-item" data-page="export" data-title="生成与导出">
+            <span>↓</span>生成与导出
+          </button>
         </nav>
         <div class="sidebar-bottom">
           <span class="privacy-dot"></span>
@@ -81,17 +91,29 @@
                 </div>
               </div>
               <div class="field-grid">
+                <fieldset class="dns-group" id="dns-cn">
+                  <legend>国内加密 DNS</legend>
+                  <div class="dns-choices">
+                    <label class="dns-choice"><input type="checkbox" value="ali" checked /><span>阿里 DoH</span></label>
+                    <label class="dns-choice"
+                      ><input type="checkbox" value="tencent" checked /><span>腾讯 DoH</span></label
+                    >
+                  </div>
+                  <p class="dns-hint">默认同时启用阿里 + 腾讯 DoH 并行竞速（至少选 1 项）</p>
+                </fieldset>
+                <fieldset class="dns-group" id="dns-foreign">
+                  <legend>海外加密 DNS</legend>
+                  <div class="dns-choices">
+                    <label class="dns-choice"
+                      ><input type="checkbox" value="cloudflare" checked /><span>Cloudflare DoH</span></label
+                    >
+                    <label class="dns-choice"
+                      ><input type="checkbox" value="google" checked /><span>Google DoH</span></label
+                    >
+                  </div>
+                  <p class="dns-hint">默认同时启用 Cloudflare + Google DoH 并行竞速（至少选 1 项）</p>
+                </fieldset>
                 <label
-                  >国内加密 DNS<select id="dns-cn">
-                    <option value="ali">阿里 DoH</option>
-                    <option value="tencent">腾讯 DoH</option>
-                  </select></label
-                ><label
-                  >海外加密 DNS<select id="dns-foreign">
-                    <option value="cloudflare">Cloudflare DoH</option>
-                    <option value="google">Google DoH</option>
-                  </select></label
-                ><label
                   >本地混合端口（可选）<input
                     id="mixed-port"
                     type="number"

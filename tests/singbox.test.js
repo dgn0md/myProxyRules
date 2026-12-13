@@ -134,8 +134,21 @@ test('buildSingboxTemplate enforces strict encrypted DNS, isomorphic hybrid orde
       ),
     );
 
-    // Strict encrypted DNS checks
+    // Strict encrypted DNS checks (dual-DoH defaults: Ali + Tencent, Cloudflare + Google)
     assert.equal(config.route.default_domain_resolver, 'dns_cn');
+    const serverMap = new Map(config.dns.servers.map((s) => [s.tag, s]));
+    assert.equal(serverMap.get('dns_cn')?.server, '223.5.5.5');
+    assert.equal(serverMap.get('dns_cn_tencent')?.server, '1.12.12.12');
+    assert.equal(serverMap.get('dns_default')?.server, '1.1.1.1');
+    assert.equal(serverMap.get('dns_default_google')?.server, '8.8.8.8');
+    assert.equal(serverMap.get('dns_proxy')?.server, '1.1.1.1');
+    assert.equal(serverMap.get('dns_proxy_google')?.server, '8.8.8.8');
+    assert.equal(serverMap.get('dns_siri')?.server, '1.1.1.1');
+    assert.equal(serverMap.get('dns_siri_google')?.server, '8.8.8.8');
+    assert.ok(config.dns.rules.some((r) => r.action === 'evaluate' && r.server === 'dns_cn_tencent'));
+    assert.ok(
+      config.dns.rules.some((r) => r.action === 'respond' && r.race === true && r.response_rcode === 'NOERROR'),
+    );
     for (const server of config.dns.servers) {
       if (server.type === 'fakeip') continue;
       assert.equal(server.type, 'https');
@@ -286,12 +299,14 @@ test('injectSingboxNodes degrades restricted groups and Auto cleanly on HK-only 
     assert.ok(!config.route.rules.some((r) => r.outbound === restricted));
   }
 
-  // dns_default falls back to Proxy when Auto is empty
-  const defaultDns = config.dns.servers.find((s) => s.tag === 'dns_default');
-  assert.equal(defaultDns.detour, 'Proxy');
+  // dns_default and dns_default_google fall back to Proxy when Auto is empty
+  const defaultDns = config.dns.servers.filter((s) => s.tag.startsWith('dns_default'));
+  assert.equal(defaultDns.length, 2);
+  for (const server of defaultDns) assert.equal(server.detour, 'Proxy');
 
   // Siri and restricted DNS rules degraded to predefined NXDOMAIN and removed from Phase B fakeip rule
-  assert.ok(!config.dns.servers.some((s) => s.tag === 'dns_siri'));
+  assert.ok(!config.dns.servers.some((s) => s.tag.startsWith('dns_siri')));
+  assert.ok(!config.dns.servers.some((s) => s.tag.startsWith('dns_ai')));
   const siriDnsRule = config.dns.rules.find((r) => r.rule_set?.includes('apple_siri_domains'));
   assert.equal(siriDnsRule.action, 'predefined');
   assert.equal(siriDnsRule.rcode, 'NXDOMAIN');
@@ -322,11 +337,27 @@ test('injectSingboxNodes applies cross-platform CLI/GUI overrides and Chain Prox
   const mixed = config.inbounds.find((ib) => ib.type === 'mixed');
   assert.equal(mixed.listen_port, 7890);
   assert.equal(config.dns.servers.find((s) => s.tag === 'dns_cn').server, '1.12.12.12');
+  assert.ok(!config.dns.servers.some((s) => s.tag === 'dns_cn_ali' || s.tag === 'dns_cn_tencent'));
   assert.equal(config.dns.servers.find((s) => s.tag === 'dns_default').server, '8.8.8.8');
+  assert.ok(!config.dns.servers.some((s) => s.tag === 'dns_default_cloudflare' || s.tag === 'dns_default_google'));
+  assert.ok(!config.dns.rules.some((r) => r.action === 'evaluate'));
   assert.ok(config.outbounds.some((o) => o.tag === 'Chain Exit'));
   assert.ok(config.outbounds.some((o) => o.tag === 'Chain Relay'));
   const exitNode = config.outbounds.find((o) => o.tag === '🇺🇸 US Exit');
   assert.equal(exitNode.detour, 'Chain Relay');
+
+  // Override dual-DoH provider order on single-provider template (1 -> 2 direction)
+  const singleTemplate = buildSingboxTemplate({ dnsCn: ['ali'], dnsForeign: ['cloudflare'] });
+  const dualFromSingle = substore.injectSingboxNodes(
+    singleTemplate,
+    [{ tag: 'US 01', type: 'shadowsocks', server: '192.0.2.20', server_port: 443 }],
+    { dnsCn: ['tencent', 'ali'], dnsForeign: ['google', 'cloudflare'] },
+  );
+  validateSingboxConfig(dualFromSingle, { strictDns: true });
+  assert.equal(dualFromSingle.dns.servers.find((s) => s.tag === 'dns_cn').server, '1.12.12.12');
+  assert.equal(dualFromSingle.dns.servers.find((s) => s.tag === 'dns_cn_ali').server, '223.5.5.5');
+  assert.equal(dualFromSingle.dns.servers.find((s) => s.tag === 'dns_default').server, '8.8.8.8');
+  assert.equal(dualFromSingle.dns.servers.find((s) => s.tag === 'dns_default_cloudflare').server, '1.1.1.1');
 
   // Override ipv6=false, blockProxyQuic=true, directDomestic=false, preferIpv4Nodes=true
   const overridden = substore.injectSingboxNodes(

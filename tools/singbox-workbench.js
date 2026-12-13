@@ -6,13 +6,17 @@ const net = require('node:net');
 const dns = require('node:dns').promises;
 const fs = require('node:fs');
 const path = require('node:path');
+const zlib = require('node:zlib');
+const { execFileSync } = require('node:child_process');
 const YAML = require('yaml');
 const { load, optionDescriptions } = require('./build');
 const { buildSingbox } = require('./build-singbox');
+const { DEFAULT_DNS_CN, DEFAULT_DNS_FOREIGN } = require('./singbox-dns');
 
 const PORT = 18847;
 const MAX_REQUEST = 12 * 1024 * 1024;
 const MAX_SUBSCRIPTION = 4 * 1024 * 1024;
+const MAX_REDIRECTS = 5;
 const PUBLIC_DIR = path.join(__dirname, '..', 'Workbench');
 const FILES = {
   '/': ['index.html', 'text/html; charset=utf-8'],
@@ -51,46 +55,249 @@ for (const [address, bits] of [
 ])
   blocked.addSubnet(address, bits, 'ipv6');
 
+const fakeIpBlockList = new net.BlockList();
+fakeIpBlockList.addSubnet('198.18.0.0', 15, 'ipv4');
+fakeIpBlockList.addSubnet('2001:2::', 48, 'ipv6');
+
+class FetchError extends Error {
+  constructor(message, code = undefined) {
+    super(message);
+    this.safe = true;
+    if (code) this.code = code;
+  }
+}
+
 function isPublicAddress(address) {
   const family = net.isIP(address);
   if (family === 6 && new URL(`http://[${address}]/`).hostname.toLowerCase().startsWith('[::ffff:')) return false;
   return family > 0 && !blocked.check(address, family === 4 ? 'ipv4' : 'ipv6');
 }
 
-async function resolveTarget(url) {
-  if (url.protocol !== 'https:' || !url.hostname || url.hostname.endsWith('.local') || url.hostname === 'localhost') {
-    throw new Error('订阅地址必须使用公网 HTTPS');
-  }
-  const hostname = url.hostname.replace(/^\[|\]$/g, '');
-  const literal = net.isIP(hostname);
-  const addresses = literal
-    ? [{ address: hostname, family: literal }]
-    : await dns.lookup(hostname, { all: true, verbatim: true });
-  if (!addresses.length || addresses.some((entry) => !isPublicAddress(entry.address))) {
-    throw new Error('订阅地址解析到不可访问的网络');
-  }
-  return addresses[0];
+function isFakeIpAddress(address) {
+  const family = net.isIP(address);
+  if (family === 6 && new URL(`http://[${address}]/`).hostname.toLowerCase().startsWith('[::ffff:')) return false;
+  return family > 0 && fakeIpBlockList.check(address, family === 4 ? 'ipv4' : 'ipv6');
 }
 
-async function fetchSubscription(rawUrl, redirects = 0) {
-  if (redirects > 3) throw new Error('订阅重定向次数过多');
+function validateSubscriptionUrl(rawUrl) {
   let url;
   try {
     url = new URL(rawUrl);
   } catch {
-    throw new Error('订阅地址格式无效');
+    throw new FetchError('订阅地址格式无效');
   }
-  const resolved = await resolveTarget(url);
+  if (url.protocol !== 'https:') {
+    throw new FetchError('订阅地址必须使用 HTTPS');
+  }
+  const hostname = url.hostname.replace(/^\[|\]$/g, '');
+  if (!hostname || hostname === 'localhost' || hostname.endsWith('.local')) {
+    throw new FetchError('订阅地址必须使用公网 HTTPS');
+  }
+  if (net.isIP(hostname) && !isPublicAddress(hostname)) {
+    throw new FetchError('订阅地址解析到不可访问的网络');
+  }
+  return url;
+}
+
+function normalizeProxyUrl(raw) {
+  if (!raw || typeof raw !== 'string') return null;
+  const trimmed = raw.trim();
+  if (!trimmed) return null;
+  const withScheme = /^[a-z][a-z0-9+.-]*:\/\//i.test(trimmed) ? trimmed : `http://${trimmed}`;
+  try {
+    const parsed = new URL(withScheme);
+    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return null;
+    return parsed.href;
+  } catch {
+    return null;
+  }
+}
+
+function matchesBypassList(hostname, bypassEntries) {
+  const host = hostname.toLowerCase();
+  for (const raw of bypassEntries) {
+    const pattern = String(raw || '')
+      .trim()
+      .toLowerCase();
+    if (!pattern) continue;
+    if (pattern === '*') return true;
+    if (pattern === '<local>') {
+      if (!host.includes('.') || host === 'localhost' || host === '127.0.0.1' || host === '::1') return true;
+      continue;
+    }
+    const clean = pattern.replace(/^\*\./, '.');
+    if (clean.startsWith('.')) {
+      const bare = clean.slice(1);
+      if (host === bare || host.endsWith(clean)) return true;
+      continue;
+    }
+    if (pattern.includes('*')) {
+      const escaped = pattern.replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*');
+      if (new RegExp(`^${escaped}$`).test(host)) return true;
+      continue;
+    }
+    if (host === pattern) return true;
+  }
+  return false;
+}
+
+function parseWindowsProxy(output) {
+  if (!output) return null;
+  const enableMatch = /^\s*ProxyEnable\s+REG_\w+\s+(\S+)/im.exec(output);
+  if (!enableMatch) return null;
+  const enabled = Number.parseInt(enableMatch[1], enableMatch[1].startsWith('0x') ? 16 : 10);
+  if (enabled !== 1) return null;
+  const serverMatch = /^\s*ProxyServer\s+REG_\w+\s+(.+?)\s*$/im.exec(output);
+  if (!serverMatch) return null;
+  const rawServer = serverMatch[1].trim();
+  let selected = null;
+  if (rawServer.includes('=')) {
+    const entries = {};
+    for (const part of rawServer.split(';')) {
+      const eq = part.indexOf('=');
+      if (eq > 0) entries[part.slice(0, eq).trim().toLowerCase()] = part.slice(eq + 1).trim();
+    }
+    selected = normalizeProxyUrl(entries.https) || normalizeProxyUrl(entries.http);
+  } else {
+    selected = normalizeProxyUrl(rawServer);
+  }
+  if (!selected) return null;
+  const overrideMatch = /^\s*ProxyOverride\s+REG_\w+\s+(.+?)\s*$/im.exec(output);
+  const bypass = overrideMatch ? overrideMatch[1].split(';').map((item) => item.trim()) : [];
+  return { url: selected, bypass };
+}
+
+function parseMacProxy(output) {
+  if (!output) return null;
+  const get = (key) => {
+    const match = new RegExp(`^\\s*${key}\\s*:\\s*(.+?)\\s*$`, 'm').exec(output);
+    return match ? match[1].trim() : '';
+  };
+  let url = null;
+  if (get('HTTPSEnable') === '1' && get('HTTPSProxy') && get('HTTPSPort')) {
+    url = normalizeProxyUrl(`${get('HTTPSProxy')}:${get('HTTPSPort')}`);
+  } else if (get('HTTPEnable') === '1' && get('HTTPProxy') && get('HTTPPort')) {
+    url = normalizeProxyUrl(`${get('HTTPProxy')}:${get('HTTPPort')}`);
+  }
+  if (!url) return null;
+  const exceptions = [];
+  const blockMatch = /ExceptionsList\s*:\s*<array>\s*\{([\s\S]*?)\}/m.exec(output);
+  if (blockMatch) {
+    for (const line of blockMatch[1].split(/\r?\n/)) {
+      const item = /^\s*\d+\s*:\s*(.+?)\s*$/.exec(line);
+      if (item) exceptions.push(item[1]);
+    }
+  }
+  return { url, bypass: exceptions };
+}
+
+function detectSystemProxy(hostname) {
+  try {
+    if (process.platform === 'win32') {
+      const output = execFileSync(
+        'reg',
+        ['query', 'HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Internet Settings'],
+        { encoding: 'utf8', timeout: 2000, windowsHide: true },
+      );
+      const parsed = parseWindowsProxy(output);
+      if (parsed && !matchesBypassList(hostname, parsed.bypass)) return parsed.url;
+    } else if (process.platform === 'darwin') {
+      const output = execFileSync('scutil', ['--proxy'], { encoding: 'utf8', timeout: 2000 });
+      const parsed = parseMacProxy(output);
+      if (parsed && !matchesBypassList(hostname, parsed.bypass)) return parsed.url;
+    }
+  } catch {
+    /* ignore unavailable OS proxy settings */
+  }
+  return null;
+}
+
+function resolveProxyForUrl(url, { env = process.env, systemProxyResolver = detectSystemProxy } = {}) {
+  const noProxy = env.NO_PROXY || env.no_proxy || '';
+  const bypass = noProxy
+    .split(',')
+    .map((item) => item.trim())
+    .filter(Boolean);
+  if (!matchesBypassList(url.hostname, bypass)) {
+    for (const key of ['HTTPS_PROXY', 'https_proxy', 'HTTP_PROXY', 'http_proxy', 'ALL_PROXY', 'all_proxy']) {
+      const candidate = normalizeProxyUrl(env[key]);
+      if (candidate) return { url: candidate, source: 'env' };
+    }
+  }
+  if (typeof systemProxyResolver === 'function') {
+    const sys = normalizeProxyUrl(systemProxyResolver(url.hostname));
+    if (sys) return { url: sys, source: 'system' };
+  }
+  return null;
+}
+
+async function resolveTarget(url) {
+  const hostname = url.hostname.replace(/^\[|\]$/g, '');
+  const literal = net.isIP(hostname);
+  if (literal) {
+    if (!isPublicAddress(hostname)) throw new FetchError('订阅地址解析到不可访问的网络');
+    return [{ address: hostname, family: literal }];
+  }
+  let addresses;
+  try {
+    addresses = await dns.lookup(hostname, { all: true, verbatim: true });
+  } catch {
+    throw new FetchError('订阅域名解析失败');
+  }
+  if (
+    !addresses.length ||
+    addresses.some((entry) => !isPublicAddress(entry.address) && !isFakeIpAddress(entry.address))
+  ) {
+    throw new FetchError('订阅地址解析到不可访问的网络');
+  }
+  return addresses;
+}
+
+function classifyRequestError(error) {
+  if (error instanceof FetchError) return error;
+  const code = error?.code || '';
+  if (code === 'ENOTFOUND' || code === 'EAI_AGAIN') return new FetchError('订阅域名解析失败', code);
+  if (code === 'ETIMEDOUT' || code === 'ESOCKETTIMEDOUT') return new FetchError('订阅连接超时', code);
+  if (code === 'ECONNREFUSED') return new FetchError('订阅服务器或本地代理拒绝连接', code);
+  if (code === 'ECONNRESET' || code === 'EPIPE') return new FetchError('订阅连接被重置', code);
+  if (
+    [
+      'ERR_TLS_CERT_ALTNAME_INVALID',
+      'UNABLE_TO_VERIFY_LEAF_SIGNATURE',
+      'CERT_HAS_EXPIRED',
+      'DEPTH_ZERO_SELF_SIGNED_CERT',
+      'SELF_SIGNED_CERT_IN_CHAIN',
+    ].includes(code)
+  ) {
+    return new FetchError('订阅服务器 HTTPS 证书校验失败', code);
+  }
+  return new FetchError('订阅请求失败，请检查网络和地址', code);
+}
+
+function executeHttpsFetch(url, requestOptions, { redirects = 0, fetchNext } = {}) {
   return new Promise((resolve, reject) => {
+    let settled = false;
+    const succeed = (text) => {
+      if (settled) return;
+      settled = true;
+      resolve(text);
+    };
+    const fail = (error) => {
+      if (settled) return;
+      settled = true;
+      reject(error);
+    };
     const request = https.request(
       url,
       {
         method: 'GET',
-        agent: false,
-        family: resolved.family,
-        lookup: (_name, _options, callback) => callback(null, resolved.address, resolved.family),
-        headers: { accept: 'text/yaml, application/yaml, text/plain, */*', 'user-agent': 'mihomo' },
+        headers: {
+          accept: 'text/yaml, application/yaml, text/plain, */*',
+          'accept-encoding': 'gzip, deflate, br',
+          'user-agent': 'clash.meta/v1.19 mihomo',
+        },
         timeout: 20000,
+        ...requestOptions,
       },
       (response) => {
         const status = response.statusCode || 0;
@@ -100,35 +307,112 @@ async function fetchSubscription(rawUrl, redirects = 0) {
           try {
             next = new URL(response.headers.location, url).href;
           } catch {
-            reject(new Error('订阅重定向地址无效'));
+            fail(new FetchError('订阅重定向地址无效'));
             return;
           }
-          fetchSubscription(next, redirects + 1).then(resolve, reject);
+          fetchNext(next, redirects + 1).then(succeed, fail);
           return;
         }
         if (status < 200 || status >= 300) {
           response.resume();
-          reject(new Error(`订阅服务器返回 HTTP ${status}`));
+          fail(new FetchError(`订阅服务器返回 HTTP ${status}`));
           return;
         }
-        let size = 0;
+
+        const encoding = String(response.headers['content-encoding'] || '')
+          .trim()
+          .toLowerCase();
+        let stream = response;
+        if (encoding === 'gzip' || encoding === 'x-gzip') {
+          stream = response.pipe(zlib.createGunzip());
+        } else if (encoding === 'deflate') {
+          stream = response.pipe(zlib.createInflate());
+        } else if (encoding === 'br') {
+          stream = response.pipe(zlib.createBrotliDecompress());
+        } else if (encoding && encoding !== 'identity') {
+          response.resume();
+          fail(new FetchError('订阅服务器返回了不支持的压缩格式'));
+          return;
+        }
+
+        let rawSize = 0;
+        let decodedSize = 0;
         const chunks = [];
-        response.on('data', (chunk) => {
-          size += chunk.length;
-          if (size > MAX_SUBSCRIPTION) {
-            request.destroy(new Error('订阅文件过大'));
+        const abortTooLarge = () => {
+          const err = new FetchError('订阅文件过大');
+          if (stream !== response) stream.destroy();
+          request.destroy(err);
+          fail(err);
+        };
+        if (stream !== response) {
+          response.on('data', (chunk) => {
+            rawSize += chunk.length;
+            if (rawSize > MAX_SUBSCRIPTION) abortTooLarge();
+          });
+          response.on('error', (err) => fail(classifyRequestError(err)));
+        }
+        stream.on('data', (chunk) => {
+          decodedSize += chunk.length;
+          if (decodedSize > MAX_SUBSCRIPTION) {
+            abortTooLarge();
             return;
           }
           chunks.push(chunk);
         });
-        response.on('end', () => resolve(Buffer.concat(chunks).toString('utf8')));
-        response.on('error', reject);
+        stream.on('end', () => succeed(Buffer.concat(chunks).toString('utf8')));
+        stream.on('error', (err) => {
+          if (stream !== response) {
+            request.destroy();
+            fail(new FetchError('订阅响应解压失败'));
+          } else {
+            fail(classifyRequestError(err));
+          }
+        });
       },
     );
-    request.on('timeout', () => request.destroy(new Error('订阅请求超时')));
-    request.on('error', () => reject(new Error('订阅请求失败，请检查网络和地址')));
+    request.on('timeout', () => {
+      const err = new FetchError('订阅请求超时');
+      request.destroy(err);
+      fail(err);
+    });
+    request.on('error', (err) => fail(classifyRequestError(err)));
     request.end();
   });
+}
+
+async function fetchSubscription(rawUrl, redirects = 0, options = {}) {
+  if (redirects > MAX_REDIRECTS) throw new FetchError('订阅重定向次数过多');
+  const url = validateSubscriptionUrl(rawUrl);
+  const proxy = options.disableProxy ? null : resolveProxyForUrl(url, options);
+  const fetchNext = (nextUrl, nextRedirects) => fetchSubscription(nextUrl, nextRedirects, options);
+
+  if (proxy) {
+    const agent = new https.Agent({ keepAlive: false, proxyEnv: { HTTPS_PROXY: proxy.url } });
+    try {
+      return await executeHttpsFetch(url, { agent }, { redirects, fetchNext });
+    } catch (error) {
+      const retryable = ['ECONNREFUSED', 'EHOSTUNREACH', 'ENETUNREACH', 'ETIMEDOUT', 'ESOCKETTIMEDOUT'].includes(
+        error?.code,
+      );
+      if (proxy.source !== 'system' || !retryable) throw error;
+    } finally {
+      agent.destroy();
+    }
+  }
+
+  const addresses = await resolveTarget(url);
+  return executeHttpsFetch(
+    url,
+    {
+      agent: false,
+      autoSelectFamily: true,
+      lookup: (_name, lookupOptions, callback) => {
+        if (lookupOptions && lookupOptions.all) callback(null, addresses);
+        else callback(null, addresses[0].address, addresses[0].family);
+      },
+    },
+    { redirects, fetchNext },
+  );
 }
 
 function schema() {
@@ -188,7 +472,8 @@ async function readBody(request) {
 function parseSubscription(text) {
   if (typeof text !== 'string' || Buffer.byteLength(text, 'utf8') > MAX_SUBSCRIPTION)
     throw new Error('订阅内容无效或过大');
-  const document = YAML.parseDocument(text, { uniqueKeys: true });
+  const cleaned = text.replace(/^\uFEFF/, '');
+  const document = YAML.parseDocument(cleaned, { uniqueKeys: false });
   if (document.errors.length) throw new Error('订阅 YAML 无法解析，请检查文件格式');
   return document.toJS({ maxAliasCount: 100 });
 }
@@ -247,8 +532,12 @@ function createWorkbenchHandler({ fetcher = fetchSubscription } = {}) {
         let text;
         try {
           text = source.kind === 'file' ? source.content : await fetcher(source.url);
-        } catch {
-          throw new Error(`订阅「${String(source.label || '未命名').slice(0, 80)}」拉取失败，请检查网络和地址`);
+        } catch (error) {
+          const label = String(source.label || '未命名').slice(0, 80);
+          if (error instanceof FetchError && error.safe) {
+            throw new Error(`订阅「${label}」拉取失败：${error.message}`);
+          }
+          throw new Error(`订阅「${label}」拉取失败，请检查网络和地址`);
         }
         try {
           sources.push({ id: source.id, label: source.label, subscription: parseSubscription(text) });
@@ -266,8 +555,8 @@ function createWorkbenchHandler({ fetcher = fetchSubscription } = {}) {
         sources,
         cdn: Boolean(body.cdn),
         mixedPort: body.mixedPort == null || body.mixedPort === '' ? null : Number(body.mixedPort),
-        dnsCn: body.dnsCn || 'ali',
-        dnsForeign: body.dnsForeign || 'cloudflare',
+        dnsCn: body.dnsCn ?? DEFAULT_DNS_CN,
+        dnsForeign: body.dnsForeign ?? DEFAULT_DNS_FOREIGN,
       });
       sendJson(response, 200, { config: result.config, warnings: result.warnings });
     } catch (error) {
@@ -295,11 +584,17 @@ if (require.main === module) {
 }
 
 module.exports = {
+  FetchError,
   createWorkbenchHandler,
   createWorkbenchServer,
+  detectSystemProxy,
   fetchSubscription,
+  isFakeIpAddress,
   isPublicAddress,
+  parseMacProxy,
   parseSubscription,
+  parseWindowsProxy,
+  resolveProxyForUrl,
   schema,
   PORT,
 };

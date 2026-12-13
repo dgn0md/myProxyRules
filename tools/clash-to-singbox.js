@@ -455,6 +455,7 @@ function convertClashProxy(proxy) {
       out.hop_interval = hop.hop_interval;
       if (hop.hop_interval_max) out.hop_interval_max = hop.hop_interval_max;
     }
+    if (proxy.udp === false) out.network = 'tcp';
     return finish(out);
   }
 
@@ -486,6 +487,7 @@ function convertClashProxy(proxy) {
     const heartbeat = parseDuration(proxy['heartbeat-interval'], 'ms');
     if (heartbeat.error) return { skipped: `${tag}: ${heartbeat.error}` };
     if (heartbeat.value) out.heartbeat = heartbeat.value;
+    if (proxy.udp === false) out.network = 'tcp';
     return finish(out);
   }
 
@@ -523,6 +525,7 @@ function convertClashProxy(proxy) {
     };
     if (proxy.obfs) out.obfs = String(proxy.obfs);
     if (proxy['auth-str'] || proxy.auth_str) out.auth_str = String(proxy['auth-str'] || proxy.auth_str);
+    if (proxy.udp === false) out.network = 'tcp';
     return finish(out);
   }
 

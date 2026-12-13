@@ -6,7 +6,17 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { Readable } = require('node:stream');
 const { buildSingbox } = require('../tools/build-singbox');
-const { createWorkbenchHandler, fetchSubscription, isPublicAddress } = require('../tools/singbox-workbench');
+const {
+  FetchError,
+  createWorkbenchHandler,
+  fetchSubscription,
+  isFakeIpAddress,
+  isPublicAddress,
+  parseMacProxy,
+  parseSubscription,
+  parseWindowsProxy,
+  resolveProxyForUrl,
+} = require('../tools/singbox-workbench');
 
 test('Windows workbench launcher is UTF-8 with BOM for Windows PowerShell 5.1', () => {
   const launcher = fs.readFileSync(path.join(__dirname, '../tools/start-singbox-windows.ps1'));
@@ -274,4 +284,142 @@ test('invalid YAML identifies the source and leaves its contents out of the mess
   assert.equal(response.status, 400);
   assert.match(response.body.error, /fixture A/);
   assert.doesNotMatch(response.body.error, /broken-fixture/);
+});
+
+test('workbench defaults to dual-DoH racing for domestic and overseas DNS and supports multi/single selections', async () => {
+  const input = source('a', 'A', '192.0.2.10');
+  const dual = await requestWorkbench({
+    sources: [{ id: input.id, label: input.label, kind: 'file', content: JSON.stringify(input.subscription) }],
+  });
+  assert.equal(dual.status, 200);
+  const tags = new Set(dual.body.config.dns.servers.map((s) => s.tag));
+  assert.ok(tags.has('dns_cn') && tags.has('dns_cn_tencent'));
+  assert.ok(tags.has('dns_default') && tags.has('dns_default_google'));
+
+  const single = await requestWorkbench({
+    sources: [{ id: input.id, label: input.label, kind: 'file', content: JSON.stringify(input.subscription) }],
+    dnsCn: ['tencent'],
+    dnsForeign: ['google'],
+  });
+  assert.equal(single.status, 200);
+  assert.equal(single.body.config.dns.servers.find((s) => s.tag === 'dns_cn').server, '1.12.12.12');
+  assert.ok(!single.body.config.dns.servers.some((s) => s.tag === 'dns_cn_tencent' || s.tag === 'dns_cn_ali'));
+  assert.equal(single.body.config.dns.servers.find((s) => s.tag === 'dns_default').server, '8.8.8.8');
+  assert.ok(!single.body.config.dns.servers.some((s) => s.tag === 'dns_default_google'));
+});
+
+test('Fake-IP detection, system proxy parsing, safe fetch errors, and BOM/duplicate-key YAML parsing', async () => {
+  assert.equal(isFakeIpAddress('198.18.0.1'), true);
+  assert.equal(isFakeIpAddress('198.19.255.254'), true);
+  assert.equal(isFakeIpAddress('2001:2::1'), true);
+  assert.equal(isFakeIpAddress('127.0.0.1'), false);
+  assert.equal(isFakeIpAddress('8.8.8.8'), false);
+  assert.equal(isPublicAddress('198.18.0.1'), false);
+  await assert.rejects(fetchSubscription('https://198.18.0.1/sub', 0, { disableProxy: true }));
+
+  const winDirect = parseWindowsProxy(
+    '    ProxyEnable    REG_DWORD    0x1\n    ProxyServer    REG_SZ    127.0.0.1:7890\n    ProxyOverride    REG_SZ    localhost;127.*;<local>\n',
+  );
+  assert.equal(winDirect.url, 'http://127.0.0.1:7890/');
+  const winScoped = parseWindowsProxy(
+    '    ProxyEnable    REG_DWORD    0x1\n    ProxyServer    REG_SZ    http=127.0.0.1:7890;https=127.0.0.1:7891\n',
+  );
+  assert.equal(winScoped.url, 'http://127.0.0.1:7891/');
+  assert.equal(
+    parseWindowsProxy('    ProxyEnable    REG_DWORD    0x0\n    ProxyServer    REG_SZ    127.0.0.1:7890\n'),
+    null,
+  );
+
+  const macProxy = parseMacProxy(
+    '<dictionary> {\n  HTTPEnable : 1\n  HTTPProxy : 127.0.0.1\n  HTTPPort : 7890\n  HTTPSEnable : 1\n  HTTPSProxy : 127.0.0.1\n  HTTPSPort : 7891\n  ExceptionsList : <array> {\n    0 : *.local\n    1 : 127.0.0.1\n  }\n}\n',
+  );
+  assert.equal(macProxy.url, 'http://127.0.0.1:7891/');
+  assert.equal(
+    resolveProxyForUrl(new URL('https://sub.example.test/api'), {
+      env: { HTTPS_PROXY: 'http://127.0.0.1:8888', NO_PROXY: '*.example.test' },
+      systemProxyResolver: () => null,
+    }),
+    null,
+  );
+  assert.deepEqual(
+    resolveProxyForUrl(new URL('https://sub.example.test/api'), {
+      env: {},
+      systemProxyResolver: () => 'http://127.0.0.1:7890',
+    }),
+    { url: 'http://127.0.0.1:7890/', source: 'system' },
+  );
+
+  const safeFetchErr = await requestWorkbench(
+    { sources: [{ id: 'a', label: 'A', kind: 'url', url: 'http://example.invalid/token' }] },
+    {
+      fetcher: async () => {
+        throw new FetchError('订阅地址必须使用 HTTPS');
+      },
+    },
+  );
+  assert.equal(safeFetchErr.status, 400);
+  assert.match(safeFetchErr.body.error, /必须使用 HTTPS/);
+
+  const parsed = parseSubscription(
+    '\uFEFFdns:\n  enable: true\n  enable: false\nproxies:\n  - name: US 01\n    type: ss\n    server: 192.0.2.1\n    port: 443\n    cipher: aes-128-gcm\n    password: pw\n',
+  );
+  assert.equal(parsed.proxies.length, 1);
+});
+
+test('real-world Clash node fields, disabled group defaults, and invalid customProxies handling', () => {
+  const realWorldSub = {
+    proxies: [
+      {
+        name: 'US VMess TCP',
+        type: 'vmess',
+        server: '192.0.2.10',
+        port: 443,
+        uuid: '11111111-1111-1111-1111-111111111111',
+        alterId: 0,
+        cipher: 'auto',
+        tls: false,
+        'skip-cert-verify': false,
+        servername: '',
+        'ws-opts': {},
+      },
+      {
+        name: 'JP Hy2 UDP',
+        type: 'hysteria2',
+        server: '192.0.2.11',
+        port: 443,
+        password: 123456,
+        udp: false,
+      },
+      {
+        name: 'SG AnyTLS UDP',
+        type: 'anytls',
+        server: '192.0.2.12',
+        port: 443,
+        password: 'pw',
+        udp: true,
+      },
+    ],
+  };
+  const { config, warnings } = buildSingbox({
+    sources: [{ id: 'a', label: 'A', subscription: realWorldSub }],
+    settings: {
+      options: { YouTube: false },
+      groupDefaults: { YouTube: 'Proxy' },
+    },
+  });
+  assert.equal(warnings.length, 0);
+  const hy2 = config.outbounds.find((o) => o.type === 'hysteria2');
+  assert.equal(hy2.network, 'tcp');
+  assert.equal(hy2.password, '123456');
+  const anytls = config.outbounds.find((o) => o.type === 'anytls');
+  assert.equal(anytls.network, undefined);
+
+  assert.throws(
+    () =>
+      buildSingbox({
+        sources: [{ id: 'a', label: 'A', subscription: realWorldSub }],
+        settings: { customProxies: [{ foo: 'bar' }] },
+      }),
+    (error) => error.issues?.some((issue) => issue.source === '自定义节点'),
+  );
 });

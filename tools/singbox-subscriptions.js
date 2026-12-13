@@ -13,7 +13,7 @@ const PROTOCOL_FIELDS = {
   vmess: ['uuid', 'cipher', 'alterId', 'alter-id', 'packet-encoding', 'udp', ...TLS_FIELDS, ...TRANSPORT_FIELDS],
   vless: ['uuid', 'flow', 'packet-encoding', 'udp', ...TLS_FIELDS, ...TRANSPORT_FIELDS],
   trojan: ['password', 'udp', ...TLS_FIELDS, ...TRANSPORT_FIELDS],
-  hysteria2: ['ports', 'password', 'up', 'down', 'obfs', 'obfs-password', 'hop-interval', ...TLS_FIELDS],
+  hysteria2: ['ports', 'password', 'up', 'down', 'obfs', 'obfs-password', 'hop-interval', 'udp', ...TLS_FIELDS],
   tuic: [
     'uuid',
     'password',
@@ -21,12 +21,13 @@ const PROTOCOL_FIELDS = {
     'udp-relay-mode',
     'reduce-rtt',
     'heartbeat-interval',
+    'udp',
     ...TLS_FIELDS,
   ],
-  anytls: ['password', 'idle-session-check-interval', 'idle-session-timeout', 'min-idle-session', ...TLS_FIELDS],
-  hysteria: ['up', 'down', 'obfs', 'auth-str', 'auth_str', ...TLS_FIELDS],
+  anytls: ['password', 'idle-session-check-interval', 'idle-session-timeout', 'min-idle-session', 'udp', ...TLS_FIELDS],
+  hysteria: ['up', 'down', 'obfs', 'auth-str', 'auth_str', 'udp', ...TLS_FIELDS],
   socks5: ['username', 'password', 'udp'],
-  http: ['username', 'password', ...TLS_FIELDS],
+  http: ['username', 'password', 'udp', ...TLS_FIELDS],
 };
 const NESTED_FIELDS = {
   'reality-opts': ['public-key', 'short-id'],
@@ -37,6 +38,20 @@ const NESTED_FIELDS = {
   'http-opts': ['headers', 'path', 'method'],
   smux: ['enabled', 'protocol', 'max-connections', 'min-streams', 'max-streams', 'padding'],
 };
+
+function hasNonEmptyValue(value) {
+  if (value === undefined || value === null || value === '') return false;
+  if (Array.isArray(value)) return value.length > 0;
+  if (typeof value === 'object') return Object.keys(value).length > 0;
+  return true;
+}
+
+function hasMeaningfulTlsOption(field, value) {
+  if (!hasNonEmptyValue(value)) return false;
+  if (field === 'skip-cert-verify') return value === true;
+  if (field === 'client-fingerprint') return String(value).trim().toLowerCase() !== 'none';
+  return true;
+}
 
 function unsupportedField(proxy) {
   const type = String(proxy.type || '').toLowerCase();
@@ -50,10 +65,17 @@ function unsupportedField(proxy) {
       if (extra) return `${key}.${extra}`;
     }
   }
-  if (['ss', 'trojan', 'hysteria2', 'tuic', 'anytls'].includes(type) && typeof proxy.password !== 'string') {
+  if (
+    ['ss', 'trojan', 'hysteria2', 'tuic', 'anytls'].includes(type) &&
+    (proxy.password === undefined ||
+      proxy.password === null ||
+      (typeof proxy.password !== 'string' && typeof proxy.password !== 'number'))
+  ) {
     return 'password（缺失或类型无效）';
   }
   if (type === 'ss' && (typeof proxy.cipher !== 'string' || !proxy.cipher)) return 'cipher（缺失或类型无效）';
+  if (type === 'anytls' && proxy.udp === false) return 'udp（anytls 不支持禁用 UDP）';
+  if (type === 'http' && proxy.udp === true) return 'udp（http 不支持 UDP）';
   if (proxy['ip-version'] && !['ipv4-prefer', 'ipv6-prefer', 'ipv4', 'ipv6'].includes(proxy['ip-version'])) {
     return 'ip-version（不支持的值）';
   }
@@ -66,14 +88,16 @@ function unsupportedField(proxy) {
     'http-opts': ['http'],
   };
   for (const [key, networks] of Object.entries(transportOptions)) {
-    if (proxy[key] && !networks.includes(network)) return `${key}（与 network 不匹配）`;
+    if (hasNonEmptyValue(proxy[key]) && !networks.includes(network)) return `${key}（与 network 不匹配）`;
   }
   if (proxy['http-opts']?.path && Array.isArray(proxy['http-opts'].path) && proxy['http-opts'].path.length > 1) {
     return 'http-opts.path（多个路径无法保留）';
   }
   if (proxy['h2-opts']?.host && !Array.isArray(proxy['h2-opts'].host)) return 'h2-opts.host（需要数组）';
   if (['vmess', 'vless', 'http'].includes(type) && !proxy.tls && !proxy['reality-opts']?.['public-key']) {
-    const tlsField = TLS_FIELDS.filter((field) => field !== 'tls').find((field) => proxy[field] !== undefined);
+    const tlsField = TLS_FIELDS.filter((field) => field !== 'tls').find((field) =>
+      hasMeaningfulTlsOption(field, proxy[field]),
+    );
     if (tlsField) return `${tlsField}（未启用 TLS）`;
   }
   return null;

@@ -5,6 +5,7 @@
 'use strict';
 
 const { load } = require('./build');
+const { rewriteDnsProviders } = require('./singbox-dns');
 const sourceApi = load();
 const TEMPLATE_PLACEHOLDER = '__TEMPLATE_PLACEHOLDER__';
 const AUTO_GROUP = sourceApi.autoGroup;
@@ -15,14 +16,6 @@ const RESTRICTED_SERVICE_GROUPS = new Set(
 );
 const ALLOW_DIRECT_GROUPS = new Set(sourceApi.displayOrder.filter((spec) => spec.allowDirect).map((spec) => spec.name));
 const DEFAULT_PREFERENCES = Object.fromEntries(sourceApi.displayOrder.map((spec) => [spec.name, spec.first ?? null]));
-const DNS_CN_SERVERS = {
-  ali: { server: '223.5.5.5', server_name: 'dns.alidns.com' },
-  tencent: { server: '1.12.12.12', server_name: 'doh.pub' },
-};
-const DNS_FOREIGN_SERVERS = {
-  cloudflare: { server: '1.1.1.1', server_name: 'cloudflare-dns.com' },
-  google: { server: '8.8.8.8', server_name: 'dns.google' },
-};
 const INVISIBLE_CHARS_REGEX = sourceApi.invisibleCharsRegex;
 const FLAG_REGEX = sourceApi.flagRegex;
 const ANNOUNCEMENT_FILTER = sourceApi.announcementFilter;
@@ -78,8 +71,16 @@ function parseArgs(rawArgs = {}) {
     residentialNodeGroup: parseBoolArg(rawArgs.residentialNodeGroup, true),
     preferIpv4Nodes: parseBoolArg(rawArgs.preferIpv4Nodes, false),
     preferIpv6Nodes: parseBoolArg(rawArgs.preferIpv6Nodes, false),
-    dnsCn: rawArgs.dnsCn ? String(rawArgs.dnsCn).toLowerCase() : undefined,
-    dnsForeign: rawArgs.dnsForeign ? String(rawArgs.dnsForeign).toLowerCase() : undefined,
+    dnsCn: Array.isArray(rawArgs.dnsCn)
+      ? rawArgs.dnsCn
+      : rawArgs.dnsCn
+        ? String(rawArgs.dnsCn).toLowerCase()
+        : undefined,
+    dnsForeign: Array.isArray(rawArgs.dnsForeign)
+      ? rawArgs.dnsForeign
+      : rawArgs.dnsForeign
+        ? String(rawArgs.dnsForeign).toLowerCase()
+        : undefined,
     customOutbounds: Array.isArray(rawArgs.customOutbounds) ? rawArgs.customOutbounds : [],
     defaultOutbounds: rawArgs.defaultOutbounds || {},
   };
@@ -320,25 +321,8 @@ function applyOverrides(config, opts) {
     else config.dns.strategy = 'ipv4_only';
   }
 
-  if (opts.dnsCn) {
-    const spec = DNS_CN_SERVERS[opts.dnsCn];
-    if (!spec) throw new Error(`未知国内 DoH 提供商：${opts.dnsCn}`);
-    const cnServer = config.dns?.servers?.find((s) => s.tag === 'dns_cn');
-    if (cnServer) {
-      cnServer.server = spec.server;
-      cnServer.tls = { enabled: true, server_name: spec.server_name };
-    }
-  }
-
-  if (opts.dnsForeign) {
-    const spec = DNS_FOREIGN_SERVERS[opts.dnsForeign];
-    if (!spec) throw new Error(`未知海外 DoH 提供商：${opts.dnsForeign}`);
-    for (const server of config.dns?.servers || []) {
-      if (server.type === 'https' && server.tag !== 'dns_cn') {
-        server.server = spec.server;
-        server.tls = { enabled: true, server_name: spec.server_name };
-      }
-    }
+  if (opts.dnsCn !== undefined || opts.dnsForeign !== undefined) {
+    rewriteDnsProviders(config, { dnsCn: opts.dnsCn, dnsForeign: opts.dnsForeign });
   }
 
   if (opts.directDomestic === false) {
@@ -356,7 +340,20 @@ function applyOverrides(config, opts) {
     config.route.rules = config.route.rules.filter(
       (rule) => !isDomesticPrefixRule(rule) && !isGeolocationCnRule(rule) && !isDomesticLogicalRule(rule),
     );
-    config.dns.rules = config.dns.rules.filter((rule) => !isDomesticPrefixRule(rule) && !isDomesticLogicalRule(rule));
+    const removedEvalTags = new Set();
+    const shouldDropDomesticDns = (rule) => isDomesticPrefixRule(rule) || isDomesticLogicalRule(rule);
+    const nextDnsRules = [];
+    for (const rule of config.dns.rules) {
+      if (shouldDropDomesticDns(rule)) {
+        if (rule.action === 'evaluate' && rule.tag) removedEvalTags.add(rule.tag);
+        continue;
+      }
+      if (typeof rule.match_response === 'string' && removedEvalTags.has(rule.match_response)) {
+        continue;
+      }
+      nextDnsRules.push(rule);
+    }
+    config.dns.rules = nextDnsRules;
   }
 }
 
@@ -408,6 +405,9 @@ function syncQuicBlockRule(config, opts) {
 
 function rewriteDegradedGroup(config, groupTag) {
   const dnsTag = groupTag === SIRI_GROUP ? 'dns_siri' : groupDnsTag(groupTag);
+  const degradedServerTags = new Set(
+    (config.dns.servers || []).filter((s) => s.tag === dnsTag || s.detour === groupTag).map((s) => s.tag),
+  );
 
   config.route.rules = config.route.rules.map((rule) => {
     if (rule.outbound !== groupTag) return rule;
@@ -417,15 +417,42 @@ function rewriteDegradedGroup(config, groupTag) {
   });
 
   const degradedRuleSets = new Set();
-  config.dns.rules = config.dns.rules.map((rule) => {
-    if (rule.server !== dnsTag) return rule;
-    if (Array.isArray(rule.rule_set)) {
-      for (const rs of rule.rule_set) degradedRuleSets.add(rs);
+  const degradedEvalTags = new Set();
+  const replacedRuleSetKeys = new Set();
+  const nextDnsRules = [];
+  for (const rule of config.dns.rules) {
+    if (typeof rule.server === 'string' && degradedServerTags.has(rule.server)) {
+      if (Array.isArray(rule.rule_set)) {
+        for (const rs of rule.rule_set) degradedRuleSets.add(rs);
+      }
+      if (rule.action === 'evaluate') {
+        if (rule.tag) degradedEvalTags.add(rule.tag);
+        const key = JSON.stringify(rule.rule_set || []);
+        if (!replacedRuleSetKeys.has(key)) {
+          replacedRuleSetKeys.add(key);
+          nextDnsRules.push({ rule_set: [...(rule.rule_set || [])], action: 'predefined', rcode: 'NXDOMAIN' });
+        }
+      } else {
+        const copy = { ...rule, action: 'predefined', rcode: 'NXDOMAIN' };
+        delete copy.server;
+        nextDnsRules.push(copy);
+      }
+      continue;
     }
-    const copy = { ...rule, action: 'predefined', rcode: 'NXDOMAIN' };
-    delete copy.server;
-    return copy;
-  });
+    if (typeof rule.match_response === 'string' && degradedEvalTags.has(rule.match_response)) {
+      continue;
+    }
+    if (
+      rule.action === 'predefined' &&
+      rule.rcode === 'SERVFAIL' &&
+      Array.isArray(rule.rule_set) &&
+      replacedRuleSetKeys.has(JSON.stringify(rule.rule_set))
+    ) {
+      continue;
+    }
+    nextDnsRules.push(rule);
+  }
+  config.dns.rules = nextDnsRules;
 
   if (degradedRuleSets.size) {
     config.dns.rules = config.dns.rules
@@ -453,7 +480,7 @@ function rewriteDegradedGroup(config, groupTag) {
       .filter(Boolean);
   }
 
-  config.dns.servers = config.dns.servers.filter((s) => s.tag !== dnsTag && s.detour !== groupTag);
+  config.dns.servers = config.dns.servers.filter((s) => !degradedServerTags.has(s.tag));
 }
 
 function collectReferencedSets(value, used = new Set()) {
@@ -640,8 +667,9 @@ function injectSingboxNodes(template, rawOutbounds, rawArgs = {}) {
   config.outbounds = [...preservedOutbounds, ...subscriptionNodes, ...customNodes];
 
   if (!hasAuto) {
-    const defaultDns = config.dns?.servers?.find((s) => s.tag === 'dns_default');
-    if (defaultDns && defaultDns.detour === AUTO_GROUP) defaultDns.detour = 'Proxy';
+    for (const server of config.dns?.servers || []) {
+      if (server.detour === AUTO_GROUP) server.detour = 'Proxy';
+    }
   }
 
   for (const groupTag of degradedGroups) {

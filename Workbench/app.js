@@ -27,12 +27,27 @@
   } catch {
     stored = {};
   }
+  const DNS_CN_DEFAULT = ['ali', 'tencent'];
+  const DNS_FOREIGN_DEFAULT = ['cloudflare', 'google'];
+  const VALID_DNS_CN = new Set(DNS_CN_DEFAULT);
+  const VALID_DNS_FOREIGN = new Set(DNS_FOREIGN_DEFAULT);
+  function restoreDnsSelection(raw, validSet, defaults) {
+    if (!Array.isArray(raw)) return [...defaults];
+    const items = [];
+    for (const entry of raw) {
+      const key = String(entry || '')
+        .trim()
+        .toLowerCase();
+      if (validSet.has(key) && !items.includes(key)) items.push(key);
+    }
+    return items.length ? items : [...defaults];
+  }
   const state = {
     sources: Array.isArray(stored.sources) ? stored.sources : [],
     options: stored.options && typeof stored.options === 'object' ? stored.options : {},
     groupDefaults: stored.groupDefaults && typeof stored.groupDefaults === 'object' ? stored.groupDefaults : {},
-    dnsCn: stored.dnsCn || 'ali',
-    dnsForeign: stored.dnsForeign || 'cloudflare',
+    dnsCn: restoreDnsSelection(stored.dnsCn, VALID_DNS_CN, DNS_CN_DEFAULT),
+    dnsForeign: restoreDnsSelection(stored.dnsForeign, VALID_DNS_FOREIGN, DNS_FOREIGN_DEFAULT),
     mixedPort: stored.mixedPort || '',
     cdn: stored.cdn || 'raw',
     customNodes: stored.customNodes || '',
@@ -65,7 +80,7 @@
       .querySelectorAll('[data-page]')
       .forEach((item) => item.classList.toggle('active', item.dataset.page === name));
     const active = document.querySelector(`[data-page="${name}"]`);
-    $('#breadcrumb').textContent = active ? active.textContent.trim() : '工作台';
+    $('#breadcrumb').textContent = active ? active.dataset.title || active.textContent.trim() : '工作台';
     window.scrollTo(0, 0);
   }
   document
@@ -168,14 +183,21 @@
         const file = document.createElement('input');
         file.type = 'file';
         file.accept = '.yaml,.yml,.json,text/yaml,text/plain,application/json';
+        const hint = node('p', 'hint-line wide', '');
+        const updateHint = () => {
+          hint.textContent = files.has(source.id)
+            ? `已选择：${files.get(source.id).name}（重新打开页面后需重新选择）`
+            : '';
+          hint.hidden = !hint.textContent;
+        };
+        updateHint();
         file.addEventListener('change', () => {
           if (file.files[0]) files.set(source.id, file.files[0]);
+          updateHint();
         });
         const field = makeField('选择订阅文件', file);
         field.classList.add('wide');
-        grid.append(field);
-        if (files.has(source.id))
-          grid.append(node('p', 'hint-line wide', `已选择：${files.get(source.id).name}（重新打开页面后需重新选择）`));
+        grid.append(field, hint);
       } else {
         const url = makeInput('password', source.url, 'https://…');
         url.autocomplete = 'off';
@@ -184,7 +206,16 @@
           source.url = url.value;
           save();
         });
-        const field = makeField('订阅地址', url);
+        const toggleSecret = node('button', 'button secondary url-toggle', '显示');
+        toggleSecret.type = 'button';
+        toggleSecret.addEventListener('click', () => {
+          const showing = url.type === 'text';
+          url.type = showing ? 'password' : 'text';
+          toggleSecret.textContent = showing ? '显示' : '隐藏';
+        });
+        const wrap = node('div', 'url-input-wrap');
+        wrap.append(url, toggleSecret);
+        const field = makeField('订阅地址', wrap);
         field.classList.add('wide');
         grid.append(field);
       }
@@ -214,6 +245,13 @@
         const label = node('div');
         label.append(node('h2', '', group.name));
         top.append(label);
+        if (
+          Object.hasOwn(state.groupDefaults, group.name) &&
+          !group.choices.includes(state.groupDefaults[group.name])
+        ) {
+          delete state.groupDefaults[group.name];
+          save();
+        }
         const select = makeSelect(
           group.choices.map((choice) => [choice, choice]),
           state.groupDefaults[group.name] || group.first,
@@ -261,6 +299,7 @@
     }
   }
   document.querySelector('[data-reset-defaults]').addEventListener('click', () => {
+    if (!schema) return;
     state.groupDefaults = {};
     schema.groups.forEach((group) => {
       delete state.options[group.option];
@@ -268,19 +307,47 @@
     save();
     renderOptions();
   });
+  function bindDnsGroup(id, key) {
+    const checkboxes = [...document.querySelectorAll(`#${id} input[type="checkbox"]`)];
+    const sync = () => {
+      const selected = new Set(state[key]);
+      checkboxes.forEach((box) => {
+        box.checked = selected.has(box.value);
+      });
+      const checkedCount = checkboxes.filter((box) => box.checked).length;
+      checkboxes.forEach((box) => {
+        box.disabled = box.checked && checkedCount <= 1;
+      });
+    };
+    sync();
+    checkboxes.forEach((box) => {
+      box.addEventListener('change', () => {
+        const next = checkboxes.filter((item) => item.checked).map((item) => item.value);
+        if (!next.length) {
+          sync();
+          return;
+        }
+        state[key] = next;
+        sync();
+        save();
+      });
+    });
+  }
+  bindDnsGroup('dns-cn', 'dnsCn');
+  bindDnsGroup('dns-foreign', 'dnsForeign');
   for (const [id, key] of [
-    ['dns-cn', 'dnsCn'],
-    ['dns-foreign', 'dnsForeign'],
     ['mixed-port', 'mixedPort'],
     ['cdn', 'cdn'],
     ['custom-nodes', 'customNodes'],
   ]) {
     const input = $(`#${id}`);
     input.value = state[key];
-    input.addEventListener('input', () => {
+    const update = () => {
       state[key] = input.value;
       save();
-    });
+    };
+    input.addEventListener('input', update);
+    input.addEventListener('change', update);
   }
 
   function validate(config) {
@@ -361,21 +428,44 @@
         }
       }
       if (!Array.isArray(customProxies)) throw new Error('自定义节点必须是 JSON 数组');
+      const rawMixed = String(state.mixedPort ?? '').trim();
+      let mixedPort = null;
+      if (rawMixed !== '') {
+        const portNum = Number(rawMixed);
+        if (!Number.isInteger(portNum) || portNum < 1 || portNum > 65535) {
+          throw new Error('本地混合端口必须是 1 至 65535 的整数');
+        }
+        mixedPort = portNum;
+      }
+      const enabledGroupDefaults = {};
+      if (schema) {
+        for (const group of schema.groups) {
+          const opt = schema.options.find((item) => item.name === group.option);
+          if (opt && optionValue(opt) && state.groupDefaults[group.name]) {
+            enabledGroupDefaults[group.name] = state.groupDefaults[group.name];
+          }
+        }
+      }
       const response = await fetch('/api/generate', {
         method: 'POST',
         headers: { 'content-type': 'application/json', 'x-myproxy-request': '1' },
         body: JSON.stringify({
           sources,
           options: state.options,
-          groupDefaults: state.groupDefaults,
+          groupDefaults: enabledGroupDefaults,
           dnsCn: state.dnsCn,
           dnsForeign: state.dnsForeign,
-          mixedPort: state.mixedPort ? Number(state.mixedPort) : null,
+          mixedPort,
           cdn: state.cdn === 'cdn',
           customProxies,
         }),
       });
-      const result = await response.json();
+      let result;
+      try {
+        result = await response.json();
+      } catch {
+        throw new Error('本地工作台返回异常响应，请检查终端窗口');
+      }
       if (!response.ok) {
         showIssues(result.issues);
         throw new Error(result.error || '生成失败');
