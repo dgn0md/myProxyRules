@@ -104,10 +104,41 @@ function parseHopInterval(value) {
   return { hop_interval: single.value };
 }
 
+function buildEch(proxy) {
+  const echOpts = proxy['ech-opts'];
+  if (!echOpts || typeof echOpts !== 'object' || echOpts.enable !== true) return { ech: undefined };
+  const ech = { enabled: true };
+  if (echOpts['query-server-name'] != null && String(echOpts['query-server-name']).trim()) {
+    ech.query_server_name = String(echOpts['query-server-name']).trim();
+  }
+  if (echOpts.config != null && echOpts.config !== '') {
+    const rawList = Array.isArray(echOpts.config) ? echOpts.config : [echOpts.config];
+    const pemList = [];
+    for (const item of rawList) {
+      const text = String(item ?? '').trim();
+      if (!text) continue;
+      if (text.includes('-----BEGIN ECH CONFIGS-----') && text.includes('-----END ECH CONFIGS-----')) {
+        pemList.push(text);
+      } else {
+        const cleaned = text.replace(/\s+/g, '');
+        if (!/^[A-Za-z0-9+/=]+$/.test(cleaned)) {
+          return { error: 'invalid ech-opts.config' };
+        }
+        pemList.push(`-----BEGIN ECH CONFIGS-----\n${cleaned}\n-----END ECH CONFIGS-----`);
+      }
+    }
+    if (pemList.length) ech.config = pemList;
+  }
+  return { ech };
+}
+
 function buildTls(proxy, { forceEnabled = false } = {}) {
   const realityOpts = proxy['reality-opts'];
   const hasReality = Boolean(realityOpts && realityOpts['public-key']);
-  const enabled = forceEnabled || Boolean(proxy.tls) || hasReality;
+  const hasEch = Boolean(
+    proxy['ech-opts'] && typeof proxy['ech-opts'] === 'object' && proxy['ech-opts'].enable === true,
+  );
+  const enabled = forceEnabled || Boolean(proxy.tls) || hasReality || hasEch;
   if (!enabled) return { tls: undefined };
 
   const wsHost = proxy['ws-opts']?.headers?.Host || proxy['ws-opts']?.headers?.host;
@@ -116,6 +147,7 @@ function buildTls(proxy, { forceEnabled = false } = {}) {
     rawServerName || (typeof proxy.server === 'string' && !net.isIP(proxy.server) ? proxy.server : undefined);
 
   const tls = { enabled: true };
+  if (proxy['disable-sni'] === true) tls.disable_sni = true;
   if (serverName) tls.server_name = String(serverName);
   if (proxy['skip-cert-verify'] === true) tls.insecure = true;
   if (Array.isArray(proxy.alpn) && proxy.alpn.length) {
@@ -124,17 +156,29 @@ function buildTls(proxy, { forceEnabled = false } = {}) {
     tls.alpn = [proxy.alpn.trim()];
   }
 
-  let fingerprint;
-  if (
+  const rawClientFp =
     proxy['client-fingerprint'] !== undefined &&
     proxy['client-fingerprint'] !== null &&
-    proxy['client-fingerprint'] !== ''
-  ) {
-    const rawFp = String(proxy['client-fingerprint']).trim().toLowerCase();
+    String(proxy['client-fingerprint']).trim() !== ''
+      ? String(proxy['client-fingerprint']).trim().toLowerCase()
+      : '';
+  const rawLegacyFp =
+    proxy.fingerprint !== undefined && proxy.fingerprint !== null && String(proxy.fingerprint).trim() !== ''
+      ? String(proxy.fingerprint).trim().toLowerCase()
+      : '';
+  if (rawLegacyFp && rawLegacyFp !== 'none' && !UTLS_FINGERPRINTS.has(rawLegacyFp)) {
+    return { error: 'sing-box 1.14 does not support TLS certificate SHA-256 fingerprint pinning' };
+  }
+  if (rawClientFp && rawLegacyFp && rawClientFp !== rawLegacyFp) {
+    return { error: 'conflicting client-fingerprint and fingerprint' };
+  }
+  const rawFp = rawClientFp || rawLegacyFp;
+  let fingerprint;
+  if (rawFp) {
     if (rawFp === 'none') {
       if (hasReality) return { error: 'Reality requires a uTLS fingerprint (cannot use "none")' };
     } else if (!UTLS_FINGERPRINTS.has(rawFp)) {
-      return { error: `unsupported uTLS fingerprint "${proxy['client-fingerprint']}"` };
+      return { error: `unsupported uTLS fingerprint "${proxy['client-fingerprint'] ?? proxy.fingerprint}"` };
     } else {
       fingerprint = rawFp;
     }
@@ -158,6 +202,9 @@ function buildTls(proxy, { forceEnabled = false } = {}) {
       ...(shortId !== undefined ? { short_id: shortId } : {}),
     };
   }
+  const echRes = buildEch(proxy);
+  if (echRes.error) return { error: echRes.error };
+  if (echRes.ech) tls.ech = echRes.ech;
   return { tls };
 }
 
@@ -290,13 +337,27 @@ function applyCommonDialFields(outbound, proxy) {
   return { outbound };
 }
 
+function resolveMultiPorts(proxy) {
+  const rawPorts = proxy.ports != null && String(proxy.ports).trim() !== '' ? String(proxy.ports).trim() : null;
+  const rawMport = proxy.mport != null && String(proxy.mport).trim() !== '' ? String(proxy.mport).trim() : null;
+  if (rawPorts && rawMport && rawPorts !== rawMport) {
+    return { error: 'conflicting ports and mport' };
+  }
+  const raw = rawPorts ?? rawMport;
+  if (!raw) return { serverPorts: undefined };
+  const serverPorts = parseHysteria2Ports(raw);
+  if (!serverPorts) return { error: 'invalid port range' };
+  return { serverPorts };
+}
+
 function convertClashProxy(proxy) {
   if (!proxy || typeof proxy !== 'object') return { skipped: 'invalid entry' };
   const type = String(proxy.type || '').toLowerCase();
   const tag = proxy.tag ?? proxy.name;
   if (!type || SKIPPED_NON_NODE_TYPES.has(type)) return { skipped: null };
   if (typeof tag !== 'string' || !tag.trim()) return { skipped: 'missing proxy name' };
-  const allowPortsWithoutPort = type === 'hysteria2' && proxy.ports != null && proxy.port == null;
+  const allowPortsWithoutPort =
+    ['hysteria2', 'hysteria'].includes(type) && (proxy.ports != null || proxy.mport != null) && proxy.port == null;
   if (!proxy.server || (!allowPortsWithoutPort && !proxy.port)) return { skipped: `${tag}: missing server or port` };
   if (
     typeof proxy.server !== 'string' ||
@@ -358,7 +419,8 @@ function convertClashProxy(proxy) {
   if (type === 'vmess') {
     const security = String(proxy.cipher || 'auto').toLowerCase();
     if (!VMESS_SECURITIES.has(security)) return { skipped: `${tag}: unsupported VMess cipher "${proxy.cipher}"` };
-    const packetEncoding = proxy['packet-encoding'] != null ? String(proxy['packet-encoding']) : '';
+    const packetEncoding =
+      proxy['packet-encoding'] != null ? String(proxy['packet-encoding']) : proxy.xudp === true ? 'xudp' : '';
     if (!PACKET_ENCODINGS.has(packetEncoding)) {
       return { skipped: `${tag}: unsupported packet-encoding "${proxy['packet-encoding']}"` };
     }
@@ -372,6 +434,8 @@ function convertClashProxy(proxy) {
       alter_id: Number(proxy.alterId ?? proxy['alter-id'] ?? 0),
     };
     if (packetEncoding) out.packet_encoding = packetEncoding;
+    if (proxy['global-padding'] === true) out.global_padding = true;
+    if (proxy['authenticated-length'] === true) out.authenticated_length = true;
     if (proxy.udp === false) out.network = 'tcp';
     if (tlsRes.tls) out.tls = tlsRes.tls;
     const transport = buildTransport(proxy);
@@ -380,9 +444,17 @@ function convertClashProxy(proxy) {
   }
 
   if (type === 'vless') {
+    if (
+      proxy.encryption != null &&
+      String(proxy.encryption).trim() !== '' &&
+      String(proxy.encryption).trim().toLowerCase() !== 'none'
+    ) {
+      return { skipped: `${tag}: unsupported VLESS encryption "${proxy.encryption}"` };
+    }
     const flow = proxy.flow != null ? String(proxy.flow) : '';
     if (!VLESS_FLOWS.has(flow)) return { skipped: `${tag}: unsupported VLESS flow "${proxy.flow}"` };
-    const packetEncoding = proxy['packet-encoding'] != null ? String(proxy['packet-encoding']) : '';
+    const packetEncoding =
+      proxy['packet-encoding'] != null ? String(proxy['packet-encoding']) : proxy.xudp === true ? 'xudp' : '';
     if (!PACKET_ENCODINGS.has(packetEncoding)) {
       return { skipped: `${tag}: unsupported packet-encoding "${proxy['packet-encoding']}"` };
     }
@@ -418,15 +490,15 @@ function convertClashProxy(proxy) {
   }
 
   if (type === 'hysteria2') {
-    const serverPorts = parseHysteria2Ports(proxy.ports);
-    if (proxy.ports != null && !serverPorts) return { skipped: `${tag}: invalid Hysteria2 port range` };
+    const portsRes = resolveMultiPorts(proxy);
+    if (portsRes.error) return { skipped: `${tag}: invalid Hysteria2 ${portsRes.error}` };
     const tlsRes = buildTls(proxy, { forceEnabled: true });
     if (tlsRes.error) return { skipped: `${tag}: ${tlsRes.error}` };
     const out = {
       tag,
       type: 'hysteria2',
       server: String(proxy.server),
-      ...(serverPorts ? { server_ports: serverPorts } : { server_port: Number(proxy.port) }),
+      ...(portsRes.serverPorts ? { server_ports: portsRes.serverPorts } : { server_port: Number(proxy.port) }),
       password: String(proxy.password ?? ''),
       tls: tlsRes.tls,
     };
@@ -511,14 +583,18 @@ function convertClashProxy(proxy) {
   }
 
   if (type === 'hysteria') {
+    const portsRes = resolveMultiPorts(proxy);
+    if (portsRes.error) return { skipped: `${tag}: invalid Hysteria ${portsRes.error}` };
     const up = parseBandwidthMbps(proxy.up);
     const down = parseBandwidthMbps(proxy.down);
     if (!up || !down) return { skipped: `${tag}: Hysteria requires valid up and down bandwidth` };
     const tlsRes = buildTls(proxy, { forceEnabled: true });
     if (tlsRes.error) return { skipped: `${tag}: ${tlsRes.error}` };
     const out = {
-      ...base,
+      tag,
       type: 'hysteria',
+      server: String(proxy.server),
+      ...(portsRes.serverPorts ? { server_ports: portsRes.serverPorts } : { server_port: Number(proxy.port) }),
       up_mbps: up,
       down_mbps: down,
       tls: tlsRes.tls,

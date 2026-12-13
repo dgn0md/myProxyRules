@@ -397,6 +397,29 @@ test('real-world Clash node fields, disabled group defaults, and invalid customP
         port: 443,
         password: 'pw',
         udp: true,
+        fingerprint: 'chrome',
+        'ech-opts': { enable: true, config: 'AEX+DQBB', 'query-server-name': 'cloudflare-ech.com' },
+      },
+      {
+        name: 'TW Hy2 Mport',
+        type: 'hysteria2',
+        server: '192.0.2.13',
+        port: 443,
+        mport: '20000-20010',
+        password: 'pw',
+        fingerprint: '',
+        'ech-opts': { enable: false },
+      },
+      {
+        name: 'US VLESS Enc',
+        type: 'vless',
+        server: '192.0.2.14',
+        port: 443,
+        uuid: '22222222-2222-2222-2222-222222222222',
+        tls: true,
+        encryption: 'none',
+        xudp: true,
+        'disable-sni': true,
       },
     ],
   };
@@ -408,11 +431,44 @@ test('real-world Clash node fields, disabled group defaults, and invalid customP
     },
   });
   assert.equal(warnings.length, 0);
-  const hy2 = config.outbounds.find((o) => o.type === 'hysteria2');
+  const hy2 = config.outbounds.find((o) => o.tag.includes('JP Hy2 UDP'));
   assert.equal(hy2.network, 'tcp');
   assert.equal(hy2.password, '123456');
+  const hy2Mport = config.outbounds.find((o) => o.tag.includes('TW Hy2 Mport'));
+  assert.deepEqual(hy2Mport.server_ports, ['20000:20010']);
+  assert.equal(hy2Mport.tls.ech, undefined);
   const anytls = config.outbounds.find((o) => o.type === 'anytls');
   assert.equal(anytls.network, undefined);
+  assert.equal(anytls.tls.utls.fingerprint, 'chrome');
+  assert.equal(anytls.tls.ech.enabled, true);
+  const vless = config.outbounds.find((o) => o.type === 'vless');
+  assert.equal(vless.packet_encoding, 'xudp');
+  assert.equal(vless.tls.disable_sni, true);
+
+  assert.throws(
+    () =>
+      buildSingbox({
+        sources: [
+          {
+            id: 'a',
+            label: 'A',
+            subscription: {
+              proxies: [
+                {
+                  name: 'US Cert Pin',
+                  type: 'trojan',
+                  server: '192.0.2.15',
+                  port: 443,
+                  password: 'pw',
+                  fingerprint: 'a'.repeat(64),
+                },
+              ],
+            },
+          },
+        ],
+      }),
+    (error) => error.issues?.some((issue) => issue.reason.includes('fingerprint')),
+  );
 
   assert.throws(
     () =>
@@ -422,4 +478,71 @@ test('real-world Clash node fields, disabled group defaults, and invalid customP
       }),
     (error) => error.issues?.some((issue) => issue.source === '自定义节点'),
   );
+});
+
+test('skipUnsupportedNodes skips SHA-256 fingerprint, unsupported protocols, and dependent detour chains cleanly', async () => {
+  const mixedSub = {
+    proxies: [
+      {
+        name: 'US Valid',
+        type: 'ss',
+        server: '192.0.2.10',
+        port: 443,
+        cipher: 'aes-128-gcm',
+        password: 'pw',
+      },
+      {
+        name: 'JP Cert Pin Relay',
+        type: 'trojan',
+        server: '192.0.2.11',
+        port: 443,
+        password: 'pw',
+        fingerprint: 'a'.repeat(64),
+      },
+      {
+        name: 'SG Chain Hop 1',
+        type: 'ss',
+        server: '192.0.2.12',
+        port: 443,
+        cipher: 'aes-128-gcm',
+        password: 'pw',
+        'dialer-proxy': 'JP Cert Pin Relay',
+      },
+      {
+        name: 'TW Chain Hop 2',
+        type: 'ss',
+        server: '192.0.2.13',
+        port: 443,
+        cipher: 'aes-128-gcm',
+        password: 'pw',
+        'dialer-proxy': 'SG Chain Hop 1',
+      },
+      {
+        name: 'HK Old SSR',
+        type: 'ssr',
+        server: '192.0.2.14',
+        port: 443,
+        password: 'pw',
+      },
+    ],
+  };
+
+  const response = await requestWorkbench({
+    sources: [{ id: 'a', label: 'A', kind: 'file', content: JSON.stringify(mixedSub) }],
+    skipUnsupportedNodes: true,
+  });
+  assert.equal(response.status, 200);
+  const tags = response.body.config.outbounds.map((o) => o.tag);
+  assert.ok(tags.some((t) => t.includes('US Valid')));
+  assert.ok(!tags.some((t) => /JP Cert Pin Relay|SG Chain Hop|TW Chain Hop|HK Old SSR/.test(t)));
+  assert.equal(response.body.skipped.length, 4);
+  assert.ok(response.body.skipped.some((item) => item.reason.includes('fingerprint')));
+  assert.ok(response.body.skipped.some((item) => item.reason.includes('链式中转')));
+
+  const allBad = await requestWorkbench({
+    sources: [{ id: 'a', label: 'A', kind: 'file', content: JSON.stringify({ proxies: [mixedSub.proxies[1]] }) }],
+    skipUnsupportedNodes: true,
+  });
+  assert.equal(allBad.status, 400);
+  assert.ok(allBad.body.issues.some((item) => item.reason.includes('fingerprint')));
 });

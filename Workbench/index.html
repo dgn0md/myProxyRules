@@ -153,6 +153,22 @@
                   <p>设置由项目功能源提供，生成时统一应用。</p>
                 </div>
               </div>
+              <div id="workbench-node-options">
+                <div class="option-row">
+                  <div>
+                    <strong>跳过无法转换的节点</strong>
+                    <p>
+                      单个节点存在不支持的协议/字段（如证书 SHA-256
+                      fingerprint）或中转链路失效时跳过并保留其余节点，绝不静默降级安全性；关闭则按严格模式中止生成。
+                    </p>
+                  </div>
+                  <label class="toggle"
+                    ><input type="checkbox" id="skip-unsupported" checked /><span id="skip-unsupported-text"
+                      >已开启</span
+                    ></label
+                  >
+                </div>
+              </div>
               <div id="node-options"></div>
             </div>
             <div class="panel">

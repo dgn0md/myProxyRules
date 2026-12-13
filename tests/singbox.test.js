@@ -759,6 +759,77 @@ test('Clash conversion preserves protocol duration units and rejects unusable ra
   assert.equal(hu.transport.host, 'a.test');
   assert.deepEqual(hu.transport.headers, { 'X-Foo': 'bar' });
 
+  // ech-opts, fingerprint (uTLS vs cert SHA-256), mport, disable-sni, xudp, VLESS encryption, VMess padding
+  const echConverted = convertClashProxy({
+    ...proxy,
+    type: 'trojan',
+    fingerprint: 'chrome',
+    'disable-sni': true,
+    'ech-opts': { enable: true, config: 'AEX+DQBB', 'query-server-name': 'cloudflare-ech.com' },
+  }).outbound;
+  assert.equal(echConverted.tls.disable_sni, true);
+  assert.equal(echConverted.tls.utls.fingerprint, 'chrome');
+  assert.deepEqual(echConverted.tls.ech, {
+    enabled: true,
+    query_server_name: 'cloudflare-ech.com',
+    config: ['-----BEGIN ECH CONFIGS-----\nAEX+DQBB\n-----END ECH CONFIGS-----'],
+  });
+
+  const pemConfig = '-----BEGIN ECH CONFIGS-----\nAEX+DQBB\n-----END ECH CONFIGS-----';
+  assert.deepEqual(
+    convertClashProxy({ ...proxy, type: 'trojan', 'ech-opts': { enable: true, config: [pemConfig] } }).outbound.tls.ech
+      .config,
+    [pemConfig],
+  );
+  assert.equal(
+    convertClashProxy({
+      ...proxy,
+      type: 'vmess',
+      uuid: vlessBase.uuid,
+      tls: false,
+      'ech-opts': { enable: false },
+      fingerprint: '',
+      xudp: true,
+      'global-padding': true,
+      'authenticated-length': true,
+    }).outbound.tls,
+    undefined,
+  );
+  const vmessPadded = convertClashProxy({
+    ...proxy,
+    type: 'vmess',
+    uuid: vlessBase.uuid,
+    xudp: true,
+    'global-padding': true,
+    'authenticated-length': true,
+  }).outbound;
+  assert.equal(vmessPadded.packet_encoding, 'xudp');
+  assert.equal(vmessPadded.global_padding, true);
+  assert.equal(vmessPadded.authenticated_length, true);
+  assert.equal(convertClashProxy({ ...vlessBase, encryption: 'none', xudp: true }).outbound.packet_encoding, 'xudp');
+  assert.match(convertClashProxy({ ...vlessBase, encryption: 'mlkem768' }).skipped, /encryption/);
+  assert.match(convertClashProxy({ ...proxy, type: 'trojan', fingerprint: 'a'.repeat(64) }).skipped, /SHA-256/);
+
+  const hy2Mport = convertClashProxy({
+    name: 'hy2-mport',
+    type: 'hysteria2',
+    server: '192.0.2.12',
+    mport: '20000-20010',
+    password: 'test',
+  }).outbound;
+  assert.deepEqual(hy2Mport.server_ports, ['20000:20010']);
+  assert.equal(hy2Mport.server_port, undefined);
+
+  const hy1Mport = convertClashProxy({
+    name: 'hy1-mport',
+    type: 'hysteria',
+    server: '192.0.2.12',
+    mport: '30000-30010',
+    up: '50 Mbps',
+    down: '100 Mbps',
+  }).outbound;
+  assert.deepEqual(hy1Mport.server_ports, ['30000:30010']);
+
   // validateSingboxConfig rejects deprecated/removed 1.13/1.14/1.15 fields
   const deprecatedTpl = buildSingboxTemplate();
   deprecatedTpl.inbounds[0].stack = 'mixed';

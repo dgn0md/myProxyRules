@@ -881,6 +881,7 @@ function buildSingbox({
   dnsCn = DEFAULT_DNS_CN,
   dnsForeign = DEFAULT_DNS_FOREIGN,
   sources = null,
+  skipUnsupportedNodes = false,
 } = {}) {
   const template = buildSingboxTemplate({ settings, cdn, mixedPort, dnsCn, dnsForeign });
   if (!subscription && !sources) {
@@ -892,17 +893,24 @@ function buildSingbox({
   const { injectSingboxNodes } = require('./singbox-nodes');
 
   let rawNodes;
+  let skipped = [];
   const { mergeSubscriptions, unsupportedField } = require('./singbox-subscriptions');
   if (sources) {
-    rawNodes = mergeSubscriptions(sources, api, opts);
+    ({ outbounds: rawNodes, skipped } = mergeSubscriptions(sources, api, opts, { skipUnsupportedNodes }));
   } else if (
     (Array.isArray(subscription) && subscription.some(isClashProxy)) ||
     (!Array.isArray(subscription) && Array.isArray(subscription.proxies) && !Array.isArray(subscription.outbounds))
   ) {
     const single = Array.isArray(subscription) ? { proxies: subscription } : subscription;
-    rawNodes = mergeSubscriptions([{ id: 'single', label: '订阅', subscription: single }], api, opts, {
-      qualifyNames: false,
-    });
+    ({ outbounds: rawNodes, skipped } = mergeSubscriptions(
+      [{ id: 'single', label: '订阅', subscription: single }],
+      api,
+      opts,
+      {
+        qualifyNames: false,
+        skipUnsupportedNodes,
+      },
+    ));
   } else {
     rawNodes = Array.isArray(subscription) ? subscription : subscription.outbounds || [];
   }
@@ -980,7 +988,7 @@ function buildSingbox({
     config = injectSingboxNodes(corrected, rawNodes, { ...injectOptions, defaultOutbounds: actualDefaults });
   }
   validateSingboxConfig(config, { strictDns: opts['Strict DNS Check'] });
-  return { config, text: JSON.stringify(config, null, 2) + '\n', skipped: [], warnings };
+  return { config, text: JSON.stringify(config, null, 2) + '\n', skipped, warnings };
 }
 
 function parseArgs(args) {
@@ -989,6 +997,7 @@ function parseArgs(args) {
     const arg = args[i];
     if (arg === '--check') flags.check = true;
     else if (arg === '--cdn') flags.cdn = true;
+    else if (arg === '--skip-unsupported') flags.skipUnsupported = true;
     else if (arg === '--mixed-port' && args[i + 1]) flags.mixedPort = Number(args[++i]);
     else if (['--settings', '--subscription', '--output', '--dns-cn', '--dns-foreign'].includes(arg) && args[i + 1]) {
       flags[arg.slice(2).replace(/-([a-z])/g, (_, ch) => ch.toUpperCase())] = args[++i];
@@ -1026,6 +1035,7 @@ function cli(args) {
     mixedPort: flags.mixedPort ?? null,
     dnsCn: flags.dnsCn || DEFAULT_DNS_CN,
     dnsForeign: flags.dnsForeign || DEFAULT_DNS_FOREIGN,
+    skipUnsupportedNodes: Boolean(flags.skipUnsupported),
   });
 
   if (flags.check) {
@@ -1038,7 +1048,8 @@ function cli(args) {
     if (privateInput) writePrivateOutput(output, text);
     else fs.writeFileSync(output, text, { mode: 0o600 });
     if (skipped.length) {
-      console.warn(`已跳过 ${skipped.length} 个不支持的节点：${skipped.join('；')}`);
+      const summary = skipped.map((item) => (typeof item === 'string' ? item : `${item.source}：${item.reason}`));
+      console.warn(`已跳过 ${skipped.length} 个不支持的节点：${summary.join('；')}`);
     }
     console.log(`Generated ${output}`);
   }

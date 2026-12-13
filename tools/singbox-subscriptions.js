@@ -6,14 +6,61 @@ const { classifyNode, REGION_DEFINITIONS, RATE_DEFINITIONS, stripInvisible } = r
 
 // Refuse fields we cannot faithfully map; otherwise a node can look valid while losing transport semantics.
 const COMMON_FIELDS = ['name', 'type', 'server', 'port', 'dialer-proxy', 'tfo', 'mptcp', 'ip-version', 'smux'];
-const TLS_FIELDS = ['tls', 'sni', 'servername', 'skip-cert-verify', 'alpn', 'client-fingerprint', 'reality-opts'];
+const TLS_FIELDS = [
+  'tls',
+  'sni',
+  'servername',
+  'skip-cert-verify',
+  'alpn',
+  'client-fingerprint',
+  'fingerprint',
+  'reality-opts',
+  'ech-opts',
+  'disable-sni',
+];
+const UTLS_FINGERPRINTS = new Set([
+  'chrome',
+  'firefox',
+  'edge',
+  'safari',
+  '360',
+  'qq',
+  'ios',
+  'android',
+  'random',
+  'randomized',
+  'none',
+]);
 const TRANSPORT_FIELDS = ['network', 'ws-opts', 'grpc-opts', 'h2-opts', 'http-opts', 'httpupgrade-opts'];
 const PROTOCOL_FIELDS = {
   ss: ['cipher', 'password', 'plugin', 'plugin-opts', 'udp-over-tcp', 'udp'],
-  vmess: ['uuid', 'cipher', 'alterId', 'alter-id', 'packet-encoding', 'udp', ...TLS_FIELDS, ...TRANSPORT_FIELDS],
-  vless: ['uuid', 'flow', 'packet-encoding', 'udp', ...TLS_FIELDS, ...TRANSPORT_FIELDS],
+  vmess: [
+    'uuid',
+    'cipher',
+    'alterId',
+    'alter-id',
+    'packet-encoding',
+    'xudp',
+    'global-padding',
+    'authenticated-length',
+    'udp',
+    ...TLS_FIELDS,
+    ...TRANSPORT_FIELDS,
+  ],
+  vless: ['uuid', 'flow', 'encryption', 'packet-encoding', 'xudp', 'udp', ...TLS_FIELDS, ...TRANSPORT_FIELDS],
   trojan: ['password', 'udp', ...TLS_FIELDS, ...TRANSPORT_FIELDS],
-  hysteria2: ['ports', 'password', 'up', 'down', 'obfs', 'obfs-password', 'hop-interval', 'udp', ...TLS_FIELDS],
+  hysteria2: [
+    'ports',
+    'mport',
+    'password',
+    'up',
+    'down',
+    'obfs',
+    'obfs-password',
+    'hop-interval',
+    'udp',
+    ...TLS_FIELDS,
+  ],
   tuic: [
     'uuid',
     'password',
@@ -25,12 +72,13 @@ const PROTOCOL_FIELDS = {
     ...TLS_FIELDS,
   ],
   anytls: ['password', 'idle-session-check-interval', 'idle-session-timeout', 'min-idle-session', 'udp', ...TLS_FIELDS],
-  hysteria: ['up', 'down', 'obfs', 'auth-str', 'auth_str', 'udp', ...TLS_FIELDS],
+  hysteria: ['ports', 'mport', 'up', 'down', 'obfs', 'auth-str', 'auth_str', 'udp', ...TLS_FIELDS],
   socks5: ['username', 'password', 'udp'],
   http: ['username', 'password', 'udp', ...TLS_FIELDS],
 };
 const NESTED_FIELDS = {
   'reality-opts': ['public-key', 'short-id'],
+  'ech-opts': ['enable', 'config', 'query-server-name'],
   'ws-opts': ['path', 'headers', 'max-early-data', 'early-data-header-name'],
   'httpupgrade-opts': ['path', 'headers'],
   'grpc-opts': ['grpc-service-name'],
@@ -48,8 +96,9 @@ function hasNonEmptyValue(value) {
 
 function hasMeaningfulTlsOption(field, value) {
   if (!hasNonEmptyValue(value)) return false;
-  if (field === 'skip-cert-verify') return value === true;
-  if (field === 'client-fingerprint') return String(value).trim().toLowerCase() !== 'none';
+  if (field === 'skip-cert-verify' || field === 'disable-sni') return value === true;
+  if (field === 'client-fingerprint' || field === 'fingerprint') return String(value).trim().toLowerCase() !== 'none';
+  if (field === 'ech-opts') return Boolean(value && typeof value === 'object' && value.enable === true);
   return true;
 }
 
@@ -76,6 +125,22 @@ function unsupportedField(proxy) {
   if (type === 'ss' && (typeof proxy.cipher !== 'string' || !proxy.cipher)) return 'cipher（缺失或类型无效）';
   if (type === 'anytls' && proxy.udp === false) return 'udp（anytls 不支持禁用 UDP）';
   if (type === 'http' && proxy.udp === true) return 'udp（http 不支持 UDP）';
+  if (
+    proxy.fingerprint !== undefined &&
+    proxy.fingerprint !== null &&
+    String(proxy.fingerprint).trim() !== '' &&
+    !UTLS_FINGERPRINTS.has(String(proxy.fingerprint).trim().toLowerCase())
+  ) {
+    return 'fingerprint（sing-box 1.14 仅支持 uTLS 指纹名称，不支持证书 SHA-256 固定）';
+  }
+  if (
+    type === 'vless' &&
+    proxy.encryption != null &&
+    String(proxy.encryption).trim() !== '' &&
+    String(proxy.encryption).trim().toLowerCase() !== 'none'
+  ) {
+    return 'encryption（仅支持 none）';
+  }
   if (proxy['ip-version'] && !['ipv4-prefer', 'ipv6-prefer', 'ipv4', 'ipv6'].includes(proxy['ip-version'])) {
     return 'ip-version（不支持的值）';
   }
@@ -114,7 +179,7 @@ function isFiltered(proxy, api, options) {
   return !isCountry && api.excludeFilter.test(name);
 }
 
-function mergeSubscriptions(sources, api, options, { qualifyNames = true } = {}) {
+function mergeSubscriptions(sources, api, options, { qualifyNames = true, skipUnsupportedNodes = false } = {}) {
   if (!Array.isArray(sources) || !sources.length || sources.length > 64) {
     throw new Error('请选择 1 至 64 个订阅来源');
   }
@@ -139,59 +204,118 @@ function mergeSubscriptions(sources, api, options, { qualifyNames = true } = {})
   const issues = [];
   for (const source of prepared) {
     const proxies = source.subscription.proxies.filter((proxy) => !isFiltered(proxy, api, options));
+    const candidateProxies = [];
+    let sourceIssues = 0;
     for (const proxy of proxies) {
       if (!proxy || typeof proxy !== 'object' || !proxy.type) {
         issues.push({ source: source.label, reason: '节点缺少类型或格式无效', node: proxy });
+        sourceIssues++;
       } else {
         const field = unsupportedField(proxy);
-        if (field) issues.push({ source: source.label, reason: `无法保留节点字段：${field}`, node: proxy });
+        if (field) {
+          issues.push({ source: source.label, reason: `无法保留节点字段：${field}`, node: proxy });
+          sourceIssues++;
+        } else {
+          candidateProxies.push(proxy);
+        }
       }
     }
-    const filtered = { ...source.subscription, proxies };
+    const filtered = { ...source.subscription, proxies: skipUnsupportedNodes ? candidateProxies : proxies };
     const converted = convertClashSubscription(filtered, {
       rewriteServers: api.rewriteSubscriptionServers,
       allowEmpty: true,
     });
     for (const failure of converted.failures) {
       issues.push({ source: source.label, reason: failure.reason, node: failure.node });
+      sourceIssues++;
     }
-    const counts = new Map();
-    for (const outbound of converted.outbounds) counts.set(outbound.tag, (counts.get(outbound.tag) || 0) + 1);
-    for (const outbound of converted.outbounds) {
-      if (outbound.detour && counts.get(outbound.detour) !== 1) {
-        issues.push({
-          source: source.label,
-          reason: '链式中转节点不存在或名称不唯一',
-          node: proxies.find((proxy) => proxy?.name === outbound.tag),
-        });
+    let validOutbounds = converted.outbounds;
+    if (skipUnsupportedNodes) {
+      let pruned = true;
+      while (pruned) {
+        pruned = false;
+        const counts = new Map();
+        for (const outbound of validOutbounds) counts.set(outbound.tag, (counts.get(outbound.tag) || 0) + 1);
+        const byTag = new Map(validOutbounds.map((outbound) => [outbound.tag, outbound]));
+        const next = [];
+        for (const outbound of validOutbounds) {
+          if (outbound.detour && counts.get(outbound.detour) !== 1) {
+            issues.push({
+              source: source.label,
+              reason: '链式中转节点已跳过、不存在或名称不唯一',
+              node: candidateProxies.find((proxy) => proxy?.name === outbound.tag) || outbound,
+            });
+            sourceIssues++;
+            pruned = true;
+            continue;
+          }
+          const visited = new Set();
+          let current = outbound;
+          let cyclic = false;
+          while (current?.detour && counts.get(current.tag) === 1) {
+            if (visited.has(current.tag)) {
+              cyclic = true;
+              break;
+            }
+            visited.add(current.tag);
+            current = byTag.get(current.detour);
+          }
+          if (cyclic) {
+            issues.push({
+              source: source.label,
+              reason: '链式中转存在循环',
+              node: candidateProxies.find((proxy) => proxy?.name === outbound.tag) || outbound,
+            });
+            sourceIssues++;
+            pruned = true;
+            continue;
+          }
+          next.push(outbound);
+        }
+        validOutbounds = next;
       }
-    }
-    const byTag = new Map(converted.outbounds.map((outbound) => [outbound.tag, outbound]));
-    for (const outbound of converted.outbounds) {
-      const visited = new Set();
-      let current = outbound;
-      while (current?.detour && counts.get(current.tag) === 1) {
-        if (visited.has(current.tag)) {
+      if (!validOutbounds.length && !sourceIssues) {
+        issues.push({ source: source.label, reason: '该来源没有剩余可转换的节点', node: null });
+      }
+    } else {
+      const counts = new Map();
+      for (const outbound of validOutbounds) counts.set(outbound.tag, (counts.get(outbound.tag) || 0) + 1);
+      for (const outbound of validOutbounds) {
+        if (outbound.detour && counts.get(outbound.detour) !== 1) {
           issues.push({
             source: source.label,
-            reason: '链式中转存在循环',
+            reason: '链式中转节点不存在或名称不唯一',
             node: proxies.find((proxy) => proxy?.name === outbound.tag),
           });
-          break;
         }
-        visited.add(current.tag);
-        current = byTag.get(current.detour);
+      }
+      const byTag = new Map(validOutbounds.map((outbound) => [outbound.tag, outbound]));
+      for (const outbound of validOutbounds) {
+        const visited = new Set();
+        let current = outbound;
+        while (current?.detour && counts.get(current.tag) === 1) {
+          if (visited.has(current.tag)) {
+            issues.push({
+              source: source.label,
+              reason: '链式中转存在循环',
+              node: proxies.find((proxy) => proxy?.name === outbound.tag),
+            });
+            break;
+          }
+          visited.add(current.tag);
+          current = byTag.get(current.detour);
+        }
+      }
+      if (!validOutbounds.length && !converted.failures.length) {
+        issues.push({ source: source.label, reason: '没有通过过滤且可转换的节点', node: null });
       }
     }
-    if (!converted.outbounds.length && !converted.failures.length) {
-      issues.push({ source: source.label, reason: '没有通过过滤且可转换的节点', node: null });
-    }
     if (!qualifyNames) {
-      for (const outbound of converted.outbounds) merged.push(outbound);
+      for (const outbound of validOutbounds) merged.push(outbound);
       continue;
     }
     const suffix = ` · ${source.label}${labels.get(source.label) > 1 ? ` ${createHash('sha256').update(source.id).digest('hex').slice(0, 8)}` : ''}`;
-    for (const outbound of converted.outbounds) {
+    for (const outbound of validOutbounds) {
       merged.push({
         ...outbound,
         __classificationName: outbound.tag,
@@ -200,12 +324,17 @@ function mergeSubscriptions(sources, api, options, { qualifyNames = true } = {})
       });
     }
   }
-  if (issues.length) {
+  if (!skipUnsupportedNodes && issues.length) {
     const error = new Error('订阅包含无法转换的节点，已停止生成');
     error.issues = issues;
     throw error;
   }
-  return merged;
+  if (skipUnsupportedNodes && !merged.length) {
+    const error = new Error('所有订阅均没有可转换的可用节点，已停止生成');
+    error.issues = issues;
+    throw error;
+  }
+  return { outbounds: merged, skipped: skipUnsupportedNodes ? issues : [] };
 }
 
 module.exports = { mergeSubscriptions, unsupportedField };

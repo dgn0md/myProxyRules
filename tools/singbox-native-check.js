@@ -88,6 +88,47 @@ async function runNativeSingboxCheck(explicitBin = null) {
     const baseTemplate = buildSingboxTemplate();
     const scenarios = [
       [
+        'workbench-skip-unsupported-nodes',
+        buildSingbox({
+          sources: [
+            {
+              id: 'skip-test',
+              label: 'SkipTest',
+              subscription: {
+                proxies: [
+                  {
+                    name: 'US Valid',
+                    type: 'ss',
+                    server: '192.0.2.41',
+                    port: 443,
+                    cipher: 'aes-128-gcm',
+                    password: 'test',
+                  },
+                  {
+                    name: 'JP Cert Pin',
+                    type: 'trojan',
+                    server: '192.0.2.42',
+                    port: 443,
+                    password: 'test',
+                    fingerprint: 'a'.repeat(64),
+                  },
+                  {
+                    name: 'SG Chained',
+                    type: 'ss',
+                    server: '192.0.2.43',
+                    port: 443,
+                    cipher: 'aes-128-gcm',
+                    password: 'test',
+                    'dialer-proxy': 'JP Cert Pin',
+                  },
+                ],
+              },
+            },
+          ],
+          skipUnsupportedNodes: true,
+        }).config,
+      ],
+      [
         'workbench-multiple-sources-and-default',
         buildSingbox({
           sources: ['A', 'B'].map((label, index) => ({
@@ -190,7 +231,7 @@ async function runNativeSingboxCheck(explicitBin = null) {
                 name: 'TW Hy2',
                 type: 'hysteria2',
                 server: '192.0.2.54',
-                ports: '443/10000-10010',
+                mport: '443/10000-10010',
                 'hop-interval': '15-30',
                 password: 'hpw',
                 up: '50 Mbps',
@@ -198,6 +239,7 @@ async function runNativeSingboxCheck(explicitBin = null) {
                 obfs: 'salamander',
                 'obfs-password': 'opw',
                 sni: 'hy2.example.test',
+                'ech-opts': { enable: true, config: 'AEX+DQBB', 'query-server-name': 'cloudflare-ech.com' },
               },
               {
                 name: 'US Hy1',
@@ -217,6 +259,9 @@ async function runNativeSingboxCheck(explicitBin = null) {
                 port: 443,
                 uuid: '44444444-4444-4444-4444-444444444444',
                 tls: true,
+                encryption: 'none',
+                xudp: true,
+                'disable-sni': true,
                 servername: 'hu.example.test',
                 'client-fingerprint': 'none',
                 network: 'httpupgrade',
@@ -242,6 +287,7 @@ async function runNativeSingboxCheck(explicitBin = null) {
                 server: '192.0.2.56',
                 port: 443,
                 password: 'apw',
+                fingerprint: 'chrome',
                 'idle-session-check-interval': 15,
                 'idle-session-timeout': '90s',
                 sni: 'any.example.test',

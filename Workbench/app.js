@@ -51,6 +51,7 @@
     mixedPort: stored.mixedPort || '',
     cdn: stored.cdn || 'raw',
     customNodes: stored.customNodes || '',
+    skipUnsupportedNodes: stored.skipUnsupportedNodes !== undefined ? Boolean(stored.skipUnsupportedNodes) : true,
   };
   let schema;
   let lastConfig = '';
@@ -335,6 +336,18 @@
   }
   bindDnsGroup('dns-cn', 'dnsCn');
   bindDnsGroup('dns-foreign', 'dnsForeign');
+  const skipUnsupportedInput = $('#skip-unsupported');
+  const skipUnsupportedText = $('#skip-unsupported-text');
+  const syncSkipUnsupported = () => {
+    skipUnsupportedInput.checked = state.skipUnsupportedNodes;
+    skipUnsupportedText.textContent = state.skipUnsupportedNodes ? '已开启' : '已关闭';
+  };
+  syncSkipUnsupported();
+  skipUnsupportedInput.addEventListener('change', () => {
+    state.skipUnsupportedNodes = skipUnsupportedInput.checked;
+    syncSkipUnsupported();
+    save();
+  });
   for (const [id, key] of [
     ['mixed-port', 'mixedPort'],
     ['cdn', 'cdn'],
@@ -383,11 +396,16 @@
     anchor.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
-  function showIssues(issues) {
+  function showIssues(issues, tone = 'error') {
     const target = $('#diagnostics');
     target.replaceChildren();
+    const className = tone === 'warning' ? 'diagnostic warning' : 'diagnostic';
     for (const issue of issues || []) {
-      const box = node('details', 'diagnostic');
+      if (issue.node == null) {
+        target.append(node('div', className, `${issue.source}：${issue.reason}`));
+        continue;
+      }
+      const box = node('details', className);
       const summary = node('summary', '', `${issue.source}：${issue.reason}（查看节点详情）`);
       const pre = node('pre', '', JSON.stringify(issue.node, null, 2));
       box.append(summary, pre);
@@ -458,6 +476,7 @@
           mixedPort,
           cdn: state.cdn === 'cdn',
           customProxies,
+          skipUnsupportedNodes: state.skipUnsupportedNodes,
         }),
       });
       let result;
@@ -467,7 +486,7 @@
         throw new Error('本地工作台返回异常响应，请检查终端窗口');
       }
       if (!response.ok) {
-        showIssues(result.issues);
+        showIssues(result.issues, 'error');
         throw new Error(result.error || '生成失败');
       }
       validate(result.config);
@@ -480,14 +499,20 @@
         persisted = false;
       }
       $('#download-last').disabled = false;
+      const skipped = result.skipped || [];
+      if (skipped.length) showIssues(skipped, 'warning');
       const fallbacks = (result.warnings || []).map(
         (warning) => `${warning.group}：${warning.requested} → ${warning.selected || '保护规则'}`,
       );
-      status.textContent = fallbacks.length
-        ? `配置已生成。默认出口回退：${fallbacks.join('；')}`
-        : '配置检查通过，已准备下载。';
+      const parts = [];
+      if (skipped.length) parts.push(`已跳过 ${skipped.length} 个不兼容节点（详见下方列表）`);
+      if (fallbacks.length) parts.push(`默认出口回退：${fallbacks.join('；')}`);
+      status.className = parts.length ? 'result warning' : 'result';
+      status.textContent = parts.length ? `配置已生成。${parts.join('；')}。` : '配置检查通过，已准备下载。';
       if (!persisted) status.textContent += ' 浏览器无法保存上次结果，请保留下载的文件。';
-      $('#footer-status').textContent = '最近一次生成成功';
+      $('#footer-status').textContent = skipped.length
+        ? `最近一次生成成功（已跳过 ${skipped.length} 个节点）`
+        : '最近一次生成成功';
       download(text);
     } catch (error) {
       status.className = 'result error';

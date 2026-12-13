@@ -557,8 +557,9 @@ function createWorkbenchHandler({ fetcher = fetchSubscription } = {}) {
         mixedPort: body.mixedPort == null || body.mixedPort === '' ? null : Number(body.mixedPort),
         dnsCn: body.dnsCn ?? DEFAULT_DNS_CN,
         dnsForeign: body.dnsForeign ?? DEFAULT_DNS_FOREIGN,
+        skipUnsupportedNodes: Boolean(body.skipUnsupportedNodes),
       });
-      sendJson(response, 200, { config: result.config, warnings: result.warnings });
+      sendJson(response, 200, { config: result.config, warnings: result.warnings, skipped: result.skipped || [] });
     } catch (error) {
       sendJson(response, 400, {
         error: error.message || '生成失败',
