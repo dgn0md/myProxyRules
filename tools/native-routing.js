@@ -1,5 +1,6 @@
 'use strict';
 // Local HTTP CONNECT probes against real MRS data. All sockets terminate on loopback.
+const path = require('node:path');
 const net = require('node:net');
 const dgram = require('node:dgram');
 const assert = require('node:assert/strict');
@@ -521,4 +522,29 @@ async function verifyAppleDnsPolicy(api) {
   }
   return evidence;
 }
-module.exports = { createLoopbackFixtures, verifyRouting, verifyAppleDnsPolicy, CASES, freePort };
+/**
+ * Load a pre-verified local snapshot without starting Mihomo's file watcher.
+ * `type: 'file'` spawns one fswatch/fsnotify watcher per provider on the parent directory;
+ * on macOS (kqueue) each directory watcher opens every sibling file, exhausting RLIMIT_NOFILE
+ * across hot reloads (`PUT /configs?force=true`), and on Linux it consumes inotify instances.
+ * `type: 'http'` with an existing local `path` and `interval: 0` reads the local file directly
+ * without starting a watcher or background pull loop, and points `url` at closed loopback port 1.
+ */
+function offlineRuleProvider(spec, localPath) {
+  return {
+    type: 'http',
+    url: `http://127.0.0.1:1/${encodeURIComponent(path.basename(localPath))}`,
+    path: localPath,
+    format: spec.format,
+    behavior: spec.behavior,
+    interval: 0,
+  };
+}
+module.exports = {
+  createLoopbackFixtures,
+  verifyRouting,
+  verifyAppleDnsPolicy,
+  CASES,
+  freePort,
+  offlineRuleProvider,
+};

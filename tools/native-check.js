@@ -11,7 +11,14 @@ const assert = require('node:assert/strict');
 const YAML = require('yaml');
 const { build, load } = require('./build');
 const { ruleInventory } = require('./rule-inventory');
-const { createLoopbackFixtures, verifyRouting, verifyAppleDnsPolicy, CASES, freePort } = require('./native-routing');
+const {
+  createLoopbackFixtures,
+  verifyRouting,
+  verifyAppleDnsPolicy,
+  CASES,
+  freePort,
+  offlineRuleProvider,
+} = require('./native-routing');
 const { verifySniffing } = require('./native-sniffing');
 const { verifyHealth } = require('./native-health');
 const { compareCacheAlgorithms } = require('./native-cache-bench');
@@ -279,12 +286,7 @@ async function run() {
       // All resulting probe sockets terminate at the in-process loopback sink.
       if (name === 'mcc_ip') fs.appendFileSync(localFile, '\n8.8.8.8/32\n');
       if (Object.hasOwn(config['rule-providers'], name))
-        config['rule-providers'][name] = {
-          type: 'file',
-          path: localFile,
-          format: spec.format,
-          behavior: spec.behavior,
-        };
+        config['rule-providers'][name] = offlineRuleProvider(spec, localFile);
     }
     fs.writeFileSync(path.join(temp, 'runtime.yaml'), YAML.stringify(config));
     const child = spawn(binary, ['-d', temp, '-f', path.join(temp, 'runtime.yaml')], {
@@ -307,13 +309,16 @@ async function run() {
         body: JSON.stringify({ payload: YAML.stringify({ ...config, rules }) }),
       });
       assert.equal(response.status, 204, `cannot reload ${label}: ${await response.text()}`);
+      let lastSummary = 'no provider response';
       for (let attempt = 0; attempt < 50; attempt++) {
         const loaded = (await api('/providers/rules')).providers;
         const entries = Object.values(loaded || {});
         if (entries.length >= expectedProviders && entries.every((entry) => entry.ruleCount > 0)) return;
+        const empty = entries.filter((entry) => !(entry.ruleCount > 0)).map((entry) => entry.name);
+        lastSummary = `loaded=${entries.length}/${expectedProviders}, empty=${empty.join(',') || 'none'}`;
         await new Promise((resolve) => setTimeout(resolve, 100));
       }
-      assert.fail(`${label} providers did not load`);
+      assert.fail(`${label} providers did not load (${lastSummary})\n${logs.slice(-4000)}`);
     }
     try {
       let providers;

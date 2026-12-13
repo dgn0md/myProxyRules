@@ -9,7 +9,7 @@ const { once } = require('node:events');
 const { spawn } = require('node:child_process');
 const YAML = require('yaml');
 const { build } = require('./build');
-const { createLoopbackFixtures, freePort } = require('./native-routing');
+const { createLoopbackFixtures, freePort, offlineRuleProvider } = require('./native-routing');
 const { createSnapshotReader } = require('./native-snapshot');
 
 function policyForRuleSet(config, providerName) {
@@ -300,12 +300,7 @@ async function verifyDnsWhitelist({ binary, rulesDir, temp, snapshotReader }) {
       }
       for (const [key, spec] of Object.entries(config['rule-providers'])) {
         if (spec.type === 'inline') continue;
-        config['rule-providers'][key] = {
-          type: 'file',
-          behavior: spec.behavior,
-          format: spec.format,
-          path: getCopiedRuleFile(key, spec),
-        };
+        config['rule-providers'][key] = offlineRuleProvider(spec, getCopiedRuleFile(key, spec));
       }
       // Synthetic direct rules verify mainland DNS selection and the direct dial path.
       const directDns = policyForRuleSet(config, 'dns_domestic_cdn') || [domestic.url, domestic.url];

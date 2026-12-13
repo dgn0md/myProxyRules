@@ -9,7 +9,7 @@ const { spawn } = require('node:child_process');
 const { once } = require('node:events');
 const YAML = require('yaml');
 const { build } = require('./build');
-const { createLoopbackFixtures, freePort } = require('./native-routing');
+const { createLoopbackFixtures, freePort, offlineRuleProvider } = require('./native-routing');
 const { probeQuic } = require('./native-quic');
 const fastlyRelay = 'apple-relay.fastly-edge.com';
 // QUIC's direct exemptions include documentation IP ranges, so use the existing overseas IP fixture.
@@ -139,7 +139,7 @@ async function verifySniffing({ binary, rulesDir, temp }) {
       const filename = `${name}${path.extname(spec.path)}`;
       const file = path.join(dir, filename);
       fs.copyFileSync(path.resolve(rulesDir, filename), file);
-      config['rule-providers'][name] = { type: 'file', path: file, format: spec.format, behavior: spec.behavior };
+      config['rule-providers'][name] = offlineRuleProvider(spec, file);
     }
     const file = path.join(dir, 'config.yaml');
     fs.writeFileSync(file, YAML.stringify(config));
