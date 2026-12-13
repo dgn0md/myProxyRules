@@ -1,22 +1,22 @@
 {
-  "version": "1.14.8",
-  "release": "https://github.com/SagerNet/sing-box/releases/download/v1.14.8",
+  "version": "1.14.9",
+  "release": "https://github.com/SagerNet/sing-box/releases/download/v1.14.9",
   "platforms": {
     "darwin-arm64": {
-      "archive": "sing-box-1.14.8-darwin-arm64.tar.gz",
-      "sha256": "89026ec3dc441b8d0c78f2ca80c7d01629e89b389324eec21d1273902ce564f6"
+      "archive": "sing-box-1.14.9-darwin-arm64.tar.gz",
+      "sha256": "eabde74438348b7e4566515eb76a7b575578fd38578189ecbd98586e50c462b5"
     },
     "darwin-x64": {
-      "archive": "sing-box-1.14.8-darwin-amd64.tar.gz",
-      "sha256": "9b17083faf6a9641653f2ad40e21397061cff2268b2d6937b36406f37d26dad7"
+      "archive": "sing-box-1.14.9-darwin-amd64.tar.gz",
+      "sha256": "fd04b6a862e146e63d0669d2f94d390e128023a6a0290f25a16f243457d1a4c6"
     },
     "linux-x64": {
-      "archive": "sing-box-1.14.8-linux-amd64.tar.gz",
-      "sha256": "6e8f1df4be5a483351e55a2e6ab24e21b7a2c804d2d787a7899c7a969ee9f9b7"
+      "archive": "sing-box-1.14.9-linux-amd64.tar.gz",
+      "sha256": "24cadd90f6907ea0c5786a7dd61a3bfc1aa6b6fd0c4455fcf8737b57f6018f33"
     },
     "win32-x64": {
-      "archive": "sing-box-1.14.8-windows-amd64.zip",
-      "sha256": "2d92eebbfe43cba7830eabac506309a97bf7ba6b2e8ba54543dc49baf3fb84f6"
+      "archive": "sing-box-1.14.9-windows-amd64.zip",
+      "sha256": "51fe912f6b357aca1863a747e9e521603c922fdc1557eecbef5f1271186c76f1"
     }
   }
 }

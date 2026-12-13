@@ -101,9 +101,10 @@ test('buildSingboxTemplate enforces strict encrypted DNS, isomorphic hybrid orde
     const config = buildSingboxTemplate({ cdn });
     validateSingboxConfig(config, { strictDns: true });
 
-    // No deprecated 1.14 options
+    // No deprecated 1.14 / 1.15 options
     assert.equal(config.dns.independent_cache, undefined);
     assert.equal(config.experimental.cache_file.store_rdrc, undefined);
+    assert.equal(config.inbounds.find((ib) => ib.type === 'tun')?.stack, undefined);
     assert.deepEqual(config.http_clients, [{ tag: 'rule-download', detour: 'Proxy' }]);
     assert.equal(config.route.default_http_client, 'rule-download');
     assert.ok(config.route.rule_set.every((ruleSet) => !('download_detour' in ruleSet)));
@@ -636,4 +637,99 @@ test('Clash conversion preserves protocol duration units and rejects unusable ra
   });
   assert.equal(outbound.heartbeat, '1500ms');
   assert.match(convertClashProxy({ ...proxy, type: 'http', smux: { enabled: true } }).skipped, /smux/);
+
+  // Non-node DNS adapter is silently skipped like direct/reject/rematch
+  assert.deepEqual(convertClashProxy({ name: 'Built-in DNS', type: 'dns' }), { skipped: null });
+
+  // Hysteria2 slash-separated ports, omitted port, hop-interval range -> hop_interval + hop_interval_max
+  const hy2Hop = convertClashProxy({
+    name: 'hy2-hop',
+    type: 'hysteria2',
+    server: '192.0.2.12',
+    ports: '443/10000-10010,20000',
+    'hop-interval': '15-30',
+    password: 'test',
+  }).outbound;
+  assert.deepEqual(hy2Hop.server_ports, ['443:443', '10000:10010', '20000:20000']);
+  assert.equal(hy2Hop.server_port, undefined);
+  assert.equal(hy2Hop.hop_interval, '15s');
+  assert.equal(hy2Hop.hop_interval_max, '30s');
+  assert.match(convertClashProxy({ ...hy2, 'hop-interval': '30-15' }).skipped, /hop-interval/);
+  assert.match(convertClashProxy({ ...hy2, obfs: 'salamander' }).skipped, /obfs-password/);
+  assert.match(convertClashProxy({ ...hy2, obfs: 'custom', 'obfs-password': 'pw' }).skipped, /obfs/);
+  assert.match(convertClashProxy({ ...hy2, up: 'fast' }).skipped, /bandwidth/);
+
+  // Hysteria v1 requires valid up and down bandwidth
+  assert.match(convertClashProxy({ ...proxy, type: 'hysteria' }).skipped, /bandwidth/);
+  const hy1 = convertClashProxy({ ...proxy, type: 'hysteria', up: '50 Mbps', down: '200 Mbps' }).outbound;
+  assert.equal(hy1.up_mbps, 50);
+  assert.equal(hy1.down_mbps, 200);
+
+  // client-fingerprint: none disables uTLS without emitting invalid fingerprint "none"
+  const trojanNoUtls = convertClashProxy({ ...proxy, type: 'trojan', 'client-fingerprint': 'none' }).outbound;
+  assert.equal(trojanNoUtls.tls.utls, undefined);
+  assert.match(convertClashProxy({ ...proxy, type: 'trojan', 'client-fingerprint': 'unknown-fp' }).skipped, /uTLS/);
+
+  // Reality short-id rejects odd-length, non-hex, and >8-byte strings (prevents sing-box panic)
+  const vlessBase = {
+    ...proxy,
+    type: 'vless',
+    uuid: '00000000-0000-0000-0000-000000000001',
+    tls: true,
+    'reality-opts': { 'public-key': 'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA' },
+  };
+  for (const badShortId of ['a', 'zzzz', '0123456789abcdef01']) {
+    assert.match(
+      convertClashProxy({ ...vlessBase, 'reality-opts': { ...vlessBase['reality-opts'], 'short-id': badShortId } })
+        .skipped,
+      /short-id/,
+    );
+  }
+  assert.match(convertClashProxy({ ...vlessBase, 'client-fingerprint': 'none' }).skipped, /uTLS/);
+
+  // Protocol enum, plugin-opts object, and httpupgrade Host header deduplication checks
+  assert.match(convertClashProxy({ ...vlessBase, flow: 'xtls-rprx-vision-udp443' }).skipped, /flow/);
+  assert.match(convertClashProxy({ ...vlessBase, 'packet-encoding': 'invalid' }).skipped, /packet-encoding/);
+  assert.match(
+    convertClashProxy({ ...proxy, type: 'vmess', uuid: vlessBase.uuid, cipher: 'aes-128-ctr' }).skipped,
+    /cipher/,
+  );
+  assert.match(
+    convertClashProxy({ ...proxy, type: 'tuic', uuid: vlessBase.uuid, 'congestion-controller': 'invalid' }).skipped,
+    /congestion-controller/,
+  );
+  assert.match(
+    convertClashProxy({ ...proxy, type: 'tuic', uuid: vlessBase.uuid, 'udp-relay-mode': 'invalid' }).skipped,
+    /udp-relay-mode/,
+  );
+  assert.match(
+    convertClashProxy({ ...proxy, type: 'vmess', uuid: vlessBase.uuid, smux: { enabled: true, protocol: 'bad' } })
+      .skipped,
+    /smux protocol/,
+  );
+  assert.match(
+    convertClashProxy({
+      ...proxy,
+      type: 'ss',
+      cipher: 'aes-128-gcm',
+      plugin: 'v2ray-plugin',
+      'plugin-opts': { mode: 'websocket', headers: { Host: 'a.test' } },
+    }).skipped,
+    /plugin-opts/,
+  );
+  const hu = convertClashProxy({
+    ...proxy,
+    type: 'vless',
+    uuid: vlessBase.uuid,
+    tls: true,
+    network: 'httpupgrade',
+    'httpupgrade-opts': { path: '/hu', headers: { Host: 'a.test', 'X-Foo': 'bar' } },
+  }).outbound;
+  assert.equal(hu.transport.host, 'a.test');
+  assert.deepEqual(hu.transport.headers, { 'X-Foo': 'bar' });
+
+  // validateSingboxConfig rejects deprecated/removed 1.13/1.14/1.15 fields
+  const deprecatedTpl = buildSingboxTemplate();
+  deprecatedTpl.inbounds[0].stack = 'mixed';
+  assert.throws(() => validateSingboxConfig(deprecatedTpl), /stack/);
 });

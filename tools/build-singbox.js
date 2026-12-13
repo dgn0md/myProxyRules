@@ -623,6 +623,9 @@ function validateSingboxConfig(config, { strictDns = true } = {}) {
   const outboundTags = new Set();
   for (const outbound of config.outbounds || []) {
     if (!outbound?.tag) throw new Error('存在缺少 tag 的 outbound');
+    if (outbound.type === 'block' || outbound.type === 'dns') {
+      throw new Error(`outbound ${outbound.tag} 使用了 sing-box 1.13+ 已移除的类型：${outbound.type}`);
+    }
     if (outboundTags.has(outbound.tag)) {
       throw new Error(`outbound tag 重复：${outbound.tag}`);
     }
@@ -638,6 +641,43 @@ function validateSingboxConfig(config, { strictDns = true } = {}) {
         throw new Error(`outbound ${outbound.tag} 含不受信任或已废弃字段：${forbidden}`);
       }
     }
+  }
+  for (const inbound of config.inbounds || []) {
+    for (const forbidden of ['sniff', 'sniff_override_destination', 'sniff_timeout', 'domain_strategy', 'stack']) {
+      if (inbound[forbidden] !== undefined) {
+        throw new Error(`inbound ${inbound.tag || inbound.type} 含已废弃或移除字段：${forbidden}`);
+      }
+    }
+  }
+  if (config.dns?.independent_cache !== undefined) {
+    throw new Error('dns.independent_cache 在 sing-box 1.14+ 已废弃');
+  }
+  if (config.experimental?.cache_file?.store_rdrc !== undefined) {
+    throw new Error('experimental.cache_file.store_rdrc 在 sing-box 1.14+ 已废弃');
+  }
+  for (const ruleSet of config.route?.rule_set || []) {
+    if (ruleSet.download_detour !== undefined) {
+      throw new Error(`rule_set ${ruleSet.tag} 使用了 sing-box 1.14+ 已废弃字段 download_detour`);
+    }
+  }
+  for (const dnsRule of config.dns?.rules || []) {
+    if (dnsRule.strategy !== undefined) {
+      throw new Error('dns.rules[].strategy 在 sing-box 1.14+ 已废弃');
+    }
+    if (dnsRule.rule_set_ip_cidr_accept_empty !== undefined) {
+      throw new Error('dns.rules[].rule_set_ip_cidr_accept_empty 在 sing-box 1.14+ 已废弃');
+    }
+  }
+  const httpClientTags = new Set();
+  for (const client of config.http_clients || []) {
+    if (!client?.tag) throw new Error('存在缺少 tag 的 http_client');
+    httpClientTags.add(client.tag);
+    if (client.detour && !outboundTags.has(client.detour)) {
+      throw new Error(`http_client ${client.tag} 引用了不存在的 detour ${client.detour}`);
+    }
+  }
+  if (config.route?.default_http_client && !httpClientTags.has(config.route.default_http_client)) {
+    throw new Error(`route.default_http_client 引用了不存在的 http_client：${config.route.default_http_client}`);
   }
   for (const outbound of config.outbounds || []) {
     for (const member of outbound.outbounds || []) {
@@ -748,7 +788,6 @@ function buildSingboxTemplate({
           address: ipv6 ? ['172.19.0.1/30', 'fdfe:dcba:9876::1/126'] : ['172.19.0.1/30'],
           auto_route: true,
           strict_route: true,
-          stack: 'mixed',
         },
       ]
     : [];
