@@ -361,17 +361,19 @@ function runIntegrationTests(h, api, fx, loadScript, scriptFile) {
       h.assert(groupByName(out['proxy-groups'], '🇭🇰 Hong Kong'), '香港组仍应存在');
     }),
   );
-  h.test('Region Auto Groups=true → 自动选择组排在地区组之后', () => {
+  h.test('Region Auto Groups=true → 多节点地区自动选择组排在地区组之后，单节点地区省略自动选择组', () => {
     const out = api.main(fx.minimalSubscription());
     const names = out['proxy-groups'].map((g) => g.name);
-    const idx = names.indexOf('🇭🇰 Hong Kong');
-    h.assert(idx >= 0, '应生成香港组');
-    h.assertEqual(names[idx + 1], '🇭🇰 Hong Kong-Auto', '自动选择组应紧跟其地区组之后');
-    h.assert(!names.slice(0, idx).includes('🇭🇰 Hong Kong-Auto'), '自动选择组不应排在地区组之前');
+    const jpIdx = names.indexOf('🇯🇵 Japan');
+    h.assert(jpIdx >= 0, '应生成日本组');
+    h.assertEqual(names[jpIdx + 1], '🇯🇵 Japan-Auto', '多节点地区自动选择组应紧跟其地区组之后');
+    h.assert(!names.slice(0, jpIdx).includes('🇯🇵 Japan-Auto'), '自动选择组不应排在地区组之前');
     h.assert(
-      groupByName(out['proxy-groups'], '🇭🇰 Hong Kong').proxies.includes('🇭🇰 Hong Kong-Auto'),
-      '地区组应包含自动选择组',
+      groupByName(out['proxy-groups'], '🇯🇵 Japan').proxies.includes('🇯🇵 Japan-Auto'),
+      '多节点地区组应包含自动选择组',
     );
+    h.assert(groupByName(out['proxy-groups'], '🇭🇰 Hong Kong'), '单节点香港组应存在');
+    h.assert(!groupByName(out['proxy-groups'], '🇭🇰 Hong Kong-Auto'), '单节点香港组不应生成冗余自动选择组');
   });
   h.test('Hide Manual Region Groups=true → 地区组 hidden', () =>
     withOptions(api, { 'Hide Manual Region Groups': true }, () => {

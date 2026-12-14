@@ -148,7 +148,7 @@ function buildProviderConfig(api, settings) {
   // Seeds are never serialized or dialed. Expanded-subscription mode instead uses actual node names.
   const names = api.regionDefinitions
     .flatMap((r) => [`${r.name} 1x`, `${r.name} 0.5x 家宽`, `${r.name} 3x`])
-    .concat(['🇩🇪 Germany 家宽', 'Unclassified fixture']);
+    .concat(['🇩🇪 Germany 家宽', 'Unclassified fixture', 'Unclassified fixture 2']);
   const seedMarker = Symbol();
   const seeds = names.map((name, i) => ({
     name,

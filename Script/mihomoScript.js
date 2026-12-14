@@ -4,7 +4,7 @@
  * 来源：最初基于 AIsouler/MyClash（commit 4861619be366c7bacabfed6d581bb8c450de1ca1），现由本项目独立维护。
  * 许可：MIT License；Copyright (c) 2026 dgn0md、AIsouler。
  *
- * 最新 Raw SHA-256：20d14c8c23a38beb20f0c4eabe35a3c52d078174ef18c2ded6ea93343fc3dfe3
+ * 最新 Raw SHA-256：d8bbce78fc746dd811dd780bb2524c302dac0060e39c7ec0c71882ba77a50b93
  * Raw 脚本：https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Script/mihomoScript.js
  * CDN 脚本：https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Script/mihomoScript.cdn.js
  */
@@ -381,6 +381,31 @@ function inlineClassicalProvider(payload) {
     behavior: 'classical',
     payload: [...payload],
   };
+}
+
+const heavyRuleProviderOffsetsSec = {
+  cn: 600,
+  'geolocation-!cn': 1200,
+  'geolocation-cn': 1800,
+  cn_ip: 2400,
+  apple: 3000,
+  'category-ads-all': 3600,
+};
+
+function staggerRuleProviderIntervals(providers) {
+  const reserved = new Set(Object.values(heavyRuleProviderOffsetsSec));
+  let nextMinute = 0;
+  for (const [name, provider] of Object.entries(providers)) {
+    if (!provider || provider.type !== 'http') continue;
+    let offsetSec;
+    if (Object.hasOwn(heavyRuleProviderOffsetsSec, name)) {
+      offsetSec = heavyRuleProviderOffsetsSec[name];
+    } else {
+      while (reserved.has(nextMinute * 60)) nextMinute++;
+      offsetSec = nextMinute++ * 60;
+    }
+    providers[name] = { ...provider, interval: 86400 + offsetSec };
+  }
 }
 
 // 大陆通用域名动态差集：复用同源 bett-rules 的 cn（已包含 +.cn），
@@ -991,7 +1016,7 @@ function regionGroupEntries(name, icon, proxies) {
   const generateRegionAutoSelectEnabled = ruleOptionsEnable['Region Auto Groups'];
   const hideManualSelectGroupEnabled = ruleOptionsEnable['Hide Manual Region Groups'];
 
-  if (generateRegionAutoSelectEnabled) {
+  if (generateRegionAutoSelectEnabled && proxies.length > 1) {
     const urlTestName = `${name}-Auto`;
     const isCountryRegion = countryRegionNameSet.has(name);
     return [
@@ -1531,7 +1556,7 @@ function main(subscription) {
     'allow-lan': true,
     ipv6: true,
     mode: 'rule',
-    'log-level': 'info',
+    'log-level': 'warning',
     'bind-address': '*',
     'unified-delay': true,
     'tcp-concurrent': true,
@@ -1539,7 +1564,7 @@ function main(subscription) {
     'find-process-mode': 'strict',
     profile: {
       'store-selected': true,
-      'store-fake-ip': true,
+      'store-fake-ip': false,
     },
     ntp: {
       enable: true,
@@ -1551,10 +1576,12 @@ function main(subscription) {
     tun: {
       enable: true,
       stack: 'mips',
+      mtu: 1500,
       'auto-route': true,
       'strict-route': true,
       'auto-redirect': true,
       'auto-detect-interface': true,
+      'udp-timeout': 120,
       'dns-hijack': ['any:53', 'tcp://any:53'],
     },
     proxies: [...mappedProxies, ...customProxies, ...directProxies],
@@ -1578,6 +1605,7 @@ function main(subscription) {
   applyDnsPolicies(newConfig);
   validateDns(newConfig, options);
   pruneProviders(newConfig);
+  staggerRuleProviderIntervals(newConfig['rule-providers']);
   return newConfig;
 }
 
@@ -1695,11 +1723,11 @@ function addUdp443Fallbacks(config, routes) {
   const udp443RejectFallback = (rule, target, noResolve) => {
     const suffix = `,${target}${noResolve ? ',no-resolve' : ''}`;
     const matcher = rule.slice(0, rule.lastIndexOf(suffix)) + (noResolve ? ',no-resolve' : '');
-    const udpConditions = ',(NETWORK,UDP),(DST-PORT,443)';
+    const udpPrefix = '(NETWORK,UDP),(DST-PORT,443),';
     const condition =
       matcher.startsWith('AND,(') && matcher.endsWith(')')
-        ? `${matcher.slice(0, -1)}${udpConditions})`
-        : `AND,((${matcher})${udpConditions})`;
+        ? `AND,(${udpPrefix}${matcher.slice('AND,('.length)}`
+        : `AND,(${udpPrefix}(${matcher}))`;
     return `${condition},REJECT`;
   };
   const withUdp443Fallback = [];

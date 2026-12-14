@@ -257,7 +257,7 @@ function buildRegionGroups(nodes, customNodes, opts, cache) {
   for (const node of customNodes) addNode(node);
 
   const regionEntries = (name, members) => {
-    if (!opts.regionAutoGroups) {
+    if (!opts.regionAutoGroups || members.length <= 1) {
       return [{ tag: name, type: 'selector', outbounds: members, default: members[0] }];
     }
     const autoName = `${name}-Auto`;
@@ -272,7 +272,7 @@ function buildRegionGroups(nodes, customNodes, opts, cache) {
         url: 'https://www.apple.com/library/test/success.html',
         interval: '10m',
         tolerance: 50,
-        idle_timeout: '30m',
+        idle_timeout: '15m',
       },
     ];
   };

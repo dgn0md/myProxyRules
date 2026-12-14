@@ -25,6 +25,38 @@ const BETT_CDN_PREFIX = 'https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@sin
 const SUKKA_DOMESTIC_CDN_URL = 'https://ruleset.skk.moe/sing-box/non_ip/domestic_cdn.json';
 const TEMPLATE_PLACEHOLDER = '__TEMPLATE_PLACEHOLDER__';
 
+const HEAVY_RULE_SET_OFFSETS_MIN = {
+  cn: 10,
+  'geolocation-!cn': 20,
+  'geolocation-cn': 30,
+  cn_ip: 40,
+  apple: 50,
+  'category-ads-all': 60,
+};
+
+function formatDailyInterval(offsetMinutes) {
+  const totalMinutes = 24 * 60 + offsetMinutes;
+  const hours = Math.floor(totalMinutes / 60);
+  const mins = totalMinutes % 60;
+  return mins ? `${hours}h${mins}m` : `${hours}h`;
+}
+
+function staggerRuleSetIntervals(ruleSets) {
+  const reserved = new Set(Object.values(HEAVY_RULE_SET_OFFSETS_MIN));
+  let nextSlot = 0;
+  return ruleSets.map((ruleSet) => {
+    if (ruleSet.type !== 'remote') return ruleSet;
+    let offset;
+    if (Object.hasOwn(HEAVY_RULE_SET_OFFSETS_MIN, ruleSet.tag)) {
+      offset = HEAVY_RULE_SET_OFFSETS_MIN[ruleSet.tag];
+    } else {
+      while (reserved.has(nextSlot)) nextSlot++;
+      offset = nextSlot++;
+    }
+    return { ...ruleSet, update_interval: formatDailyInterval(offset) };
+  });
+}
+
 const PCDN_BLOCKED_SUFFIXES = ['mcdn.bilivideo.com', 'mcdn.bilivideo.cn', 'edge.mountaintoys.cn', 'h2.smtcdns.net'];
 
 function groupDnsTag(groupName) {
@@ -160,7 +192,7 @@ function buildTemplateOutbounds(api, options, active) {
         url: healthUrl,
         interval: '10m',
         tolerance: 50,
-        idle_timeout: '30m',
+        idle_timeout: '15m',
       });
     } else {
       regionGroups.push({
@@ -244,7 +276,7 @@ function buildTemplateOutbounds(api, options, active) {
         url: healthUrl,
         interval: '10m',
         tolerance: 50,
-        idle_timeout: '30m',
+        idle_timeout: '15m',
       });
     } else {
       policyGroups.push({
@@ -526,23 +558,25 @@ function buildIsomorphicHybridDns(
 
   // Keep a service's address and real-DNS decisions together. A later overlapping
   // provider must not preempt either decision, including after a group loses its nodes.
-  const fakeIpExclusionRule = {
+  const preSiriFakeIpExclusionRule = {
     rule_set: ['fakeip_filter', 'apple_siri_domains', ...(siriEnabled ? ['apple_siri_regex'] : [])],
     invert: true,
   };
-  const fakeIpConditions = [{ query_type: ['A', 'AAAA'] }, fakeIpExclusionRule];
-  const httpsShortCircuitConditions = [{ query_type: ['HTTPS', 'SVCB'] }, fakeIpExclusionRule];
+  const postSiriFakeIpExclusionRule = siriEnabled
+    ? { rule_set: ['fakeip_filter'], invert: true }
+    : { rule_set: ['fakeip_filter', 'apple_siri_domains'], invert: true };
+  let activeFakeIpExclusionRule = preSiriFakeIpExclusionRule;
   const pushFakeIpAndHttpsRules = (sets) => {
     rules.push({
       type: 'logical',
       mode: 'and',
-      rules: [{ query_type: ['A', 'AAAA'] }, { rule_set: sets }, fakeIpExclusionRule],
+      rules: [{ query_type: ['A', 'AAAA'] }, { rule_set: sets }, activeFakeIpExclusionRule],
       server: 'dns_fakeip',
     });
     rules.push({
       type: 'logical',
       mode: 'and',
-      rules: [{ query_type: ['HTTPS', 'SVCB'] }, { rule_set: sets }, fakeIpExclusionRule],
+      rules: [{ query_type: ['HTTPS', 'SVCB'] }, { rule_set: sets }, activeFakeIpExclusionRule],
       action: 'predefined',
       rcode: 'NOERROR',
     });
@@ -559,6 +593,7 @@ function buildIsomorphicHybridDns(
   if (appleBulkEnabled) addBulkRule(appleBulkSpec);
   if (siriEnabled) {
     emitDnsServerRules(rules, { rule_set: ['apple_siri_domains', 'apple_siri_regex'] }, siriGroup.tags, nextEvalId);
+    activeFakeIpExclusionRule = postSiriFakeIpExclusionRule;
     addHybridRule(['apple_icloud_content'], siriGroup.tags);
   }
   if (enabled.has(api.appleSpecs[2])) {
@@ -603,13 +638,13 @@ function buildIsomorphicHybridDns(
   rules.push({
     type: 'logical',
     mode: 'and',
-    rules: fakeIpConditions,
+    rules: [{ query_type: ['A', 'AAAA'] }, activeFakeIpExclusionRule],
     server: 'dns_fakeip',
   });
   rules.push({
     type: 'logical',
     mode: 'and',
-    rules: httpsShortCircuitConditions,
+    rules: [{ query_type: ['HTTPS', 'SVCB'] }, activeFakeIpExclusionRule],
     action: 'predefined',
     rcode: 'NOERROR',
   });
@@ -638,8 +673,8 @@ function buildIsomorphicHybridDns(
     servers,
     rules,
     final: defaultGroup.tags[0],
-    cache_capacity: 8192,
-    optimistic: { enabled: true, timeout: '1h' },
+    cache_capacity: 1024,
+    optimistic: { enabled: true, timeout: '10m' },
     ...(ipv6 ? {} : { strategy: 'ipv4_only' }),
   };
 }
@@ -851,8 +886,10 @@ function buildSingboxTemplate({
           tag: 'tun-in',
           type: 'tun',
           address: ipv6 ? ['172.19.0.1/30', 'fdfe:dcba:9876::1/126'] : ['172.19.0.1/30'],
+          mtu: 1500,
           auto_route: true,
           strict_route: true,
+          udp_timeout: '2m',
         },
       ]
     : [];
@@ -883,11 +920,13 @@ function buildSingboxTemplate({
     if (usedRuleSets.has(name)) ruleSets.push(spec);
   }
 
+  const staggeredRuleSets = staggerRuleSetIntervals(ruleSets);
+
   const config = {
-    log: { level: 'info', timestamp: true },
+    log: { level: 'warn', timestamp: true },
     http_clients: [{ tag: 'rule-download', detour: 'Proxy' }],
     experimental: {
-      cache_file: { enabled: true, store_fakeip: true },
+      cache_file: { enabled: true, store_fakeip: false },
     },
     dns,
     inbounds,
@@ -897,7 +936,7 @@ function buildSingboxTemplate({
       default_domain_resolver: 'dns_cn',
       default_http_client: 'rule-download',
       rules: routes,
-      rule_set: ruleSets,
+      rule_set: staggeredRuleSets,
       final: 'Final',
     },
   };

@@ -159,9 +159,26 @@ test('buildSingboxTemplate enforces strict encrypted DNS, isomorphic hybrid orde
       assert.notEqual(server.detour, 'direct');
     }
 
-    // DNS cache, optimistic caching, and Direct fallback_delay
-    assert.equal(config.dns.cache_capacity, 8192);
-    assert.deepEqual(config.dns.optimistic, { enabled: true, timeout: '1h' });
+    // DNS cache, optimistic caching, log level, TUN tuning, cache_file, urltest idle_timeout, and staggered rule_set intervals
+    assert.equal(config.dns.cache_capacity, 1024);
+    assert.deepEqual(config.dns.optimistic, { enabled: true, timeout: '10m' });
+    assert.equal(config.log.level, 'warn');
+    const tunInbound = config.inbounds.find((ib) => ib.type === 'tun');
+    assert.equal(tunInbound?.mtu, 1500);
+    assert.equal(tunInbound?.udp_timeout, '2m');
+    assert.deepEqual(config.experimental.cache_file, { enabled: true, store_fakeip: false });
+    const urltests = config.outbounds.filter((o) => o.type === 'urltest');
+    assert.ok(urltests.length > 0 && urltests.every((o) => o.idle_timeout === '15m'));
+    const remoteRuleSets = config.route.rule_set.filter((rs) => rs.type === 'remote');
+    const intervals = remoteRuleSets.map((rs) => rs.update_interval);
+    assert.equal(new Set(intervals).size, intervals.length);
+    const rsMap = new Map(remoteRuleSets.map((rs) => [rs.tag, rs]));
+    assert.equal(rsMap.get('cn')?.update_interval, '24h10m');
+    assert.equal(rsMap.get('geolocation-!cn')?.update_interval, '24h20m');
+    assert.equal(rsMap.get('geolocation-cn')?.update_interval, '24h30m');
+    assert.equal(rsMap.get('cn_ip')?.update_interval, '24h40m');
+    assert.equal(rsMap.get('apple')?.update_interval, '24h50m');
+    assert.equal(rsMap.get('category-ads-all')?.update_interval, '25h');
     const directMap = new Map(config.outbounds.filter((o) => o.type === 'direct').map((o) => [o.tag, o]));
     assert.equal(directMap.get('🇨🇳 Direct | Dual-Stack')?.fallback_delay, undefined);
     assert.equal(directMap.get('🇨🇳 Direct | IPv4 Prefer')?.fallback_delay, '150ms');
@@ -177,7 +194,14 @@ test('buildSingboxTemplate enforces strict encrypted DNS, isomorphic hybrid orde
       (r) =>
         r.type === 'logical' &&
         r.server === 'dns_fakeip' &&
-        r.rules.some((sub) => sub.rule_set?.includes('apple_bulk_direct') && !sub.invert),
+        r.rules.some((sub) => sub.rule_set?.includes('apple_bulk_direct') && !sub.invert) &&
+        r.rules.some(
+          (sub) =>
+            sub.invert &&
+            sub.rule_set?.includes('fakeip_filter') &&
+            sub.rule_set?.includes('apple_siri_domains') &&
+            sub.rule_set?.includes('apple_siri_regex'),
+        ),
     );
     const idxAppleBulkHttps = findDnsRuleIndex(
       dnsRules,
@@ -186,7 +210,14 @@ test('buildSingboxTemplate enforces strict encrypted DNS, isomorphic hybrid orde
         r.action === 'predefined' &&
         r.rcode === 'NOERROR' &&
         r.rules.some((sub) => sub.query_type?.includes('HTTPS') && sub.query_type?.includes('SVCB')) &&
-        r.rules.some((sub) => sub.rule_set?.includes('apple_bulk_direct') && !sub.invert),
+        r.rules.some((sub) => sub.rule_set?.includes('apple_bulk_direct') && !sub.invert) &&
+        r.rules.some(
+          (sub) =>
+            sub.invert &&
+            sub.rule_set?.includes('fakeip_filter') &&
+            sub.rule_set?.includes('apple_siri_domains') &&
+            sub.rule_set?.includes('apple_siri_regex'),
+        ),
     );
     const idxAppleBulkDoH = findDnsRuleIndex(
       dnsRules,
@@ -222,7 +253,10 @@ test('buildSingboxTemplate enforces strict encrypted DNS, isomorphic hybrid orde
         r.rules.some((sub) => sub.rule_set?.includes('ai') && !sub.invert) &&
         r.rules.some(
           (sub) =>
-            sub.invert && sub.rule_set?.includes('fakeip_filter') && sub.rule_set?.includes('apple_siri_domains'),
+            sub.invert &&
+            sub.rule_set?.includes('fakeip_filter') &&
+            !sub.rule_set.includes('apple_siri_domains') &&
+            !sub.rule_set.includes('apple_siri_regex'),
         ),
     );
     for (const bulkSet of ['microsoft_bulk_direct', 'overseas_games_bulk_direct', 'pikpak_bulk_direct']) {
@@ -281,7 +315,10 @@ test('buildSingboxTemplate enforces strict encrypted DNS, isomorphic hybrid orde
         !r.rules.some((sub) => sub.rule_set && !sub.invert) &&
         r.rules.some(
           (sub) =>
-            sub.invert && sub.rule_set?.includes('fakeip_filter') && sub.rule_set?.includes('apple_siri_domains'),
+            sub.invert &&
+            sub.rule_set?.includes('fakeip_filter') &&
+            !sub.rule_set.includes('apple_siri_domains') &&
+            !sub.rule_set.includes('apple_siri_regex'),
         ),
     );
     const idxGeoCn = findDnsRuleIndex(dnsRules, (r) => r.rule_set?.includes('geolocation-cn'));
@@ -349,6 +386,25 @@ test('buildSingboxTemplate enforces strict encrypted DNS, isomorphic hybrid orde
     assert.ok(rAi < rAppleGen && rAppleGen < rDomesticCdn && rDomesticCdn < rGeoCn);
     assert.ok(rGeoCn < rForeign && rForeign < rAppleIp && rAppleIp < rMccIp && rMccIp < rCnIp);
   }
+
+  // When Apple Intelligence is disabled, post-Phase-A rules still keep apple_siri_domains out of Fake-IP.
+  const noSiriConfig = buildSingboxTemplate({ settings: { options: { 'Apple Intelligence': false } } });
+  const noSiriCatchAllFakeip = noSiriConfig.dns.rules.find(
+    (r) => r.type === 'logical' && r.server === 'dns_fakeip' && !r.rules.some((sub) => sub.rule_set && !sub.invert),
+  );
+  const noSiriCatchAllHttps = noSiriConfig.dns.rules.find(
+    (r) =>
+      r.type === 'logical' &&
+      r.action === 'predefined' &&
+      r.rcode === 'NOERROR' &&
+      r.rules.some((sub) => sub.query_type?.includes('HTTPS') && sub.query_type?.includes('SVCB')) &&
+      !r.rules.some((sub) => sub.rule_set && !sub.invert),
+  );
+  for (const rule of [noSiriCatchAllFakeip, noSiriCatchAllHttps]) {
+    const inv = rule?.rules.find((sub) => sub.invert);
+    assert.ok(inv?.rule_set?.includes('fakeip_filter') && inv.rule_set.includes('apple_siri_domains'));
+    assert.ok(!inv.rule_set.includes('apple_siri_regex'));
+  }
 });
 
 test('injectSingboxNodes classifies nodes, strips announcements/invisible chars, repairs detours, and filters Auto', () => {
@@ -399,12 +455,36 @@ test('injectSingboxNodes classifies nodes, strips announcements/invisible chars,
   assert.ok(auto.outbounds.includes('🇹🇼 台北 01 0.5x'));
   assert.ok(auto.outbounds.includes('🇺🇸 US 01 洛杉矶 家宽'));
 
-  // Rate & Residential groups populated; unused country groups pruned
+  // Rate & Residential groups populated; unused country groups pruned; 1-node regions omit *-Auto
   assert.ok(tags.has('Low Rate'));
   assert.ok(tags.has('High Rate'));
   assert.ok(tags.has('Residential'));
   assert.ok(tags.has('Other'));
   assert.ok(!tags.has('🇸🇬 Singapore'));
+  assert.ok(!tags.has('🇺🇸 United States-Auto'));
+  assert.equal(config.outbounds.find((o) => o.tag === '🇺🇸 United States')?.default, '🇺🇸 US 01 洛杉矶 家宽');
+});
+
+test('injectSingboxNodes omits *-Auto for single-node regions and keeps it with 15m idle_timeout for multi-node regions', () => {
+  const nodes = [
+    { tag: 'US 01', type: 'shadowsocks', server: '192.0.2.1', server_port: 443 },
+    { tag: 'US 02', type: 'shadowsocks', server: '192.0.2.2', server_port: 443 },
+    { tag: 'JP 01', type: 'shadowsocks', server: '192.0.2.3', server_port: 443 },
+  ];
+  const config = substore.injectSingboxNodes(buildSingboxTemplate(), nodes);
+  validateSingboxConfig(config, { strictDns: true });
+
+  const usGroup = config.outbounds.find((o) => o.tag === '🇺🇸 United States');
+  const usAuto = config.outbounds.find((o) => o.tag === '🇺🇸 United States-Auto');
+  assert.ok(usGroup && usAuto);
+  assert.equal(usGroup.default, '🇺🇸 United States-Auto');
+  assert.equal(usAuto.type, 'urltest');
+  assert.equal(usAuto.idle_timeout, '15m');
+
+  const jpGroup = config.outbounds.find((o) => o.tag === '🇯🇵 Japan');
+  assert.ok(jpGroup);
+  assert.equal(jpGroup.default, '🇯🇵 JP 01');
+  assert.ok(!config.outbounds.some((o) => o.tag === '🇯🇵 Japan-Auto'));
 });
 
 test('traffic announcements with region codes do not displace a real UK node', () => {
@@ -784,7 +864,7 @@ test('injectSingboxNodes strips hostile airport sing-box JSON settings, node fie
   validateSingboxConfig(config, { strictDns: true });
 
   // Top-level airport sections never enter output
-  assert.equal(config.log.level, 'info');
+  assert.equal(config.log.level, 'warn');
   assert.equal(config.experimental.clash_api, undefined);
   assert.ok(!config.inbounds.some((ib) => ib.tag === 'rogue-in'));
   assert.ok(!config.dns.servers.some((s) => s.tag === 'airport-plain-dns'));

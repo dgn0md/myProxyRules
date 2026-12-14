@@ -98,8 +98,12 @@ function assertPolicyGraph(config) {
   ]);
   for (const provider of dnsRuleSetProviders)
     assert.ok(config['rule-providers'][provider], `missing policy provider ${provider}`);
+  const httpIntervals = [];
   for (const [key, provider] of Object.entries(config['rule-providers'])) {
-    if (provider.type !== 'inline') assert.equal(provider.interval, 86400);
+    if (provider.type !== 'inline') {
+      assert.ok(provider.interval >= 86400 && provider.interval <= 93600, `${key} interval out of range`);
+      if (provider.type === 'http') httpIntervals.push(provider.interval);
+    }
     assert.ok(
       refs.includes(`RULE-SET,${key},`) ||
         refs.includes(`RULE-SET,${key})`) ||
@@ -108,6 +112,7 @@ function assertPolicyGraph(config) {
       `unused provider ${key}`,
     );
   }
+  assert.equal(new Set(httpIntervals).size, httpIntervals.length, 'HTTP rule-provider intervals must be staggered');
   for (const p of config.proxies) if (p['dialer-proxy']) assert.ok(exists(p['dialer-proxy']));
 }
 function encryptedDns(config) {
@@ -468,7 +473,8 @@ test('domestic cn DNS policy follows the route toggle and excludes expat and non
           'AND,((RULE-SET,cn),(NOT,((RULE-SET,category-cn-expat))),(NOT,((RULE-SET,geolocation-!cn))))',
         ]);
         assert.ok(config['rule-providers']['category-cn-expat'].url.endsWith('/geosite/category-cn-expat.mrs'));
-        assert.equal(config['rule-providers']['category-cn-expat'].interval, 86400);
+        const cnExpatInterval = config['rule-providers']['category-cn-expat'].interval;
+        assert.ok(cnExpatInterval >= 86400 && cnExpatInterval <= 93600);
         const policyKeys = Object.keys(config.dns['nameserver-policy']);
         const domesticCnPolicyKey = policyKeyForRuleSet(config, 'domestic_cn');
         const geolocationPolicyKey = policyKeyForRuleSet(config, 'geolocation-cn');
@@ -521,12 +527,20 @@ test('static provider applies enabled rate filters to every node-bearing group',
 
 test('regional selectors default to their own auto-select groups only when those groups exist', () => {
   const regions = load().regionDefinitions.map((entry) => entry.name);
-  for (const config of [build().config, build({ subscription: fixtures.typicalSubscription() }).config]) {
+  for (const [label, config] of [
+    ['static', build().config],
+    ['expanded', build({ subscription: fixtures.typicalSubscription() }).config],
+  ]) {
     const groups = new Map(config['proxy-groups'].map((entry) => [entry.name, entry]));
     for (const region of regions) {
       const group = groups.get(region);
       if (!group) continue;
-      assert.equal(group.proxies[0], `${region}-Auto`, `${region} should default to its url-test`);
+      if (label === 'static' || groups.has(`${region}-Auto`)) {
+        assert.equal(group.proxies[0], `${region}-Auto`, `${region} should default to its url-test`);
+      } else {
+        assert.equal(group.proxies.length, 1, `${region} single-node region should omit *-Auto`);
+        assert.ok(!group.proxies.includes(`${region}-Auto`));
+      }
       assert.equal(group['default-selected'], undefined);
     }
     for (const name of ['Low Rate', 'High Rate', 'Residential', 'Other'])
@@ -551,8 +565,19 @@ test('default script and provider YAML have complete graphs and encrypted DNS', 
     assertPolicyGraph(config);
     encryptedDns(config);
     assert.equal(config['allow-lan'], false);
+    assert.equal(config['log-level'], 'warning');
+    assert.equal(config.profile['store-fake-ip'], false);
     assert.equal(config.tun.stack, 'mips');
+    assert.equal(config.tun.mtu, 1500);
+    assert.equal(config.tun['udp-timeout'], 120);
     assert.deepEqual(config.tun['dns-hijack'], ['any:53', 'tcp://any:53']);
+    const providers = config['rule-providers'];
+    assert.equal(providers.cn.interval, 87000);
+    assert.equal(providers['geolocation-!cn'].interval, 87600);
+    assert.equal(providers['geolocation-cn'].interval, 88200);
+    assert.equal(providers.cn_ip.interval, 88800);
+    assert.equal(providers.apple.interval, 89400);
+    assert.equal(providers['category-ads-all'].interval, 90000);
   }
 });
 test('changing the test URL does not add a global Apple-domain routing or DNS exception', () => {
@@ -613,7 +638,7 @@ test('Apple download direct, Siri, and AppleProxy precede advertising and genera
   const apple = rules.indexOf(`RULE-SET,apple_siri_regex,${siriAiGroup}`);
   const appleProxyDynamic = rules.indexOf(`RULE-SET,apple_proxy,${appleProxyGroup}`);
   assert.ok(apple >= 0);
-  assert.equal(rules[apple + 1], `AND,((RULE-SET,apple_siri_regex),(NETWORK,UDP),(DST-PORT,443)),REJECT`);
+  assert.equal(rules[apple + 1], `AND,((NETWORK,UDP),(DST-PORT,443),(RULE-SET,apple_siri_regex)),REJECT`);
   assert.ok(appleProxyDynamic >= 0);
   for (const ref of [
     'RULE-SET,category-ads-all,AdBlock',
@@ -997,10 +1022,11 @@ test('MCC IPs share the Microsoft bulk group and only affect hostless TCP/80 whi
       const config = build({ subscription, settings: { options: { 'Block Proxy QUIC': blockQuic } } }).config;
       const group = config['proxy-groups'].find((item) => item.name === 'Microsoft Bulk');
       assert.equal(group.proxies[0], 'Direct');
-      assert.deepEqual(config['rule-providers'].mcc_ip, {
+      const { interval: mccInterval, ...mccRest } = config['rule-providers'].mcc_ip;
+      assert.ok(mccInterval >= 86400 && mccInterval <= 93600);
+      assert.deepEqual(mccRest, {
         type: 'http',
         format: 'text',
-        interval: 86400,
         behavior: 'ipcidr',
         url: `${REPO_RULES_PREFIX}mcc_ip.list`,
         path: './ruleset/mcc_ip.list',
@@ -1120,7 +1146,7 @@ test('unsupported UDP/443 proxy routes reject globally before lower-priority dir
       const providerOrDomain = route.slice(0, route.lastIndexOf(','));
       assert.equal(
         config.rules[index + 1],
-        `AND,((${providerOrDomain}),(NETWORK,UDP),(DST-PORT,443)),REJECT`,
+        `AND,((NETWORK,UDP),(DST-PORT,443),(${providerOrDomain})),REJECT`,
         `${route} must fail closed before lower rules`,
       );
     }
@@ -1128,7 +1154,7 @@ test('unsupported UDP/443 proxy routes reject globally before lower-priority dir
     assert.ok(direct >= 0);
     assert.notEqual(
       config.rules[direct + 1],
-      'AND,((RULE-SET,domestic_custom_domains),(NETWORK,UDP),(DST-PORT,443)),REJECT',
+      'AND,((NETWORK,UDP),(DST-PORT,443),(RULE-SET,domestic_custom_domains)),REJECT',
       'explicit direct routes must not be shadowed',
     );
     const catchAllMatch = config.rules.find((rule) => rule.startsWith('MATCH,'));
@@ -1161,7 +1187,7 @@ test('IP-only proxy fallbacks preserve no-resolve in provider and expanded confi
       const provider = route.split(',')[1];
       assert.equal(
         rules[rules.indexOf(route) + 1],
-        `AND,((RULE-SET,${provider},no-resolve),(NETWORK,UDP),(DST-PORT,443)),REJECT`,
+        `AND,((NETWORK,UDP),(DST-PORT,443),(RULE-SET,${provider},no-resolve)),REJECT`,
       );
     }
   }
@@ -1582,10 +1608,11 @@ test('AppleProxy and Apple product endpoints share one regional group; overseas 
     defaults.rules.indexOf(`RULE-SET,apple_proxy_custom,${appleProxyGroup}`) <
       defaults.rules.indexOf(`RULE-SET,apple_cdn_regex,${appleProxyGroup}`),
   );
-  assert.deepEqual(defaults['rule-providers'].apple_siri_regex, {
+  const { interval: siriRegexInterval, ...siriRegexRest } = defaults['rule-providers'].apple_siri_regex;
+  assert.ok(siriRegexInterval >= 86400 && siriRegexInterval <= 93600);
+  assert.deepEqual(siriRegexRest, {
     type: 'http',
     format: 'text',
-    interval: 86400,
     behavior: 'classical',
     url: `${REPO_RULES_PREFIX}apple_siri_regex.list`,
     path: './ruleset/apple_siri_regex.list',
@@ -1608,7 +1635,7 @@ test('AppleProxy and Apple product endpoints share one regional group; overseas 
   const appleProxyProvider = defaults['rule-providers'].apple_proxy;
   assert.equal(appleProxyProvider.behavior, 'classical');
   assert.equal(appleProxyProvider.format, 'yaml');
-  assert.equal(appleProxyProvider.interval, 86400);
+  assert.ok(appleProxyProvider.interval >= 86400 && appleProxyProvider.interval <= 93600);
   assert.ok(appleProxyProvider.url.endsWith('/rule/Clash/AppleProxy/AppleProxy.yaml'));
   assert.ok(defaults.rules.includes(`RULE-SET,apple_proxy,${appleProxyGroup}`));
   assert.ok(
@@ -1624,10 +1651,11 @@ test('AppleProxy and Apple product endpoints share one regional group; overseas 
   assert.ok(policyForRuleSet(defaults, 'apple_tv')?.every((dns) => dnsRouteFor(dns) === siriAiGroup));
   assert.ok(defaults.rules.includes(`RULE-SET,apple_ip,${appleProxyGroup},no-resolve`));
   assert.ok(defaults.rules.includes(`RULE-SET,apple_siri_regex,${siriAiGroup}`));
-  assert.deepEqual(defaults['rule-providers'].apple_media_regex, {
+  const { interval: mediaRegexInterval, ...mediaRegexRest } = defaults['rule-providers'].apple_media_regex;
+  assert.ok(mediaRegexInterval >= 86400 && mediaRegexInterval <= 93600);
+  assert.deepEqual(mediaRegexRest, {
     type: 'http',
     format: 'text',
-    interval: 86400,
     behavior: 'classical',
     url: `${REPO_RULES_PREFIX}apple_media_regex.list`,
     path: './ruleset/apple_media_regex.list',
@@ -1933,10 +1961,8 @@ test('AppleFlow PCC and Siri endpoints use the eligible selector with US default
   }
   assert.equal(config['proxy-groups'].find((group) => group.name === appleProxyGroup).proxies[0], '🇺🇸 United States');
   const usGroup = config['proxy-groups'].find((group) => group.name === '🇺🇸 United States');
-  assert.ok(usGroup.proxies.includes('🇺🇸 United States-Auto'));
-  assert.ok(
-    config['proxy-groups'].find((group) => group.name === '🇺🇸 United States-Auto').proxies.includes('🇺🇸 美国 测试'),
-  );
+  assert.ok(usGroup.proxies.includes('🇺🇸 美国 测试'));
+  assert.ok(!config['proxy-groups'].some((group) => group.name === '🇺🇸 United States-Auto'));
   assert.ok(
     !config.rules.some(
       (rule) => /,(Direct|DIRECT)$/.test(rule) && /guzzoni|siri\.apple|dejavu|sequoia|smoot/.test(rule),
@@ -2028,7 +2054,7 @@ test('domestic DNS policy covers explicit direct routes, geolocation-cn and defa
       const provider = config['rule-providers'][name];
       assert.ok(provider, `missing default whitelist provider ${name}`);
       assert.equal(provider.type, 'http');
-      assert.equal(provider.interval, 86400);
+      assert.ok(provider.interval >= 86400 && provider.interval <= 93600);
       assert.ok(config.rules.includes(`RULE-SET,${name},Direct`), `default ${name} should add a direct route`);
       assert.deepEqual(policyForRuleSet(config, name), domesticResolvers);
     }
@@ -2596,7 +2622,10 @@ test('public service endpoints and supplemental Tracker provider preserve scoped
       assert.ok(policyForRuleSet(config, provider));
     }
     assert.equal(config['rule-providers'].public_tracker.type, 'http');
-    assert.equal(config['rule-providers'].public_tracker.interval, 86400);
+    assert.ok(
+      config['rule-providers'].public_tracker.interval >= 86400 &&
+        config['rule-providers'].public_tracker.interval <= 93600,
+    );
     assert.match(config['rule-providers'].public_tracker.url, /\/category-public-tracker\.mrs$/);
     assert.ok(config.rules.includes('RULE-SET,tracker,BT/PT'));
     assert.ok(!providerPayload(config, 'microsoft_365').some((entry) => /azure-apim|globalsign/.test(entry)));
@@ -2654,7 +2683,7 @@ test('airport fake-IP filters, DNS policies, and extra DNS settings never leak i
     airport: { type: 'inline', behavior: 'domain', payload: ['DOMAIN,airport.example'] },
   };
   subscription.tun = { enable: false, stack: 'system' };
-  subscription['profile'] = { 'store-fake-ip': false };
+  subscription['profile'] = { 'store-fake-ip': true, 'store-selected': false };
   subscription['external-controller'] = '0.0.0.0:9999';
   subscription['airport-sentinel'] = { shouldNotSurvive: true };
   const config = build({ subscription }).config;
@@ -2670,7 +2699,8 @@ test('airport fake-IP filters, DNS policies, and extra DNS settings never leak i
   assert.ok(!config['rule-providers'].airport);
   assert.equal(config.tun.stack, 'mips');
   assert.equal(config.tun.enable, true);
-  assert.equal(config.profile['store-fake-ip'], true);
+  assert.equal(config.profile['store-fake-ip'], false);
+  assert.equal(config.profile['store-selected'], true);
   assert.equal(config['external-controller'], undefined);
   assert.equal(config['external-ui-url'], undefined);
   assert.ok(!('airport-sentinel' in config));

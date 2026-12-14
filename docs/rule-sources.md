@@ -2,7 +2,7 @@
 
 [文档首页](../README.md) / 规则来源与优先级
 
-[`Script/mihomoScript.js`](../Script/mihomoScript.js) 是分流功能源。客户端通过 HTTP provider 每 86400 秒直接更新上游规则；仓库不筛选、合并或重发布上游成员。原生验证使用的规则快照仅用于本地或 CI 检查。
+[`Script/mihomoScript.js`](../Script/mihomoScript.js) 是分流功能源。客户端通过 HTTP provider 约 86400 秒错峰直接更新上游规则；仓库不筛选、合并或重发布上游成员。原生验证使用的规则快照仅用于本地或 CI 检查。
 
 ## 上游与参考来源
 

@@ -1,6 +1,6 @@
 {
   "log": {
-    "level": "info",
+    "level": "warn",
     "timestamp": true
   },
   "http_clients": [
@@ -12,7 +12,7 @@
   "experimental": {
     "cache_file": {
       "enabled": true,
-      "store_fakeip": true
+      "store_fakeip": false
     }
   },
   "dns": {
@@ -712,9 +712,7 @@
           },
           {
             "rule_set": [
-              "fakeip_filter",
-              "apple_siri_domains",
-              "apple_siri_regex"
+              "fakeip_filter"
             ],
             "invert": true
           }
@@ -738,9 +736,7 @@
           },
           {
             "rule_set": [
-              "fakeip_filter",
-              "apple_siri_domains",
-              "apple_siri_regex"
+              "fakeip_filter"
             ],
             "invert": true
           }
@@ -810,9 +806,7 @@
           },
           {
             "rule_set": [
-              "fakeip_filter",
-              "apple_siri_domains",
-              "apple_siri_regex"
+              "fakeip_filter"
             ],
             "invert": true
           }
@@ -838,9 +832,7 @@
           },
           {
             "rule_set": [
-              "fakeip_filter",
-              "apple_siri_domains",
-              "apple_siri_regex"
+              "fakeip_filter"
             ],
             "invert": true
           }
@@ -922,9 +914,7 @@
           },
           {
             "rule_set": [
-              "fakeip_filter",
-              "apple_siri_domains",
-              "apple_siri_regex"
+              "fakeip_filter"
             ],
             "invert": true
           }
@@ -948,9 +938,7 @@
           },
           {
             "rule_set": [
-              "fakeip_filter",
-              "apple_siri_domains",
-              "apple_siri_regex"
+              "fakeip_filter"
             ],
             "invert": true
           }
@@ -1018,9 +1006,7 @@
           },
           {
             "rule_set": [
-              "fakeip_filter",
-              "apple_siri_domains",
-              "apple_siri_regex"
+              "fakeip_filter"
             ],
             "invert": true
           }
@@ -1044,9 +1030,7 @@
           },
           {
             "rule_set": [
-              "fakeip_filter",
-              "apple_siri_domains",
-              "apple_siri_regex"
+              "fakeip_filter"
             ],
             "invert": true
           }
@@ -1114,9 +1098,7 @@
           },
           {
             "rule_set": [
-              "fakeip_filter",
-              "apple_siri_domains",
-              "apple_siri_regex"
+              "fakeip_filter"
             ],
             "invert": true
           }
@@ -1140,9 +1122,7 @@
           },
           {
             "rule_set": [
-              "fakeip_filter",
-              "apple_siri_domains",
-              "apple_siri_regex"
+              "fakeip_filter"
             ],
             "invert": true
           }
@@ -1213,9 +1193,7 @@
           },
           {
             "rule_set": [
-              "fakeip_filter",
-              "apple_siri_domains",
-              "apple_siri_regex"
+              "fakeip_filter"
             ],
             "invert": true
           }
@@ -1242,9 +1220,7 @@
           },
           {
             "rule_set": [
-              "fakeip_filter",
-              "apple_siri_domains",
-              "apple_siri_regex"
+              "fakeip_filter"
             ],
             "invert": true
           }
@@ -1323,9 +1299,7 @@
           },
           {
             "rule_set": [
-              "fakeip_filter",
-              "apple_siri_domains",
-              "apple_siri_regex"
+              "fakeip_filter"
             ],
             "invert": true
           }
@@ -1351,9 +1325,7 @@
           },
           {
             "rule_set": [
-              "fakeip_filter",
-              "apple_siri_domains",
-              "apple_siri_regex"
+              "fakeip_filter"
             ],
             "invert": true
           }
@@ -1468,9 +1440,7 @@
           },
           {
             "rule_set": [
-              "fakeip_filter",
-              "apple_siri_domains",
-              "apple_siri_regex"
+              "fakeip_filter"
             ],
             "invert": true
           }
@@ -1495,9 +1465,7 @@
           },
           {
             "rule_set": [
-              "fakeip_filter",
-              "apple_siri_domains",
-              "apple_siri_regex"
+              "fakeip_filter"
             ],
             "invert": true
           }
@@ -1568,9 +1536,7 @@
           },
           {
             "rule_set": [
-              "fakeip_filter",
-              "apple_siri_domains",
-              "apple_siri_regex"
+              "fakeip_filter"
             ],
             "invert": true
           }
@@ -1594,9 +1560,7 @@
           },
           {
             "rule_set": [
-              "fakeip_filter",
-              "apple_siri_domains",
-              "apple_siri_regex"
+              "fakeip_filter"
             ],
             "invert": true
           }
@@ -1671,9 +1635,7 @@
           },
           {
             "rule_set": [
-              "fakeip_filter",
-              "apple_siri_domains",
-              "apple_siri_regex"
+              "fakeip_filter"
             ],
             "invert": true
           }
@@ -1704,9 +1666,7 @@
           },
           {
             "rule_set": [
-              "fakeip_filter",
-              "apple_siri_domains",
-              "apple_siri_regex"
+              "fakeip_filter"
             ],
             "invert": true
           }
@@ -1916,9 +1876,7 @@
           },
           {
             "rule_set": [
-              "fakeip_filter",
-              "apple_siri_domains",
-              "apple_siri_regex"
+              "fakeip_filter"
             ],
             "invert": true
           }
@@ -1943,9 +1901,7 @@
           },
           {
             "rule_set": [
-              "fakeip_filter",
-              "apple_siri_domains",
-              "apple_siri_regex"
+              "fakeip_filter"
             ],
             "invert": true
           }
@@ -2017,9 +1973,7 @@
           },
           {
             "rule_set": [
-              "fakeip_filter",
-              "apple_siri_domains",
-              "apple_siri_regex"
+              "fakeip_filter"
             ],
             "invert": true
           }
@@ -2044,9 +1998,7 @@
           },
           {
             "rule_set": [
-              "fakeip_filter",
-              "apple_siri_domains",
-              "apple_siri_regex"
+              "fakeip_filter"
             ],
             "invert": true
           }
@@ -2118,9 +2070,7 @@
           },
           {
             "rule_set": [
-              "fakeip_filter",
-              "apple_siri_domains",
-              "apple_siri_regex"
+              "fakeip_filter"
             ],
             "invert": true
           }
@@ -2145,9 +2095,7 @@
           },
           {
             "rule_set": [
-              "fakeip_filter",
-              "apple_siri_domains",
-              "apple_siri_regex"
+              "fakeip_filter"
             ],
             "invert": true
           }
@@ -2237,9 +2185,7 @@
           },
           {
             "rule_set": [
-              "fakeip_filter",
-              "apple_siri_domains",
-              "apple_siri_regex"
+              "fakeip_filter"
             ],
             "invert": true
           }
@@ -2282,9 +2228,7 @@
           },
           {
             "rule_set": [
-              "fakeip_filter",
-              "apple_siri_domains",
-              "apple_siri_regex"
+              "fakeip_filter"
             ],
             "invert": true
           }
@@ -2770,9 +2714,7 @@
           },
           {
             "rule_set": [
-              "fakeip_filter",
-              "apple_siri_domains",
-              "apple_siri_regex"
+              "fakeip_filter"
             ],
             "invert": true
           }
@@ -2797,9 +2739,7 @@
           },
           {
             "rule_set": [
-              "fakeip_filter",
-              "apple_siri_domains",
-              "apple_siri_regex"
+              "fakeip_filter"
             ],
             "invert": true
           }
@@ -2865,9 +2805,7 @@
           },
           {
             "rule_set": [
-              "fakeip_filter",
-              "apple_siri_domains",
-              "apple_siri_regex"
+              "fakeip_filter"
             ],
             "invert": true
           }
@@ -2886,9 +2824,7 @@
           },
           {
             "rule_set": [
-              "fakeip_filter",
-              "apple_siri_domains",
-              "apple_siri_regex"
+              "fakeip_filter"
             ],
             "invert": true
           }
@@ -3142,10 +3078,10 @@
       }
     ],
     "final": "dns_default",
-    "cache_capacity": 8192,
+    "cache_capacity": 1024,
     "optimistic": {
       "enabled": true,
-      "timeout": "1h"
+      "timeout": "10m"
     }
   },
   "inbounds": [
@@ -3156,8 +3092,10 @@
         "172.19.0.1/30",
         "fdfe:dcba:9876::1/126"
       ],
+      "mtu": 1500,
       "auto_route": true,
-      "strict_route": true
+      "strict_route": true,
+      "udp_timeout": "2m"
     }
   ],
   "outbounds": [
@@ -3217,7 +3155,7 @@
       "url": "https://www.apple.com/library/test/success.html",
       "interval": "10m",
       "tolerance": 50,
-      "idle_timeout": "30m"
+      "idle_timeout": "15m"
     },
     {
       "tag": "Siri AI",
@@ -4336,7 +4274,7 @@
       "url": "https://www.apple.com/library/test/success.html",
       "interval": "10m",
       "tolerance": 50,
-      "idle_timeout": "30m"
+      "idle_timeout": "15m"
     },
     {
       "tag": "🇯🇵 Japan",
@@ -4356,7 +4294,7 @@
       "url": "https://www.apple.com/library/test/success.html",
       "interval": "10m",
       "tolerance": 50,
-      "idle_timeout": "30m"
+      "idle_timeout": "15m"
     },
     {
       "tag": "🇺🇸 United States",
@@ -4376,7 +4314,7 @@
       "url": "https://www.apple.com/library/test/success.html",
       "interval": "10m",
       "tolerance": 50,
-      "idle_timeout": "30m"
+      "idle_timeout": "15m"
     },
     {
       "tag": "🇸🇬 Singapore",
@@ -4396,7 +4334,7 @@
       "url": "https://www.apple.com/library/test/success.html",
       "interval": "10m",
       "tolerance": 50,
-      "idle_timeout": "30m"
+      "idle_timeout": "15m"
     },
     {
       "tag": "🇹🇼 Taiwan",
@@ -4416,7 +4354,7 @@
       "url": "https://www.apple.com/library/test/success.html",
       "interval": "10m",
       "tolerance": 50,
-      "idle_timeout": "30m"
+      "idle_timeout": "15m"
     },
     {
       "tag": "🇰🇷 South Korea",
@@ -4436,7 +4374,7 @@
       "url": "https://www.apple.com/library/test/success.html",
       "interval": "10m",
       "tolerance": 50,
-      "idle_timeout": "30m"
+      "idle_timeout": "15m"
     },
     {
       "tag": "🇦🇺 Australia",
@@ -4456,7 +4394,7 @@
       "url": "https://www.apple.com/library/test/success.html",
       "interval": "10m",
       "tolerance": 50,
-      "idle_timeout": "30m"
+      "idle_timeout": "15m"
     },
     {
       "tag": "🇮🇩 Indonesia",
@@ -4476,7 +4414,7 @@
       "url": "https://www.apple.com/library/test/success.html",
       "interval": "10m",
       "tolerance": 50,
-      "idle_timeout": "30m"
+      "idle_timeout": "15m"
     },
     {
       "tag": "🇮🇳 India",
@@ -4496,7 +4434,7 @@
       "url": "https://www.apple.com/library/test/success.html",
       "interval": "10m",
       "tolerance": 50,
-      "idle_timeout": "30m"
+      "idle_timeout": "15m"
     },
     {
       "tag": "🇨🇦 Canada",
@@ -4516,7 +4454,7 @@
       "url": "https://www.apple.com/library/test/success.html",
       "interval": "10m",
       "tolerance": 50,
-      "idle_timeout": "30m"
+      "idle_timeout": "15m"
     },
     {
       "tag": "🇩🇪 Germany",
@@ -4536,7 +4474,7 @@
       "url": "https://www.apple.com/library/test/success.html",
       "interval": "10m",
       "tolerance": 50,
-      "idle_timeout": "30m"
+      "idle_timeout": "15m"
     },
     {
       "tag": "🇬🇧 United Kingdom",
@@ -4556,7 +4494,7 @@
       "url": "https://www.apple.com/library/test/success.html",
       "interval": "10m",
       "tolerance": 50,
-      "idle_timeout": "30m"
+      "idle_timeout": "15m"
     },
     {
       "tag": "🇫🇷 France",
@@ -4576,7 +4514,7 @@
       "url": "https://www.apple.com/library/test/success.html",
       "interval": "10m",
       "tolerance": 50,
-      "idle_timeout": "30m"
+      "idle_timeout": "15m"
     },
     {
       "tag": "🇳🇱 Netherlands",
@@ -4596,7 +4534,7 @@
       "url": "https://www.apple.com/library/test/success.html",
       "interval": "10m",
       "tolerance": 50,
-      "idle_timeout": "30m"
+      "idle_timeout": "15m"
     },
     {
       "tag": "🇪🇸 Spain",
@@ -4616,7 +4554,7 @@
       "url": "https://www.apple.com/library/test/success.html",
       "interval": "10m",
       "tolerance": 50,
-      "idle_timeout": "30m"
+      "idle_timeout": "15m"
     },
     {
       "tag": "🇷🇺 Russia",
@@ -4636,7 +4574,7 @@
       "url": "https://www.apple.com/library/test/success.html",
       "interval": "10m",
       "tolerance": 50,
-      "idle_timeout": "30m"
+      "idle_timeout": "15m"
     },
     {
       "tag": "🇺🇦 Ukraine",
@@ -4656,7 +4594,7 @@
       "url": "https://www.apple.com/library/test/success.html",
       "interval": "10m",
       "tolerance": 50,
-      "idle_timeout": "30m"
+      "idle_timeout": "15m"
     },
     {
       "tag": "🇹🇷 Turkey",
@@ -4676,7 +4614,7 @@
       "url": "https://www.apple.com/library/test/success.html",
       "interval": "10m",
       "tolerance": 50,
-      "idle_timeout": "30m"
+      "idle_timeout": "15m"
     },
     {
       "tag": "🇳🇴 Norway",
@@ -4696,7 +4634,7 @@
       "url": "https://www.apple.com/library/test/success.html",
       "interval": "10m",
       "tolerance": 50,
-      "idle_timeout": "30m"
+      "idle_timeout": "15m"
     },
     {
       "tag": "🇨🇭 Switzerland",
@@ -4716,7 +4654,7 @@
       "url": "https://www.apple.com/library/test/success.html",
       "interval": "10m",
       "tolerance": 50,
-      "idle_timeout": "30m"
+      "idle_timeout": "15m"
     },
     {
       "tag": "🇸🇪 Sweden",
@@ -4736,7 +4674,7 @@
       "url": "https://www.apple.com/library/test/success.html",
       "interval": "10m",
       "tolerance": 50,
-      "idle_timeout": "30m"
+      "idle_timeout": "15m"
     },
     {
       "tag": "🇮🇪 Ireland",
@@ -4756,7 +4694,7 @@
       "url": "https://www.apple.com/library/test/success.html",
       "interval": "10m",
       "tolerance": 50,
-      "idle_timeout": "30m"
+      "idle_timeout": "15m"
     },
     {
       "tag": "🇵🇭 Philippines",
@@ -4776,7 +4714,7 @@
       "url": "https://www.apple.com/library/test/success.html",
       "interval": "10m",
       "tolerance": 50,
-      "idle_timeout": "30m"
+      "idle_timeout": "15m"
     },
     {
       "tag": "🇻🇳 Vietnam",
@@ -4796,7 +4734,7 @@
       "url": "https://www.apple.com/library/test/success.html",
       "interval": "10m",
       "tolerance": 50,
-      "idle_timeout": "30m"
+      "idle_timeout": "15m"
     },
     {
       "tag": "🇹🇭 Thailand",
@@ -4816,7 +4754,7 @@
       "url": "https://www.apple.com/library/test/success.html",
       "interval": "10m",
       "tolerance": 50,
-      "idle_timeout": "30m"
+      "idle_timeout": "15m"
     },
     {
       "tag": "🇲🇾 Malaysia",
@@ -4836,7 +4774,7 @@
       "url": "https://www.apple.com/library/test/success.html",
       "interval": "10m",
       "tolerance": 50,
-      "idle_timeout": "30m"
+      "idle_timeout": "15m"
     },
     {
       "tag": "Low Rate",
@@ -4856,7 +4794,7 @@
       "url": "https://www.apple.com/library/test/success.html",
       "interval": "10m",
       "tolerance": 50,
-      "idle_timeout": "30m"
+      "idle_timeout": "15m"
     },
     {
       "tag": "High Rate",
@@ -4876,7 +4814,7 @@
       "url": "https://www.apple.com/library/test/success.html",
       "interval": "10m",
       "tolerance": 50,
-      "idle_timeout": "30m"
+      "idle_timeout": "15m"
     },
     {
       "tag": "Residential",
@@ -4896,7 +4834,7 @@
       "url": "https://www.apple.com/library/test/success.html",
       "interval": "10m",
       "tolerance": 50,
-      "idle_timeout": "30m"
+      "idle_timeout": "15m"
     },
     {
       "tag": "Other",
@@ -4916,7 +4854,7 @@
       "url": "https://www.apple.com/library/test/success.html",
       "interval": "10m",
       "tolerance": 50,
-      "idle_timeout": "30m"
+      "idle_timeout": "15m"
     },
     {
       "tag": "🇨🇳 Direct | Dual-Stack",
@@ -5350,553 +5288,553 @@
         "type": "remote",
         "format": "binary",
         "url": "https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@sing/geo/geosite/private.srs",
-        "update_interval": "1d"
+        "update_interval": "24h"
       },
       {
         "tag": "private_ip",
         "type": "remote",
         "format": "binary",
         "url": "https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@sing/geo/geoip/private.srs",
-        "update_interval": "1d"
+        "update_interval": "24h1m"
       },
       {
         "tag": "synology",
         "type": "remote",
         "format": "binary",
         "url": "https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@sing/geo/geosite/synology.srs",
-        "update_interval": "1d"
+        "update_interval": "24h2m"
       },
       {
         "tag": "nvidia_cn",
         "type": "remote",
         "format": "binary",
         "url": "https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@sing/geo/geosite/nvidia@cn.srs",
-        "update_interval": "1d"
+        "update_interval": "24h3m"
       },
       {
         "tag": "microsoft_cn",
         "type": "remote",
         "format": "binary",
         "url": "https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@sing/geo/geosite/microsoft@cn.srs",
-        "update_interval": "1d"
+        "update_interval": "24h4m"
       },
       {
         "tag": "domestic_custom_domains",
         "type": "remote",
         "format": "binary",
         "url": "https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Rules/sing-box/domestic_custom_domains.srs",
-        "update_interval": "1d"
+        "update_interval": "24h5m"
       },
       {
         "tag": "geolocation-cn",
         "type": "remote",
         "format": "binary",
         "url": "https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@sing/geo/geosite/geolocation-cn.srs",
-        "update_interval": "1d"
+        "update_interval": "24h30m"
       },
       {
         "tag": "cn_ip",
         "type": "remote",
         "format": "binary",
         "url": "https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@sing/geo/geoip/cn.srs",
-        "update_interval": "1d"
+        "update_interval": "24h40m"
       },
       {
         "tag": "category-stun",
         "type": "remote",
         "format": "binary",
         "url": "https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@sing/geo/geosite/category-stun.srs",
-        "update_interval": "1d"
+        "update_interval": "24h6m"
       },
       {
         "tag": "geolocation-!cn",
         "type": "remote",
         "format": "binary",
         "url": "https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@sing/geo/geosite/geolocation-!cn.srs",
-        "update_interval": "1d"
+        "update_interval": "24h20m"
       },
       {
         "tag": "fakeip_filter",
         "type": "remote",
         "format": "binary",
         "url": "https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@sing/geo/geosite/fakeip-filter.srs",
-        "update_interval": "1d"
+        "update_interval": "24h7m"
       },
       {
         "tag": "apple_siri_domains",
         "type": "remote",
         "format": "binary",
         "url": "https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Rules/sing-box/apple_siri_domains.srs",
-        "update_interval": "1d"
+        "update_interval": "24h8m"
       },
       {
         "tag": "cn",
         "type": "remote",
         "format": "binary",
         "url": "https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@sing/geo/geosite/cn.srs",
-        "update_interval": "1d"
+        "update_interval": "24h10m"
       },
       {
         "tag": "category-cn-expat",
         "type": "remote",
         "format": "binary",
         "url": "https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@sing/geo/geosite/category-cn-expat.srs",
-        "update_interval": "1d"
+        "update_interval": "24h9m"
       },
       {
         "tag": "dns_domestic_cdn",
         "type": "remote",
         "format": "source",
         "url": "https://ruleset.skk.moe/sing-box/non_ip/domestic_cdn.json",
-        "update_interval": "1d"
+        "update_interval": "24h11m"
       },
       {
         "tag": "apple",
         "type": "remote",
         "format": "binary",
         "url": "https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@sing/geo/geosite/apple.srs",
-        "update_interval": "1d"
+        "update_interval": "24h50m"
       },
       {
         "tag": "apple_cdn_regex",
         "type": "remote",
         "format": "binary",
         "url": "https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Rules/sing-box/apple_cdn_regex.srs",
-        "update_interval": "1d"
+        "update_interval": "24h12m"
       },
       {
         "tag": "apple_icloud_content",
         "type": "remote",
         "format": "binary",
         "url": "https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Rules/sing-box/apple_icloud_content.srs",
-        "update_interval": "1d"
+        "update_interval": "24h13m"
       },
       {
         "tag": "apple_siri_regex",
         "type": "remote",
         "format": "binary",
         "url": "https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Rules/sing-box/apple_siri_regex.srs",
-        "update_interval": "1d"
+        "update_interval": "24h14m"
       },
       {
         "tag": "apple_proxy_custom",
         "type": "remote",
         "format": "binary",
         "url": "https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Rules/sing-box/apple_proxy_custom.srs",
-        "update_interval": "1d"
+        "update_interval": "24h15m"
       },
       {
         "tag": "apple_tv",
         "type": "remote",
         "format": "binary",
         "url": "https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@sing/geo/geosite/apple-tvplus.srs",
-        "update_interval": "1d"
+        "update_interval": "24h16m"
       },
       {
         "tag": "apple_media_regex",
         "type": "remote",
         "format": "binary",
         "url": "https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Rules/sing-box/apple_media_regex.srs",
-        "update_interval": "1d"
+        "update_interval": "24h17m"
       },
       {
         "tag": "apple_ip",
         "type": "remote",
         "format": "binary",
         "url": "https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@sing/geo/geoip/apple.srs",
-        "update_interval": "1d"
+        "update_interval": "24h18m"
       },
       {
         "tag": "apple_bulk_direct",
         "type": "remote",
         "format": "binary",
         "url": "https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Rules/sing-box/apple_bulk_direct.srs",
-        "update_interval": "1d"
+        "update_interval": "24h19m"
       },
       {
         "tag": "googlefcm",
         "type": "remote",
         "format": "binary",
         "url": "https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@sing/geo/geosite/googlefcm.srs",
-        "update_interval": "1d"
+        "update_interval": "24h21m"
       },
       {
         "tag": "googlefcm_device",
         "type": "remote",
         "format": "binary",
         "url": "https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Rules/sing-box/googlefcm_device.srs",
-        "update_interval": "1d"
+        "update_interval": "24h22m"
       },
       {
         "tag": "youtube",
         "type": "remote",
         "format": "binary",
         "url": "https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@sing/geo/geosite/youtube.srs",
-        "update_interval": "1d"
+        "update_interval": "24h23m"
       },
       {
         "tag": "ai",
         "type": "remote",
         "format": "binary",
         "url": "https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@sing/geo/geosite/category-ai-!cn.srs",
-        "update_interval": "1d"
+        "update_interval": "24h24m"
       },
       {
         "tag": "ai_custom",
         "type": "remote",
         "format": "binary",
         "url": "https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Rules/sing-box/ai_custom.srs",
-        "update_interval": "1d"
+        "update_interval": "24h25m"
       },
       {
         "tag": "openai_ip",
         "type": "remote",
         "format": "binary",
         "url": "https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@sing/geo/geoip/openai.srs",
-        "update_interval": "1d"
+        "update_interval": "24h26m"
       },
       {
         "tag": "google",
         "type": "remote",
         "format": "binary",
         "url": "https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@sing/geo/geosite/google.srs",
-        "update_interval": "1d"
+        "update_interval": "24h27m"
       },
       {
         "tag": "google_ip",
         "type": "remote",
         "format": "binary",
         "url": "https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@sing/geo/geoip/google.srs",
-        "update_interval": "1d"
+        "update_interval": "24h28m"
       },
       {
         "tag": "github",
         "type": "remote",
         "format": "binary",
         "url": "https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@sing/geo/geosite/github.srs",
-        "update_interval": "1d"
+        "update_interval": "24h29m"
       },
       {
         "tag": "github_cdn_regex",
         "type": "remote",
         "format": "binary",
         "url": "https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Rules/sing-box/github_cdn_regex.srs",
-        "update_interval": "1d"
+        "update_interval": "24h31m"
       },
       {
         "tag": "microsoft",
         "type": "remote",
         "format": "binary",
         "url": "https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@sing/geo/geosite/microsoft.srs",
-        "update_interval": "1d"
+        "update_interval": "24h32m"
       },
       {
         "tag": "microsoft_365",
         "type": "remote",
         "format": "binary",
         "url": "https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Rules/sing-box/microsoft_365.srs",
-        "update_interval": "1d"
+        "update_interval": "24h33m"
       },
       {
         "tag": "microsoft_ip",
         "type": "remote",
         "format": "binary",
         "url": "https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@sing/geo/geoip/microsoft.srs",
-        "update_interval": "1d"
+        "update_interval": "24h34m"
       },
       {
         "tag": "microsoft_bulk_direct",
         "type": "remote",
         "format": "binary",
         "url": "https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Rules/sing-box/microsoft_bulk_direct.srs",
-        "update_interval": "1d"
+        "update_interval": "24h35m"
       },
       {
         "tag": "mcc_ip",
         "type": "remote",
         "format": "binary",
         "url": "https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Rules/sing-box/mcc_ip.srs",
-        "update_interval": "1d"
+        "update_interval": "24h36m"
       },
       {
         "tag": "telegram",
         "type": "remote",
         "format": "binary",
         "url": "https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@sing/geo/geosite/telegram.srs",
-        "update_interval": "1d"
+        "update_interval": "24h37m"
       },
       {
         "tag": "telegram_cdn_regex",
         "type": "remote",
         "format": "binary",
         "url": "https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Rules/sing-box/telegram_cdn_regex.srs",
-        "update_interval": "1d"
+        "update_interval": "24h38m"
       },
       {
         "tag": "telegram_ip",
         "type": "remote",
         "format": "binary",
         "url": "https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@sing/geo/geoip/telegram.srs",
-        "update_interval": "1d"
+        "update_interval": "24h39m"
       },
       {
         "tag": "overseas_games",
         "type": "remote",
         "format": "binary",
         "url": "https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@sing/geo/geosite/category-games-!cn.srs",
-        "update_interval": "1d"
+        "update_interval": "24h41m"
       },
       {
         "tag": "overseas_games_cdn_regex",
         "type": "remote",
         "format": "binary",
         "url": "https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Rules/sing-box/overseas_games_cdn_regex.srs",
-        "update_interval": "1d"
+        "update_interval": "24h42m"
       },
       {
         "tag": "overseas_games_bulk_direct",
         "type": "remote",
         "format": "binary",
         "url": "https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Rules/sing-box/overseas_games_bulk_direct.srs",
-        "update_interval": "1d"
+        "update_interval": "24h43m"
       },
       {
         "tag": "tiktok",
         "type": "remote",
         "format": "binary",
         "url": "https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@sing/geo/geosite/tiktok.srs",
-        "update_interval": "1d"
+        "update_interval": "24h44m"
       },
       {
         "tag": "tiktok_custom",
         "type": "remote",
         "format": "binary",
         "url": "https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Rules/sing-box/tiktok_custom.srs",
-        "update_interval": "1d"
+        "update_interval": "24h45m"
       },
       {
         "tag": "tiktok_ip",
         "type": "remote",
         "format": "binary",
         "url": "https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@sing/geo/geoip/tiktok.srs",
-        "update_interval": "1d"
+        "update_interval": "24h46m"
       },
       {
         "tag": "twitter",
         "type": "remote",
         "format": "binary",
         "url": "https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@sing/geo/geosite/twitter.srs",
-        "update_interval": "1d"
+        "update_interval": "24h47m"
       },
       {
         "tag": "twitter_cdn_regex",
         "type": "remote",
         "format": "binary",
         "url": "https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Rules/sing-box/twitter_cdn_regex.srs",
-        "update_interval": "1d"
+        "update_interval": "24h48m"
       },
       {
         "tag": "twitter_ip",
         "type": "remote",
         "format": "binary",
         "url": "https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@sing/geo/geoip/twitter.srs",
-        "update_interval": "1d"
+        "update_interval": "24h49m"
       },
       {
         "tag": "meta",
         "type": "remote",
         "format": "binary",
         "url": "https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@sing/geo/geosite/meta.srs",
-        "update_interval": "1d"
+        "update_interval": "24h51m"
       },
       {
         "tag": "meta_cdn_regex",
         "type": "remote",
         "format": "binary",
         "url": "https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Rules/sing-box/meta_cdn_regex.srs",
-        "update_interval": "1d"
+        "update_interval": "24h52m"
       },
       {
         "tag": "facebook_ip",
         "type": "remote",
         "format": "binary",
         "url": "https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@sing/geo/geoip/facebook.srs",
-        "update_interval": "1d"
+        "update_interval": "24h53m"
       },
       {
         "tag": "line",
         "type": "remote",
         "format": "binary",
         "url": "https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@sing/geo/geosite/line.srs",
-        "update_interval": "1d"
+        "update_interval": "24h54m"
       },
       {
         "tag": "line_cdn_regex",
         "type": "remote",
         "format": "binary",
         "url": "https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Rules/sing-box/line_cdn_regex.srs",
-        "update_interval": "1d"
+        "update_interval": "24h55m"
       },
       {
         "tag": "netflix",
         "type": "remote",
         "format": "binary",
         "url": "https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@sing/geo/geosite/netflix.srs",
-        "update_interval": "1d"
+        "update_interval": "24h56m"
       },
       {
         "tag": "netflix_cdn_regex",
         "type": "remote",
         "format": "binary",
         "url": "https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Rules/sing-box/netflix_cdn_regex.srs",
-        "update_interval": "1d"
+        "update_interval": "24h57m"
       },
       {
         "tag": "netflix_ip",
         "type": "remote",
         "format": "binary",
         "url": "https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@sing/geo/geoip/netflix.srs",
-        "update_interval": "1d"
+        "update_interval": "24h58m"
       },
       {
         "tag": "emby",
         "type": "remote",
         "format": "binary",
         "url": "https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@sing/geo/geosite/category-emby.srs",
-        "update_interval": "1d"
+        "update_interval": "24h59m"
       },
       {
         "tag": "emby_custom",
         "type": "remote",
         "format": "binary",
         "url": "https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Rules/sing-box/emby_custom.srs",
-        "update_interval": "1d"
+        "update_interval": "25h1m"
       },
       {
         "tag": "pikpak",
         "type": "remote",
         "format": "binary",
         "url": "https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@sing/geo/geosite/pikpak.srs",
-        "update_interval": "1d"
+        "update_interval": "25h2m"
       },
       {
         "tag": "pikpak_cdn_regex",
         "type": "remote",
         "format": "binary",
         "url": "https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Rules/sing-box/pikpak_cdn_regex.srs",
-        "update_interval": "1d"
+        "update_interval": "25h3m"
       },
       {
         "tag": "pikpak_bulk_direct",
         "type": "remote",
         "format": "binary",
         "url": "https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Rules/sing-box/pikpak_bulk_direct.srs",
-        "update_interval": "1d"
+        "update_interval": "25h4m"
       },
       {
         "tag": "tracker",
         "type": "remote",
         "format": "binary",
         "url": "https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@sing/geo/geosite/tracker.srs",
-        "update_interval": "1d"
+        "update_interval": "25h5m"
       },
       {
         "tag": "public_tracker",
         "type": "remote",
         "format": "binary",
         "url": "https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@sing/geo/geosite/category-public-tracker.srs",
-        "update_interval": "1d"
+        "update_interval": "25h6m"
       },
       {
         "tag": "spotify",
         "type": "remote",
         "format": "binary",
         "url": "https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@sing/geo/geosite/spotify.srs",
-        "update_interval": "1d"
+        "update_interval": "25h7m"
       },
       {
         "tag": "spotify_cdn_regex",
         "type": "remote",
         "format": "binary",
         "url": "https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Rules/sing-box/spotify_cdn_regex.srs",
-        "update_interval": "1d"
+        "update_interval": "25h8m"
       },
       {
         "tag": "spotify_ip",
         "type": "remote",
         "format": "binary",
         "url": "https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@sing/geo/geoip/spotify.srs",
-        "update_interval": "1d"
+        "update_interval": "25h9m"
       },
       {
         "tag": "cryptocurrency",
         "type": "remote",
         "format": "binary",
         "url": "https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@sing/geo/geosite/category-cryptocurrency.srs",
-        "update_interval": "1d"
+        "update_interval": "25h10m"
       },
       {
         "tag": "crypto_custom",
         "type": "remote",
         "format": "binary",
         "url": "https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Rules/sing-box/crypto_custom.srs",
-        "update_interval": "1d"
+        "update_interval": "25h11m"
       },
       {
         "tag": "paypal",
         "type": "remote",
         "format": "binary",
         "url": "https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@sing/geo/geosite/paypal.srs",
-        "update_interval": "1d"
+        "update_interval": "25h12m"
       },
       {
         "tag": "paypal_cdn_regex",
         "type": "remote",
         "format": "binary",
         "url": "https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Rules/sing-box/paypal_cdn_regex.srs",
-        "update_interval": "1d"
+        "update_interval": "25h13m"
       },
       {
         "tag": "patreon",
         "type": "remote",
         "format": "binary",
         "url": "https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@sing/geo/geosite/patreon.srs",
-        "update_interval": "1d"
+        "update_interval": "25h14m"
       },
       {
         "tag": "patreon_cdn_regex",
         "type": "remote",
         "format": "binary",
         "url": "https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Rules/sing-box/patreon_cdn_regex.srs",
-        "update_interval": "1d"
+        "update_interval": "25h15m"
       },
       {
         "tag": "ehentai",
         "type": "remote",
         "format": "binary",
         "url": "https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@sing/geo/geosite/ehentai.srs",
-        "update_interval": "1d"
+        "update_interval": "25h16m"
       },
       {
         "tag": "ehentai_cdn_regex",
         "type": "remote",
         "format": "binary",
         "url": "https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Rules/sing-box/ehentai_cdn_regex.srs",
-        "update_interval": "1d"
+        "update_interval": "25h17m"
       },
       {
         "tag": "category-ads-all",
         "type": "remote",
         "format": "binary",
         "url": "https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@sing/geo/geosite/category-ads-all.srs",
-        "update_interval": "1d"
+        "update_interval": "25h"
       },
       {
         "tag": "httpdns",
         "type": "remote",
         "format": "binary",
         "url": "https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@sing/geo/geosite/httpdns.srs",
-        "update_interval": "1d"
+        "update_interval": "25h18m"
       }
     ],
     "final": "Final"
