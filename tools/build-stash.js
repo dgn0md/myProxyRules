@@ -101,10 +101,6 @@ function regionFilterSource(def) {
   return def.exactCodeRegex ? `${def.regex.source}|(?-i:${def.exactCodeRegex.source})` : def.regex.source;
 }
 
-function refineAutoExcludeSource(source) {
-  return source.replace('🇨🇳', '🇨🇳(?!.*(台湾|台北|高雄|\\b(TW|TWN)\\b|taiwan))');
-}
-
 function transformProxyGroups(api, mihomo, seedNames) {
   const definitions = new Map(
     [...api.regionDefinitions, ...api.rateRegionDefinitions, ...api.homeRegionDefinitions].map((region) => [
@@ -124,11 +120,16 @@ function transformProxyGroups(api, mihomo, seedNames) {
     if (rawGroup.name === 'GLOBAL') continue;
     const group = { ...rawGroup };
     for (const key of MIHOMO_ONLY_GROUP_KEYS) delete group[key];
+    if (group.type === 'select') delete group.url;
 
     if (group.name === 'Direct') {
       group.proxies = ['DIRECT'];
       groups.push(group);
       continue;
+    }
+
+    if (group.name === 'AdBlock' && Array.isArray(group.proxies)) {
+      group.proxies = group.proxies.map((member) => (member === 'PASS' ? 'Direct' : member));
     }
 
     const members = group.proxies || [];
@@ -142,10 +143,9 @@ function transformProxyGroups(api, mihomo, seedNames) {
       const def = definitions.get(baseName);
       if (def) group.filter = `(?i)${includeZeroWidthAbbreviations(regionFilterSource(def))}`;
 
-      let configuredExclude = group['exclude-filter']?.replace(/^\(\?i\)\(([\s\S]*)\)$/, '$1').replace(/^\(\?i\)/, '');
-      if (configuredExclude && group.name === api.autoGroup) {
-        configuredExclude = refineAutoExcludeSource(configuredExclude);
-      }
+      const configuredExclude = group['exclude-filter']
+        ?.replace(/^\(\?i\)\(([\s\S]*)\)$/, '$1')
+        .replace(/^\(\?i\)/, '');
       const excludes = [...(configuredExclude ? [configuredExclude] : []), ...announcements, ...excludedRates];
       if (baseName === 'Other') {
         excludes.push(...api.regionDefinitions.map(regionFilterSource));
@@ -173,6 +173,12 @@ function transformRules(api, mihomo, defaultDnsEgress) {
     if (/^DST-PORT,53,/.test(rule)) continue;
     if (rule === 'RULE-SET,block_foreign_quic,REJECT') continue;
     if (/^AND,\(\(NETWORK,UDP\),\(DST-PORT,443\)/.test(rule)) continue;
+    if (rule === 'RULE-SET,domestic_cn,Direct') {
+      cleanedBody.push(
+        'AND,((RULE-SET,cn),(NOT,((RULE-SET,category-cn-expat))),(NOT,((RULE-SET,geolocation-!cn)))),Direct',
+      );
+      continue;
+    }
     cleanedBody.push(rule);
   }
 
@@ -380,6 +386,34 @@ function transformRuleProviders(mihomoProviders, inlineDomainProviders, rules, d
   return providers;
 }
 
+function applyYamlQuoting(node, parentKey = null) {
+  if (YAML.isMap(node)) {
+    for (const pair of node.items) {
+      const keyName = YAML.isScalar(pair.key) ? String(pair.key.value) : null;
+      if (YAML.isScalar(pair.key) && typeof pair.key.value === 'string') {
+        const k = pair.key.value;
+        if (k.includes(':') || k.startsWith('+') || k.startsWith('.') || k.startsWith('*')) {
+          pair.key.type = YAML.Scalar.QUOTE_SINGLE;
+        }
+      }
+      if (pair.value) applyYamlQuoting(pair.value, keyName);
+    }
+  } else if (YAML.isSeq(node)) {
+    for (const item of node.items) {
+      applyYamlQuoting(item, parentKey);
+    }
+  } else if (YAML.isScalar(node) && typeof node.value === 'string') {
+    if (
+      parentKey === 'filter' ||
+      parentKey === 'exclude-filter' ||
+      ((parentKey === 'payload' || parentKey === 'fake-ip-filter') &&
+        (node.value.startsWith('+') || node.value.includes(':')))
+    ) {
+      node.type = YAML.Scalar.QUOTE_SINGLE;
+    }
+  }
+}
+
 function renderStoverride(config, { cdn = false } = {}) {
   const header = [
     `# myProxyRules Stash 覆写配置（${cdn ? 'CDN 版' : 'Raw 版'}）`,
@@ -387,17 +421,18 @@ function renderStoverride(config, { cdn = false } = {}) {
     '# 许可：MIT License；Copyright (c) 2026 dgn0md。',
     '# Raw 覆写：https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Config/myProxyRules.stoverride',
     '# CDN 覆写：https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Config/myProxyRules.cdn.stoverride',
-    '# 仅适用于 Stash，直接叠加在已有订阅上使用；hosts / dns / proxy-groups / rule-providers / rules 均以 #!replace 完全替换订阅原配置。',
+    '# 仅适用于 Stash，直接叠加在已有订阅上使用；完全替换订阅原 hosts / dns / proxy-groups / rule-providers / rules。',
     '# 本覆写启用 dns.follow-rule: true 并将 DoH 端点路由前置，不提供本地命令行或开关编译能力。',
   ].join('\n');
 
   const doc = new YAML.Document(config);
+  applyYamlQuoting(doc.contents);
   for (const pair of doc.contents.items) {
     if (REPLACE_KEYS.has(pair.key.value)) {
       pair.key.comment = '!replace';
     }
   }
-  return header + '\n\n' + doc.toString({ lineWidth: 120 });
+  return header + '\n\n' + doc.toString({ lineWidth: 0 });
 }
 
 function buildStashOverride({ cdn = false } = {}) {
@@ -414,7 +449,7 @@ function buildStashOverride({ cdn = false } = {}) {
 
   const config = {
     name: 'myProxyRules',
-    desc: 'myProxyRules 全量精细分流覆写（同源生成，#!replace 隔离订阅原 DNS 与规则）',
+    desc: 'myProxyRules 全量精细分流覆写（同源生成，完全替换订阅原 DNS 与规则）',
     category: '分流规则',
     mode: 'rule',
     ipv6: options.IPv6,
@@ -474,6 +509,5 @@ if (require.main === module) {
 module.exports = {
   buildStashOverride,
   extractDomainPayloadFromList,
-  refineAutoExcludeSource,
   writeStashOverride,
 };

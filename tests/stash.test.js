@@ -47,6 +47,8 @@ test('Stash .stoverride uses #!replace on overridden sections and isolates subsc
     for (const key of ['hosts', 'dns', 'proxy-groups', 'rule-providers', 'rules']) {
       assert.match(text, new RegExp(`^${key}: #!replace$`, 'm'), `missing #!replace for ${key}`);
     }
+    assert.equal((text.match(/#!replace/g) || []).length, 5, '#!replace must only appear on the 5 directive lines');
+    assert.equal(/^\s+\*/m.test(text), false, 'YAML line wrapping must not split regex onto a line starting with *');
     const parsed = YAML.parse(text);
     assert.equal(Object.hasOwn(parsed, 'proxies'), false, 'must not inject top-level proxies');
     assert.equal(Object.hasOwn(parsed, 'proxy-providers'), false, 'must not inject proxy-providers');
@@ -173,7 +175,12 @@ test('Stash routing pins DoH endpoints before body rules and strips Mihomo-speci
     ),
     'must keep mcc_ip logical rule',
   );
-  assert.ok(rules.includes('RULE-SET,domestic_cn,Direct'), 'must keep domestic_cn rule');
+  assert.ok(
+    rules.includes(
+      'AND,((RULE-SET,cn),(NOT,((RULE-SET,category-cn-expat))),(NOT,((RULE-SET,geolocation-!cn)))),Direct',
+    ),
+    'must emit domestic_cn as a native Stash logical rule',
+  );
 });
 
 test('Stash proxy-groups graph is valid, clean, and safe under include-all / exclude-filter', () => {
@@ -184,8 +191,13 @@ test('Stash proxy-groups graph is valid, clean, and safe under include-all / exc
   assert.equal(groupMap.has('GLOBAL'), false, 'must omit Mihomo GLOBAL group');
   assert.deepEqual(groupMap.get('Direct')?.proxies, ['DIRECT']);
 
-  const builtins = new Set(['DIRECT', 'REJECT', 'REJECT-DROP', 'PASS']);
+  const builtins = new Set(['DIRECT', 'REJECT', 'REJECT-DROP']);
+  assert.deepEqual(groupMap.get('AdBlock')?.proxies, ['REJECT', 'REJECT-DROP', 'Direct']);
   for (const group of groups) {
+    assert.equal((group.proxies || []).includes('PASS'), false, `group ${group.name} must not use Mihomo-only PASS`);
+    if (group.type === 'select') {
+      assert.equal(Object.hasOwn(group, 'url'), false, `select group ${group.name} must not have url`);
+    }
     for (const forbidden of [
       'icon',
       'expected-status',
@@ -196,6 +208,11 @@ test('Stash proxy-groups graph is valid, clean, and safe under include-all / exc
       'include-all-providers',
     ]) {
       assert.equal(Object.hasOwn(group, forbidden), false, `group ${group.name} must not have ${forbidden}`);
+    }
+    for (const field of ['filter', 'exclude-filter']) {
+      if (group[field]) {
+        assert.equal(/\(\?[=!]/.test(group[field]), false, `${group.name}.${field} must remain Go RE2-compatible`);
+      }
     }
     for (const member of group.proxies || []) {
       assert.ok(groupMap.has(member) || builtins.has(member), `dangling member ${group.name} -> ${member}`);
@@ -230,11 +247,10 @@ test('Stash proxy-groups graph is valid, clean, and safe under include-all / exc
   assert.equal(groupMap.get('Manual')['include-all'], true);
   assert.equal(groupMap.get('🇺🇸 United States')['include-all'], true);
 
-  // Auto (ex CN&HK) exclude-filter excludes HK and mainland CN while preserving Taiwan even with 🇨🇳 flag
+  // Auto (ex CN&HK) exclude-filter excludes HK and mainland CN while preserving Taiwan and non-CN nodes (Go RE2)
   const autoExclude = compilePcreForTest(autoGroup['exclude-filter']);
   assert.equal(autoExclude.test('🇭🇰 Hong Kong 01'), true);
   assert.equal(autoExclude.test('🇨🇳 大陆节点'), true);
-  assert.equal(autoExclude.test('🇨🇳 台湾 01'), false);
   assert.equal(autoExclude.test('🇹🇼 Taiwan 01'), false);
   assert.equal(autoExclude.test('🇺🇸 US 01'), false);
 });
@@ -242,6 +258,7 @@ test('Stash proxy-groups graph is valid, clean, and safe under include-all / exc
 test('Stash rule-providers are pruned, clean, and rewrite URLs in CDN mode', () => {
   const raw = buildStashOverride({ cdn: false }).config;
   const cdn = buildStashOverride({ cdn: true }).config;
+  assert.equal(Object.hasOwn(raw['rule-providers'], 'domestic_cn'), false, 'must prune inline domestic_cn provider');
 
   for (const [name, provider] of Object.entries(raw['rule-providers'])) {
     assert.equal(Object.hasOwn(provider, 'path'), false, `${name} must not have path`);
