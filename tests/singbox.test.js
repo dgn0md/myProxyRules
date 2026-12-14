@@ -169,11 +169,42 @@ test('buildSingboxTemplate enforces strict encrypted DNS, isomorphic hybrid orde
     assert.equal(directMap.get('🇨🇳 Direct | IPv4 Only')?.fallback_delay, undefined);
     assert.equal(directMap.get('🇨🇳 Direct | IPv6 Only')?.fallback_delay, undefined);
 
-    // DNS phase ordering: Phase A -> Phase B -> Phase C -> Phase D
+    // DNS phase ordering: Phase A -> Phase B -> shared Fake-IP/HTTPS catch-all -> Phase C -> Phase D
     const dnsRules = config.dns.rules;
     const idxPrivate = findDnsRuleIndex(dnsRules, (r) => r.rule_set?.includes('private'));
+    const idxAppleBulkFakeip = findDnsRuleIndex(
+      dnsRules,
+      (r) =>
+        r.type === 'logical' &&
+        r.server === 'dns_fakeip' &&
+        r.rules.some((sub) => sub.rule_set?.includes('apple_bulk_direct') && !sub.invert),
+    );
+    const idxAppleBulkHttps = findDnsRuleIndex(
+      dnsRules,
+      (r) =>
+        r.type === 'logical' &&
+        r.action === 'predefined' &&
+        r.rcode === 'NOERROR' &&
+        r.rules.some((sub) => sub.query_type?.includes('HTTPS') && sub.query_type?.includes('SVCB')) &&
+        r.rules.some((sub) => sub.rule_set?.includes('apple_bulk_direct') && !sub.invert),
+    );
+    const idxAppleBulkDoH = findDnsRuleIndex(
+      dnsRules,
+      (r) => r.rule_set?.includes('apple_bulk_direct') && r.server === 'dns_cn',
+    );
     const idxSiri = findDnsRuleIndex(dnsRules, (r) => r.rule_set?.includes('apple_siri_domains'));
     const idxAds = findDnsRuleIndex(dnsRules, (r) => r.rule_set?.includes('category-ads-all'));
+    const idxDomesticPrefixFakeip = findDnsRuleIndex(
+      dnsRules,
+      (r) =>
+        r.type === 'logical' &&
+        r.server === 'dns_fakeip' &&
+        r.rules.some((sub) => sub.rule_set?.includes('microsoft_cn') && !sub.invert),
+    );
+    const idxDomesticPrefixDoH = findDnsRuleIndex(
+      dnsRules,
+      (r) => r.rule_set?.includes('microsoft_cn') && r.server === 'dns_cn',
+    );
     const idxPhaseBFakeip = findDnsRuleIndex(
       dnsRules,
       (r) =>
@@ -194,6 +225,28 @@ test('buildSingboxTemplate enforces strict encrypted DNS, isomorphic hybrid orde
             sub.invert && sub.rule_set?.includes('fakeip_filter') && sub.rule_set?.includes('apple_siri_domains'),
         ),
     );
+    for (const bulkSet of ['microsoft_bulk_direct', 'overseas_games_bulk_direct', 'pikpak_bulk_direct']) {
+      const bulkFakeip = findDnsRuleIndex(
+        dnsRules,
+        (r) =>
+          r.type === 'logical' &&
+          r.server === 'dns_fakeip' &&
+          r.rules.some((sub) => sub.rule_set?.includes(bulkSet) && !sub.invert),
+      );
+      const bulkHttps = findDnsRuleIndex(
+        dnsRules,
+        (r) =>
+          r.type === 'logical' &&
+          r.action === 'predefined' &&
+          r.rcode === 'NOERROR' &&
+          r.rules.some((sub) => sub.query_type?.includes('HTTPS') && sub.query_type?.includes('SVCB')) &&
+          r.rules.some((sub) => sub.rule_set?.includes(bulkSet) && !sub.invert),
+      );
+      const bulkDoH = findDnsRuleIndex(dnsRules, (r) => r.rule_set?.includes(bulkSet) && r.server === 'dns_cn');
+      assert.ok(
+        bulkFakeip > idxAds && bulkFakeip < bulkHttps && bulkHttps < bulkDoH && bulkDoH < idxDomesticPrefixFakeip,
+      );
+    }
     assert.ok(
       dnsRules.some(
         (r) =>
@@ -214,16 +267,11 @@ test('buildSingboxTemplate enforces strict encrypted DNS, isomorphic hybrid orde
     );
     const idxAiNonA = findDnsRuleIndex(dnsRules, (r) => r.rule_set?.includes('ai') && r.server === 'dns_ai');
     const idxAppleNonBulk = findDnsRuleIndex(dnsRules, (r) => r.rule_set?.includes('apple') && r.server === 'dns_siri');
-    const idxGeoCn = findDnsRuleIndex(dnsRules, (r) => r.rule_set?.includes('geolocation-cn'));
-    const idxDomesticCn = findDnsRuleIndex(
-      dnsRules,
-      (r) => r.type === 'logical' && r.server === 'dns_cn' && r.rules.some((sub) => sub.rule_set?.includes('cn')),
-    );
-    const idxPhaseDFakeip = findDnsRuleIndex(
+    const idxCatchAllFakeip = findDnsRuleIndex(
       dnsRules,
       (r) => r.type === 'logical' && r.server === 'dns_fakeip' && !r.rules.some((sub) => sub.rule_set && !sub.invert),
     );
-    const idxPhaseDHttps = findDnsRuleIndex(
+    const idxCatchAllHttps = findDnsRuleIndex(
       dnsRules,
       (r) =>
         r.type === 'logical' &&
@@ -236,21 +284,38 @@ test('buildSingboxTemplate enforces strict encrypted DNS, isomorphic hybrid orde
             sub.invert && sub.rule_set?.includes('fakeip_filter') && sub.rule_set?.includes('apple_siri_domains'),
         ),
     );
+    const idxGeoCn = findDnsRuleIndex(dnsRules, (r) => r.rule_set?.includes('geolocation-cn'));
+    const idxDomesticCn = findDnsRuleIndex(
+      dnsRules,
+      (r) => r.type === 'logical' && r.server === 'dns_cn' && r.rules.some((sub) => sub.rule_set?.includes('cn')),
+    );
     const idxPhaseDDoH = findDnsRuleIndex(
       dnsRules,
       (r) => r.rule_set?.includes('geolocation-!cn') && r.server === 'dns_proxy',
     );
-    assert.ok(idxPrivate >= 0 && idxPrivate < idxSiri);
+    assert.ok(idxPrivate >= 0 && idxPrivate < idxAppleBulkFakeip);
+    assert.ok(
+      idxAppleBulkFakeip < idxAppleBulkHttps && idxAppleBulkHttps < idxAppleBulkDoH && idxAppleBulkDoH < idxSiri,
+    );
+    assert.ok(
+      !dnsRules.some(
+        (r) =>
+          r.type === 'logical' &&
+          r.server === 'dns_fakeip' &&
+          r.rules.some((sub) => sub.rule_set?.includes('apple_siri_domains') && !sub.invert),
+      ),
+    );
     assert.ok(idxSiri < idxAds);
-    assert.ok(idxAds < idxPhaseBFakeip);
+    assert.ok(idxAds < idxDomesticPrefixFakeip && idxDomesticPrefixFakeip < idxDomesticPrefixDoH);
+    assert.ok(idxDomesticPrefixDoH < idxPhaseBFakeip);
     assert.ok(idxPhaseBFakeip < idxPhaseBHttps);
     assert.ok(idxPhaseBHttps < idxAiNonA);
     assert.ok(idxAiNonA < idxAppleNonBulk);
-    assert.ok(idxAppleNonBulk < idxGeoCn);
+    assert.ok(idxAppleNonBulk < idxCatchAllFakeip);
+    assert.ok(idxCatchAllFakeip < idxCatchAllHttps);
+    assert.ok(idxCatchAllHttps < idxGeoCn);
     assert.ok(idxGeoCn < idxDomesticCn);
-    assert.ok(idxDomesticCn < idxPhaseDFakeip);
-    assert.ok(idxPhaseDFakeip < idxPhaseDHttps);
-    assert.ok(idxPhaseDHttps < idxPhaseDDoH);
+    assert.ok(idxDomesticCn < idxPhaseDDoH);
 
     // Route priority order
     const routeRules = config.route.rules;
@@ -480,6 +545,14 @@ test('injectSingboxNodes applies cross-platform CLI/GUI overrides and Chain Prox
   assert.ok(!quicRule.rules.some((sub) => sub.mode === 'or'));
   assert.ok(!overridden.route.rules.some((r) => r.rule_set?.includes('geolocation-cn')));
   assert.ok(overridden.dns.rules.some((r) => r.rule_set?.includes('geolocation-cn')));
+  const droppedDomesticPrefix = new Set(['synology', 'nvidia_cn', 'microsoft_cn', 'domestic_custom_domains']);
+  const ruleReferencesSet = (rule, setNames) =>
+    (Array.isArray(rule.rule_set) && rule.rule_set.some((s) => setNames.has(s))) ||
+    (Array.isArray(rule.rules) && rule.rules.some((sub) => ruleReferencesSet(sub, setNames)));
+  assert.ok(!overridden.dns.rules.some((r) => ruleReferencesSet(r, droppedDomesticPrefix)));
+  assert.ok(
+    !overridden.route.rule_set.some((rs) => ['synology', 'nvidia_cn', 'domestic_custom_domains'].includes(rs.tag)),
+  );
 });
 
 test('convertClashProxy and buildSingbox expand Clash YAML subscriptions across protocols and isolate airport settings', () => {

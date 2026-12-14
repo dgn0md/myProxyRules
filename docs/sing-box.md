@@ -35,6 +35,7 @@
 - 目前转换覆盖 `ss`、`vmess`、`vless`、`trojan`、`hysteria2`、`tuic`、`anytls`、`hysteria`、`socks5` 和 `http` 的已实现字段（包含兼容的 `udp`、`mport`、`ech-opts`、`disable-sni`、uTLS `fingerprint`、`xudp`、VLESS `encryption: none`、数值密码及空传输/未启用 TLS 默认字段；sing-box 1.14 不支持证书 SHA-256 `fingerprint` 固定）。无法忠实转换的节点可通过工作台“跳过无法转换的节点”跳过，或在严格模式下停用对应来源后重试。
 - 仅使用各来源的节点和符合 Mihomo 受限改写条件的 `hosts`；机场自带 DNS、策略组和分流规则不进入生成结果。默认出口不可用时使用该组允许的后备出口并提示；受限组没有合格候选时拒绝流量。
 - 路由将 `53` 端口 DNS 劫持与 `853` 端口拦截前置，其余流量使用限定 `http`/`tls`/`quic`/`dns` 的 `100ms` 嗅探；`prefer_ipv4`/`prefer_ipv6` 出口配置 `150ms` `fallback_delay`；当 `Block Proxy QUIC` 关闭且生成结果中的代理出口完全不支持 UDP（如 `udp: false` 或 `http` 节点）时，自动补充对应代理 UDP/443 的 `reject` 快速降级规则。
+- DNS 对国内、大流量直连与代理域名统一启用 Fake-IP（仅豁免 `private`、`fakeip_filter`、`apple_siri_*` 与拦截集），并在本地对 `HTTPS`/`SVCB` 查询短路返回空 `NOERROR`：TUN 捕获流量后将 Fake-IP 还原为原始域名交由 `Direct`（内部按 `dns_cn` 与所选 IP 策略拨号）或代理出口远端解析，使同一份开启 `IPv6` 的配置在无公网 IPv6 的 macOS（SFM）与 Windows 环境下也可正常直连国内双栈站点，并激活 `Direct` 下的全部 5 种 IP 策略选择。
 - sing-box 官方客户端没有隐藏手动地区组的对应能力，因此该选项在页面中显示但不能启用。配置生成后仍应在自己的设备和网络中验证，特别是实际节点可用性与 DNS 分流。
 - 旧的 Sub-Store 脚本入口已移除，改用本工作台手动生成和导入。
 

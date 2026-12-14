@@ -332,7 +332,13 @@ function applyOverrides(config, opts) {
   if (opts.directDomestic === false) {
     const domesticPrefixSets = new Set(['synology', 'nvidia_cn', 'microsoft_cn', 'domestic_custom_domains']);
     const isDomesticPrefixRule = (rule) =>
-      Array.isArray(rule.rule_set) && rule.rule_set.every((s) => domesticPrefixSets.has(s));
+      (Array.isArray(rule.rule_set) && rule.rule_set.every((s) => domesticPrefixSets.has(s))) ||
+      (rule.type === 'logical' &&
+        rule.mode === 'and' &&
+        Array.isArray(rule.rules) &&
+        rule.rules.some(
+          (sub) => !sub.invert && Array.isArray(sub.rule_set) && sub.rule_set.every((s) => domesticPrefixSets.has(s)),
+        ));
     const isGeolocationCnRule = (rule) =>
       Array.isArray(rule.rule_set) && rule.rule_set.length === 1 && rule.rule_set[0] === 'geolocation-cn';
     const isDomesticLogicalRule = (rule) =>

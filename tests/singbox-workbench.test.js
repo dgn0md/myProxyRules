@@ -235,6 +235,36 @@ test('overlapping DNS sets follow first route even with a proxied bulk default o
     assert.equal(resolve(['ai_custom', 'microsoft'], type), 'NXDOMAIN');
     assert.equal(resolve(['apple_proxy_custom', 'httpdns', 'microsoft'], type), 'NXDOMAIN');
   }
+
+  // Default (Direct) domestic & bulk sets also use unified Fake-IP for A/AAAA, short-circuit HTTPS/SVCB, and keep dns_cn for fakeip_filter/TXT.
+  const defaultInput = source('a', 'A', '192.0.2.10');
+  defaultInput.subscription.proxies = [{ ...defaultInput.subscription.proxies[0], name: 'US Relay' }];
+  const { config: defaultConfig } = buildSingbox({ sources: [defaultInput] });
+  const resolveDefault = (sets, query_type) => {
+    const matches = (r) => {
+      const match = r.rules
+        ? r.rules.every(matches)
+        : r.rule_set
+          ? r.rule_set.some((s) => sets.includes(s))
+          : r.query_type?.includes(query_type);
+      return r.invert ? !match : match;
+    };
+    const rule = defaultConfig.dns.rules.find(matches);
+    return rule?.rcode || rule?.server;
+  };
+  for (const type of ['A', 'AAAA', 'HTTPS', 'SVCB', 'TXT']) {
+    const expectedDirect =
+      type === 'A' || type === 'AAAA' ? 'dns_fakeip' : type === 'HTTPS' || type === 'SVCB' ? 'NOERROR' : 'dns_cn';
+    assert.equal(resolveDefault(['apple_bulk_direct'], type), expectedDirect);
+    assert.equal(resolveDefault(['microsoft_bulk_direct'], type), expectedDirect);
+    assert.equal(resolveDefault(['microsoft_cn'], type), expectedDirect);
+    assert.equal(resolveDefault(['geolocation-cn'], type), expectedDirect);
+    assert.equal(resolveDefault(['cn'], type), expectedDirect);
+    assert.equal(resolveDefault(['geolocation-cn', 'fakeip_filter'], type), 'dns_cn');
+    assert.equal(resolveDefault(['apple_siri_domains'], type), 'dns_siri');
+    assert.equal(resolveDefault(['category-ads-all', 'geolocation-cn'], type), 'NXDOMAIN');
+    assert.equal(resolveDefault(['httpdns', 'cn'], type), 'NXDOMAIN');
+  }
 });
 
 test('hosts rewrite changes the dial address while keeping the implicit TLS certificate name', () => {

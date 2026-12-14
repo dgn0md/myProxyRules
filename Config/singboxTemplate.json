@@ -554,6 +554,59 @@
         "rcode": "NXDOMAIN"
       },
       {
+        "type": "logical",
+        "mode": "and",
+        "rules": [
+          {
+            "query_type": [
+              "A",
+              "AAAA"
+            ]
+          },
+          {
+            "rule_set": [
+              "apple_bulk_direct"
+            ]
+          },
+          {
+            "rule_set": [
+              "fakeip_filter",
+              "apple_siri_domains",
+              "apple_siri_regex"
+            ],
+            "invert": true
+          }
+        ],
+        "server": "dns_fakeip"
+      },
+      {
+        "type": "logical",
+        "mode": "and",
+        "rules": [
+          {
+            "query_type": [
+              "HTTPS",
+              "SVCB"
+            ]
+          },
+          {
+            "rule_set": [
+              "apple_bulk_direct"
+            ]
+          },
+          {
+            "rule_set": [
+              "fakeip_filter",
+              "apple_siri_domains",
+              "apple_siri_regex"
+            ],
+            "invert": true
+          }
+        ],
+        "action": "predefined",
+        "rcode": "NOERROR"
+      },
+      {
         "rule_set": [
           "apple_bulk_direct"
         ],
@@ -853,6 +906,59 @@
         "rcode": "NXDOMAIN"
       },
       {
+        "type": "logical",
+        "mode": "and",
+        "rules": [
+          {
+            "query_type": [
+              "A",
+              "AAAA"
+            ]
+          },
+          {
+            "rule_set": [
+              "microsoft_bulk_direct"
+            ]
+          },
+          {
+            "rule_set": [
+              "fakeip_filter",
+              "apple_siri_domains",
+              "apple_siri_regex"
+            ],
+            "invert": true
+          }
+        ],
+        "server": "dns_fakeip"
+      },
+      {
+        "type": "logical",
+        "mode": "and",
+        "rules": [
+          {
+            "query_type": [
+              "HTTPS",
+              "SVCB"
+            ]
+          },
+          {
+            "rule_set": [
+              "microsoft_bulk_direct"
+            ]
+          },
+          {
+            "rule_set": [
+              "fakeip_filter",
+              "apple_siri_domains",
+              "apple_siri_regex"
+            ],
+            "invert": true
+          }
+        ],
+        "action": "predefined",
+        "rcode": "NOERROR"
+      },
+      {
         "rule_set": [
           "microsoft_bulk_direct"
         ],
@@ -894,6 +1000,59 @@
         ],
         "action": "predefined",
         "rcode": "SERVFAIL"
+      },
+      {
+        "type": "logical",
+        "mode": "and",
+        "rules": [
+          {
+            "query_type": [
+              "A",
+              "AAAA"
+            ]
+          },
+          {
+            "rule_set": [
+              "overseas_games_bulk_direct"
+            ]
+          },
+          {
+            "rule_set": [
+              "fakeip_filter",
+              "apple_siri_domains",
+              "apple_siri_regex"
+            ],
+            "invert": true
+          }
+        ],
+        "server": "dns_fakeip"
+      },
+      {
+        "type": "logical",
+        "mode": "and",
+        "rules": [
+          {
+            "query_type": [
+              "HTTPS",
+              "SVCB"
+            ]
+          },
+          {
+            "rule_set": [
+              "overseas_games_bulk_direct"
+            ]
+          },
+          {
+            "rule_set": [
+              "fakeip_filter",
+              "apple_siri_domains",
+              "apple_siri_regex"
+            ],
+            "invert": true
+          }
+        ],
+        "action": "predefined",
+        "rcode": "NOERROR"
       },
       {
         "rule_set": [
@@ -939,6 +1098,59 @@
         "rcode": "SERVFAIL"
       },
       {
+        "type": "logical",
+        "mode": "and",
+        "rules": [
+          {
+            "query_type": [
+              "A",
+              "AAAA"
+            ]
+          },
+          {
+            "rule_set": [
+              "pikpak_bulk_direct"
+            ]
+          },
+          {
+            "rule_set": [
+              "fakeip_filter",
+              "apple_siri_domains",
+              "apple_siri_regex"
+            ],
+            "invert": true
+          }
+        ],
+        "server": "dns_fakeip"
+      },
+      {
+        "type": "logical",
+        "mode": "and",
+        "rules": [
+          {
+            "query_type": [
+              "HTTPS",
+              "SVCB"
+            ]
+          },
+          {
+            "rule_set": [
+              "pikpak_bulk_direct"
+            ]
+          },
+          {
+            "rule_set": [
+              "fakeip_filter",
+              "apple_siri_domains",
+              "apple_siri_regex"
+            ],
+            "invert": true
+          }
+        ],
+        "action": "predefined",
+        "rcode": "NOERROR"
+      },
+      {
         "rule_set": [
           "pikpak_bulk_direct"
         ],
@@ -980,6 +1192,65 @@
         ],
         "action": "predefined",
         "rcode": "SERVFAIL"
+      },
+      {
+        "type": "logical",
+        "mode": "and",
+        "rules": [
+          {
+            "query_type": [
+              "A",
+              "AAAA"
+            ]
+          },
+          {
+            "rule_set": [
+              "synology",
+              "nvidia_cn",
+              "microsoft_cn",
+              "domestic_custom_domains"
+            ]
+          },
+          {
+            "rule_set": [
+              "fakeip_filter",
+              "apple_siri_domains",
+              "apple_siri_regex"
+            ],
+            "invert": true
+          }
+        ],
+        "server": "dns_fakeip"
+      },
+      {
+        "type": "logical",
+        "mode": "and",
+        "rules": [
+          {
+            "query_type": [
+              "HTTPS",
+              "SVCB"
+            ]
+          },
+          {
+            "rule_set": [
+              "synology",
+              "nvidia_cn",
+              "microsoft_cn",
+              "domestic_custom_domains"
+            ]
+          },
+          {
+            "rule_set": [
+              "fakeip_filter",
+              "apple_siri_domains",
+              "apple_siri_regex"
+            ],
+            "invert": true
+          }
+        ],
+        "action": "predefined",
+        "rcode": "NOERROR"
       },
       {
         "rule_set": [
@@ -2583,6 +2854,49 @@
         "rcode": "SERVFAIL"
       },
       {
+        "type": "logical",
+        "mode": "and",
+        "rules": [
+          {
+            "query_type": [
+              "A",
+              "AAAA"
+            ]
+          },
+          {
+            "rule_set": [
+              "fakeip_filter",
+              "apple_siri_domains",
+              "apple_siri_regex"
+            ],
+            "invert": true
+          }
+        ],
+        "server": "dns_fakeip"
+      },
+      {
+        "type": "logical",
+        "mode": "and",
+        "rules": [
+          {
+            "query_type": [
+              "HTTPS",
+              "SVCB"
+            ]
+          },
+          {
+            "rule_set": [
+              "fakeip_filter",
+              "apple_siri_domains",
+              "apple_siri_regex"
+            ],
+            "invert": true
+          }
+        ],
+        "action": "predefined",
+        "rcode": "NOERROR"
+      },
+      {
         "rule_set": [
           "dns_domestic_cdn"
         ],
@@ -2749,49 +3063,6 @@
         ],
         "action": "predefined",
         "rcode": "SERVFAIL"
-      },
-      {
-        "type": "logical",
-        "mode": "and",
-        "rules": [
-          {
-            "query_type": [
-              "A",
-              "AAAA"
-            ]
-          },
-          {
-            "rule_set": [
-              "fakeip_filter",
-              "apple_siri_domains",
-              "apple_siri_regex"
-            ],
-            "invert": true
-          }
-        ],
-        "server": "dns_fakeip"
-      },
-      {
-        "type": "logical",
-        "mode": "and",
-        "rules": [
-          {
-            "query_type": [
-              "HTTPS",
-              "SVCB"
-            ]
-          },
-          {
-            "rule_set": [
-              "fakeip_filter",
-              "apple_siri_domains",
-              "apple_siri_regex"
-            ],
-            "invert": true
-          }
-        ],
-        "action": "predefined",
-        "rcode": "NOERROR"
       },
       {
         "rule_set": [

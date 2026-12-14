@@ -552,11 +552,8 @@ function buildIsomorphicHybridDns(
     emitDnsServerRules(rules, { rule_set: sets }, targetTags, nextEvalId);
   };
   const addBulkRule = (spec) => {
-    if (spec.first === 'Direct') {
-      emitDnsServerRules(rules, { rule_set: [spec.bulkProvider] }, cnGroup.tags, nextEvalId);
-    } else {
-      addHybridRule([spec.bulkProvider], addGroupServers(spec.name));
-    }
+    const targetTags = spec.first === 'Direct' ? cnGroup.tags : addGroupServers(spec.name);
+    addHybridRule([spec.bulkProvider], targetTags);
   };
 
   if (appleBulkEnabled) addBulkRule(appleBulkSpec);
@@ -574,12 +571,7 @@ function buildIsomorphicHybridDns(
     if (enabled.has(spec)) addBulkRule(spec);
   }
   if (domestic) {
-    emitDnsServerRules(
-      rules,
-      { rule_set: ['synology', 'nvidia_cn', 'microsoft_cn', 'domestic_custom_domains'] },
-      cnGroup.tags,
-      nextEvalId,
-    );
+    addHybridRule(['synology', 'nvidia_cn', 'microsoft_cn', 'domestic_custom_domains'], cnGroup.tags);
   }
   let pendingPhaseBBatch = [];
   const flushPhaseBBatch = () => {
@@ -606,7 +598,23 @@ function buildIsomorphicHybridDns(
   flushPhaseBBatch();
   addHybridRule(Object.keys(api.appleGeneralProviders), siriGroup.tags);
 
-  // Phase C: domestic fallback sets (real domestic IP, never Fake-IP).
+  // Phase C/D shared catch-all: A/AAAA -> fakeip and HTTPS/SVCB -> empty NOERROR unless fakeip_filter or Siri;
+  // fakeip_filter, other qtypes, and internal dial lookups (which skip fakeip) continue to Phase C/D DoH rules below.
+  rules.push({
+    type: 'logical',
+    mode: 'and',
+    rules: fakeIpConditions,
+    server: 'dns_fakeip',
+  });
+  rules.push({
+    type: 'logical',
+    mode: 'and',
+    rules: httpsShortCircuitConditions,
+    action: 'predefined',
+    rcode: 'NOERROR',
+  });
+
+  // Phase C: domestic fallback DoH (for fakeip_filter, non-A/AAAA qtypes, and Direct outbound internal resolution).
   emitDnsServerRules(rules, { rule_set: ['dns_domestic_cdn'] }, cnGroup.tags, nextEvalId);
   emitDnsServerRules(rules, { rule_set: ['geolocation-cn'] }, cnGroup.tags, nextEvalId);
   if (domestic) {
@@ -622,20 +630,7 @@ function buildIsomorphicHybridDns(
     );
   }
 
-  // Phase D: foreign fallback & remaining queries (A/AAAA -> fakeip, HTTPS/SVCB -> empty NOERROR unless fakeip_filter; other qtypes -> detour DoH).
-  rules.push({
-    type: 'logical',
-    mode: 'and',
-    rules: fakeIpConditions,
-    server: 'dns_fakeip',
-  });
-  rules.push({
-    type: 'logical',
-    mode: 'and',
-    rules: httpsShortCircuitConditions,
-    action: 'predefined',
-    rcode: 'NOERROR',
-  });
+  // Phase D: foreign fallback & remaining non-Fake-IP queries -> detour DoH.
   emitDnsServerRules(rules, { rule_set: ['category-stun', 'geolocation-!cn'] }, proxyGroup.tags, nextEvalId);
   emitDnsServerRules(rules, {}, defaultGroup.tags, nextEvalId, { isFinal: true });
 

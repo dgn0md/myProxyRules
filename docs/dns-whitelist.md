@@ -2,7 +2,7 @@
 
 [文档首页](../README.md) / DNS 分工与白名单
 
-Mihomo 的路由规则决定连接走向，`nameserver-policy` 决定匹配域名使用的解析器。sing-box（1.14+）模板采用同构混合模式并开启 `cache_capacity: 8192` 与 `optimistic`（`1h`）乐观缓存：直连集、`apple_siri_*`、`fakeip_filter` 与 `TXT`/`SRV` 等其他记录类型查询严格命中对应加密 DoH 或 `predefined` 应答（国内默认同时启用阿里 + 腾讯 DoH，海外默认同时启用 Cloudflare + Google DoH，均通过 `evaluate` / `race` / `respond` 并行竞速）；其余可走 Fake-IP 的代理查询中，`A`/`AAAA` 经 `dns_fakeip` 由目标出口远端解析，`HTTPS`（Type 65）/ `SVCB`（Type 64）则在本地短路返回空 `NOERROR`（与 Mihomo Fake-IP 行为一致），避免并发图片/资源请求在代理 DoH 与 H3/ECH 上额外阻塞；详见 [sing-box 指南](sing-box.md)。两者需要分别检查；相同域名的解析结果与实际连接出口也可能受 Fake-IP 和客户端环境影响。
+Mihomo 的路由规则决定连接走向，`nameserver-policy` 决定匹配域名使用的解析器。sing-box（1.14+）模板开启 `cache_capacity: 8192` 与 `optimistic`（`1h`）乐观缓存，并与 Mihomo 一样对全量非豁免域名采用统一 Fake-IP：仅 `private`、`apple_siri_*`、`fakeip_filter` 与 `TXT`/`SRV` 等非 `A`/`AAAA` 查询直接命中对应加密 DoH 或 `predefined` 应答（国内默认同时启用阿里 + 腾讯 DoH，海外默认同时启用 Cloudflare + Google DoH，均通过 `evaluate` / `race` / `respond` 并行竞速）；其余国内、大流量直连与代理域名的 `A`/`AAAA` 均先经 `dns_fakeip` 返回 Fake-IP（`HTTPS` Type 65 / `SVCB` Type 64 在本地短路返回空 `NOERROR`），进入 TUN 后还原为原始域名再由 `Direct`（经 `dns_cn` 内部解析）或目标代理出口远端解析，避免无公网 IPv6 的 macOS / Windows 设备在 TUN 中触发 IPv6 Happy Eyeballs 假握手黑洞，同时让 `Direct` 下 5 种 IP 策略出口真正生效；详见 [sing-box 指南](sing-box.md)。两者需要分别检查；相同域名的解析结果与实际连接出口也可能受 Fake-IP 和客户端环境影响。
 
 ## 解析器分工
 
@@ -23,7 +23,7 @@ sing-box 按服务路由的先后次序处理重叠集合。例如 Microsoft Bul
 
 生成配置时，四个大流量组的 DNS policy 根据组的首项确定。默认首项为 `Direct`，因此对应集合使用阿里/腾讯 DoH；如果生成时首项不是 `Direct`，则使用目标组的解析路径。
 
-在客户端将组内选择从 `Direct` 切换为代理，只会改变连接的策略选择，不会重新生成已有的 DNS policy。排查解析问题时，应同时检查当前配置中的 `nameserver-policy`、客户端选择和 Fake-IP 行为。
+在客户端将组内选择从 `Direct` 切换为代理后，sing-box 在 Fake-IP 下会将连接还原为原始域名并交由目标代理出口远端解析；但 `fakeip_filter` 与非 `A`/`AAAA` 查询仍按生成时的 DNS policy 执行，不会动态重写已有 DNS 规则。排查解析问题时，应同时检查当前配置中的 `nameserver-policy` / `dns.rules`、客户端选择和 Fake-IP 行为。
 
 ## DNS policy 匹配顺序
 
