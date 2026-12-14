@@ -1,6 +1,6 @@
 /**
  * myProxyRules sing-box 节点处理核心。
- * 许可：MIT License；Copyright (c) 2026 dgn0md、AIsouler。
+ * 许可：MIT License；Copyright (c) 2026 dgn0md。
  */
 'use strict';
 

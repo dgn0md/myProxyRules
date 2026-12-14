@@ -383,8 +383,8 @@ function transformRuleProviders(mihomoProviders, inlineDomainProviders, rules, d
 function renderStoverride(config, { cdn = false } = {}) {
   const header = [
     `# myProxyRules Stash 覆写配置（${cdn ? 'CDN 版' : 'Raw 版'}）`,
-    '# 来源：最初基于 AIsouler/MyClash（commit 4861619be366c7bacabfed6d581bb8c450de1ca1），现由本项目独立维护。',
-    '# 许可：MIT License；Copyright (c) 2026 dgn0md、AIsouler。',
+    '# 项目地址：dgn0md/myProxyRules',
+    '# 许可：MIT License；Copyright (c) 2026 dgn0md。',
     '# Raw 覆写：https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Config/myProxyRules.stoverride',
     '# CDN 覆写：https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Config/myProxyRules.cdn.stoverride',
     '# 仅适用于 Stash，直接叠加在已有订阅上使用；hosts / dns / proxy-groups / rule-providers / rules 均以 #!replace 完全替换订阅原配置。',
