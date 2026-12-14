@@ -1,0 +1,479 @@
+'use strict';
+
+const fs = require('node:fs');
+const path = require('node:path');
+const YAML = require('yaml');
+const { load: loadMihomoApi } = require('./build');
+
+const ROOT = path.resolve(__dirname, '..');
+const RULES_DIR = path.join(ROOT, 'Rules');
+const RAW_OUTPUT = path.join(ROOT, 'Config/myProxyRules.stoverride');
+const CDN_OUTPUT = path.join(ROOT, 'Config/myProxyRules.cdn.stoverride');
+
+const REPO_RULES_RAW_PREFIX = 'https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Rules/';
+const REPO_RULES_CDN_PREFIX = 'https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Rules/';
+const BM7_RAW_PREFIX = 'https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/';
+const BM7_CDN_PREFIX = 'https://cdn.jsdelivr.net/gh/blackmatrix7/ios_rule_script@master/';
+
+const BOOTSTRAP_DNS = [
+  'https://223.5.5.5/dns-query',
+  'https://223.6.6.6/dns-query',
+  'https://1.12.12.12/dns-query',
+  'https://120.53.53.53/dns-query',
+];
+const DOMESTIC_DNS = ['https://dns.alidns.com/dns-query', 'https://doh.pub/dns-query'];
+const FOREIGN_DNS = ['https://cloudflare-dns.com/dns-query', 'https://dns.google/dns-query'];
+const DOH_DIRECT_RULES = [
+  'DOMAIN,dns.alidns.com,Direct',
+  'DOMAIN,doh.pub,Direct',
+  'IP-CIDR,223.5.5.5/32,Direct,no-resolve',
+  'IP-CIDR,223.6.6.6/32,Direct,no-resolve',
+  'IP-CIDR,1.12.12.12/32,Direct,no-resolve',
+  'IP-CIDR,120.53.53.53/32,Direct,no-resolve',
+];
+const PCDN_BLOCKED_SUFFIXES = [
+  '+.mcdn.bilivideo.com',
+  '+.mcdn.bilivideo.cn',
+  '+.edge.mountaintoys.cn',
+  '+.h2.smtcdns.net',
+];
+
+const MIHOMO_ONLY_GROUP_KEYS = [
+  'icon',
+  'expected-status',
+  'empty-fallback',
+  'max-failed-times',
+  'timeout',
+  'exclude-type',
+  'include-all-providers',
+];
+
+const REPLACE_KEYS = new Set(['hosts', 'dns', 'proxy-groups', 'rule-providers', 'rules']);
+
+function extractDomainPayloadFromList(content) {
+  const payload = [];
+  const seen = new Set();
+  for (const raw of content.split(/\r?\n/)) {
+    const line = raw.trim();
+    if (!line || line.startsWith('#')) continue;
+    let entry = null;
+    if (line.startsWith('DOMAIN,')) {
+      entry = line.slice('DOMAIN,'.length).split(',')[0].trim();
+    } else if (line.startsWith('DOMAIN-SUFFIX,')) {
+      const value = line.slice('DOMAIN-SUFFIX,'.length).split(',')[0].trim();
+      if (value) entry = `+.${value}`;
+    }
+    if (entry && !seen.has(entry)) {
+      seen.add(entry);
+      payload.push(entry);
+    }
+  }
+  return payload;
+}
+
+function compileMihomoSeedConfig(api) {
+  const names = api.regionDefinitions
+    .flatMap((r) => [`${r.name} 1x`, `${r.name} 0.5x 家宽`, `${r.name} 3x`])
+    .concat(['🇩🇪 Germany 家宽', 'Unclassified fixture', 'Unclassified fixture 2']);
+  const seedMarker = Symbol('stash-seed');
+  const seeds = names.map((name, i) => ({
+    name,
+    type: 'ss',
+    server: `192.0.2.${i + 1}`,
+    port: 443,
+    cipher: 'aes-128-gcm',
+    password: 'template',
+    [seedMarker]: true,
+  }));
+  const mihomo = api.main({ proxies: seeds });
+  const seedNames = new Set(mihomo.proxies.filter((p) => p[seedMarker]).map((p) => p.name));
+  return { mihomo, seedNames };
+}
+
+function includeZeroWidthAbbreviations(source) {
+  return source.replace(/\\b\(([A-Z]+(?:\|[A-Z]+)*)\)\\b/g, (_match, aliases) => {
+    const variants = aliases.split('|').map((alias) => [...alias].join('\u200b*'));
+    return `\\b(${variants.join('|')})\\b`;
+  });
+}
+
+function regionFilterSource(def) {
+  return def.exactCodeRegex ? `${def.regex.source}|(?-i:${def.exactCodeRegex.source})` : def.regex.source;
+}
+
+function refineAutoExcludeSource(source) {
+  return source.replace('🇨🇳', '🇨🇳(?!.*(台湾|台北|高雄|\\b(TW|TWN)\\b|taiwan))');
+}
+
+function transformProxyGroups(api, mihomo, seedNames) {
+  const definitions = new Map(
+    [...api.regionDefinitions, ...api.rateRegionDefinitions, ...api.homeRegionDefinitions].map((region) => [
+      region.name,
+      region,
+    ]),
+  );
+  const filterNonRegion = api.ruleOptionsEnable['Filter Info Nodes'];
+  const announcements = filterNonRegion ? [api.announcementFilter.source] : [];
+  const softInfo = filterNonRegion ? [api.excludeFilter.source] : [];
+  const excludedRates = [];
+  if (api.ruleOptionsEnable['Filter Low Rate']) excludedRates.push(api.rateRegionDefinitions[0].regex.source);
+  if (api.ruleOptionsEnable['Filter High Rate']) excludedRates.push(api.rateRegionDefinitions[1].regex.source);
+
+  const groups = [];
+  for (const rawGroup of mihomo['proxy-groups']) {
+    if (rawGroup.name === 'GLOBAL') continue;
+    const group = { ...rawGroup };
+    for (const key of MIHOMO_ONLY_GROUP_KEYS) delete group[key];
+
+    if (group.name === 'Direct') {
+      group.proxies = ['DIRECT'];
+      groups.push(group);
+      continue;
+    }
+
+    const members = group.proxies || [];
+    if (members.some((name) => seedNames.has(name))) {
+      const remaining = members.filter((name) => !seedNames.has(name));
+      if (remaining.length) group.proxies = remaining;
+      else delete group.proxies;
+
+      group['include-all'] = true;
+      const baseName = group.name.replace(/-Auto$/, '');
+      const def = definitions.get(baseName);
+      if (def) group.filter = `(?i)${includeZeroWidthAbbreviations(regionFilterSource(def))}`;
+
+      let configuredExclude = group['exclude-filter']?.replace(/^\(\?i\)\(([\s\S]*)\)$/, '$1').replace(/^\(\?i\)/, '');
+      if (configuredExclude && group.name === api.autoGroup) {
+        configuredExclude = refineAutoExcludeSource(configuredExclude);
+      }
+      const excludes = [...(configuredExclude ? [configuredExclude] : []), ...announcements, ...excludedRates];
+      if (baseName === 'Other') {
+        excludes.push(...api.regionDefinitions.map(regionFilterSource));
+        excludes.push(...softInfo);
+      } else if (baseName === 'Low Rate' || baseName === 'High Rate' || baseName === 'Residential') {
+        excludes.push(...softInfo);
+      }
+      if (excludes.length) {
+        group['exclude-filter'] = `(?i)(${includeZeroWidthAbbreviations(excludes.join('|'))})`;
+      } else {
+        delete group['exclude-filter'];
+      }
+    }
+
+    groups.push(group);
+  }
+  return groups;
+}
+
+function transformRules(api, mihomo, defaultDnsEgress) {
+  const blockQuic = api.ruleOptionsEnable['Block Proxy QUIC'];
+  const cleanedBody = [];
+  for (const rule of mihomo.rules) {
+    if (rule === 'DST-PORT,853,REJECT') continue;
+    if (/^DST-PORT,53,/.test(rule)) continue;
+    if (rule === 'RULE-SET,block_foreign_quic,REJECT') continue;
+    if (/^AND,\(\(NETWORK,UDP\),\(DST-PORT,443\)/.test(rule)) continue;
+    cleanedBody.push(rule);
+  }
+
+  const rules = [
+    'DST-PORT,853,REJECT,pre-matching',
+    ...DOH_DIRECT_RULES,
+    `DOMAIN,cloudflare-dns.com,${defaultDnsEgress}`,
+    `DOMAIN,dns.google,${defaultDnsEgress}`,
+  ];
+  if (blockQuic) {
+    rules.push('RULE-SET,block_foreign_quic,REJECT,pre-matching');
+  }
+  rules.push(...cleanedBody);
+  return rules;
+}
+
+function ensureDomainProvider(name, mihomoProviders, inlineDomainProviders, listCache) {
+  const existing = mihomoProviders[name];
+  if (existing && existing.behavior === 'domain') return name;
+
+  const dnsName = `${name}_dns`;
+  if (inlineDomainProviders.has(dnsName)) return dnsName;
+
+  if (!listCache.has(name)) {
+    const filePath = path.join(RULES_DIR, `${name}.list`);
+    if (fs.existsSync(filePath)) {
+      listCache.set(name, extractDomainPayloadFromList(fs.readFileSync(filePath, 'utf8')));
+    } else {
+      listCache.set(name, []);
+    }
+  }
+  const payload = listCache.get(name);
+  if (!payload.length) return null;
+
+  inlineDomainProviders.set(dnsName, {
+    type: 'inline',
+    behavior: 'domain',
+    payload,
+  });
+  return dnsName;
+}
+
+function buildStashDns(api, mihomo) {
+  const options = api.ruleOptionsEnable;
+  const mihomoProviders = mihomo['rule-providers'];
+  const inlineDomainProviders = new Map();
+  const listCache = new Map();
+  const policy = {};
+
+  const setRuleSetPolicy = (providerName, resolvers) => {
+    const domainProvider = ensureDomainProvider(providerName, mihomoProviders, inlineDomainProviders, listCache);
+    if (!domainProvider) return;
+    const key = `rule-set:${domainProvider}`;
+    if (!Object.hasOwn(policy, key)) policy[key] = [...resolvers];
+  };
+
+  policy['use-application-dns.net'] = 'rcode://name_error';
+  policy['rule-set:private'] = 'rcode://success';
+
+  if (options['Block PCDN']) {
+    for (const suffix of PCDN_BLOCKED_SUFFIXES) {
+      policy[suffix] = 'rcode://name_error';
+    }
+  }
+
+  for (const spec of api.appleSpecs) {
+    const key = spec.option ?? spec.name;
+    if (!options[key]) continue;
+    const resolvers = spec.bulkProvider && spec.first === 'Direct' ? DOMESTIC_DNS : FOREIGN_DNS;
+    for (const name of Object.keys(spec.earlyDomains || {})) setRuleSetPolicy(name, resolvers);
+    for (const name of Object.keys(spec.domains || {})) setRuleSetPolicy(name, resolvers);
+  }
+
+  if (options.AdBlock) {
+    policy['rule-set:category-ads-all'] = 'rcode://name_error';
+    policy['rule-set:httpdns'] = 'rcode://name_error';
+  }
+
+  for (const spec of api.bulkServiceSpecs) {
+    if (!options[spec.name]) continue;
+    const resolvers = spec.first === 'Direct' ? DOMESTIC_DNS : FOREIGN_DNS;
+    for (const name of Object.keys(spec.domains || {})) setRuleSetPolicy(name, resolvers);
+  }
+
+  const domestic = options['Direct Domestic Services'];
+  if (domestic) {
+    for (const name of ['synology', 'nvidia_cn', 'microsoft_cn', 'domestic_custom_domains']) {
+      setRuleSetPolicy(name, DOMESTIC_DNS);
+    }
+  }
+
+  for (const spec of api.serviceSpecs) {
+    if (!options[spec.name] || spec.members === 'block') continue;
+    const resolvers = spec.localDns ? DOMESTIC_DNS : FOREIGN_DNS;
+    for (const name of Object.keys(spec.domains || {})) setRuleSetPolicy(name, resolvers);
+  }
+
+  for (const name of Object.keys(api.appleGeneralProviders)) {
+    setRuleSetPolicy(name, FOREIGN_DNS);
+  }
+
+  // Match domestic_cn = cn AND NOT category-cn-expat AND NOT geolocation-!cn via sequential first-match rule-set order.
+  setRuleSetPolicy('geolocation-cn', DOMESTIC_DNS);
+  if (domestic) {
+    setRuleSetPolicy('category-cn-expat', FOREIGN_DNS);
+    setRuleSetPolicy('geolocation-!cn', FOREIGN_DNS);
+    setRuleSetPolicy('cn', DOMESTIC_DNS);
+  } else {
+    setRuleSetPolicy('geolocation-!cn', FOREIGN_DNS);
+  }
+  setRuleSetPolicy('category-stun', FOREIGN_DNS);
+
+  const fakeIpFilter = ['private', 'fakeip_filter', 'apple_siri_domains']
+    .map((name) => ensureDomainProvider(name, mihomoProviders, inlineDomainProviders, listCache))
+    .filter(Boolean)
+    .map((name) => `rule-set:${name}`);
+
+  const dns = {
+    enable: true,
+    ipv6: options.IPv6,
+    'enhanced-mode': 'fake-ip',
+    'fake-ip-range': '198.18.0.1/15',
+    'follow-rule': true,
+    'default-nameserver': [...BOOTSTRAP_DNS],
+    'proxy-server-nameserver': [...DOMESTIC_DNS],
+    'fake-ip-filter': fakeIpFilter,
+    nameserver: [...FOREIGN_DNS],
+    'nameserver-policy': policy,
+  };
+
+  return { dns, inlineDomainProviders };
+}
+
+function rewriteProviderUrl(url, cdn) {
+  if (!cdn) return url;
+  if (url.startsWith(REPO_RULES_RAW_PREFIX)) {
+    return REPO_RULES_CDN_PREFIX + url.slice(REPO_RULES_RAW_PREFIX.length);
+  }
+  if (url.startsWith(BM7_RAW_PREFIX)) {
+    return BM7_CDN_PREFIX + url.slice(BM7_RAW_PREFIX.length);
+  }
+  return url;
+}
+
+const RULE_SET_ROUTE_RE = /\bRULE-SET\s*,\s*([A-Za-z0-9_!@.-]+)/gi;
+const RULE_SET_DNS_RE = /\brule-set:([A-Za-z0-9_!@.-]+)/gi;
+
+function collectReferences(value, references = new Set()) {
+  if (typeof value === 'string') {
+    for (const match of value.matchAll(RULE_SET_ROUTE_RE)) references.add(match[1]);
+    for (const match of value.matchAll(RULE_SET_DNS_RE)) references.add(match[1]);
+    return references;
+  }
+  if (Array.isArray(value)) {
+    for (const item of value) collectReferences(item, references);
+    return references;
+  }
+  if (value && typeof value === 'object') {
+    for (const [key, entry] of Object.entries(value)) {
+      collectReferences(key, references);
+      collectReferences(entry, references);
+    }
+  }
+  return references;
+}
+
+function transformRuleProviders(mihomoProviders, inlineDomainProviders, rules, dns, { cdn = false } = {}) {
+  const providers = {};
+  for (const [name, provider] of Object.entries(mihomoProviders)) {
+    if (provider.type === 'inline') {
+      providers[name] = {
+        type: 'inline',
+        behavior: provider.behavior,
+        payload: [...provider.payload],
+      };
+    } else if (provider.type === 'http') {
+      providers[name] = {
+        type: 'http',
+        behavior: provider.behavior,
+        format: provider.format,
+        url: rewriteProviderUrl(provider.url, cdn),
+        interval: provider.interval,
+      };
+    }
+  }
+  for (const [name, provider] of inlineDomainProviders) {
+    providers[name] = provider;
+  }
+
+  const references = collectReferences([rules, dns]);
+  const pending = [...references];
+  while (pending.length) {
+    const provider = providers[pending.pop()];
+    if (provider?.type !== 'inline') continue;
+    for (const dep of collectReferences(provider.payload)) {
+      if (!references.has(dep)) {
+        references.add(dep);
+        pending.push(dep);
+      }
+    }
+  }
+  for (const name of Object.keys(providers)) {
+    if (!references.has(name)) delete providers[name];
+  }
+  return providers;
+}
+
+function renderStoverride(config, { cdn = false } = {}) {
+  const header = [
+    `# myProxyRules Stash 覆写配置（${cdn ? 'CDN 版' : 'Raw 版'}）`,
+    '# 来源：最初基于 AIsouler/MyClash（commit 4861619be366c7bacabfed6d581bb8c450de1ca1），现由本项目独立维护。',
+    '# 许可：MIT License；Copyright (c) 2026 dgn0md、AIsouler。',
+    '# Raw 覆写：https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Config/myProxyRules.stoverride',
+    '# CDN 覆写：https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Config/myProxyRules.cdn.stoverride',
+    '# 仅适用于 Stash，直接叠加在已有订阅上使用；hosts / dns / proxy-groups / rule-providers / rules 均以 #!replace 完全替换订阅原配置。',
+    '# 本覆写启用 dns.follow-rule: true 并将 DoH 端点路由前置，不提供本地命令行或开关编译能力。',
+  ].join('\n');
+
+  const doc = new YAML.Document(config);
+  for (const pair of doc.contents.items) {
+    if (REPLACE_KEYS.has(pair.key.value)) {
+      pair.key.comment = '!replace';
+    }
+  }
+  return header + '\n\n' + doc.toString({ lineWidth: 120 });
+}
+
+function buildStashOverride({ cdn = false } = {}) {
+  const api = loadMihomoApi();
+  const { mihomo, seedNames } = compileMihomoSeedConfig(api);
+  const options = api.ruleOptionsEnable;
+  const defaultDnsEgress = options[api.autoGroup] ? api.autoGroup : 'Proxy';
+
+  const hosts = JSON.parse(JSON.stringify(mihomo.hosts));
+  const proxyGroups = transformProxyGroups(api, mihomo, seedNames);
+  const rules = transformRules(api, mihomo, defaultDnsEgress);
+  const { dns, inlineDomainProviders } = buildStashDns(api, mihomo);
+  const ruleProviders = transformRuleProviders(mihomo['rule-providers'], inlineDomainProviders, rules, dns, { cdn });
+
+  const config = {
+    name: 'myProxyRules',
+    desc: 'myProxyRules 全量精细分流覆写（同源生成，#!replace 隔离订阅原 DNS 与规则）',
+    category: '分流规则',
+    mode: 'rule',
+    ipv6: options.IPv6,
+    'log-level': 'warning',
+    'unified-delay': true,
+    'tcp-concurrent': true,
+    hosts,
+    dns,
+    'proxy-groups': proxyGroups,
+    'rule-providers': ruleProviders,
+    rules,
+  };
+
+  return {
+    config: JSON.parse(JSON.stringify(config)),
+    text: renderStoverride(config, { cdn }),
+  };
+}
+
+function parseArgs(args) {
+  let cdn = false;
+  let check = false;
+  for (const arg of args) {
+    if (arg === '--cdn') cdn = true;
+    else if (arg === '--check') check = true;
+    else throw new Error(`未知或不支持的参数：${arg}（用法：node tools/build-stash.js [--cdn] [--check]）`);
+  }
+  return { cdn, check };
+}
+
+function writeStashOverride({ cdn = false, check = false } = {}) {
+  const output = cdn ? CDN_OUTPUT : RAW_OUTPUT;
+  const result = buildStashOverride({ cdn });
+  if (check) {
+    if (!fs.existsSync(output) || fs.readFileSync(output, 'utf8') !== result.text) {
+      throw new Error(`${path.relative(ROOT, output)} 已过期，请运行 ./tools/npmw run build`);
+    }
+    console.log(`Verified ${path.basename(output)}`);
+  } else {
+    fs.mkdirSync(path.dirname(output), { recursive: true });
+    fs.writeFileSync(output, result.text, { mode: 0o600 });
+    console.log(`Generated ${output}`);
+  }
+  return result;
+}
+
+if (require.main === module) {
+  try {
+    const flags = parseArgs(process.argv.slice(2));
+    writeStashOverride(flags);
+  } catch (error) {
+    console.error(error.message);
+    process.exitCode = 1;
+  }
+}
+
+module.exports = {
+  buildStashOverride,
+  extractDomainPayloadFromList,
+  refineAutoExcludeSource,
+  writeStashOverride,
+};

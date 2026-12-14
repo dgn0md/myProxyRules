@@ -23,6 +23,7 @@
 | --- | --- | --- | --- |
 | **Mihomo 脚本覆写** | 支持执行 `main(config)` 的 Mihomo 客户端 | 每次更新订阅时由客户端运行脚本，处理实际节点与符合条件的 `hosts` | [Raw 脚本](https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Script/mihomoScript.js) · [CDN 脚本](https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Script/mihomoScript.cdn.js) |
 | **Mihomo 静态配置** | 支持 `proxy-providers` 的 Mihomo 内核/客户端 | 由内核按 HTTP provider 拉取订阅；生成阶段不读取远端节点名或机场 `hosts` | [Raw 配置](https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Config/mihomoConfig.yaml) · [CDN 配置](https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Config/mihomoConfig.cdn.yaml) |
+| **Stash 覆写** | 支持 `.stoverride` 的 Stash 客户端 | 直接叠加在已有订阅上，通过 `#!replace` 替换原 DNS、策略组与分流规则；不读取机场 `hosts` 或提供本地编译 | [Raw 覆写](https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Config/myProxyRules.stoverride) · [CDN 覆写](https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Config/myProxyRules.cdn.stoverride) |
 | **sing-box 本地工作台** | Mac / Windows 生成配置并导入 SFI / SFM 等 sing-box `1.14+` 客户端 | 在本机浏览器合并一个或多个 Clash / Mihomo 订阅，手动生成并下载 JSON | [本地工作台指南](docs/sing-box.md) |
 | **本地 CLI 展开** | 需修改默认开关，或离线展开订阅为完整 Mihomo YAML / sing-box JSON | 直接解析本地订阅 YAML 并展开节点与 `hosts`；订阅变更后需重新生成 | [配置模式说明](docs/feature-matrix.md#配置模式) |
 
@@ -45,7 +46,13 @@
 2. 将本地副本导入 Mihomo 客户端并启用；关闭客户端自带的额外 DNS 覆写，如需接管系统流量请按客户端要求开启 TUN。
 3. 确认订阅拉取成功，并检查策略组内是否已出现可用节点。
 
-### 3. sing-box（1.14+）本地工作台
+### 3. Stash 覆写（直接叠加）
+
+1. 在 Stash 中保留并启用你原有的机场订阅配置（不需要修改订阅地址）。
+2. 导入上方的 **Raw 覆写** 或 **CDN 覆写**（`.stoverride`）并启用即可；覆写通过 `#!replace` 完整替换订阅自带的 `hosts`、`dns`、`proxy-groups`、`rule-providers` 与 `rules`，仅保留订阅原有节点与 `proxy-providers`。
+3. 如订阅依赖机场内置 `hosts` 解析节点域名，静态覆写无法改写节点地址；该模式亦不提供本地自定义开关或订阅展开编译。
+
+### 4. sing-box（1.14+）本地工作台
 
 1. 下载或克隆本仓库完整目录至 macOS（Apple Silicon / Intel）或 Windows 电脑。
 2. 按平台启动本地工作台（首次运行会自动准备项目本地运行环境与依赖）：
@@ -96,7 +103,7 @@
 | 目录 / 文件 | 用途 |
 | --- | --- |
 | [`Script/`](Script/) | 唯一功能源 [`mihomoScript.js`](Script/mihomoScript.js) 及其自动生成的 CDN 副本 |
-| [`Config/`](Config/) | 自动生成的 Mihomo 静态配置（Raw / CDN）与 sing-box 模板（Raw / CDN） |
+| [`Config/`](Config/) | 自动生成的 Mihomo 静态配置（Raw / CDN）、Stash `.stoverride` 覆写（Raw / CDN）与 sing-box 模板（Raw / CDN） |
 | [`Rules/`](Rules/) | 30 份仓库自维护分流与 CDN 正则清单（`*.list`）及编译产物 [`Rules/sing-box/*.srs`](Rules/sing-box/) |
 | [`Workbench/`](Workbench/) | sing-box 本地可视化配置工作台前端与本机服务 |
 | [`tools/`](tools/) | 构建、校验、原生回环验证、sing-box 启动器与 Windows MCC 缓存 IP 向导 |

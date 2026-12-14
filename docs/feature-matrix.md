@@ -65,6 +65,7 @@
 | --------- | --------------------------------------- | ----------------------------------------------------------- |
 | 脚本覆写  | 含 `proxies` 的订阅与 `mihomoScript.js` | 客户端执行 `main(config)`，处理实际节点与符合条件的 hosts。 |
 | 静态 YAML | `proxy-providers.Subscription.url`      | 内核直接拉取订阅；生成时看不到远端节点名或机场 hosts。      |
+| Stash 覆写 | 已有订阅 + `Config/myProxyRules[.cdn].stoverride` | 直接叠加在已有订阅上，以 `#!replace` 隔离原 DNS/策略组/规则，通过 `include-all` 汇聚订阅节点；不提供本地开关/订阅编译，也不改写机场 `hosts`。 |
 | 本地展开  | 选项 YAML 与已解析的订阅 YAML           | 处理实际节点与符合条件的 hosts；订阅变化后需要重新展开。    |
 
 ### 修改静态配置的开关

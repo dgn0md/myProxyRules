@@ -19,6 +19,8 @@ Mihomo 的路由规则决定连接走向，`nameserver-policy` 决定匹配域�
 
 sing-box 按服务路由的先后次序处理重叠集合。例如 Microsoft Bulk 在 Microsoft 国内集合之前选择解析方式，Apple 精确产品域在广告集合之前选择解析方式。受限组缺少合格节点时，匹配该组的地址查询返回 NXDOMAIN。
 
+Stash `.stoverride` 覆写直接叠加在已有订阅上使用 `dns: #!replace` 隔离原配置：由于 Stash 不支持 Mihomo `#GroupName` 语法，覆写默认启用 `follow-rule: true`，并在 `rules` 顶部前置国内 DoH 域名/启动 IP 直连规则与海外 DoH 路由规则（`proxy-server-nameserver` 仍保持独立直连阿里/腾讯 DoH）；`nameserver-policy` 与 `fake-ip-filter` 仅引用 `behavior: domain` 规则集（仓库自维护 `Rules/*.list` 中的静态域名条目会自动内联抽取为 `*_dns` domain 集，纯正则集与外部 `classical` 集不进入 Stash DNS/Fake-IP 策略），同时按顺序将 `category-cn-expat` 与 `geolocation-!cn` 排在 `cn` 之前以等价表达 `domestic_cn` 差集。
+
 ### 大流量组的 DNS
 
 生成配置时，四个大流量组的 DNS policy 根据组的首项确定。默认首项为 `Direct`，因此对应集合使用阿里/腾讯 DoH；如果生成时首项不是 `Direct`，则使用目标组的解析路径。

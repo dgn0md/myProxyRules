@@ -13,6 +13,8 @@ on:
       - Config/mihomoConfig.cdn.yaml
       - Config/singboxTemplate.json
       - Config/singboxTemplate.cdn.json
+      - Config/myProxyRules.stoverride
+      - Config/myProxyRules.cdn.stoverride
       - Rules/**
       - tools/private-output.js
       - tools/nodew
@@ -22,6 +24,7 @@ on:
       - tools/build-cdn-config.js
       - tools/build-singbox.js
       - tools/build-cdn-singbox.js
+      - tools/build-stash.js
       - tools/clash-to-singbox.js
       - tools/singbox-nodes.js
       - tools/singbox-subscriptions.js
@@ -120,13 +123,13 @@ jobs:
       - name: Commit generated config when it changes
         run: |
           set -euo pipefail
-          if git diff --quiet -- Config/mihomoConfig.yaml Config/mihomoConfig.cdn.yaml Config/singboxTemplate.json Config/singboxTemplate.cdn.json Script/mihomoScript.js Script/mihomoScript.cdn.js Rules/sing-box; then
+          if git diff --quiet -- Config/mihomoConfig.yaml Config/mihomoConfig.cdn.yaml Config/singboxTemplate.json Config/singboxTemplate.cdn.json Config/myProxyRules.stoverride Config/myProxyRules.cdn.stoverride Script/mihomoScript.js Script/mihomoScript.cdn.js Rules/sing-box; then
             echo 'Generated config is already up to date.'
             exit 0
           fi
 
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add -- Config/mihomoConfig.yaml Config/mihomoConfig.cdn.yaml Config/singboxTemplate.json Config/singboxTemplate.cdn.json Script/mihomoScript.js Script/mihomoScript.cdn.js Rules/sing-box
+          git add -- Config/mihomoConfig.yaml Config/mihomoConfig.cdn.yaml Config/singboxTemplate.json Config/singboxTemplate.cdn.json Config/myProxyRules.stoverride Config/myProxyRules.cdn.stoverride Script/mihomoScript.js Script/mihomoScript.cdn.js Rules/sing-box
           git commit -m 'chore: refresh script and config SHA, CDN copies'
           git push

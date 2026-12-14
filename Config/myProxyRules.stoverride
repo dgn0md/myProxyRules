@@ -1,0 +1,2735 @@
+# myProxyRules Stash 覆写配置（Raw 版）
+# 来源：最初基于 AIsouler/MyClash（commit 4861619be366c7bacabfed6d581bb8c450de1ca1），现由本项目独立维护。
+# 许可：MIT License；Copyright (c) 2026 dgn0md、AIsouler。
+# Raw 覆写：https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Config/myProxyRules.stoverride
+# CDN 覆写：https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Config/myProxyRules.cdn.stoverride
+# 仅适用于 Stash，直接叠加在已有订阅上使用；hosts / dns / proxy-groups / rule-providers / rules 均以 #!replace 完全替换订阅原配置。
+# 本覆写启用 dns.follow-rule: true 并将 DoH 端点路由前置，不提供本地命令行或开关编译能力。
+
+name: myProxyRules
+desc: myProxyRules 全量精细分流覆写（同源生成，#!replace 隔离订阅原 DNS 与规则）
+category: 分流规则
+mode: rule
+ipv6: true
+log-level: warning
+unified-delay: true
+tcp-concurrent: true
+hosts: #!replace
+  dns.alidns.com:
+    - 223.5.5.5
+    - 223.6.6.6
+  doh.pub:
+    - 1.12.12.12
+    - 120.53.53.53
+  cloudflare-dns.com:
+    - 1.1.1.1
+    - 1.0.0.1
+  dns.google:
+    - 8.8.8.8
+    - 8.8.4.4
+  services.googleapis.cn: services.googleapis.com
+  +.mcdn.bilivideo.com:
+    - 0.0.0.0
+  +.mcdn.bilivideo.cn:
+    - 0.0.0.0
+  +.edge.mountaintoys.cn:
+    - 0.0.0.0
+  +.h2.smtcdns.net:
+    - 0.0.0.0
+dns: #!replace
+  enable: true
+  ipv6: true
+  enhanced-mode: fake-ip
+  fake-ip-range: 198.18.0.1/15
+  follow-rule: true
+  default-nameserver:
+    - https://223.5.5.5/dns-query
+    - https://223.6.6.6/dns-query
+    - https://1.12.12.12/dns-query
+    - https://120.53.53.53/dns-query
+  proxy-server-nameserver:
+    - https://dns.alidns.com/dns-query
+    - https://doh.pub/dns-query
+  fake-ip-filter:
+    - rule-set:private
+    - rule-set:fakeip_filter
+    - rule-set:apple_siri_domains_dns
+  nameserver:
+    - https://cloudflare-dns.com/dns-query
+    - https://dns.google/dns-query
+  nameserver-policy:
+    use-application-dns.net: rcode://name_error
+    rule-set:private: rcode://success
+    +.mcdn.bilivideo.com: rcode://name_error
+    +.mcdn.bilivideo.cn: rcode://name_error
+    +.edge.mountaintoys.cn: rcode://name_error
+    +.h2.smtcdns.net: rcode://name_error
+    rule-set:apple_bulk_direct_dns:
+      - https://dns.alidns.com/dns-query
+      - https://doh.pub/dns-query
+    rule-set:apple_siri_domains_dns:
+      - https://cloudflare-dns.com/dns-query
+      - https://dns.google/dns-query
+    rule-set:apple_icloud_content_dns:
+      - https://cloudflare-dns.com/dns-query
+      - https://dns.google/dns-query
+    rule-set:apple_proxy_custom_dns:
+      - https://cloudflare-dns.com/dns-query
+      - https://dns.google/dns-query
+    rule-set:apple_tv:
+      - https://cloudflare-dns.com/dns-query
+      - https://dns.google/dns-query
+    rule-set:category-ads-all: rcode://name_error
+    rule-set:httpdns: rcode://name_error
+    rule-set:microsoft_bulk_direct_dns:
+      - https://dns.alidns.com/dns-query
+      - https://doh.pub/dns-query
+    rule-set:overseas_games_bulk_direct_dns:
+      - https://dns.alidns.com/dns-query
+      - https://doh.pub/dns-query
+    rule-set:synology:
+      - https://dns.alidns.com/dns-query
+      - https://doh.pub/dns-query
+    rule-set:nvidia_cn:
+      - https://dns.alidns.com/dns-query
+      - https://doh.pub/dns-query
+    rule-set:microsoft_cn:
+      - https://dns.alidns.com/dns-query
+      - https://doh.pub/dns-query
+    rule-set:domestic_custom_domains_dns:
+      - https://dns.alidns.com/dns-query
+      - https://doh.pub/dns-query
+    rule-set:googlefcm:
+      - https://dns.alidns.com/dns-query
+      - https://doh.pub/dns-query
+    rule-set:googlefcm_device_dns:
+      - https://dns.alidns.com/dns-query
+      - https://doh.pub/dns-query
+    rule-set:youtube:
+      - https://cloudflare-dns.com/dns-query
+      - https://dns.google/dns-query
+    rule-set:ai:
+      - https://cloudflare-dns.com/dns-query
+      - https://dns.google/dns-query
+    rule-set:ai_custom_dns:
+      - https://cloudflare-dns.com/dns-query
+      - https://dns.google/dns-query
+    rule-set:google:
+      - https://cloudflare-dns.com/dns-query
+      - https://dns.google/dns-query
+    rule-set:github:
+      - https://cloudflare-dns.com/dns-query
+      - https://dns.google/dns-query
+    rule-set:microsoft:
+      - https://dns.alidns.com/dns-query
+      - https://doh.pub/dns-query
+    rule-set:microsoft_365_dns:
+      - https://dns.alidns.com/dns-query
+      - https://doh.pub/dns-query
+    rule-set:telegram:
+      - https://cloudflare-dns.com/dns-query
+      - https://dns.google/dns-query
+    rule-set:overseas_games:
+      - https://cloudflare-dns.com/dns-query
+      - https://dns.google/dns-query
+    rule-set:tiktok:
+      - https://cloudflare-dns.com/dns-query
+      - https://dns.google/dns-query
+    rule-set:tiktok_custom_dns:
+      - https://cloudflare-dns.com/dns-query
+      - https://dns.google/dns-query
+    rule-set:twitter:
+      - https://cloudflare-dns.com/dns-query
+      - https://dns.google/dns-query
+    rule-set:meta:
+      - https://cloudflare-dns.com/dns-query
+      - https://dns.google/dns-query
+    rule-set:line:
+      - https://cloudflare-dns.com/dns-query
+      - https://dns.google/dns-query
+    rule-set:netflix:
+      - https://cloudflare-dns.com/dns-query
+      - https://dns.google/dns-query
+    rule-set:emby:
+      - https://cloudflare-dns.com/dns-query
+      - https://dns.google/dns-query
+    rule-set:emby_custom_dns:
+      - https://cloudflare-dns.com/dns-query
+      - https://dns.google/dns-query
+    rule-set:pikpak:
+      - https://cloudflare-dns.com/dns-query
+      - https://dns.google/dns-query
+    rule-set:tracker:
+      - https://cloudflare-dns.com/dns-query
+      - https://dns.google/dns-query
+    rule-set:public_tracker:
+      - https://cloudflare-dns.com/dns-query
+      - https://dns.google/dns-query
+    rule-set:spotify:
+      - https://cloudflare-dns.com/dns-query
+      - https://dns.google/dns-query
+    rule-set:cryptocurrency:
+      - https://cloudflare-dns.com/dns-query
+      - https://dns.google/dns-query
+    rule-set:crypto_custom_dns:
+      - https://cloudflare-dns.com/dns-query
+      - https://dns.google/dns-query
+    rule-set:paypal:
+      - https://cloudflare-dns.com/dns-query
+      - https://dns.google/dns-query
+    rule-set:patreon:
+      - https://cloudflare-dns.com/dns-query
+      - https://dns.google/dns-query
+    rule-set:ehentai:
+      - https://cloudflare-dns.com/dns-query
+      - https://dns.google/dns-query
+    rule-set:apple:
+      - https://cloudflare-dns.com/dns-query
+      - https://dns.google/dns-query
+    rule-set:geolocation-cn:
+      - https://dns.alidns.com/dns-query
+      - https://doh.pub/dns-query
+    rule-set:category-cn-expat:
+      - https://cloudflare-dns.com/dns-query
+      - https://dns.google/dns-query
+    rule-set:geolocation-!cn:
+      - https://cloudflare-dns.com/dns-query
+      - https://dns.google/dns-query
+    rule-set:cn:
+      - https://dns.alidns.com/dns-query
+      - https://doh.pub/dns-query
+    rule-set:category-stun:
+      - https://cloudflare-dns.com/dns-query
+      - https://dns.google/dns-query
+proxy-groups: #!replace
+  - url: https://www.apple.com/library/test/success.html
+    type: select
+    name: Proxy
+    proxies:
+      - Auto (ex CN&HK)
+      - 🇭🇰 Hong Kong
+      - 🇯🇵 Japan
+      - 🇺🇸 United States
+      - 🇸🇬 Singapore
+      - 🇹🇼 Taiwan
+      - 🇰🇷 South Korea
+      - 🇦🇺 Australia
+      - 🇮🇩 Indonesia
+      - 🇮🇳 India
+      - 🇨🇦 Canada
+      - 🇩🇪 Germany
+      - 🇬🇧 United Kingdom
+      - 🇫🇷 France
+      - 🇳🇱 Netherlands
+      - 🇪🇸 Spain
+      - 🇷🇺 Russia
+      - 🇺🇦 Ukraine
+      - 🇹🇷 Turkey
+      - 🇳🇴 Norway
+      - 🇨🇭 Switzerland
+      - 🇸🇪 Sweden
+      - 🇮🇪 Ireland
+      - 🇵🇭 Philippines
+      - 🇻🇳 Vietnam
+      - 🇹🇭 Thailand
+      - 🇲🇾 Malaysia
+      - Low Rate
+      - High Rate
+      - Residential
+      - Other
+      - Manual
+  - url: https://www.apple.com/library/test/success.html
+    type: select
+    name: Manual
+    include-all: true
+    exclude-filter: (?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z]+(\/\S*)?))
+  - url: https://www.apple.com/library/test/success.html
+    type: url-test
+    interval: 600
+    lazy: true
+    tolerance: 50
+    hidden: true
+    name: Auto (ex CN&HK)
+    exclude-filter: (?i)(🇭🇰|香港|\b(H​*K|H​*K​*G)\b|hong\s*kong|🇨🇳(?!.*(台湾|台北|高雄|\b(T​*W|T​*W​*N)\b|taiwan))|大陆|内地|\b(C​*N|C​*H​*N|P​*R​*C)\b|\bChina\b|\bMainland\b|(官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z]+(\/\S*)?))
+    include-all: true
+  - url: https://www.apple.com/library/test/success.html
+    type: select
+    name: Siri AI
+    proxies:
+      - 🇺🇸 United States
+      - 🇯🇵 Japan
+      - 🇸🇬 Singapore
+      - 🇹🇼 Taiwan
+      - 🇰🇷 South Korea
+      - 🇦🇺 Australia
+      - 🇮🇩 Indonesia
+      - 🇮🇳 India
+      - 🇨🇦 Canada
+      - 🇩🇪 Germany
+      - 🇬🇧 United Kingdom
+      - 🇫🇷 France
+      - 🇳🇱 Netherlands
+      - 🇪🇸 Spain
+      - 🇺🇦 Ukraine
+      - 🇹🇷 Turkey
+      - 🇳🇴 Norway
+      - 🇨🇭 Switzerland
+      - 🇸🇪 Sweden
+      - 🇮🇪 Ireland
+      - 🇵🇭 Philippines
+      - 🇻🇳 Vietnam
+      - 🇹🇭 Thailand
+      - 🇲🇾 Malaysia
+  - url: https://www.apple.com/library/test/success.html
+    type: select
+    name: Apple Services
+    proxies:
+      - 🇺🇸 United States
+      - Proxy
+      - Manual
+      - Auto (ex CN&HK)
+      - 🇭🇰 Hong Kong
+      - 🇯🇵 Japan
+      - 🇸🇬 Singapore
+      - 🇹🇼 Taiwan
+      - 🇰🇷 South Korea
+      - 🇦🇺 Australia
+      - 🇮🇩 Indonesia
+      - 🇮🇳 India
+      - 🇨🇦 Canada
+      - 🇩🇪 Germany
+      - 🇬🇧 United Kingdom
+      - 🇫🇷 France
+      - 🇳🇱 Netherlands
+      - 🇪🇸 Spain
+      - 🇷🇺 Russia
+      - 🇺🇦 Ukraine
+      - 🇹🇷 Turkey
+      - 🇳🇴 Norway
+      - 🇨🇭 Switzerland
+      - 🇸🇪 Sweden
+      - 🇮🇪 Ireland
+      - 🇵🇭 Philippines
+      - 🇻🇳 Vietnam
+      - 🇹🇭 Thailand
+      - 🇲🇾 Malaysia
+      - Low Rate
+      - High Rate
+      - Residential
+      - Other
+      - Direct
+  - url: https://www.apple.com/library/test/success.html
+    type: select
+    name: Apple Bulk
+    proxies:
+      - Direct
+      - Proxy
+      - Manual
+      - Auto (ex CN&HK)
+      - 🇭🇰 Hong Kong
+      - 🇯🇵 Japan
+      - 🇺🇸 United States
+      - 🇸🇬 Singapore
+      - 🇹🇼 Taiwan
+      - 🇰🇷 South Korea
+      - 🇦🇺 Australia
+      - 🇮🇩 Indonesia
+      - 🇮🇳 India
+      - 🇨🇦 Canada
+      - 🇩🇪 Germany
+      - 🇬🇧 United Kingdom
+      - 🇫🇷 France
+      - 🇳🇱 Netherlands
+      - 🇪🇸 Spain
+      - 🇷🇺 Russia
+      - 🇺🇦 Ukraine
+      - 🇹🇷 Turkey
+      - 🇳🇴 Norway
+      - 🇨🇭 Switzerland
+      - 🇸🇪 Sweden
+      - 🇮🇪 Ireland
+      - 🇵🇭 Philippines
+      - 🇻🇳 Vietnam
+      - 🇹🇭 Thailand
+      - 🇲🇾 Malaysia
+      - Low Rate
+      - High Rate
+      - Residential
+      - Other
+  - url: https://www.apple.com/library/test/success.html
+    type: select
+    name: Google FCM
+    proxies:
+      - Proxy
+      - Manual
+      - Auto (ex CN&HK)
+      - 🇭🇰 Hong Kong
+      - 🇯🇵 Japan
+      - 🇺🇸 United States
+      - 🇸🇬 Singapore
+      - 🇹🇼 Taiwan
+      - 🇰🇷 South Korea
+      - 🇦🇺 Australia
+      - 🇮🇩 Indonesia
+      - 🇮🇳 India
+      - 🇨🇦 Canada
+      - 🇩🇪 Germany
+      - 🇬🇧 United Kingdom
+      - 🇫🇷 France
+      - 🇳🇱 Netherlands
+      - 🇪🇸 Spain
+      - 🇷🇺 Russia
+      - 🇺🇦 Ukraine
+      - 🇹🇷 Turkey
+      - 🇳🇴 Norway
+      - 🇨🇭 Switzerland
+      - 🇸🇪 Sweden
+      - 🇮🇪 Ireland
+      - 🇵🇭 Philippines
+      - 🇻🇳 Vietnam
+      - 🇹🇭 Thailand
+      - 🇲🇾 Malaysia
+      - Low Rate
+      - High Rate
+      - Residential
+      - Other
+      - Direct
+  - url: https://www.apple.com/library/test/success.html
+    type: select
+    name: YouTube
+    proxies:
+      - Proxy
+      - Manual
+      - Auto (ex CN&HK)
+      - 🇭🇰 Hong Kong
+      - 🇯🇵 Japan
+      - 🇺🇸 United States
+      - 🇸🇬 Singapore
+      - 🇹🇼 Taiwan
+      - 🇰🇷 South Korea
+      - 🇦🇺 Australia
+      - 🇮🇩 Indonesia
+      - 🇮🇳 India
+      - 🇨🇦 Canada
+      - 🇩🇪 Germany
+      - 🇬🇧 United Kingdom
+      - 🇫🇷 France
+      - 🇳🇱 Netherlands
+      - 🇪🇸 Spain
+      - 🇷🇺 Russia
+      - 🇺🇦 Ukraine
+      - 🇹🇷 Turkey
+      - 🇳🇴 Norway
+      - 🇨🇭 Switzerland
+      - 🇸🇪 Sweden
+      - 🇮🇪 Ireland
+      - 🇵🇭 Philippines
+      - 🇻🇳 Vietnam
+      - 🇹🇭 Thailand
+      - 🇲🇾 Malaysia
+      - Low Rate
+      - High Rate
+      - Residential
+      - Other
+  - url: https://www.apple.com/library/test/success.html
+    type: select
+    name: AI
+    proxies:
+      - 🇺🇸 United States
+      - 🇯🇵 Japan
+      - 🇸🇬 Singapore
+      - 🇹🇼 Taiwan
+      - 🇰🇷 South Korea
+      - 🇦🇺 Australia
+      - 🇮🇩 Indonesia
+      - 🇮🇳 India
+      - 🇨🇦 Canada
+      - 🇩🇪 Germany
+      - 🇬🇧 United Kingdom
+      - 🇫🇷 France
+      - 🇳🇱 Netherlands
+      - 🇪🇸 Spain
+      - 🇺🇦 Ukraine
+      - 🇹🇷 Turkey
+      - 🇳🇴 Norway
+      - 🇨🇭 Switzerland
+      - 🇸🇪 Sweden
+      - 🇮🇪 Ireland
+      - 🇵🇭 Philippines
+      - 🇻🇳 Vietnam
+      - 🇹🇭 Thailand
+      - 🇲🇾 Malaysia
+  - url: https://www.apple.com/library/test/success.html
+    type: select
+    name: Google
+    proxies:
+      - 🇺🇸 United States
+      - 🇯🇵 Japan
+      - 🇸🇬 Singapore
+      - 🇹🇼 Taiwan
+      - 🇰🇷 South Korea
+      - 🇦🇺 Australia
+      - 🇮🇩 Indonesia
+      - 🇮🇳 India
+      - 🇨🇦 Canada
+      - 🇩🇪 Germany
+      - 🇬🇧 United Kingdom
+      - 🇫🇷 France
+      - 🇳🇱 Netherlands
+      - 🇪🇸 Spain
+      - 🇺🇦 Ukraine
+      - 🇹🇷 Turkey
+      - 🇳🇴 Norway
+      - 🇨🇭 Switzerland
+      - 🇸🇪 Sweden
+      - 🇮🇪 Ireland
+      - 🇵🇭 Philippines
+      - 🇻🇳 Vietnam
+      - 🇹🇭 Thailand
+      - 🇲🇾 Malaysia
+  - url: https://www.apple.com/library/test/success.html
+    type: select
+    name: GitHub
+    proxies:
+      - Proxy
+      - Manual
+      - Auto (ex CN&HK)
+      - 🇭🇰 Hong Kong
+      - 🇯🇵 Japan
+      - 🇺🇸 United States
+      - 🇸🇬 Singapore
+      - 🇹🇼 Taiwan
+      - 🇰🇷 South Korea
+      - 🇦🇺 Australia
+      - 🇮🇩 Indonesia
+      - 🇮🇳 India
+      - 🇨🇦 Canada
+      - 🇩🇪 Germany
+      - 🇬🇧 United Kingdom
+      - 🇫🇷 France
+      - 🇳🇱 Netherlands
+      - 🇪🇸 Spain
+      - 🇷🇺 Russia
+      - 🇺🇦 Ukraine
+      - 🇹🇷 Turkey
+      - 🇳🇴 Norway
+      - 🇨🇭 Switzerland
+      - 🇸🇪 Sweden
+      - 🇮🇪 Ireland
+      - 🇵🇭 Philippines
+      - 🇻🇳 Vietnam
+      - 🇹🇭 Thailand
+      - 🇲🇾 Malaysia
+      - Low Rate
+      - High Rate
+      - Residential
+      - Other
+  - url: https://www.apple.com/library/test/success.html
+    type: select
+    name: Microsoft
+    proxies:
+      - Proxy
+      - Manual
+      - Auto (ex CN&HK)
+      - 🇭🇰 Hong Kong
+      - 🇯🇵 Japan
+      - 🇺🇸 United States
+      - 🇸🇬 Singapore
+      - 🇹🇼 Taiwan
+      - 🇰🇷 South Korea
+      - 🇦🇺 Australia
+      - 🇮🇩 Indonesia
+      - 🇮🇳 India
+      - 🇨🇦 Canada
+      - 🇩🇪 Germany
+      - 🇬🇧 United Kingdom
+      - 🇫🇷 France
+      - 🇳🇱 Netherlands
+      - 🇪🇸 Spain
+      - 🇷🇺 Russia
+      - 🇺🇦 Ukraine
+      - 🇹🇷 Turkey
+      - 🇳🇴 Norway
+      - 🇨🇭 Switzerland
+      - 🇸🇪 Sweden
+      - 🇮🇪 Ireland
+      - 🇵🇭 Philippines
+      - 🇻🇳 Vietnam
+      - 🇹🇭 Thailand
+      - 🇲🇾 Malaysia
+      - Low Rate
+      - High Rate
+      - Residential
+      - Other
+      - Direct
+  - url: https://www.apple.com/library/test/success.html
+    type: select
+    name: Microsoft Bulk
+    proxies:
+      - Direct
+      - Proxy
+      - Manual
+      - Auto (ex CN&HK)
+      - 🇭🇰 Hong Kong
+      - 🇯🇵 Japan
+      - 🇺🇸 United States
+      - 🇸🇬 Singapore
+      - 🇹🇼 Taiwan
+      - 🇰🇷 South Korea
+      - 🇦🇺 Australia
+      - 🇮🇩 Indonesia
+      - 🇮🇳 India
+      - 🇨🇦 Canada
+      - 🇩🇪 Germany
+      - 🇬🇧 United Kingdom
+      - 🇫🇷 France
+      - 🇳🇱 Netherlands
+      - 🇪🇸 Spain
+      - 🇷🇺 Russia
+      - 🇺🇦 Ukraine
+      - 🇹🇷 Turkey
+      - 🇳🇴 Norway
+      - 🇨🇭 Switzerland
+      - 🇸🇪 Sweden
+      - 🇮🇪 Ireland
+      - 🇵🇭 Philippines
+      - 🇻🇳 Vietnam
+      - 🇹🇭 Thailand
+      - 🇲🇾 Malaysia
+      - Low Rate
+      - High Rate
+      - Residential
+      - Other
+  - url: https://www.apple.com/library/test/success.html
+    type: select
+    name: Telegram
+    proxies:
+      - Proxy
+      - Manual
+      - Auto (ex CN&HK)
+      - 🇭🇰 Hong Kong
+      - 🇯🇵 Japan
+      - 🇺🇸 United States
+      - 🇸🇬 Singapore
+      - 🇹🇼 Taiwan
+      - 🇰🇷 South Korea
+      - 🇦🇺 Australia
+      - 🇮🇩 Indonesia
+      - 🇮🇳 India
+      - 🇨🇦 Canada
+      - 🇩🇪 Germany
+      - 🇬🇧 United Kingdom
+      - 🇫🇷 France
+      - 🇳🇱 Netherlands
+      - 🇪🇸 Spain
+      - 🇷🇺 Russia
+      - 🇺🇦 Ukraine
+      - 🇹🇷 Turkey
+      - 🇳🇴 Norway
+      - 🇨🇭 Switzerland
+      - 🇸🇪 Sweden
+      - 🇮🇪 Ireland
+      - 🇵🇭 Philippines
+      - 🇻🇳 Vietnam
+      - 🇹🇭 Thailand
+      - 🇲🇾 Malaysia
+      - Low Rate
+      - High Rate
+      - Residential
+      - Other
+  - url: https://www.apple.com/library/test/success.html
+    type: select
+    name: Game Services
+    proxies:
+      - Proxy
+      - Manual
+      - Auto (ex CN&HK)
+      - 🇭🇰 Hong Kong
+      - 🇯🇵 Japan
+      - 🇺🇸 United States
+      - 🇸🇬 Singapore
+      - 🇹🇼 Taiwan
+      - 🇰🇷 South Korea
+      - 🇦🇺 Australia
+      - 🇮🇩 Indonesia
+      - 🇮🇳 India
+      - 🇨🇦 Canada
+      - 🇩🇪 Germany
+      - 🇬🇧 United Kingdom
+      - 🇫🇷 France
+      - 🇳🇱 Netherlands
+      - 🇪🇸 Spain
+      - 🇷🇺 Russia
+      - 🇺🇦 Ukraine
+      - 🇹🇷 Turkey
+      - 🇳🇴 Norway
+      - 🇨🇭 Switzerland
+      - 🇸🇪 Sweden
+      - 🇮🇪 Ireland
+      - 🇵🇭 Philippines
+      - 🇻🇳 Vietnam
+      - 🇹🇭 Thailand
+      - 🇲🇾 Malaysia
+      - Low Rate
+      - High Rate
+      - Residential
+      - Other
+      - Direct
+  - url: https://www.apple.com/library/test/success.html
+    type: select
+    name: Games Bulk
+    proxies:
+      - Direct
+      - Proxy
+      - Manual
+      - Auto (ex CN&HK)
+      - 🇭🇰 Hong Kong
+      - 🇯🇵 Japan
+      - 🇺🇸 United States
+      - 🇸🇬 Singapore
+      - 🇹🇼 Taiwan
+      - 🇰🇷 South Korea
+      - 🇦🇺 Australia
+      - 🇮🇩 Indonesia
+      - 🇮🇳 India
+      - 🇨🇦 Canada
+      - 🇩🇪 Germany
+      - 🇬🇧 United Kingdom
+      - 🇫🇷 France
+      - 🇳🇱 Netherlands
+      - 🇪🇸 Spain
+      - 🇷🇺 Russia
+      - 🇺🇦 Ukraine
+      - 🇹🇷 Turkey
+      - 🇳🇴 Norway
+      - 🇨🇭 Switzerland
+      - 🇸🇪 Sweden
+      - 🇮🇪 Ireland
+      - 🇵🇭 Philippines
+      - 🇻🇳 Vietnam
+      - 🇹🇭 Thailand
+      - 🇲🇾 Malaysia
+      - Low Rate
+      - High Rate
+      - Residential
+      - Other
+  - url: https://www.apple.com/library/test/success.html
+    type: select
+    name: TikTok
+    proxies:
+      - 🇺🇸 United States
+      - 🇯🇵 Japan
+      - 🇸🇬 Singapore
+      - 🇹🇼 Taiwan
+      - 🇰🇷 South Korea
+      - 🇦🇺 Australia
+      - 🇮🇩 Indonesia
+      - 🇮🇳 India
+      - 🇨🇦 Canada
+      - 🇩🇪 Germany
+      - 🇬🇧 United Kingdom
+      - 🇫🇷 France
+      - 🇳🇱 Netherlands
+      - 🇪🇸 Spain
+      - 🇺🇦 Ukraine
+      - 🇹🇷 Turkey
+      - 🇳🇴 Norway
+      - 🇨🇭 Switzerland
+      - 🇸🇪 Sweden
+      - 🇮🇪 Ireland
+      - 🇵🇭 Philippines
+      - 🇻🇳 Vietnam
+      - 🇹🇭 Thailand
+      - 🇲🇾 Malaysia
+  - url: https://www.apple.com/library/test/success.html
+    type: select
+    name: X (Twitter)
+    proxies:
+      - Proxy
+      - Manual
+      - Auto (ex CN&HK)
+      - 🇭🇰 Hong Kong
+      - 🇯🇵 Japan
+      - 🇺🇸 United States
+      - 🇸🇬 Singapore
+      - 🇹🇼 Taiwan
+      - 🇰🇷 South Korea
+      - 🇦🇺 Australia
+      - 🇮🇩 Indonesia
+      - 🇮🇳 India
+      - 🇨🇦 Canada
+      - 🇩🇪 Germany
+      - 🇬🇧 United Kingdom
+      - 🇫🇷 France
+      - 🇳🇱 Netherlands
+      - 🇪🇸 Spain
+      - 🇷🇺 Russia
+      - 🇺🇦 Ukraine
+      - 🇹🇷 Turkey
+      - 🇳🇴 Norway
+      - 🇨🇭 Switzerland
+      - 🇸🇪 Sweden
+      - 🇮🇪 Ireland
+      - 🇵🇭 Philippines
+      - 🇻🇳 Vietnam
+      - 🇹🇭 Thailand
+      - 🇲🇾 Malaysia
+      - Low Rate
+      - High Rate
+      - Residential
+      - Other
+  - url: https://www.apple.com/library/test/success.html
+    type: select
+    name: Meta
+    proxies:
+      - 🇺🇸 United States
+      - 🇯🇵 Japan
+      - 🇸🇬 Singapore
+      - 🇹🇼 Taiwan
+      - 🇰🇷 South Korea
+      - 🇦🇺 Australia
+      - 🇮🇩 Indonesia
+      - 🇮🇳 India
+      - 🇨🇦 Canada
+      - 🇩🇪 Germany
+      - 🇬🇧 United Kingdom
+      - 🇫🇷 France
+      - 🇳🇱 Netherlands
+      - 🇪🇸 Spain
+      - 🇺🇦 Ukraine
+      - 🇹🇷 Turkey
+      - 🇳🇴 Norway
+      - 🇨🇭 Switzerland
+      - 🇸🇪 Sweden
+      - 🇮🇪 Ireland
+      - 🇵🇭 Philippines
+      - 🇻🇳 Vietnam
+      - 🇹🇭 Thailand
+      - 🇲🇾 Malaysia
+  - url: https://www.apple.com/library/test/success.html
+    type: select
+    name: Line
+    proxies:
+      - Proxy
+      - Manual
+      - Auto (ex CN&HK)
+      - 🇭🇰 Hong Kong
+      - 🇯🇵 Japan
+      - 🇺🇸 United States
+      - 🇸🇬 Singapore
+      - 🇹🇼 Taiwan
+      - 🇰🇷 South Korea
+      - 🇦🇺 Australia
+      - 🇮🇩 Indonesia
+      - 🇮🇳 India
+      - 🇨🇦 Canada
+      - 🇩🇪 Germany
+      - 🇬🇧 United Kingdom
+      - 🇫🇷 France
+      - 🇳🇱 Netherlands
+      - 🇪🇸 Spain
+      - 🇷🇺 Russia
+      - 🇺🇦 Ukraine
+      - 🇹🇷 Turkey
+      - 🇳🇴 Norway
+      - 🇨🇭 Switzerland
+      - 🇸🇪 Sweden
+      - 🇮🇪 Ireland
+      - 🇵🇭 Philippines
+      - 🇻🇳 Vietnam
+      - 🇹🇭 Thailand
+      - 🇲🇾 Malaysia
+      - Low Rate
+      - High Rate
+      - Residential
+      - Other
+  - url: https://www.apple.com/library/test/success.html
+    type: select
+    name: Netflix
+    proxies:
+      - Proxy
+      - Manual
+      - Auto (ex CN&HK)
+      - 🇭🇰 Hong Kong
+      - 🇯🇵 Japan
+      - 🇺🇸 United States
+      - 🇸🇬 Singapore
+      - 🇹🇼 Taiwan
+      - 🇰🇷 South Korea
+      - 🇦🇺 Australia
+      - 🇮🇩 Indonesia
+      - 🇮🇳 India
+      - 🇨🇦 Canada
+      - 🇩🇪 Germany
+      - 🇬🇧 United Kingdom
+      - 🇫🇷 France
+      - 🇳🇱 Netherlands
+      - 🇪🇸 Spain
+      - 🇷🇺 Russia
+      - 🇺🇦 Ukraine
+      - 🇹🇷 Turkey
+      - 🇳🇴 Norway
+      - 🇨🇭 Switzerland
+      - 🇸🇪 Sweden
+      - 🇮🇪 Ireland
+      - 🇵🇭 Philippines
+      - 🇻🇳 Vietnam
+      - 🇹🇭 Thailand
+      - 🇲🇾 Malaysia
+      - Low Rate
+      - High Rate
+      - Residential
+      - Other
+  - url: https://www.apple.com/library/test/success.html
+    type: select
+    name: Emby
+    proxies:
+      - Proxy
+      - Manual
+      - Auto (ex CN&HK)
+      - 🇭🇰 Hong Kong
+      - 🇯🇵 Japan
+      - 🇺🇸 United States
+      - 🇸🇬 Singapore
+      - 🇹🇼 Taiwan
+      - 🇰🇷 South Korea
+      - 🇦🇺 Australia
+      - 🇮🇩 Indonesia
+      - 🇮🇳 India
+      - 🇨🇦 Canada
+      - 🇩🇪 Germany
+      - 🇬🇧 United Kingdom
+      - 🇫🇷 France
+      - 🇳🇱 Netherlands
+      - 🇪🇸 Spain
+      - 🇷🇺 Russia
+      - 🇺🇦 Ukraine
+      - 🇹🇷 Turkey
+      - 🇳🇴 Norway
+      - 🇨🇭 Switzerland
+      - 🇸🇪 Sweden
+      - 🇮🇪 Ireland
+      - 🇵🇭 Philippines
+      - 🇻🇳 Vietnam
+      - 🇹🇭 Thailand
+      - 🇲🇾 Malaysia
+      - Low Rate
+      - High Rate
+      - Residential
+      - Other
+      - Direct
+  - url: https://www.apple.com/library/test/success.html
+    type: select
+    name: PikPak
+    proxies:
+      - Proxy
+      - Manual
+      - Auto (ex CN&HK)
+      - 🇭🇰 Hong Kong
+      - 🇯🇵 Japan
+      - 🇺🇸 United States
+      - 🇸🇬 Singapore
+      - 🇹🇼 Taiwan
+      - 🇰🇷 South Korea
+      - 🇦🇺 Australia
+      - 🇮🇩 Indonesia
+      - 🇮🇳 India
+      - 🇨🇦 Canada
+      - 🇩🇪 Germany
+      - 🇬🇧 United Kingdom
+      - 🇫🇷 France
+      - 🇳🇱 Netherlands
+      - 🇪🇸 Spain
+      - 🇷🇺 Russia
+      - 🇺🇦 Ukraine
+      - 🇹🇷 Turkey
+      - 🇳🇴 Norway
+      - 🇨🇭 Switzerland
+      - 🇸🇪 Sweden
+      - 🇮🇪 Ireland
+      - 🇵🇭 Philippines
+      - 🇻🇳 Vietnam
+      - 🇹🇭 Thailand
+      - 🇲🇾 Malaysia
+      - Low Rate
+      - High Rate
+      - Residential
+      - Other
+      - Direct
+  - url: https://www.apple.com/library/test/success.html
+    type: select
+    name: PikPak Bulk
+    proxies:
+      - Direct
+      - Proxy
+      - Manual
+      - Auto (ex CN&HK)
+      - 🇭🇰 Hong Kong
+      - 🇯🇵 Japan
+      - 🇺🇸 United States
+      - 🇸🇬 Singapore
+      - 🇹🇼 Taiwan
+      - 🇰🇷 South Korea
+      - 🇦🇺 Australia
+      - 🇮🇩 Indonesia
+      - 🇮🇳 India
+      - 🇨🇦 Canada
+      - 🇩🇪 Germany
+      - 🇬🇧 United Kingdom
+      - 🇫🇷 France
+      - 🇳🇱 Netherlands
+      - 🇪🇸 Spain
+      - 🇷🇺 Russia
+      - 🇺🇦 Ukraine
+      - 🇹🇷 Turkey
+      - 🇳🇴 Norway
+      - 🇨🇭 Switzerland
+      - 🇸🇪 Sweden
+      - 🇮🇪 Ireland
+      - 🇵🇭 Philippines
+      - 🇻🇳 Vietnam
+      - 🇹🇭 Thailand
+      - 🇲🇾 Malaysia
+      - Low Rate
+      - High Rate
+      - Residential
+      - Other
+  - url: https://www.apple.com/library/test/success.html
+    type: select
+    name: BT/PT
+    proxies:
+      - Proxy
+      - Manual
+      - Auto (ex CN&HK)
+      - 🇭🇰 Hong Kong
+      - 🇯🇵 Japan
+      - 🇺🇸 United States
+      - 🇸🇬 Singapore
+      - 🇹🇼 Taiwan
+      - 🇰🇷 South Korea
+      - 🇦🇺 Australia
+      - 🇮🇩 Indonesia
+      - 🇮🇳 India
+      - 🇨🇦 Canada
+      - 🇩🇪 Germany
+      - 🇬🇧 United Kingdom
+      - 🇫🇷 France
+      - 🇳🇱 Netherlands
+      - 🇪🇸 Spain
+      - 🇷🇺 Russia
+      - 🇺🇦 Ukraine
+      - 🇹🇷 Turkey
+      - 🇳🇴 Norway
+      - 🇨🇭 Switzerland
+      - 🇸🇪 Sweden
+      - 🇮🇪 Ireland
+      - 🇵🇭 Philippines
+      - 🇻🇳 Vietnam
+      - 🇹🇭 Thailand
+      - 🇲🇾 Malaysia
+      - Low Rate
+      - High Rate
+      - Residential
+      - Other
+      - Direct
+  - url: https://www.apple.com/library/test/success.html
+    type: select
+    name: Spotify
+    proxies:
+      - Proxy
+      - Manual
+      - Auto (ex CN&HK)
+      - 🇭🇰 Hong Kong
+      - 🇯🇵 Japan
+      - 🇺🇸 United States
+      - 🇸🇬 Singapore
+      - 🇹🇼 Taiwan
+      - 🇰🇷 South Korea
+      - 🇦🇺 Australia
+      - 🇮🇩 Indonesia
+      - 🇮🇳 India
+      - 🇨🇦 Canada
+      - 🇩🇪 Germany
+      - 🇬🇧 United Kingdom
+      - 🇫🇷 France
+      - 🇳🇱 Netherlands
+      - 🇪🇸 Spain
+      - 🇷🇺 Russia
+      - 🇺🇦 Ukraine
+      - 🇹🇷 Turkey
+      - 🇳🇴 Norway
+      - 🇨🇭 Switzerland
+      - 🇸🇪 Sweden
+      - 🇮🇪 Ireland
+      - 🇵🇭 Philippines
+      - 🇻🇳 Vietnam
+      - 🇹🇭 Thailand
+      - 🇲🇾 Malaysia
+      - Low Rate
+      - High Rate
+      - Residential
+      - Other
+      - Direct
+  - url: https://www.apple.com/library/test/success.html
+    type: select
+    name: Crypto
+    proxies:
+      - 🇯🇵 Japan
+      - Proxy
+      - Manual
+      - Auto (ex CN&HK)
+      - 🇭🇰 Hong Kong
+      - 🇺🇸 United States
+      - 🇸🇬 Singapore
+      - 🇹🇼 Taiwan
+      - 🇰🇷 South Korea
+      - 🇦🇺 Australia
+      - 🇮🇩 Indonesia
+      - 🇮🇳 India
+      - 🇨🇦 Canada
+      - 🇩🇪 Germany
+      - 🇬🇧 United Kingdom
+      - 🇫🇷 France
+      - 🇳🇱 Netherlands
+      - 🇪🇸 Spain
+      - 🇷🇺 Russia
+      - 🇺🇦 Ukraine
+      - 🇹🇷 Turkey
+      - 🇳🇴 Norway
+      - 🇨🇭 Switzerland
+      - 🇸🇪 Sweden
+      - 🇮🇪 Ireland
+      - 🇵🇭 Philippines
+      - 🇻🇳 Vietnam
+      - 🇹🇭 Thailand
+      - 🇲🇾 Malaysia
+      - Low Rate
+      - High Rate
+      - Residential
+      - Other
+  - url: https://www.apple.com/library/test/success.html
+    type: select
+    name: PayPal
+    proxies:
+      - 🇺🇸 United States
+      - Proxy
+      - Manual
+      - Auto (ex CN&HK)
+      - 🇭🇰 Hong Kong
+      - 🇯🇵 Japan
+      - 🇸🇬 Singapore
+      - 🇹🇼 Taiwan
+      - 🇰🇷 South Korea
+      - 🇦🇺 Australia
+      - 🇮🇩 Indonesia
+      - 🇮🇳 India
+      - 🇨🇦 Canada
+      - 🇩🇪 Germany
+      - 🇬🇧 United Kingdom
+      - 🇫🇷 France
+      - 🇳🇱 Netherlands
+      - 🇪🇸 Spain
+      - 🇷🇺 Russia
+      - 🇺🇦 Ukraine
+      - 🇹🇷 Turkey
+      - 🇳🇴 Norway
+      - 🇨🇭 Switzerland
+      - 🇸🇪 Sweden
+      - 🇮🇪 Ireland
+      - 🇵🇭 Philippines
+      - 🇻🇳 Vietnam
+      - 🇹🇭 Thailand
+      - 🇲🇾 Malaysia
+      - Low Rate
+      - High Rate
+      - Residential
+      - Other
+  - url: https://www.apple.com/library/test/success.html
+    type: select
+    name: Patreon
+    proxies:
+      - 🇭🇰 Hong Kong
+      - Proxy
+      - Manual
+      - Auto (ex CN&HK)
+      - 🇯🇵 Japan
+      - 🇺🇸 United States
+      - 🇸🇬 Singapore
+      - 🇹🇼 Taiwan
+      - 🇰🇷 South Korea
+      - 🇦🇺 Australia
+      - 🇮🇩 Indonesia
+      - 🇮🇳 India
+      - 🇨🇦 Canada
+      - 🇩🇪 Germany
+      - 🇬🇧 United Kingdom
+      - 🇫🇷 France
+      - 🇳🇱 Netherlands
+      - 🇪🇸 Spain
+      - 🇷🇺 Russia
+      - 🇺🇦 Ukraine
+      - 🇹🇷 Turkey
+      - 🇳🇴 Norway
+      - 🇨🇭 Switzerland
+      - 🇸🇪 Sweden
+      - 🇮🇪 Ireland
+      - 🇵🇭 Philippines
+      - 🇻🇳 Vietnam
+      - 🇹🇭 Thailand
+      - 🇲🇾 Malaysia
+      - Low Rate
+      - High Rate
+      - Residential
+      - Other
+  - url: https://www.apple.com/library/test/success.html
+    type: select
+    name: EHentai
+    proxies:
+      - 🇺🇸 United States
+      - Proxy
+      - Manual
+      - Auto (ex CN&HK)
+      - 🇭🇰 Hong Kong
+      - 🇯🇵 Japan
+      - 🇸🇬 Singapore
+      - 🇹🇼 Taiwan
+      - 🇰🇷 South Korea
+      - 🇦🇺 Australia
+      - 🇮🇩 Indonesia
+      - 🇮🇳 India
+      - 🇨🇦 Canada
+      - 🇩🇪 Germany
+      - 🇬🇧 United Kingdom
+      - 🇫🇷 France
+      - 🇳🇱 Netherlands
+      - 🇪🇸 Spain
+      - 🇷🇺 Russia
+      - 🇺🇦 Ukraine
+      - 🇹🇷 Turkey
+      - 🇳🇴 Norway
+      - 🇨🇭 Switzerland
+      - 🇸🇪 Sweden
+      - 🇮🇪 Ireland
+      - 🇵🇭 Philippines
+      - 🇻🇳 Vietnam
+      - 🇹🇭 Thailand
+      - 🇲🇾 Malaysia
+      - Low Rate
+      - High Rate
+      - Residential
+      - Other
+      - Direct
+  - url: https://www.apple.com/library/test/success.html
+    type: select
+    name: AdBlock
+    proxies:
+      - REJECT
+      - REJECT-DROP
+      - PASS
+  - url: https://www.apple.com/library/test/success.html
+    type: select
+    name: Final
+    proxies:
+      - Proxy
+      - Direct
+      - 🇭🇰 Hong Kong
+      - 🇯🇵 Japan
+      - 🇺🇸 United States
+      - 🇸🇬 Singapore
+      - 🇹🇼 Taiwan
+      - 🇰🇷 South Korea
+      - 🇦🇺 Australia
+      - 🇮🇩 Indonesia
+      - 🇮🇳 India
+      - 🇨🇦 Canada
+      - 🇩🇪 Germany
+      - 🇬🇧 United Kingdom
+      - 🇫🇷 France
+      - 🇳🇱 Netherlands
+      - 🇪🇸 Spain
+      - 🇷🇺 Russia
+      - 🇺🇦 Ukraine
+      - 🇹🇷 Turkey
+      - 🇳🇴 Norway
+      - 🇨🇭 Switzerland
+      - 🇸🇪 Sweden
+      - 🇮🇪 Ireland
+      - 🇵🇭 Philippines
+      - 🇻🇳 Vietnam
+      - 🇹🇭 Thailand
+      - 🇲🇾 Malaysia
+      - Low Rate
+      - High Rate
+      - Residential
+      - Other
+  - url: https://www.apple.com/library/test/success.html
+    type: select
+    name: Direct
+    proxies:
+      - DIRECT
+    hidden: false
+  - url: https://www.apple.com/library/test/success.html
+    type: select
+    name: 🇭🇰 Hong Kong
+    proxies:
+      - 🇭🇰 Hong Kong-Auto
+    hidden: false
+    include-all: true
+    filter: (?i)🇭🇰|香港|\b(H​*K|H​*K​*G)\b|hong\s*kong
+    exclude-filter: (?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z]+(\/\S*)?))
+  - url: https://www.apple.com/library/test/success.html
+    type: url-test
+    interval: 600
+    lazy: true
+    tolerance: 50
+    hidden: true
+    name: 🇭🇰 Hong Kong-Auto
+    include-all: true
+    filter: (?i)🇭🇰|香港|\b(H​*K|H​*K​*G)\b|hong\s*kong
+    exclude-filter: (?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z]+(\/\S*)?))
+  - url: https://www.apple.com/library/test/success.html
+    type: select
+    name: 🇯🇵 Japan
+    proxies:
+      - 🇯🇵 Japan-Auto
+    hidden: false
+    include-all: true
+    filter: (?i)🇯🇵|日本|东京|大阪|京都|\b(J​*P|J​*P​*N)\b|japan
+    exclude-filter: (?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z]+(\/\S*)?))
+  - url: https://www.apple.com/library/test/success.html
+    type: url-test
+    interval: 600
+    lazy: true
+    tolerance: 50
+    hidden: true
+    name: 🇯🇵 Japan-Auto
+    include-all: true
+    filter: (?i)🇯🇵|日本|东京|大阪|京都|\b(J​*P|J​*P​*N)\b|japan
+    exclude-filter: (?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z]+(\/\S*)?))
+  - url: https://www.apple.com/library/test/success.html
+    type: select
+    name: 🇺🇸 United States
+    proxies:
+      - 🇺🇸 United States-Auto
+    hidden: false
+    include-all: true
+    filter: (?i)🇺🇸|美国|纽约|洛杉矶|旧金山|芝加哥|休斯顿|迈阿密|西雅图|波士顿|华盛顿|拉斯维加斯|圣何塞|\b(U​*S|U​*S​*A)\b|america|united\s*states
+    exclude-filter: (?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z]+(\/\S*)?))
+  - url: https://www.apple.com/library/test/success.html
+    type: url-test
+    interval: 600
+    lazy: true
+    tolerance: 50
+    hidden: true
+    name: 🇺🇸 United States-Auto
+    include-all: true
+    filter: (?i)🇺🇸|美国|纽约|洛杉矶|旧金山|芝加哥|休斯顿|迈阿密|西雅图|波士顿|华盛顿|拉斯维加斯|圣何塞|\b(U​*S|U​*S​*A)\b|america|united\s*states
+    exclude-filter: (?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z]+(\/\S*)?))
+  - url: https://www.apple.com/library/test/success.html
+    type: select
+    name: 🇸🇬 Singapore
+    proxies:
+      - 🇸🇬 Singapore-Auto
+    hidden: false
+    include-all: true
+    filter: (?i)🇸🇬|新加坡|狮城|\b(S​*G|S​*G​*P)\b|singapore
+    exclude-filter: (?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z]+(\/\S*)?))
+  - url: https://www.apple.com/library/test/success.html
+    type: url-test
+    interval: 600
+    lazy: true
+    tolerance: 50
+    hidden: true
+    name: 🇸🇬 Singapore-Auto
+    include-all: true
+    filter: (?i)🇸🇬|新加坡|狮城|\b(S​*G|S​*G​*P)\b|singapore
+    exclude-filter: (?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z]+(\/\S*)?))
+  - url: https://www.apple.com/library/test/success.html
+    type: select
+    name: 🇹🇼 Taiwan
+    proxies:
+      - 🇹🇼 Taiwan-Auto
+    hidden: false
+    include-all: true
+    filter: (?i)🇹🇼|台湾|台北|高雄|\b(T​*W|T​*W​*N)\b|taiwan
+    exclude-filter: (?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z]+(\/\S*)?))
+  - url: https://www.apple.com/library/test/success.html
+    type: url-test
+    interval: 600
+    lazy: true
+    tolerance: 50
+    hidden: true
+    name: 🇹🇼 Taiwan-Auto
+    include-all: true
+    filter: (?i)🇹🇼|台湾|台北|高雄|\b(T​*W|T​*W​*N)\b|taiwan
+    exclude-filter: (?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z]+(\/\S*)?))
+  - url: https://www.apple.com/library/test/success.html
+    type: select
+    name: 🇰🇷 South Korea
+    proxies:
+      - 🇰🇷 South Korea-Auto
+    hidden: false
+    include-all: true
+    filter: (?i)🇰🇷|韩国|首尔|釜山|\b(K​*R|K​*O​*R)\b|south\s*korea|korea
+    exclude-filter: (?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z]+(\/\S*)?))
+  - url: https://www.apple.com/library/test/success.html
+    type: url-test
+    interval: 600
+    lazy: true
+    tolerance: 50
+    hidden: true
+    name: 🇰🇷 South Korea-Auto
+    include-all: true
+    filter: (?i)🇰🇷|韩国|首尔|釜山|\b(K​*R|K​*O​*R)\b|south\s*korea|korea
+    exclude-filter: (?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z]+(\/\S*)?))
+  - url: https://www.apple.com/library/test/success.html
+    type: select
+    name: 🇦🇺 Australia
+    proxies:
+      - 🇦🇺 Australia-Auto
+    hidden: false
+    include-all: true
+    filter: (?i)🇦🇺|澳大利亚|澳洲|悉尼|墨尔本|珀斯|\b(A​*U|A​*U​*S)\b|australia
+    exclude-filter: (?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z]+(\/\S*)?))
+  - url: https://www.apple.com/library/test/success.html
+    type: url-test
+    interval: 600
+    lazy: true
+    tolerance: 50
+    hidden: true
+    name: 🇦🇺 Australia-Auto
+    include-all: true
+    filter: (?i)🇦🇺|澳大利亚|澳洲|悉尼|墨尔本|珀斯|\b(A​*U|A​*U​*S)\b|australia
+    exclude-filter: (?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z]+(\/\S*)?))
+  - url: https://www.apple.com/library/test/success.html
+    type: select
+    name: 🇮🇩 Indonesia
+    proxies:
+      - 🇮🇩 Indonesia-Auto
+    hidden: false
+    include-all: true
+    filter: (?i)🇮🇩|印度尼西亚|印尼|雅加达|\b(I​*D​*N)\b|indonesia|(?-i:\b(I​*D)\b)
+    exclude-filter: (?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z]+(\/\S*)?))
+  - url: https://www.apple.com/library/test/success.html
+    type: url-test
+    interval: 600
+    lazy: true
+    tolerance: 50
+    hidden: true
+    name: 🇮🇩 Indonesia-Auto
+    include-all: true
+    filter: (?i)🇮🇩|印度尼西亚|印尼|雅加达|\b(I​*D​*N)\b|indonesia|(?-i:\b(I​*D)\b)
+    exclude-filter: (?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z]+(\/\S*)?))
+  - url: https://www.apple.com/library/test/success.html
+    type: select
+    name: 🇮🇳 India
+    proxies:
+      - 🇮🇳 India-Auto
+    hidden: false
+    include-all: true
+    filter: (?i)🇮🇳|印度($|[^尼])|孟买|新德里|\b(I​*N​*D)\b|india|(?-i:\b(I​*N)\b)
+    exclude-filter: (?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z]+(\/\S*)?))
+  - url: https://www.apple.com/library/test/success.html
+    type: url-test
+    interval: 600
+    lazy: true
+    tolerance: 50
+    hidden: true
+    name: 🇮🇳 India-Auto
+    include-all: true
+    filter: (?i)🇮🇳|印度($|[^尼])|孟买|新德里|\b(I​*N​*D)\b|india|(?-i:\b(I​*N)\b)
+    exclude-filter: (?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z]+(\/\S*)?))
+  - url: https://www.apple.com/library/test/success.html
+    type: select
+    name: 🇨🇦 Canada
+    proxies:
+      - 🇨🇦 Canada-Auto
+    hidden: false
+    include-all: true
+    filter: (?i)🇨🇦|加拿大|多伦多|温哥华|蒙特利尔|\b(C​*A|C​*A​*N)\b|canada
+    exclude-filter: (?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z]+(\/\S*)?))
+  - url: https://www.apple.com/library/test/success.html
+    type: url-test
+    interval: 600
+    lazy: true
+    tolerance: 50
+    hidden: true
+    name: 🇨🇦 Canada-Auto
+    include-all: true
+    filter: (?i)🇨🇦|加拿大|多伦多|温哥华|蒙特利尔|\b(C​*A|C​*A​*N)\b|canada
+    exclude-filter: (?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z]+(\/\S*)?))
+  - url: https://www.apple.com/library/test/success.html
+    type: select
+    name: 🇩🇪 Germany
+    proxies:
+      - 🇩🇪 Germany-Auto
+    hidden: false
+    include-all: true
+    filter: (?i)🇩🇪|德国|法兰克福|柏林|\b(D​*E|D​*E​*U)\b|germany
+    exclude-filter: (?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z]+(\/\S*)?))
+  - url: https://www.apple.com/library/test/success.html
+    type: url-test
+    interval: 600
+    lazy: true
+    tolerance: 50
+    hidden: true
+    name: 🇩🇪 Germany-Auto
+    include-all: true
+    filter: (?i)🇩🇪|德国|法兰克福|柏林|\b(D​*E|D​*E​*U)\b|germany
+    exclude-filter: (?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z]+(\/\S*)?))
+  - url: https://www.apple.com/library/test/success.html
+    type: select
+    name: 🇬🇧 United Kingdom
+    proxies:
+      - 🇬🇧 United Kingdom-Auto
+    hidden: false
+    include-all: true
+    filter: (?i)🇬🇧|英国|伦敦|曼彻斯特|\b(U​*K|G​*B|G​*B​*R)\b|united\s*kingdom|britain|england
+    exclude-filter: (?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z]+(\/\S*)?))
+  - url: https://www.apple.com/library/test/success.html
+    type: url-test
+    interval: 600
+    lazy: true
+    tolerance: 50
+    hidden: true
+    name: 🇬🇧 United Kingdom-Auto
+    include-all: true
+    filter: (?i)🇬🇧|英国|伦敦|曼彻斯特|\b(U​*K|G​*B|G​*B​*R)\b|united\s*kingdom|britain|england
+    exclude-filter: (?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z]+(\/\S*)?))
+  - url: https://www.apple.com/library/test/success.html
+    type: select
+    name: 🇫🇷 France
+    proxies:
+      - 🇫🇷 France-Auto
+    hidden: false
+    include-all: true
+    filter: (?i)🇫🇷|法国|巴黎|\b(F​*R|F​*R​*A)\b|france
+    exclude-filter: (?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z]+(\/\S*)?))
+  - url: https://www.apple.com/library/test/success.html
+    type: url-test
+    interval: 600
+    lazy: true
+    tolerance: 50
+    hidden: true
+    name: 🇫🇷 France-Auto
+    include-all: true
+    filter: (?i)🇫🇷|法国|巴黎|\b(F​*R|F​*R​*A)\b|france
+    exclude-filter: (?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z]+(\/\S*)?))
+  - url: https://www.apple.com/library/test/success.html
+    type: select
+    name: 🇳🇱 Netherlands
+    proxies:
+      - 🇳🇱 Netherlands-Auto
+    hidden: false
+    include-all: true
+    filter: (?i)🇳🇱|荷兰|阿姆斯特丹|\b(N​*L|N​*L​*D)\b|netherlands|holland
+    exclude-filter: (?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z]+(\/\S*)?))
+  - url: https://www.apple.com/library/test/success.html
+    type: url-test
+    interval: 600
+    lazy: true
+    tolerance: 50
+    hidden: true
+    name: 🇳🇱 Netherlands-Auto
+    include-all: true
+    filter: (?i)🇳🇱|荷兰|阿姆斯特丹|\b(N​*L|N​*L​*D)\b|netherlands|holland
+    exclude-filter: (?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z]+(\/\S*)?))
+  - url: https://www.apple.com/library/test/success.html
+    type: select
+    name: 🇪🇸 Spain
+    proxies:
+      - 🇪🇸 Spain-Auto
+    hidden: false
+    include-all: true
+    filter: (?i)🇪🇸|西班牙|马德里|\b(E​*S|E​*S​*P)\b|spain
+    exclude-filter: (?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z]+(\/\S*)?))
+  - url: https://www.apple.com/library/test/success.html
+    type: url-test
+    interval: 600
+    lazy: true
+    tolerance: 50
+    hidden: true
+    name: 🇪🇸 Spain-Auto
+    include-all: true
+    filter: (?i)🇪🇸|西班牙|马德里|\b(E​*S|E​*S​*P)\b|spain
+    exclude-filter: (?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z]+(\/\S*)?))
+  - url: https://www.apple.com/library/test/success.html
+    type: select
+    name: 🇷🇺 Russia
+    proxies:
+      - 🇷🇺 Russia-Auto
+    hidden: false
+    include-all: true
+    filter: (?i)🇷🇺|俄罗斯|莫斯科|\b(R​*U|R​*U​*S)\b|russia
+    exclude-filter: (?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z]+(\/\S*)?))
+  - url: https://www.apple.com/library/test/success.html
+    type: url-test
+    interval: 600
+    lazy: true
+    tolerance: 50
+    hidden: true
+    name: 🇷🇺 Russia-Auto
+    include-all: true
+    filter: (?i)🇷🇺|俄罗斯|莫斯科|\b(R​*U|R​*U​*S)\b|russia
+    exclude-filter: (?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z]+(\/\S*)?))
+  - url: https://www.apple.com/library/test/success.html
+    type: select
+    name: 🇺🇦 Ukraine
+    proxies:
+      - 🇺🇦 Ukraine-Auto
+    hidden: false
+    include-all: true
+    filter: (?i)🇺🇦|乌克兰|基辅|\b(U​*A|U​*K​*R)\b|ukraine
+    exclude-filter: (?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z]+(\/\S*)?))
+  - url: https://www.apple.com/library/test/success.html
+    type: url-test
+    interval: 600
+    lazy: true
+    tolerance: 50
+    hidden: true
+    name: 🇺🇦 Ukraine-Auto
+    include-all: true
+    filter: (?i)🇺🇦|乌克兰|基辅|\b(U​*A|U​*K​*R)\b|ukraine
+    exclude-filter: (?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z]+(\/\S*)?))
+  - url: https://www.apple.com/library/test/success.html
+    type: select
+    name: 🇹🇷 Turkey
+    proxies:
+      - 🇹🇷 Turkey-Auto
+    hidden: false
+    include-all: true
+    filter: (?i)🇹🇷|土耳其|伊斯坦布尔|\b(T​*R|T​*U​*R)\b|turkey|türkiye
+    exclude-filter: (?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z]+(\/\S*)?))
+  - url: https://www.apple.com/library/test/success.html
+    type: url-test
+    interval: 600
+    lazy: true
+    tolerance: 50
+    hidden: true
+    name: 🇹🇷 Turkey-Auto
+    include-all: true
+    filter: (?i)🇹🇷|土耳其|伊斯坦布尔|\b(T​*R|T​*U​*R)\b|turkey|türkiye
+    exclude-filter: (?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z]+(\/\S*)?))
+  - url: https://www.apple.com/library/test/success.html
+    type: select
+    name: 🇳🇴 Norway
+    proxies:
+      - 🇳🇴 Norway-Auto
+    hidden: false
+    include-all: true
+    filter: (?i)🇳🇴|挪威|奥斯陆|\b(N​*O​*R)\b|norway|(?-i:\b(N​*O)\b)
+    exclude-filter: (?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z]+(\/\S*)?))
+  - url: https://www.apple.com/library/test/success.html
+    type: url-test
+    interval: 600
+    lazy: true
+    tolerance: 50
+    hidden: true
+    name: 🇳🇴 Norway-Auto
+    include-all: true
+    filter: (?i)🇳🇴|挪威|奥斯陆|\b(N​*O​*R)\b|norway|(?-i:\b(N​*O)\b)
+    exclude-filter: (?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z]+(\/\S*)?))
+  - url: https://www.apple.com/library/test/success.html
+    type: select
+    name: 🇨🇭 Switzerland
+    proxies:
+      - 🇨🇭 Switzerland-Auto
+    hidden: false
+    include-all: true
+    filter: (?i)🇨🇭|瑞士|苏黎世|\b(C​*H|C​*H​*E)\b|switzerland|swiss
+    exclude-filter: (?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z]+(\/\S*)?))
+  - url: https://www.apple.com/library/test/success.html
+    type: url-test
+    interval: 600
+    lazy: true
+    tolerance: 50
+    hidden: true
+    name: 🇨🇭 Switzerland-Auto
+    include-all: true
+    filter: (?i)🇨🇭|瑞士|苏黎世|\b(C​*H|C​*H​*E)\b|switzerland|swiss
+    exclude-filter: (?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z]+(\/\S*)?))
+  - url: https://www.apple.com/library/test/success.html
+    type: select
+    name: 🇸🇪 Sweden
+    proxies:
+      - 🇸🇪 Sweden-Auto
+    hidden: false
+    include-all: true
+    filter: (?i)🇸🇪|瑞典|斯德哥尔摩|\b(S​*E|S​*W​*E)\b|sweden
+    exclude-filter: (?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z]+(\/\S*)?))
+  - url: https://www.apple.com/library/test/success.html
+    type: url-test
+    interval: 600
+    lazy: true
+    tolerance: 50
+    hidden: true
+    name: 🇸🇪 Sweden-Auto
+    include-all: true
+    filter: (?i)🇸🇪|瑞典|斯德哥尔摩|\b(S​*E|S​*W​*E)\b|sweden
+    exclude-filter: (?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z]+(\/\S*)?))
+  - url: https://www.apple.com/library/test/success.html
+    type: select
+    name: 🇮🇪 Ireland
+    proxies:
+      - 🇮🇪 Ireland-Auto
+    hidden: false
+    include-all: true
+    filter: (?i)🇮🇪|爱尔兰|都柏林|\b(I​*E|I​*R​*L)\b|ireland
+    exclude-filter: (?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z]+(\/\S*)?))
+  - url: https://www.apple.com/library/test/success.html
+    type: url-test
+    interval: 600
+    lazy: true
+    tolerance: 50
+    hidden: true
+    name: 🇮🇪 Ireland-Auto
+    include-all: true
+    filter: (?i)🇮🇪|爱尔兰|都柏林|\b(I​*E|I​*R​*L)\b|ireland
+    exclude-filter: (?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z]+(\/\S*)?))
+  - url: https://www.apple.com/library/test/success.html
+    type: select
+    name: 🇵🇭 Philippines
+    proxies:
+      - 🇵🇭 Philippines-Auto
+    hidden: false
+    include-all: true
+    filter: (?i)🇵🇭|菲律宾|马尼拉|\b(P​*H|P​*H​*L)\b|philippines
+    exclude-filter: (?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z]+(\/\S*)?))
+  - url: https://www.apple.com/library/test/success.html
+    type: url-test
+    interval: 600
+    lazy: true
+    tolerance: 50
+    hidden: true
+    name: 🇵🇭 Philippines-Auto
+    include-all: true
+    filter: (?i)🇵🇭|菲律宾|马尼拉|\b(P​*H|P​*H​*L)\b|philippines
+    exclude-filter: (?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z]+(\/\S*)?))
+  - url: https://www.apple.com/library/test/success.html
+    type: select
+    name: 🇻🇳 Vietnam
+    proxies:
+      - 🇻🇳 Vietnam-Auto
+    hidden: false
+    include-all: true
+    filter: (?i)🇻🇳|越南|河内|胡志明|\b(V​*N|V​*N​*M)\b|vietnam
+    exclude-filter: (?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z]+(\/\S*)?))
+  - url: https://www.apple.com/library/test/success.html
+    type: url-test
+    interval: 600
+    lazy: true
+    tolerance: 50
+    hidden: true
+    name: 🇻🇳 Vietnam-Auto
+    include-all: true
+    filter: (?i)🇻🇳|越南|河内|胡志明|\b(V​*N|V​*N​*M)\b|vietnam
+    exclude-filter: (?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z]+(\/\S*)?))
+  - url: https://www.apple.com/library/test/success.html
+    type: select
+    name: 🇹🇭 Thailand
+    proxies:
+      - 🇹🇭 Thailand-Auto
+    hidden: false
+    include-all: true
+    filter: (?i)🇹🇭|泰国|曼谷|\b(T​*H|T​*H​*A)\b|thailand
+    exclude-filter: (?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z]+(\/\S*)?))
+  - url: https://www.apple.com/library/test/success.html
+    type: url-test
+    interval: 600
+    lazy: true
+    tolerance: 50
+    hidden: true
+    name: 🇹🇭 Thailand-Auto
+    include-all: true
+    filter: (?i)🇹🇭|泰国|曼谷|\b(T​*H|T​*H​*A)\b|thailand
+    exclude-filter: (?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z]+(\/\S*)?))
+  - url: https://www.apple.com/library/test/success.html
+    type: select
+    name: 🇲🇾 Malaysia
+    proxies:
+      - 🇲🇾 Malaysia-Auto
+    hidden: false
+    include-all: true
+    filter: (?i)🇲🇾|马来西亚|吉隆坡|\b(M​*Y|M​*Y​*S)\b|malaysia
+    exclude-filter: (?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z]+(\/\S*)?))
+  - url: https://www.apple.com/library/test/success.html
+    type: url-test
+    interval: 600
+    lazy: true
+    tolerance: 50
+    hidden: true
+    name: 🇲🇾 Malaysia-Auto
+    include-all: true
+    filter: (?i)🇲🇾|马来西亚|吉隆坡|\b(M​*Y|M​*Y​*S)\b|malaysia
+    exclude-filter: (?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z]+(\/\S*)?))
+  - url: https://www.apple.com/library/test/success.html
+    type: select
+    name: Low Rate
+    proxies:
+      - Low Rate-Auto
+    hidden: false
+    include-all: true
+    filter: (?i)(^|[^A-Za-z0-9.])([*×✕✖⨯⨉xX] *(0(\.[0-5][0-9]*)?|\.[0-5][0-9]*)|(0(\.[0-5][0-9]*)?|\.[0-5][0-9]*)
+      *(倍(率)?|[*×✕✖⨯⨉xX]))($|[^A-Za-z0-9.])|低倍|免费|\bfree\b
+    exclude-filter: (?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z]+(\/\S*)?)|群|返利|循环|官网|客服|网站|网址|获取|订阅|流量|到期|机场|下次|版本|官址|过期|已用|联系|邮箱|工单|贩卖|通知|倒卖|防止|国内|地址|频道|电报|无法|说明|提示|访问|支持|教程|关注|更新|作者|加入|超时|收藏|优惠|福利|邀请|好友|失联|选择|剩余|公益|发布|DIZTNA|通路|登录|禁止|定时|渠道|牢记|永久|余额|阁下|本站|刷新|导航|建议|重置|以下|过滤|⚠️|@|t\.me\/\+|\bexpire\b|\bhttps?:\/\/|\.com|\btraffic\b)
+  - url: https://www.apple.com/library/test/success.html
+    type: url-test
+    interval: 600
+    lazy: true
+    tolerance: 50
+    hidden: true
+    name: Low Rate-Auto
+    include-all: true
+    filter: (?i)(^|[^A-Za-z0-9.])([*×✕✖⨯⨉xX] *(0(\.[0-5][0-9]*)?|\.[0-5][0-9]*)|(0(\.[0-5][0-9]*)?|\.[0-5][0-9]*)
+      *(倍(率)?|[*×✕✖⨯⨉xX]))($|[^A-Za-z0-9.])|低倍|免费|\bfree\b
+    exclude-filter: (?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z]+(\/\S*)?)|群|返利|循环|官网|客服|网站|网址|获取|订阅|流量|到期|机场|下次|版本|官址|过期|已用|联系|邮箱|工单|贩卖|通知|倒卖|防止|国内|地址|频道|电报|无法|说明|提示|访问|支持|教程|关注|更新|作者|加入|超时|收藏|优惠|福利|邀请|好友|失联|选择|剩余|公益|发布|DIZTNA|通路|登录|禁止|定时|渠道|牢记|永久|余额|阁下|本站|刷新|导航|建议|重置|以下|过滤|⚠️|@|t\.me\/\+|\bexpire\b|\bhttps?:\/\/|\.com|\btraffic\b)
+  - url: https://www.apple.com/library/test/success.html
+    type: select
+    name: High Rate
+    proxies:
+      - High Rate-Auto
+    hidden: false
+    include-all: true
+    filter: (?i)(^|[^A-Za-z0-9.])([*×✕✖⨯⨉xX]
+      *(([2-9][0-9]*|[1-9][0-9]+)(\.[0-9]+)?|1\.[0-9]*[1-9][0-9]*)|(([2-9][0-9]*|[1-9][0-9]+)(\.[0-9]+)?|1\.[0-9]*[1-9][0-9]*)
+      *(倍(率)?|[*×✕✖⨯⨉xX]))($|[^A-Za-z0-9.])
+    exclude-filter: (?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z]+(\/\S*)?)|群|返利|循环|官网|客服|网站|网址|获取|订阅|流量|到期|机场|下次|版本|官址|过期|已用|联系|邮箱|工单|贩卖|通知|倒卖|防止|国内|地址|频道|电报|无法|说明|提示|访问|支持|教程|关注|更新|作者|加入|超时|收藏|优惠|福利|邀请|好友|失联|选择|剩余|公益|发布|DIZTNA|通路|登录|禁止|定时|渠道|牢记|永久|余额|阁下|本站|刷新|导航|建议|重置|以下|过滤|⚠️|@|t\.me\/\+|\bexpire\b|\bhttps?:\/\/|\.com|\btraffic\b)
+  - url: https://www.apple.com/library/test/success.html
+    type: url-test
+    interval: 600
+    lazy: true
+    tolerance: 50
+    hidden: true
+    name: High Rate-Auto
+    include-all: true
+    filter: (?i)(^|[^A-Za-z0-9.])([*×✕✖⨯⨉xX]
+      *(([2-9][0-9]*|[1-9][0-9]+)(\.[0-9]+)?|1\.[0-9]*[1-9][0-9]*)|(([2-9][0-9]*|[1-9][0-9]+)(\.[0-9]+)?|1\.[0-9]*[1-9][0-9]*)
+      *(倍(率)?|[*×✕✖⨯⨉xX]))($|[^A-Za-z0-9.])
+    exclude-filter: (?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z]+(\/\S*)?)|群|返利|循环|官网|客服|网站|网址|获取|订阅|流量|到期|机场|下次|版本|官址|过期|已用|联系|邮箱|工单|贩卖|通知|倒卖|防止|国内|地址|频道|电报|无法|说明|提示|访问|支持|教程|关注|更新|作者|加入|超时|收藏|优惠|福利|邀请|好友|失联|选择|剩余|公益|发布|DIZTNA|通路|登录|禁止|定时|渠道|牢记|永久|余额|阁下|本站|刷新|导航|建议|重置|以下|过滤|⚠️|@|t\.me\/\+|\bexpire\b|\bhttps?:\/\/|\.com|\btraffic\b)
+  - url: https://www.apple.com/library/test/success.html
+    type: select
+    name: Residential
+    proxies:
+      - Residential-Auto
+    hidden: false
+    include-all: true
+    filter: (?i)家宽|住宅|原生(\s*IP)?|家庭宽带|家庭网络|\bISP\b|\bRES\b|residential|home\s*broadband|native\s*IP
+    exclude-filter: (?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z]+(\/\S*)?)|群|返利|循环|官网|客服|网站|网址|获取|订阅|流量|到期|机场|下次|版本|官址|过期|已用|联系|邮箱|工单|贩卖|通知|倒卖|防止|国内|地址|频道|电报|无法|说明|提示|访问|支持|教程|关注|更新|作者|加入|超时|收藏|优惠|福利|邀请|好友|失联|选择|剩余|公益|发布|DIZTNA|通路|登录|禁止|定时|渠道|牢记|永久|余额|阁下|本站|刷新|导航|建议|重置|以下|过滤|⚠️|@|t\.me\/\+|\bexpire\b|\bhttps?:\/\/|\.com|\btraffic\b)
+  - url: https://www.apple.com/library/test/success.html
+    type: url-test
+    interval: 600
+    lazy: true
+    tolerance: 50
+    hidden: true
+    name: Residential-Auto
+    include-all: true
+    filter: (?i)家宽|住宅|原生(\s*IP)?|家庭宽带|家庭网络|\bISP\b|\bRES\b|residential|home\s*broadband|native\s*IP
+    exclude-filter: (?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z]+(\/\S*)?)|群|返利|循环|官网|客服|网站|网址|获取|订阅|流量|到期|机场|下次|版本|官址|过期|已用|联系|邮箱|工单|贩卖|通知|倒卖|防止|国内|地址|频道|电报|无法|说明|提示|访问|支持|教程|关注|更新|作者|加入|超时|收藏|优惠|福利|邀请|好友|失联|选择|剩余|公益|发布|DIZTNA|通路|登录|禁止|定时|渠道|牢记|永久|余额|阁下|本站|刷新|导航|建议|重置|以下|过滤|⚠️|@|t\.me\/\+|\bexpire\b|\bhttps?:\/\/|\.com|\btraffic\b)
+  - url: https://www.apple.com/library/test/success.html
+    type: select
+    name: Other
+    proxies:
+      - Other-Auto
+    hidden: false
+    include-all: true
+    exclude-filter: (?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z]+(\/\S*)?)|🇭🇰|香港|\b(H​*K|H​*K​*G)\b|hong\s*kong|🇯🇵|日本|东京|大阪|京都|\b(J​*P|J​*P​*N)\b|japan|🇺🇸|美国|纽约|洛杉矶|旧金山|芝加哥|休斯顿|迈阿密|西雅图|波士顿|华盛顿|拉斯维加斯|圣何塞|\b(U​*S|U​*S​*A)\b|america|united\s*states|🇸🇬|新加坡|狮城|\b(S​*G|S​*G​*P)\b|singapore|🇹🇼|台湾|台北|高雄|\b(T​*W|T​*W​*N)\b|taiwan|🇰🇷|韩国|首尔|釜山|\b(K​*R|K​*O​*R)\b|south\s*korea|korea|🇦🇺|澳大利亚|澳洲|悉尼|墨尔本|珀斯|\b(A​*U|A​*U​*S)\b|australia|🇮🇩|印度尼西亚|印尼|雅加达|\b(I​*D​*N)\b|indonesia|(?-i:\b(I​*D)\b)|🇮🇳|印度($|[^尼])|孟买|新德里|\b(I​*N​*D)\b|india|(?-i:\b(I​*N)\b)|🇨🇦|加拿大|多伦多|温哥华|蒙特利尔|\b(C​*A|C​*A​*N)\b|canada|🇩🇪|德国|法兰克福|柏林|\b(D​*E|D​*E​*U)\b|germany|🇬🇧|英国|伦敦|曼彻斯特|\b(U​*K|G​*B|G​*B​*R)\b|united\s*kingdom|britain|england|🇫🇷|法国|巴黎|\b(F​*R|F​*R​*A)\b|france|🇳🇱|荷兰|阿姆斯特丹|\b(N​*L|N​*L​*D)\b|netherlands|holland|🇪🇸|西班牙|马德里|\b(E​*S|E​*S​*P)\b|spain|🇷🇺|俄罗斯|莫斯科|\b(R​*U|R​*U​*S)\b|russia|🇺🇦|乌克兰|基辅|\b(U​*A|U​*K​*R)\b|ukraine|🇹🇷|土耳其|伊斯坦布尔|\b(T​*R|T​*U​*R)\b|turkey|türkiye|🇳🇴|挪威|奥斯陆|\b(N​*O​*R)\b|norway|(?-i:\b(N​*O)\b)|🇨🇭|瑞士|苏黎世|\b(C​*H|C​*H​*E)\b|switzerland|swiss|🇸🇪|瑞典|斯德哥尔摩|\b(S​*E|S​*W​*E)\b|sweden|🇮🇪|爱尔兰|都柏林|\b(I​*E|I​*R​*L)\b|ireland|🇵🇭|菲律宾|马尼拉|\b(P​*H|P​*H​*L)\b|philippines|🇻🇳|越南|河内|胡志明|\b(V​*N|V​*N​*M)\b|vietnam|🇹🇭|泰国|曼谷|\b(T​*H|T​*H​*A)\b|thailand|🇲🇾|马来西亚|吉隆坡|\b(M​*Y|M​*Y​*S)\b|malaysia|群|返利|循环|官网|客服|网站|网址|获取|订阅|流量|到期|机场|下次|版本|官址|过期|已用|联系|邮箱|工单|贩卖|通知|倒卖|防止|国内|地址|频道|电报|无法|说明|提示|访问|支持|教程|关注|更新|作者|加入|超时|收藏|优惠|福利|邀请|好友|失联|选择|剩余|公益|发布|DIZTNA|通路|登录|禁止|定时|渠道|牢记|永久|余额|阁下|本站|刷新|导航|建议|重置|以下|过滤|⚠️|@|t\.me\/\+|\bexpire\b|\bhttps?:\/\/|\.com|\btraffic\b)
+  - url: https://www.apple.com/library/test/success.html
+    type: url-test
+    interval: 600
+    lazy: true
+    tolerance: 50
+    hidden: true
+    name: Other-Auto
+    include-all: true
+    exclude-filter: (?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z]+(\/\S*)?)|🇭🇰|香港|\b(H​*K|H​*K​*G)\b|hong\s*kong|🇯🇵|日本|东京|大阪|京都|\b(J​*P|J​*P​*N)\b|japan|🇺🇸|美国|纽约|洛杉矶|旧金山|芝加哥|休斯顿|迈阿密|西雅图|波士顿|华盛顿|拉斯维加斯|圣何塞|\b(U​*S|U​*S​*A)\b|america|united\s*states|🇸🇬|新加坡|狮城|\b(S​*G|S​*G​*P)\b|singapore|🇹🇼|台湾|台北|高雄|\b(T​*W|T​*W​*N)\b|taiwan|🇰🇷|韩国|首尔|釜山|\b(K​*R|K​*O​*R)\b|south\s*korea|korea|🇦🇺|澳大利亚|澳洲|悉尼|墨尔本|珀斯|\b(A​*U|A​*U​*S)\b|australia|🇮🇩|印度尼西亚|印尼|雅加达|\b(I​*D​*N)\b|indonesia|(?-i:\b(I​*D)\b)|🇮🇳|印度($|[^尼])|孟买|新德里|\b(I​*N​*D)\b|india|(?-i:\b(I​*N)\b)|🇨🇦|加拿大|多伦多|温哥华|蒙特利尔|\b(C​*A|C​*A​*N)\b|canada|🇩🇪|德国|法兰克福|柏林|\b(D​*E|D​*E​*U)\b|germany|🇬🇧|英国|伦敦|曼彻斯特|\b(U​*K|G​*B|G​*B​*R)\b|united\s*kingdom|britain|england|🇫🇷|法国|巴黎|\b(F​*R|F​*R​*A)\b|france|🇳🇱|荷兰|阿姆斯特丹|\b(N​*L|N​*L​*D)\b|netherlands|holland|🇪🇸|西班牙|马德里|\b(E​*S|E​*S​*P)\b|spain|🇷🇺|俄罗斯|莫斯科|\b(R​*U|R​*U​*S)\b|russia|🇺🇦|乌克兰|基辅|\b(U​*A|U​*K​*R)\b|ukraine|🇹🇷|土耳其|伊斯坦布尔|\b(T​*R|T​*U​*R)\b|turkey|türkiye|🇳🇴|挪威|奥斯陆|\b(N​*O​*R)\b|norway|(?-i:\b(N​*O)\b)|🇨🇭|瑞士|苏黎世|\b(C​*H|C​*H​*E)\b|switzerland|swiss|🇸🇪|瑞典|斯德哥尔摩|\b(S​*E|S​*W​*E)\b|sweden|🇮🇪|爱尔兰|都柏林|\b(I​*E|I​*R​*L)\b|ireland|🇵🇭|菲律宾|马尼拉|\b(P​*H|P​*H​*L)\b|philippines|🇻🇳|越南|河内|胡志明|\b(V​*N|V​*N​*M)\b|vietnam|🇹🇭|泰国|曼谷|\b(T​*H|T​*H​*A)\b|thailand|🇲🇾|马来西亚|吉隆坡|\b(M​*Y|M​*Y​*S)\b|malaysia|群|返利|循环|官网|客服|网站|网址|获取|订阅|流量|到期|机场|下次|版本|官址|过期|已用|联系|邮箱|工单|贩卖|通知|倒卖|防止|国内|地址|频道|电报|无法|说明|提示|访问|支持|教程|关注|更新|作者|加入|超时|收藏|优惠|福利|邀请|好友|失联|选择|剩余|公益|发布|DIZTNA|通路|登录|禁止|定时|渠道|牢记|永久|余额|阁下|本站|刷新|导航|建议|重置|以下|过滤|⚠️|@|t\.me\/\+|\bexpire\b|\bhttps?:\/\/|\.com|\btraffic\b)
+rule-providers: #!replace
+  private:
+    type: http
+    behavior: domain
+    format: mrs
+    url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geosite/private.mrs
+    interval: 86400
+  private_ip:
+    type: http
+    behavior: ipcidr
+    format: mrs
+    url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geoip/private.mrs
+    interval: 86460
+  synology:
+    type: http
+    behavior: domain
+    format: mrs
+    url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geosite/synology.mrs
+    interval: 86520
+  nvidia_cn:
+    type: http
+    behavior: domain
+    format: mrs
+    url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geosite/nvidia@cn.mrs
+    interval: 86580
+  microsoft_cn:
+    type: http
+    behavior: domain
+    format: mrs
+    url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geosite/microsoft@cn.mrs
+    interval: 86640
+  domestic_custom_domains:
+    type: http
+    behavior: classical
+    format: text
+    url: https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Rules/domestic_custom_domains.list
+    interval: 86700
+  geolocation-cn:
+    type: http
+    behavior: domain
+    format: mrs
+    url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geosite/geolocation-cn.mrs
+    interval: 88200
+  cn_ip:
+    type: http
+    behavior: ipcidr
+    format: mrs
+    url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geoip/cn.mrs
+    interval: 88800
+  category-stun:
+    type: http
+    behavior: domain
+    format: mrs
+    url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geosite/category-stun.mrs
+    interval: 86760
+  geolocation-!cn:
+    type: http
+    behavior: domain
+    format: mrs
+    url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geosite/geolocation-!cn.mrs
+    interval: 87600
+  fakeip_filter:
+    type: http
+    behavior: domain
+    format: mrs
+    url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geosite/fakeip-filter.mrs
+    interval: 86820
+  apple_siri_domains:
+    type: http
+    behavior: classical
+    format: text
+    url: https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Rules/apple_siri_domains.list
+    interval: 86880
+  cn:
+    type: http
+    behavior: domain
+    format: mrs
+    url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geosite/cn.mrs
+    interval: 87000
+  microsoft_bulk_direct:
+    type: http
+    behavior: classical
+    format: text
+    url: https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Rules/microsoft_bulk_direct.list
+    interval: 86940
+  mcc_ip:
+    type: http
+    behavior: ipcidr
+    format: text
+    url: https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Rules/mcc_ip.list
+    interval: 87060
+  overseas_games_bulk_direct:
+    type: http
+    behavior: classical
+    format: text
+    url: https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Rules/overseas_games_bulk_direct.list
+    interval: 87120
+  pikpak_bulk_direct:
+    type: http
+    behavior: classical
+    format: text
+    url: https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Rules/pikpak_bulk_direct.list
+    interval: 87180
+  googlefcm:
+    type: http
+    behavior: domain
+    format: mrs
+    url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geosite/googlefcm.mrs
+    interval: 87240
+  googlefcm_device:
+    type: http
+    behavior: classical
+    format: text
+    url: https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Rules/googlefcm_device.list
+    interval: 87300
+  youtube:
+    type: http
+    behavior: domain
+    format: mrs
+    url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geosite/youtube.mrs
+    interval: 87360
+  ai:
+    type: http
+    behavior: domain
+    format: mrs
+    url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geosite/category-ai-!cn.mrs
+    interval: 87420
+  ai_custom:
+    type: http
+    behavior: classical
+    format: text
+    url: https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Rules/ai_custom.list
+    interval: 87480
+  openai_ip:
+    type: http
+    behavior: ipcidr
+    format: mrs
+    url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geoip/openai.mrs
+    interval: 87540
+  google:
+    type: http
+    behavior: domain
+    format: mrs
+    url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geosite/google.mrs
+    interval: 87660
+  google_ip:
+    type: http
+    behavior: ipcidr
+    format: mrs
+    url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geoip/google.mrs
+    interval: 87720
+  github:
+    type: http
+    behavior: domain
+    format: mrs
+    url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geosite/github.mrs
+    interval: 87780
+  github_cdn_regex:
+    type: http
+    behavior: classical
+    format: text
+    url: https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Rules/github_cdn_regex.list
+    interval: 87840
+  microsoft:
+    type: http
+    behavior: domain
+    format: mrs
+    url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geosite/microsoft.mrs
+    interval: 87900
+  microsoft_365:
+    type: http
+    behavior: classical
+    format: text
+    url: https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Rules/microsoft_365.list
+    interval: 87960
+  microsoft_ip:
+    type: http
+    behavior: ipcidr
+    format: mrs
+    url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geoip/microsoft.mrs
+    interval: 88020
+  telegram:
+    type: http
+    behavior: domain
+    format: mrs
+    url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geosite/telegram.mrs
+    interval: 88080
+  telegram_cdn_regex:
+    type: http
+    behavior: classical
+    format: text
+    url: https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Rules/telegram_cdn_regex.list
+    interval: 88140
+  telegram_ip:
+    type: http
+    behavior: ipcidr
+    format: mrs
+    url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geoip/telegram.mrs
+    interval: 88260
+  overseas_games:
+    type: http
+    behavior: domain
+    format: mrs
+    url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geosite/category-games-!cn.mrs
+    interval: 88320
+  overseas_games_cdn_regex:
+    type: http
+    behavior: classical
+    format: text
+    url: https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Rules/overseas_games_cdn_regex.list
+    interval: 88380
+  tiktok:
+    type: http
+    behavior: domain
+    format: mrs
+    url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geosite/tiktok.mrs
+    interval: 88440
+  tiktok_custom:
+    type: http
+    behavior: classical
+    format: text
+    url: https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Rules/tiktok_custom.list
+    interval: 88500
+  tiktok_ip:
+    type: http
+    behavior: ipcidr
+    format: mrs
+    url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geoip/tiktok.mrs
+    interval: 88560
+  twitter:
+    type: http
+    behavior: domain
+    format: mrs
+    url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geosite/twitter.mrs
+    interval: 88620
+  twitter_cdn_regex:
+    type: http
+    behavior: classical
+    format: text
+    url: https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Rules/twitter_cdn_regex.list
+    interval: 88680
+  twitter_ip:
+    type: http
+    behavior: ipcidr
+    format: mrs
+    url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geoip/twitter.mrs
+    interval: 88740
+  meta:
+    type: http
+    behavior: domain
+    format: mrs
+    url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geosite/meta.mrs
+    interval: 88860
+  meta_cdn_regex:
+    type: http
+    behavior: classical
+    format: text
+    url: https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Rules/meta_cdn_regex.list
+    interval: 88920
+  facebook_ip:
+    type: http
+    behavior: ipcidr
+    format: mrs
+    url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geoip/facebook.mrs
+    interval: 88980
+  line:
+    type: http
+    behavior: domain
+    format: mrs
+    url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geosite/line.mrs
+    interval: 89040
+  line_cdn_regex:
+    type: http
+    behavior: classical
+    format: text
+    url: https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Rules/line_cdn_regex.list
+    interval: 89100
+  netflix:
+    type: http
+    behavior: domain
+    format: mrs
+    url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geosite/netflix.mrs
+    interval: 89160
+  netflix_cdn_regex:
+    type: http
+    behavior: classical
+    format: text
+    url: https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Rules/netflix_cdn_regex.list
+    interval: 89220
+  netflix_ip:
+    type: http
+    behavior: ipcidr
+    format: mrs
+    url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geoip/netflix.mrs
+    interval: 89280
+  emby:
+    type: http
+    behavior: domain
+    format: mrs
+    url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geosite/category-emby.mrs
+    interval: 89340
+  emby_custom:
+    type: http
+    behavior: classical
+    format: text
+    url: https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Rules/emby_custom.list
+    interval: 89460
+  pikpak:
+    type: http
+    behavior: domain
+    format: mrs
+    url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geosite/pikpak.mrs
+    interval: 89520
+  pikpak_cdn_regex:
+    type: http
+    behavior: classical
+    format: text
+    url: https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Rules/pikpak_cdn_regex.list
+    interval: 89580
+  tracker:
+    type: http
+    behavior: domain
+    format: mrs
+    url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geosite/tracker.mrs
+    interval: 89640
+  public_tracker:
+    type: http
+    behavior: domain
+    format: mrs
+    url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geosite/category-public-tracker.mrs
+    interval: 89700
+  spotify:
+    type: http
+    behavior: domain
+    format: mrs
+    url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geosite/spotify.mrs
+    interval: 89760
+  spotify_cdn_regex:
+    type: http
+    behavior: classical
+    format: text
+    url: https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Rules/spotify_cdn_regex.list
+    interval: 89820
+  spotify_ip:
+    type: http
+    behavior: ipcidr
+    format: mrs
+    url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geoip/spotify.mrs
+    interval: 89880
+  cryptocurrency:
+    type: http
+    behavior: domain
+    format: mrs
+    url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geosite/category-cryptocurrency.mrs
+    interval: 89940
+  crypto_custom:
+    type: http
+    behavior: classical
+    format: text
+    url: https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Rules/crypto_custom.list
+    interval: 90060
+  paypal:
+    type: http
+    behavior: domain
+    format: mrs
+    url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geosite/paypal.mrs
+    interval: 90120
+  paypal_cdn_regex:
+    type: http
+    behavior: classical
+    format: text
+    url: https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Rules/paypal_cdn_regex.list
+    interval: 90180
+  patreon:
+    type: http
+    behavior: domain
+    format: mrs
+    url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geosite/patreon.mrs
+    interval: 90240
+  patreon_cdn_regex:
+    type: http
+    behavior: classical
+    format: text
+    url: https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Rules/patreon_cdn_regex.list
+    interval: 90300
+  ehentai:
+    type: http
+    behavior: domain
+    format: mrs
+    url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geosite/ehentai.mrs
+    interval: 90360
+  ehentai_cdn_regex:
+    type: http
+    behavior: classical
+    format: text
+    url: https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Rules/ehentai_cdn_regex.list
+    interval: 90420
+  category-ads-all:
+    type: http
+    behavior: domain
+    format: mrs
+    url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geosite/category-ads-all.mrs
+    interval: 90000
+  httpdns:
+    type: http
+    behavior: domain
+    format: mrs
+    url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geosite/httpdns.mrs
+    interval: 90480
+  apple_proxy:
+    type: http
+    behavior: classical
+    format: yaml
+    url: https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Clash/AppleProxy/AppleProxy.yaml
+    interval: 90540
+  apple_ip:
+    type: http
+    behavior: ipcidr
+    format: mrs
+    url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geoip/apple.mrs
+    interval: 90600
+  category-cn-expat:
+    type: http
+    behavior: domain
+    format: mrs
+    url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geosite/category-cn-expat.mrs
+    interval: 90660
+  domestic_cn:
+    type: inline
+    behavior: classical
+    payload:
+      - AND,((RULE-SET,cn),(NOT,((RULE-SET,category-cn-expat))),(NOT,((RULE-SET,geolocation-!cn))))
+  apple_bulk_direct:
+    type: http
+    behavior: classical
+    format: text
+    url: https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Rules/apple_bulk_direct.list
+    interval: 90720
+  apple_icloud_content:
+    type: http
+    behavior: classical
+    format: text
+    url: https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Rules/apple_icloud_content.list
+    interval: 90780
+  apple_siri_regex:
+    type: http
+    behavior: classical
+    format: text
+    url: https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Rules/apple_siri_regex.list
+    interval: 90840
+  apple_proxy_custom:
+    type: http
+    behavior: classical
+    format: text
+    url: https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Rules/apple_proxy_custom.list
+    interval: 90900
+  apple_tv:
+    type: http
+    behavior: domain
+    format: mrs
+    url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geosite/apple-tvplus.mrs
+    interval: 90960
+  apple_media_regex:
+    type: http
+    behavior: classical
+    format: text
+    url: https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Rules/apple_media_regex.list
+    interval: 91020
+  apple:
+    type: http
+    behavior: domain
+    format: mrs
+    url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geosite/apple.mrs
+    interval: 89400
+  apple_cdn_regex:
+    type: http
+    behavior: classical
+    format: text
+    url: https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Rules/apple_cdn_regex.list
+    interval: 91080
+  dns_domestic_cdn:
+    type: http
+    behavior: classical
+    format: text
+    url: https://ruleset.skk.moe/Clash/non_ip/domestic_cdn.txt
+    interval: 91140
+  apple_bulk_direct_dns:
+    type: inline
+    behavior: domain
+    payload:
+      - updates.cdn-apple.com
+      - updates-http.cdn-apple.com
+      - assets.cdn-apple.com
+      - ml.cdn-apple.com
+      - publicassets.cdn-apple.com
+      - store.storeimages.cdn-apple.com
+      - swcdn.apple.com
+      - appldnld.apple.com
+      - swdownload.apple.com
+      - swdist.apple.com
+      - oscdn.apple.com
+      - ipcdn.apple.com
+      - cds.apple.com
+      - cdsassets.apple.com
+      - adcdownload.apple.com
+      - download.developer.apple.com
+      - devimages-cdn.apple.com
+      - devstreaming-cdn.apple.com
+      - p-events-delivery.akamaized.net
+      - iosapps.itunes.apple.com
+      - osxapps.itunes.apple.com
+      - downloaddispatch.itunes.apple.com
+      - aod.itunes.apple.com
+      - aod-ssl.itunes.apple.com
+      - aodp.itunes.apple.com
+      - aodp-ssl.itunes.apple.com
+      - mvod.itunes.apple.com
+      - mvod-ssl.itunes.apple.com
+      - vod-ssl.itunes.apple.com
+      - audio.itunes.apple.com
+      - audio-ssl.itunes.apple.com
+      - streamingaudio.itunes.apple.com
+      - hls.itunes.apple.com
+      - hls-amt.itunes.apple.com
+      - hls-svod.itunes.apple.com
+      - play-edge.itunes.apple.com
+      - apptrailers.itunes.apple.com
+      - misc-assets.itunes.apple.com
+      - pd.itunes.apple.com
+      - pd-nk.itunes.apple.com
+      - dd-cdn.origin-apple.com.akadns.net
+      - +.blobstore.apple.com
+      - cvws.icloud-content.com
+      - cvws.apple-dns.net
+  apple_siri_domains_dns:
+    type: inline
+    behavior: domain
+    payload:
+      - dejavu.apple.com
+      - sequoia.apple.com
+      - swallow.apple.com
+      - swallow-apple-com.v.aaplimg.com
+      - +.issuer.apple.com
+      - +.ropes.apple.com
+      - +.app.apple.com
+      - cp4.cloudflare.com
+      - apple-native-relay.apple.com
+      - api-siri-prod.apple.com
+      - api-siri-prod.apple.com.edgesuite.net
+      - api-siri-prod.apple.com.edgekey.net
+      - api-siri-prod.apple.com.akamaized.net
+      - api-siri-prod.apple.com.akadns.net
+      - gdmf.apple.com
+      - gdmf-ados.apple.com
+      - mesu.apple.com
+      - mesu-cdn.apple.com.akadns.net
+      - mesu.g.aaplimg.com
+      - gateway.icloud.com
+      - gateway.fe.apple-dns.net
+      - gateway.fe2.apple-dns.net
+      - tis.gateway.icloud.com
+      - setup.icloud.com
+      - bag.itunes.apple.com
+      - bag-cdn.itunes-apple.com.akadns.net
+      - bag.itunes.g.aaplimg.com
+      - configuration.ls.apple.com
+      - configuration.apple.com
+      - configuration.apple.com.akadns.net
+      - gs-loc.apple.com
+  apple_icloud_content_dns:
+    type: inline
+    behavior: domain
+    payload:
+      - +.icloud-content.com
+  apple_proxy_custom_dns:
+    type: inline
+    behavior: domain
+    payload:
+      - +.apple-dns.com
+      - news-client-search.apple.com
+      - +.fitness.apple.com
+      - +.sports.apple.com
+      - +.books.apple.com
+      - sf-api-token-service.itunes.apple.com
+      - fpinit.itunes.apple.com
+      - amd-infra.itunes.apple.com
+      - silverbullet-external.itunes.apple.com
+      - init.itunes.apple.com
+      - client-api.itunes.apple.com
+      - entitlements-edge.itunes.apple.com
+      - inappcheck.itunes.apple.com
+      - mzstorekit.itunes.apple.com
+      - bookkeeper.itunes.apple.com
+      - search.itunes.apple.com
+      - se-edge.itunes.apple.com
+      - apps.mzstatic.com
+      - xp.apple.com
+      - ocsp2.apple.com
+      - experiments.apple.com
+      - cl1.apple.com
+      - cl2.apple.com
+      - cl3.apple.com
+      - cl4.apple.com
+      - cl5.apple.com
+      - iphone-ld.apple.com
+      - init.gc.apple.com
+      - ontology.health.apple.com
+      - amp-api.media.apple.com
+      - amp-api.music.apple.com
+      - amp-api-edge.music.apple.com
+      - amp-api.podcasts.apple.com
+  microsoft_bulk_direct_dns:
+    type: inline
+    behavior: domain
+    payload:
+      - +.download.windowsupdate.com
+      - +.ctldl.windowsupdate.com
+      - +.dl.delivery.mp.microsoft.com
+      - download.microsoft.com
+      - msdl.microsoft.com
+      - +.storeedge.microsoft.com
+      - storeedgefd.dsx.mp.microsoft.com
+      - +.sdx.microsoft.com
+      - +.download.prss.microsoft.com
+      - +.downloads.prss.microsoft.com
+      - +.download.visualstudio.microsoft.com
+      - +.officecdn.microsoft.com
+      - officecdn-microsoft-com.akamaized.net
+      - +.b.c2r.ts.cdn.office.net
+      - +.f.c2r.ts.cdn.office.net
+      - res.cdn.office.net
+      - res-1.cdn.office.net
+      - res-2.cdn.office.net
+      - res-h3.public.cdn.office.net
+      - shell.cdn.office.net
+      - statics.teams.cdn.office.net
+  overseas_games_bulk_direct_dns:
+    type: inline
+    behavior: domain
+    payload:
+      - +.steamcontent.com
+      - +.content.steamchina.com
+      - dl.steam.clngaa.com
+      - st.dl.bscstorage.net
+      - st.dl.eccdnx.com
+      - st.dl.pinyuncloud.com
+      - lv.queniujq.cn
+      - st-bak.viv.wanwang.space
+      - trts.baishancdnx.cn
+      - xz.pphimalayanrt.com
+      - steam.apac.qtlglb.com
+      - steam.naeu.qtlglb.com
+      - steam.eca.qtlglb.com
+      - steam.ru.qtlglb.com
+      - steampipe.akamaized.net
+      - steampipe-kr.akamaized.net
+      - steampipe-partner.akamaized.net
+      - assets1.xboxlive.cn
+      - assets2.xboxlive.cn
+      - assets1.xboxlive.com
+      - assets2.xboxlive.com
+      - xvcf1.xboxlive.com
+      - xvcf2.xboxlive.com
+      - dlassets.xboxlive.com
+      - dlassets2.xboxlive.com
+      - d1.xboxlive.com
+      - d2.xboxlive.com
+      - packagespc.xboxlive.com
+      - epicgames-download1-1251447533.file.myqcloud.com
+      - download.epicgames.com
+      - download2.epicgames.com
+      - download3.epicgames.com
+      - download4.epicgames.com
+      - fastly-download.epicgames.com
+      - cloudflare.epicgamescdn.com
+      - egdownload.fastly-edge.com
+      - +.dl.playstation.net
+      - blzdist-d3.necdn.leihuo.netease.com
+      - blzdist-di.necdn.leihuo.netease.com
+      - blzdist-hs.necdn.leihuo.netease.com
+      - blzdist-ow.necdn.leihuo.netease.com
+      - blzdist-phx.necdn.leihuo.netease.com
+      - blzdist-wow.necdn.leihuo.netease.com
+      - blzddist1-a.akamaihd.net
+      - blzddistkr1-a.akamaihd.net
+      - us.cdn.blizzard.com
+      - eu.cdn.blizzard.com
+      - kr.cdn.blizzard.com
+      - level3.blizzard.com
+      - level3.ssl.blizzard.com
+      - origin-a.akamaihd.net
+      - ssl-lvlt.cdn.ea.com
+      - akamai.cdn.ea.com
+      - eaassets-a.akamaihd.net
+      - uplaypc-s-ubisoft.cdn.ubionline.com.cn
+      - ubisoftconnect.eo-edgefunctions7.com
+      - cdn.ubi.com
+      - uplaypc-s-ubisoft.cdn.ubi.com
+      - uplaypc-s-ubisoft-ww.cdn.ubi.com
+      - ubisoftconnect.cdn.ubi.com
+      - gamedownloads-rockstargames-com.akamaized.net
+      - patches.rockstargames.com
+      - gog-cdn.akamaized.net
+      - gog-cdn-fastly.gog.com
+      - gog-cdn-fastly-cp77.gog.com
+      - gog-cdn-lumen.secure2.footprint.net
+      - gog.qtlglb.com
+      - riotgamespatcher-a.akamaihd.net
+      - l3cdn.riotgames.com
+      - +.dyn.riotcdn.net
+      - download.cdp.bethesda.net
+      - content.cdp.bethesda.net
+  domestic_custom_domains_dns:
+    type: inline
+    behavior: domain
+    payload:
+      - international-gfe.download.nvidia.com
+      - +.ctaiot.com
+  googlefcm_device_dns:
+    type: inline
+    behavior: domain
+    payload:
+      - android.apis.google.com
+      - device-provisioning.googleapis.com
+      - firebaseinstallations.googleapis.com
+  ai_custom_dns:
+    type: inline
+    behavior: domain
+    payload:
+      - openai-api.arkoselabs.com
+      - daily-cloudcode-pa.sandbox.googleapis.com
+      - copilot.github.com
+      - +.ai.com
+      - +.g.ai
+      - cloud.zed.dev
+      - +.augmentcode.com
+      - +.v0.dev
+      - +.v0.app
+      - +.lovable.dev
+      - +.bolt.new
+      - +.replit.com
+      - +.runwayml.com
+      - +.suno.com
+      - +.suno.ai
+      - +.udio.com
+      - +.lumalabs.ai
+      - +.pika.art
+      - +.ideogram.ai
+      - +.recraft.ai
+      - +.fal.ai
+      - +.fal.media
+      - +.bfl.ai
+      - +.heygen.com
+      - +.gamma.app
+      - +.civitai.com
+      - +.character.ai
+      - +.together.ai
+      - +.together.xyz
+      - +.fireworks.ai
+      - +.replicate.com
+      - +.sambanova.ai
+      - +.deepinfra.com
+      - +.lmarena.ai
+  microsoft_365_dns:
+    type: inline
+    behavior: domain
+    payload:
+      - +.onmicrosoft.com
+      - +.lync.com
+      - +.msftidentity.com
+      - clientconfig.microsoftonline-p.net
+      - +.msauthimages.net
+      - +.phonefactor.net
+      - +.azurerms.com
+      - +.powerapps.com
+      - +.cortana.ai
+  tiktok_custom_dns:
+    type: inline
+    behavior: domain
+    payload:
+      - +.byteoversea.com
+      - +.ibytedtos.com
+      - +.ibyteimg.com
+      - +.tiktokapis.com
+  emby_custom_dns:
+    type: inline
+    behavior: domain
+    payload:
+      - +.mb3admin.com
+      - +.nubebelle.com
+  crypto_custom_dns:
+    type: inline
+    behavior: domain
+    payload:
+      - api.bybit.tr
+      - api.bybitgeorgia.ge
+      - api.bybit.ae
+      - api.bybit.id
+      - api.manepa.jp
+      - api-testnet.manepa.jp
+      - api.spark-fintech.com
+      - api-testnet.spark-fintech.com
+rules: #!replace
+  - DST-PORT,853,REJECT,pre-matching
+  - DOMAIN,dns.alidns.com,Direct
+  - DOMAIN,doh.pub,Direct
+  - IP-CIDR,223.5.5.5/32,Direct,no-resolve
+  - IP-CIDR,223.6.6.6/32,Direct,no-resolve
+  - IP-CIDR,1.12.12.12/32,Direct,no-resolve
+  - IP-CIDR,120.53.53.53/32,Direct,no-resolve
+  - DOMAIN,cloudflare-dns.com,Auto (ex CN&HK)
+  - DOMAIN,dns.google,Auto (ex CN&HK)
+  - RULE-SET,apple_bulk_direct,Apple Bulk
+  - RULE-SET,apple_siri_domains,Siri AI
+  - RULE-SET,apple_icloud_content,Siri AI
+  - RULE-SET,apple_siri_regex,Siri AI
+  - RULE-SET,apple_proxy_custom,Apple Services
+  - RULE-SET,apple_tv,Apple Services
+  - RULE-SET,apple_media_regex,Apple Services
+  - RULE-SET,apple_proxy,Apple Services
+  - RULE-SET,category-ads-all,AdBlock
+  - RULE-SET,httpdns,AdBlock
+  - RULE-SET,private,Direct
+  - RULE-SET,microsoft_bulk_direct,Microsoft Bulk
+  - RULE-SET,overseas_games_bulk_direct,Games Bulk
+  - RULE-SET,pikpak_bulk_direct,PikPak Bulk
+  - RULE-SET,synology,Direct
+  - RULE-SET,nvidia_cn,Direct
+  - RULE-SET,microsoft_cn,Direct
+  - RULE-SET,domestic_custom_domains,Direct
+  - RULE-SET,googlefcm,Google FCM
+  - RULE-SET,googlefcm_device,Google FCM
+  - RULE-SET,youtube,YouTube
+  - RULE-SET,ai,AI
+  - RULE-SET,ai_custom,AI
+  - RULE-SET,google,Google
+  - RULE-SET,github,GitHub
+  - RULE-SET,github_cdn_regex,GitHub
+  - RULE-SET,microsoft,Microsoft
+  - RULE-SET,microsoft_365,Microsoft
+  - RULE-SET,telegram,Telegram
+  - RULE-SET,telegram_cdn_regex,Telegram
+  - RULE-SET,overseas_games,Game Services
+  - RULE-SET,overseas_games_cdn_regex,Game Services
+  - RULE-SET,tiktok,TikTok
+  - RULE-SET,tiktok_custom,TikTok
+  - RULE-SET,twitter,X (Twitter)
+  - RULE-SET,twitter_cdn_regex,X (Twitter)
+  - RULE-SET,meta,Meta
+  - RULE-SET,meta_cdn_regex,Meta
+  - RULE-SET,line,Line
+  - RULE-SET,line_cdn_regex,Line
+  - RULE-SET,netflix,Netflix
+  - RULE-SET,netflix_cdn_regex,Netflix
+  - RULE-SET,emby,Emby
+  - RULE-SET,emby_custom,Emby
+  - RULE-SET,pikpak,PikPak
+  - RULE-SET,pikpak_cdn_regex,PikPak
+  - RULE-SET,tracker,BT/PT
+  - RULE-SET,public_tracker,BT/PT
+  - RULE-SET,spotify,Spotify
+  - RULE-SET,spotify_cdn_regex,Spotify
+  - RULE-SET,cryptocurrency,Crypto
+  - RULE-SET,crypto_custom,Crypto
+  - RULE-SET,paypal,PayPal
+  - RULE-SET,paypal_cdn_regex,PayPal
+  - RULE-SET,patreon,Patreon
+  - RULE-SET,patreon_cdn_regex,Patreon
+  - RULE-SET,ehentai,EHentai
+  - RULE-SET,ehentai_cdn_regex,EHentai
+  - RULE-SET,apple,Apple Services
+  - RULE-SET,apple_cdn_regex,Apple Services
+  - RULE-SET,dns_domestic_cdn,Direct
+  - RULE-SET,geolocation-cn,Direct
+  - RULE-SET,domestic_cn,Direct
+  - RULE-SET,category-stun,Proxy
+  - RULE-SET,geolocation-!cn,Proxy
+  - RULE-SET,apple_ip,Apple Services,no-resolve
+  - RULE-SET,private_ip,Direct,no-resolve
+  - AND,((NETWORK,TCP),(DST-PORT,80),(RULE-SET,mcc_ip,no-resolve),(NOT,((DOMAIN-REGEX,.+)))),Microsoft Bulk
+  - RULE-SET,openai_ip,AI,no-resolve
+  - RULE-SET,google_ip,Google,no-resolve
+  - RULE-SET,microsoft_ip,Microsoft,no-resolve
+  - RULE-SET,telegram_ip,Telegram,no-resolve
+  - RULE-SET,tiktok_ip,TikTok,no-resolve
+  - RULE-SET,twitter_ip,X (Twitter),no-resolve
+  - RULE-SET,facebook_ip,Meta,no-resolve
+  - RULE-SET,netflix_ip,Netflix,no-resolve
+  - RULE-SET,spotify_ip,Spotify,no-resolve
+  - RULE-SET,cn_ip,Direct,no-resolve
+  - MATCH,Final
