@@ -31,8 +31,8 @@
 ## 多地区 Cloudflare WARP 出口池与防错位策略
 
 1. 在工作台 **Cloudflare WARP** 页面开启总开关并添加按地区命名的 WireGuard 配置卡片（支持直接粘贴 `wgcf-profile.conf` 离线解析私钥、IPv4/IPv6、Reserved 与 `162.159.192.1` 端点），每个地区需使用独立私钥与支持 UDP 的机场地区中继组（`relay`）。
-2. **`AI`、`Google`、`Meta` 严格防错位模式**：这 3 个服务组仅接受合规地区组及对应的合规地区 WARP 出口，不暴露无地区过滤的 `Cloudflare WARP` 总入口，也不包含 HK/MO/CN/RU/BY/CU/IR/KP/Crimea/Donetsk/Luhansk 等非合规中继与 WARP 出口。
-3. **`Siri AI` 保持纯净**：`Siri AI` 维持纯合规地区组，不混入 WARP 节点，以保障 PCC、Private Relay 与 Apple DNS 稳定性。
+2. **`AI`、`Google`、`Meta` 严格防错位模式**：这 3 个服务组默认及 WARP 候选仅使用合规地区组及对应的合规地区 WARP 出口，不暴露无地区过滤的 `Cloudflare WARP` 总入口，也不包含 HK/MO/CN/RU/BY/CU/IR/KP/Crimea/Donetsk/Luhansk 等非合规中继与 WARP 出口；开启 `Chain Proxy` 时额外提供 `Chain Exit` / `Proxy-Auto` 覆盖入口。
+3. **`Siri AI` 保持纯净**：`Siri AI` 的 WARP 候选仅限合规地区，不混入非合规 WARP 出口，以保障 PCC、Private Relay 与 Apple DNS 稳定性；开启 `Chain Proxy` 时额外提供 `Chain Exit` / `Proxy-Auto`。
 4. **其他服务组与大流量直连组**：`TikTok` 及其他常规服务组与 4 个大流量直连组在开启 `Cloudflare WARP` 时同时获得 `Cloudflare WARP` 总入口与全部启用地区 WARP 出口，可在出口池与各服务组默认项之间自由切换。
 5. **sing-box `1.14+` 原生映射**：WARP 通过 WireGuard `endpoints`（经机场地区组 `detour`）实现；当 `peer` 为 IP 字面量（如 `162.159.192.1`）时使用独立无 `detour` 的 `dns_warp_<id>` HTTPS 解析，当 `peer` 为域名时使用 `dns_cn` 引导解析，且当开启全局 IPv6 开关为关闭时省略 `ipv6` 地址前缀。
 4. 在同一台电脑的浏览器打开 **http://127.0.0.1:18847/**。该地址只在本机有效；终端或命令窗口保持打开，按 `Ctrl+C` 停止。

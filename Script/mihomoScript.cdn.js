@@ -4,11 +4,11 @@
  * 来源：最初基于 AIsouler/MyClash（commit 4861619be366c7bacabfed6d581bb8c450de1ca1），现由本项目独立维护。
  * 许可：MIT License；Copyright (c) 2026 dgn0md、AIsouler。
  *
- * 最新 Raw SHA-256：efd42eb7369207748a5365eac0531406cee6e9cee2767d1f4a1d292aa97b96d2
+ * 最新 Raw SHA-256：b5d3894cefdb7722008d6a54a9976cffa3126d60539ec266373c622eadbaa623
  * Raw 脚本：https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Script/mihomoScript.js
  * CDN 脚本：https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Script/mihomoScript.cdn.js
  *
- * 缓存 CDN SHA-256：85d9248bbf3c3850904dd78f66a1964adcb90c4517e484cec14abc594a510132
+ * 缓存 CDN SHA-256：3610b97576e94e1574abec5452d0f49cdf4fcc01ac21dd9bc8bdf6a6385a1881
  */
 
 // --- 客户端选项和节点设置 ---
@@ -29,7 +29,7 @@ const warpDefaultServer = '162.159.192.1';
 const warpDefaultPort = 2408;
 const warpDefaultPublicKey = 'bmXOC+F1FxEMF9dyiK2H5/1SUtzH0JuVo51h2wPfgyo=';
 const warpDefaultMtu = 1280;
-// 严格防错位仅覆盖 AI / Google / Meta；Siri AI 保持纯地区候选；TikTok 及其他服务组开放多地区 WARP 出口池。
+// 严格防错位仅覆盖 AI / Google / Meta；Siri AI 的地区候选仅限合规地区组；TikTok 及其他服务组开放多地区 WARP 出口池。
 const warpStrictGroups = new Set(['AI', 'Google', 'Meta']);
 
 /**
@@ -1417,8 +1417,10 @@ function validateGroupDefaults(defaults, options, normalizedProfiles = [], custo
     throw new Error('groupDefaults 必须为策略组到默认出口的对象');
   }
   const warpEnabled = Boolean(options['Cloudflare WARP']);
+  const chainEnabled = Boolean(options['Chain Proxy']);
   const allWarpNames = warpEnabled ? normalizedProfiles.map((p) => p.name) : [];
   const strictWarpNames = warpEnabled ? normalizedProfiles.filter((p) => p.strictEligible).map((p) => p.name) : [];
+  const chainOptionNames = chainEnabled && customGroupName ? [customGroupName, proxyAutoGroup] : [];
   const regions = regionDefinitions.map((r) => r.name);
 
   for (const [name, selected] of Object.entries(defaults)) {
@@ -1428,13 +1430,19 @@ function validateGroupDefaults(defaults, options, normalizedProfiles = [], custo
     }
     let allowed;
     if (name === siriGroup) {
-      allowed = [...serviceRegionNames];
+      allowed = [...serviceRegionNames, ...chainOptionNames];
     } else if (warpStrictGroups.has(name)) {
-      allowed = [...serviceRegionNames, ...(customGroupName ? [customGroupName] : []), ...strictWarpNames];
+      allowed = [
+        ...serviceRegionNames,
+        ...(customGroupName ? [customGroupName] : []),
+        ...(chainOptionNames.length ? [proxyAutoGroup] : []),
+        ...strictWarpNames,
+      ];
     } else if (spec.members === 'regions') {
       allowed = [
         ...serviceRegionNames,
         ...(customGroupName ? [customGroupName] : []),
+        ...(chainOptionNames.length ? [proxyAutoGroup] : []),
         ...(warpEnabled && allWarpNames.length ? [warpGroup, ...allWarpNames] : []),
       ];
     } else {
@@ -1443,6 +1451,7 @@ function validateGroupDefaults(defaults, options, normalizedProfiles = [], custo
         'Manual',
         autoGroup,
         ...(customGroupName ? [customGroupName] : []),
+        ...(chainOptionNames.length ? [proxyAutoGroup] : []),
         ...regions,
         ...(warpEnabled && allWarpNames.length ? [warpGroup, ...allWarpNames] : []),
         ...(spec.allowDirect ? ['Direct'] : []),
@@ -1538,39 +1547,50 @@ function buildPolicyGroups(
   const warpPoolNames = [...warpGroupNames, ...allWarpNames];
 
   const hasAutoGroup = baseGroupNames.includes(autoGroup);
-  const proxyAutoEntry =
-    chainEnabled && customGroup
-      ? {
-          ...urlTestBaseOption,
-          name: proxyAutoGroup,
-          proxies: subscriptionNames,
-        }
-      : null;
+  const chainActive = chainEnabled && customGroup;
+  // 链式代理启用时，Chain Exit 与 Proxy-Auto 作为默认出口候选加入所有策略组。
+  const chainOptionNames = chainActive ? [customGroup.name, proxyAutoGroup] : [];
+  const proxyAutoEntry = chainActive
+    ? {
+        ...urlTestBaseOption,
+        name: proxyAutoGroup,
+        proxies: subscriptionNames,
+      }
+    : null;
 
-  const chainGroup =
-    chainEnabled && customGroup
-      ? {
-          ...selectBaseOption,
-          name: dialerProxyName,
-          proxies: [
-            proxyAutoGroup,
-            ...(hasAutoGroup ? [autoGroup] : []),
-            ...regions.filter((member) => !rejectTargets.has(member)),
-          ],
-          icon: `${iconBaseUrl}common/Bypass.svg`,
-        }
-      : null;
+  const chainGroup = chainActive
+    ? {
+        ...selectBaseOption,
+        name: dialerProxyName,
+        proxies: [
+          proxyAutoGroup,
+          ...(hasAutoGroup ? [autoGroup] : []),
+          ...regions.filter((member) => !rejectTargets.has(member)),
+        ],
+        icon: `${iconBaseUrl}common/Bypass.svg`,
+      }
+    : null;
 
   policyGroups.push({
     ...selectBaseOption,
     name: 'Proxy',
-    proxies: preferFirst([...selectGroupNames, ...baseGroupNames, ...customGroupNames, ...warpGroupNames], autoGroup),
+    proxies: preferFirst(
+      [
+        ...selectGroupNames,
+        ...baseGroupNames,
+        ...customGroupNames,
+        ...(chainActive ? [proxyAutoGroup] : []),
+        ...warpGroupNames,
+      ],
+      autoGroup,
+    ),
     icon: `${iconBaseUrl}common/Proxy.svg`,
   });
 
   const serviceMembers = [
     'Proxy',
     ...customGroupNames,
+    ...(chainActive ? [proxyAutoGroup] : []),
     ...baseGroupNames,
     ...selectGroupNames,
     ...warpPoolNames,
@@ -1594,14 +1614,24 @@ function buildPolicyGroups(
       candidates = pool.filter((node) => !exclude?.test(stripInvisible(node)));
     } else if (members === 'regions') {
       if (name === siriGroup) {
-        candidates = [...regions];
+        candidates = [...regions, ...chainOptionNames];
       } else if (warpStrictGroups.has(name)) {
         const baseRegions = regions.filter((member) => !rejectTargets.has(member));
-        const combined = [...baseRegions, ...customGroupNames, ...strictWarpNames];
+        const combined = [
+          ...baseRegions,
+          ...customGroupNames,
+          ...(chainActive ? [proxyAutoGroup] : []),
+          ...strictWarpNames,
+        ];
         candidates = combined.length ? combined : ['REJECT'];
       } else {
         const baseRegions = regions.filter((member) => !rejectTargets.has(member));
-        const combined = [...baseRegions, ...customGroupNames, ...warpPoolNames];
+        const combined = [
+          ...baseRegions,
+          ...customGroupNames,
+          ...(chainActive ? [proxyAutoGroup] : []),
+          ...warpPoolNames,
+        ];
         candidates = combined.length ? combined : ['REJECT'];
       }
     } else if (members === 'block') {
@@ -1624,7 +1654,7 @@ function buildPolicyGroups(
   policyGroups.push({
     ...selectBaseOption,
     name: 'Final',
-    proxies: ['Proxy', 'Direct', ...selectGroupNames, ...warpGroupNames],
+    proxies: ['Proxy', 'Direct', ...selectGroupNames, ...warpGroupNames, ...chainOptionNames],
     icon: `${iconBaseUrl}common/Stack.svg`,
   });
 
@@ -2211,11 +2241,13 @@ function applyDnsPolicies(config) {
     [...providerTargets.keys()].some((name) => appleDnsProviders.has(name)) &&
     !groups.some((group) => group.name === siriGroup)
   ) {
+    // 链式代理启用时，DNS 专用 Siri 组同样提供 Chain Exit / Proxy-Auto 出口。
+    const chainOptions = ['Chain Exit', proxyAutoGroup].filter((name) => groups.some((group) => group.name === name));
     groups.splice(1, 0, {
       ...selectBaseOption,
       name: siriGroup,
       icon: appleIcon,
-      proxies: preferFirst(restrictedMembers(groups), usGroup),
+      proxies: preferFirst([...restrictedMembers(groups), ...chainOptions], usGroup),
     });
     groups[0].proxies.push(siriGroup);
   }

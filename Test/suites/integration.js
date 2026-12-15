@@ -680,6 +680,16 @@ function runIntegrationTests(h, api, fx, loadScript, scriptFile) {
         'Manual 应含自建节点',
       );
       h.assert(global.proxies.includes('Chain Exit'), 'GLOBAL 应含 Chain Exit 组');
+
+      // Chain Exit / Proxy-Auto 作为默认出口候选出现在所有策略组（含 Siri AI）
+      const chainGroups = customApi.displayOrder
+        .filter((spec) => spec.members !== 'nodes' && spec.members !== 'block')
+        .map((spec) => spec.name);
+      for (const name of [...chainGroups, 'Proxy', 'Final']) {
+        const group = groupByName(out['proxy-groups'], name);
+        h.assert(group.proxies.includes('Chain Exit'), `${name} 应含 Chain Exit`);
+        h.assert(group.proxies.includes('Proxy-Auto'), `${name} 应含 Proxy-Auto`);
+      }
     });
   });
 

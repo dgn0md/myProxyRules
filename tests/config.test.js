@@ -3180,22 +3180,40 @@ test('multi-region independent WARP pool enforces unique keys, strict anti-misal
   }
 });
 
-test('Chain Proxy exposes Chain Exit to AI, Google, Meta, and TikTok while keeping Siri AI pure', () => {
+test('Chain Proxy exposes Chain Exit and Proxy-Auto to every policy group, including Siri AI', () => {
+  const api = load();
+  const defaults = {
+    'Siri AI': 'Proxy-Auto',
+    AI: 'Chain Exit',
+    Google: 'Proxy-Auto',
+    Meta: 'Chain Exit',
+    TikTok: 'Proxy-Auto',
+    YouTube: 'Chain Exit',
+    'Apple Services': 'Proxy-Auto',
+    'Apple Bulk': 'Chain Exit',
+  };
   const { config } = build({
     subscription: { proxies: [proxy('US 01'), proxy('JP 01')] },
     settings: {
       options: { 'Chain Proxy': true },
       customProxies: [{ name: 'US Landing', type: 'socks5', server: '198.51.100.10', port: 1080 }],
-      groupDefaults: { AI: 'Chain Exit', Google: 'Chain Exit', Meta: 'Chain Exit', TikTok: 'Chain Exit' },
+      groupDefaults: defaults,
     },
   });
-  for (const name of ['AI', 'Google', 'Meta', 'TikTok']) {
-    const group = config['proxy-groups'].find((g) => g.name === name);
-    assert.equal(group.proxies[0], 'Chain Exit');
+  const groupMap = new Map(config['proxy-groups'].map((group) => [group.name, group]));
+  const serviceGroups = api.displayOrder
+    .filter((spec) => spec.members !== 'nodes' && spec.members !== 'block')
+    .map((spec) => spec.name);
+  for (const name of [...serviceGroups, 'Proxy', 'Final']) {
+    const group = groupMap.get(name);
+    assert.ok(group, `${name} 策略组应存在`);
+    assert.ok(group.proxies.includes('Chain Exit'), `${name} 应含 Chain Exit`);
+    assert.ok(group.proxies.includes('Proxy-Auto'), `${name} 应含 Proxy-Auto`);
   }
-  const siri = config['proxy-groups'].find((g) => g.name === 'Siri AI');
-  assert.ok(!siri.proxies.includes('Chain Exit'));
-  assert.ok(config['proxy-groups'].some((g) => g.name === 'Chain Relay'));
+  for (const [name, target] of Object.entries(defaults)) {
+    assert.equal(groupMap.get(name).proxies[0], target, `${name} 默认出口应为 ${target}`);
+  }
+  assert.ok(groupMap.has('Chain Relay'));
 });
 
 test('Chain Relay resolves landing node domains through the relay group', () => {

@@ -760,10 +760,12 @@ function injectSingboxNodes(template, rawOutbounds, rawArgs = {}) {
 
   const customGroupTag = customTags.length ? (hasChain ? 'Chain Exit' : 'Custom Nodes') : null;
   const customGroupNames = customGroupTag ? [customGroupTag] : [];
+  const chainOptionNames = hasChain && customTags.length ? ['Chain Exit', 'Proxy-Auto'] : [];
 
   const serviceMembers = [
     'Proxy',
     ...customGroupNames,
+    ...(chainOptionNames.length ? ['Proxy-Auto'] : []),
     ...activeBaseTags,
     ...selectRegionNames,
     ...activeWarpPoolTags,
@@ -812,7 +814,13 @@ function injectSingboxNodes(template, rawOutbounds, rawArgs = {}) {
     }
     if (ob.tag === 'Proxy') {
       const members = preferFirst(
-        [...selectRegionNames, ...activeBaseTags, ...customGroupNames, ...activeWarpGroupTags],
+        [
+          ...selectRegionNames,
+          ...activeBaseTags,
+          ...customGroupNames,
+          ...(chainOptionNames.length ? ['Proxy-Auto'] : []),
+          ...activeWarpGroupTags,
+        ],
         hasAuto ? AUTO_GROUP : null,
       );
       preservedOutbounds.push({ ...ob, outbounds: members, default: members[0] });
@@ -829,18 +837,28 @@ function injectSingboxNodes(template, rawOutbounds, rawArgs = {}) {
       continue;
     }
     if (ob.tag === 'Final') {
-      const members = ['Proxy', 'Direct', ...selectRegionNames, ...activeWarpGroupTags];
+      const members = ['Proxy', 'Direct', ...selectRegionNames, ...activeWarpGroupTags, ...chainOptionNames];
       preservedOutbounds.push({ ...ob, outbounds: members, default: members[0] });
       continue;
     }
     if (RESTRICTED_SERVICE_GROUPS.has(ob.tag)) {
       let combined;
       if (ob.tag === SIRI_GROUP) {
-        combined = [...eligibleServiceRegions];
+        combined = [...eligibleServiceRegions, ...chainOptionNames];
       } else if (WARP_STRICT_GROUPS.has(ob.tag)) {
-        combined = [...eligibleServiceRegions, ...customGroupNames, ...activeStrictWarpTags];
+        combined = [
+          ...eligibleServiceRegions,
+          ...customGroupNames,
+          ...(chainOptionNames.length ? ['Proxy-Auto'] : []),
+          ...activeStrictWarpTags,
+        ];
       } else {
-        combined = [...eligibleServiceRegions, ...customGroupNames, ...activeWarpPoolTags];
+        combined = [
+          ...eligibleServiceRegions,
+          ...customGroupNames,
+          ...(chainOptionNames.length ? ['Proxy-Auto'] : []),
+          ...activeWarpPoolTags,
+        ];
       }
       if (!combined.length) {
         degradedGroups.push(ob.tag);

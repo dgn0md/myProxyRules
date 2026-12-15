@@ -14,9 +14,9 @@
 | `Microsoft Bulk`                 | `Direct`          | Windows、Office、Store 下载及经确认的 MCC 地址。                                              |
 | `Games Bulk`                     | `Direct`          | 已列入规则的海外游戏下载 CDN；不包含商店、社区及任天堂下载。                                  |
 | `PikPak Bulk`                    | `Direct`          | 限定的 `dl-*` 下载域；控制域仍按 `PikPak` 处理。                                              |
-| `Siri AI`                        | 优先美国地区组    | 只使用合格地区候选；没有候选时为 `REJECT`。                                                   |
+| `Siri AI`                        | 优先美国地区组    | WARP 候选仅使用合格地区；开启 `Chain Proxy` 时另加 `Chain Exit` / `Proxy-Auto`；没有候选时为 `REJECT`。 |
 | `Apple Services`                 | 优先美国地区组    | Apple 产品及通用服务；可选 `Direct`，无美国候选时回退 `Proxy`。                               |
-| `Google`、`AI`、`TikTok`、`Meta` | 优先美国地区组    | 仅使用合格地区候选；没有候选时为 `REJECT`。                                                   |
+| `Google`、`AI`、`TikTok`、`Meta` | 优先美国地区组    | 仅使用合格地区候选，开启 `Chain Proxy` 时另加 `Chain Exit` / `Proxy-Auto`；没有候选时为 `REJECT`。 |
 | `Proxy`                          | `Auto (ex CN&HK)` | 按名称排除大陆和香港节点，保留台湾节点。展开时如无测速候选，省略该组，默认 DNS 改经 `Proxy`。 |
 | `Microsoft`、`Google FCM`        | `Proxy`           | `microsoft_cn` 默认前置直连；两组有专门的 DNS 处理。                                          |
 
@@ -46,13 +46,13 @@
 
 `Block Proxy QUIC` 默认关闭；代理出口不支持 UDP 时，同条件的拒绝规则仍会阻止 UDP/443 落入后续直连规则。开启该开关时，首项为 `Direct` 的大流量组在生成配置时进入豁免集合；客户端之后切换组内选择不会动态更新该集合。
 
-`Chain Proxy` 开启时，`Chain Relay` 除 `Proxy-Auto`、`Auto (ex CN&HK)` 外还可选各服务地区组；自定义落地节点不进入地区组以避免回环，其域名解析（Mihomo）跟随 `Chain Relay` 所选地区，sing-box 版同样提供地区选项。
+`Chain Proxy` 开启时，`Chain Relay` 除 `Proxy-Auto`、`Auto (ex CN&HK)` 外还可选各服务地区组；自定义落地节点不进入地区组以避免回环，其域名解析（Mihomo）跟随 `Chain Relay` 所选地区，sing-box 版同样提供地区选项。`Chain Exit` 与 `Proxy-Auto` 同时作为默认出口候选加入所有服务策略组（含 `Siri AI`、大流量直连组与 `Proxy` / `Final`），可通过 `groupDefaults` 覆盖；节点列表组 `Manual`、`Auto (ex CN&HK)` 与拦截组 `AdBlock` 不参与。
 
 策略组开关控制该组的专用路由。必须代理的服务 IP 在关闭对应组时继续使用 `Proxy`。关闭 `Apple Intelligence` 会移除 Siri 专用路由，通用 Apple 域名仍可通过 Siri 选择组解析。
 
 构建器接受已有的开关别名。显式填写标准键时，以它的布尔值为准。若只有多个旧别名，其中任一为 `true` 即启用该开关。生成的 YAML 使用标准键。Bettbox 中 `Apple Intelligence` 开关对应 `Siri AI` 策略组。
 
-默认构建的公共产物保持 `Cloudflare WARP: false`、`warpProfiles: []` 与 `groupDefaults: {}`，不写入私钥或私人参数。开启 `Cloudflare WARP` 并配置 `warpProfiles` 后，`AI`、`Google`、`Meta` 启用严格防错位模式（仅接入合规地区组与合规地区 WARP 出口，不暴露 `Cloudflare WARP` 汇总组与非合规地区 WARP 出口）；`Siri AI` 始终仅使用合规地区组；`TikTok` 及其他服务组与四个大流量组接入完整多地区 `Cloudflare WARP` 出口池。可通过 `groupDefaults` 覆盖非默认服务组首项。
+默认构建的公共产物保持 `Cloudflare WARP: false`、`warpProfiles: []` 与 `groupDefaults: {}`，不写入私钥或私人参数。开启 `Cloudflare WARP` 并配置 `warpProfiles` 后，`AI`、`Google`、`Meta` 启用严格防错位模式（默认与 WARP 候选仅接入合规地区组与合规地区 WARP 出口，不暴露 `Cloudflare WARP` 汇总组与非合规地区 WARP 出口；开启 `Chain Proxy` 时额外提供 `Chain Exit` / `Proxy-Auto` 覆盖入口）；`Siri AI` 的 WARP 候选始终仅使用合规地区组；`TikTok` 及其他服务组与四个大流量组接入完整多地区 `Cloudflare WARP` 出口池。可通过 `groupDefaults` 覆盖非默认服务组首项。
 
 | 其他行为   | 说明                                                                                                     |
 | ---------- | -------------------------------------------------------------------------------------------------------- |

@@ -1269,13 +1269,24 @@ test('sing-box multi-region WARP endpoints enforce strict anti-misalignment, enc
   assert.equal(wgRes.endpoint.type, 'wireguard');
   assert.equal(wgRes.endpoint.detour, 'US 01');
 
-  // Chain Proxy exposes Chain Exit to AI, Google, Meta, TikTok while keeping Siri AI pure
+  // Chain Proxy exposes Chain Exit and Proxy-Auto to every policy group, including Siri AI
   const chainTemplate = buildSingboxTemplate({
     settings: {
       options: { 'Chain Proxy': true },
       customProxies: [{ name: 'US Landing', type: 'socks5', server: '198.51.100.10', port: 1080 }],
     },
   });
+  const chainDefaults = {
+    'Siri AI': 'Proxy-Auto',
+    AI: 'Chain Exit',
+    Google: 'Proxy-Auto',
+    Meta: 'Chain Exit',
+    TikTok: 'Proxy-Auto',
+    YouTube: 'Chain Exit',
+    'Apple Services': 'Proxy-Auto',
+    'Apple Bulk': 'Chain Exit',
+    'Microsoft Bulk': 'Proxy-Auto',
+  };
   const chainConfig = substore.injectSingboxNodes(
     chainTemplate,
     [
@@ -1290,16 +1301,57 @@ test('sing-box multi-region WARP endpoints enforce strict anti-misalignment, enc
     ],
     {
       customOutbounds: [{ tag: 'US Landing', type: 'socks', server: '198.51.100.10', server_port: 1080 }],
-      defaultOutbounds: { AI: 'Chain Exit', Google: 'Chain Exit', Meta: 'Chain Exit', TikTok: 'Chain Exit' },
+      defaultOutbounds: chainDefaults,
     },
   );
-  for (const tag of ['AI', 'Google', 'Meta', 'TikTok']) {
+  const chainApi = loadMihomoApi();
+  const chainServiceTags = chainApi.displayOrder
+    .filter((spec) => spec.members !== 'nodes' && spec.members !== 'block')
+    .map((spec) => spec.name);
+  for (const tag of [...chainServiceTags, 'Proxy', 'Final']) {
     const group = chainConfig.outbounds.find((o) => o.tag === tag);
-    assert.equal(group.default, 'Chain Exit');
-    assert.ok(group.outbounds.includes('Chain Exit'));
+    assert.ok(group, `${tag} 应存在`);
+    assert.ok(group.outbounds.includes('Chain Exit'), `${tag} 应含 Chain Exit`);
+    assert.ok(group.outbounds.includes('Proxy-Auto'), `${tag} 应含 Proxy-Auto`);
   }
-  assert.ok(!chainConfig.outbounds.find((o) => o.tag === 'Siri AI').outbounds.includes('Chain Exit'));
+  for (const [tag, target] of Object.entries(chainDefaults)) {
+    assert.equal(chainConfig.outbounds.find((o) => o.tag === tag).default, target, `${tag} 默认出口应为 ${target}`);
+  }
   assert.equal(chainConfig.outbounds.find((o) => o.tag.includes('US Landing')).detour, 'Chain Relay');
+
+  // The same options pass groupDefaults validation when generating a full config.
+  const chainedDefaults = buildSingbox({
+    settings: {
+      options: { 'Chain Proxy': true },
+      customProxies: [{ name: 'US Landing', type: 'socks5', server: '198.51.100.10', port: 1080 }],
+      groupDefaults: {
+        'Siri AI': 'Chain Exit',
+        AI: 'Proxy-Auto',
+        YouTube: 'Proxy-Auto',
+        'Apple Bulk': 'Proxy-Auto',
+      },
+    },
+    subscription: [
+      {
+        tag: 'US 01',
+        type: 'shadowsocks',
+        server: '192.0.2.10',
+        server_port: 443,
+        method: 'aes-128-gcm',
+        password: 'pw',
+      },
+    ],
+  }).config;
+  for (const [tag, target] of Object.entries({
+    'Siri AI': 'Chain Exit',
+    AI: 'Proxy-Auto',
+    YouTube: 'Proxy-Auto',
+    'Apple Bulk': 'Proxy-Auto',
+  })) {
+    const group = chainedDefaults.outbounds.find((o) => o.tag === tag);
+    assert.equal(group.default, target, `${tag} 默认出口应为 ${target}`);
+  }
+
   const chainRelay = chainConfig.outbounds.find((o) => o.tag === 'Chain Relay');
   assert.deepEqual(chainRelay.outbounds.slice(0, 2), ['Proxy-Auto', 'Auto (ex CN&HK)']);
   const chainTags = chainConfig.outbounds.map((o) => o.tag);

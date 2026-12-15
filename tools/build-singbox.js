@@ -78,6 +78,7 @@ function applyGroupDefaults(api, groupDefaults = {}) {
     throw new Error('groupDefaults 必须为策略组到默认出口的对象');
   }
   const warpEnabled = Boolean(api.ruleOptionsEnable['Cloudflare WARP']);
+  const chainEnabled = Boolean(api.ruleOptionsEnable['Chain Proxy']);
   const normalizedWarp = warpEnabled ? api.normalizeWarpProfiles(api.warpProfiles, api.ruleOptionsEnable) : [];
   const allWarpNames = normalizedWarp.map((p) => p.name);
   const strictWarpNames = normalizedWarp.filter((p) => p.strictEligible).map((p) => p.name);
@@ -86,6 +87,7 @@ function applyGroupDefaults(api, groupDefaults = {}) {
       ? 'Chain Exit'
       : 'Custom Nodes'
     : null;
+  const chainOptionNames = chainEnabled && customGroupName ? [customGroupName, 'Proxy-Auto'] : [];
   const regions = api.regionDefinitions.map((region) => region.name);
   for (const [name, selected] of Object.entries(mergedDefaults)) {
     const spec = api.displayOrder.find((item) => item.name === name);
@@ -94,12 +96,14 @@ function applyGroupDefaults(api, groupDefaults = {}) {
     }
     let allowed;
     if (name === api.siriGroup) {
-      allowed = [...api.serviceRegionNames];
+      allowed = [...api.serviceRegionNames, ...chainOptionNames];
     } else if (api.warpStrictGroups.has(name)) {
-      allowed = [...api.serviceRegionNames, ...strictWarpNames];
+      allowed = [...api.serviceRegionNames, ...chainOptionNames, ...strictWarpNames];
     } else if (spec.members === 'regions') {
       allowed = [
         ...api.serviceRegionNames,
+        ...(customGroupName ? [customGroupName] : []),
+        ...(chainOptionNames.length ? ['Proxy-Auto'] : []),
         ...(warpEnabled && allWarpNames.length ? [api.warpGroup, ...allWarpNames] : []),
       ];
     } else {
@@ -108,6 +112,7 @@ function applyGroupDefaults(api, groupDefaults = {}) {
         'Manual',
         api.autoGroup,
         ...(customGroupName ? [customGroupName] : []),
+        ...(chainOptionNames.length ? ['Proxy-Auto'] : []),
         ...regions,
         ...(warpEnabled && allWarpNames.length ? [api.warpGroup, ...allWarpNames] : []),
         ...(spec.allowDirect ? ['Direct'] : []),
@@ -320,9 +325,16 @@ function buildTemplateOutbounds(api, options, active, { dnsForeign = DEFAULT_DNS
         ]
       : [];
   const customGroupNames = api.customNodes.length ? [customGroupName] : [];
+  const chainOptionNames = chainOutbounds.length ? [customGroupName, 'Proxy-Auto'] : [];
 
   const proxyOutboundsList = preferFirst(
-    [...selectRegionNames, ...baseGroupNames, ...customGroupNames, ...warpGroupNames],
+    [
+      ...selectRegionNames,
+      ...baseGroupNames,
+      ...customGroupNames,
+      ...(chainOutbounds.length ? ['Proxy-Auto'] : []),
+      ...warpGroupNames,
+    ],
     api.autoGroup,
   );
   const proxyGroup = {
@@ -335,6 +347,7 @@ function buildTemplateOutbounds(api, options, active, { dnsForeign = DEFAULT_DNS
   const serviceMembers = [
     'Proxy',
     ...customGroupNames,
+    ...(chainOutbounds.length ? ['Proxy-Auto'] : []),
     ...baseGroupNames,
     ...selectRegionNames,
     ...warpPoolNames,
@@ -356,11 +369,21 @@ function buildTemplateOutbounds(api, options, active, { dnsForeign = DEFAULT_DNS
       members = [TEMPLATE_PLACEHOLDER];
     } else if (spec.members === 'regions') {
       if (spec.name === api.siriGroup) {
-        members = eligibleServiceRegions.length ? [...eligibleServiceRegions] : [];
+        members = [...eligibleServiceRegions, ...chainOptionNames];
       } else if (api.warpStrictGroups.has(spec.name)) {
-        members = [...eligibleServiceRegions, ...customGroupNames, ...strictWarpNames];
+        members = [
+          ...eligibleServiceRegions,
+          ...customGroupNames,
+          ...(chainOptionNames.length ? ['Proxy-Auto'] : []),
+          ...strictWarpNames,
+        ];
       } else {
-        members = [...eligibleServiceRegions, ...customGroupNames, ...warpPoolNames];
+        members = [
+          ...eligibleServiceRegions,
+          ...customGroupNames,
+          ...(chainOptionNames.length ? ['Proxy-Auto'] : []),
+          ...warpPoolNames,
+        ];
       }
     } else {
       members = spec.allowDirect ? [...serviceMembers, 'Direct'] : [...serviceMembers];
@@ -389,7 +412,7 @@ function buildTemplateOutbounds(api, options, active, { dnsForeign = DEFAULT_DNS
 
   // Keep Siri AI selector when Apple Intelligence route is disabled so non-bulk Apple DNS can route via Siri AI.
   if (!policyGroups.some((g) => g.tag === api.siriGroup)) {
-    const siriMembers = preferFirst(eligibleServiceRegions, api.usGroup);
+    const siriMembers = preferFirst([...eligibleServiceRegions, ...chainOptionNames], api.usGroup);
     policyGroups.splice(Math.min(2, policyGroups.length), 0, {
       tag: api.siriGroup,
       type: 'selector',
@@ -398,7 +421,7 @@ function buildTemplateOutbounds(api, options, active, { dnsForeign = DEFAULT_DNS
     });
   }
 
-  const finalMembers = ['Proxy', 'Direct', ...selectRegionNames, ...warpGroupNames];
+  const finalMembers = ['Proxy', 'Direct', ...selectRegionNames, ...warpGroupNames, ...chainOptionNames];
   const finalGroup = {
     tag: 'Final',
     type: 'selector',

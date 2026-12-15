@@ -22,6 +22,7 @@ const EXPORT_SUFFIX = `
   buildCustomGroup,
   providerReferences,
   regionDefinitions,
+  displayOrder,
   Compatible_With_Bettbox,
   ruleOptionsEnable
 };`;

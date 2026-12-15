@@ -652,8 +652,8 @@
   });
 
   function dynamicGroupChoices(group, warpSummary) {
-    if (group.siriOnly) return [...group.choices];
-    const chainChoices = state.options['Chain Proxy'] ? ['Chain Exit'] : [];
+    const chainChoices = state.options['Chain Proxy'] ? ['Chain Exit', 'Proxy-Auto'] : [];
+    if (group.siriOnly) return [...group.choices, ...chainChoices];
     if (!warpSummary.enabled) return [...group.choices, ...chainChoices];
     if (group.strictWarp) {
       return [...group.choices, ...chainChoices, ...warpSummary.strictWarpNames];
