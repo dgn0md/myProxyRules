@@ -3179,3 +3179,21 @@ test('multi-region independent WARP pool enforces unique keys, strict anti-misal
     );
   }
 });
+
+test('Chain Proxy exposes Chain Exit to AI, Google, Meta, and TikTok while keeping Siri AI pure', () => {
+  const { config } = build({
+    subscription: { proxies: [proxy('US 01'), proxy('JP 01')] },
+    settings: {
+      options: { 'Chain Proxy': true },
+      customProxies: [{ name: 'US Landing', type: 'socks5', server: '198.51.100.10', port: 1080 }],
+      groupDefaults: { AI: 'Chain Exit', Google: 'Chain Exit', Meta: 'Chain Exit', TikTok: 'Chain Exit' },
+    },
+  });
+  for (const name of ['AI', 'Google', 'Meta', 'TikTok']) {
+    const group = config['proxy-groups'].find((g) => g.name === name);
+    assert.equal(group.proxies[0], 'Chain Exit');
+  }
+  const siri = config['proxy-groups'].find((g) => g.name === 'Siri AI');
+  assert.ok(!siri.proxies.includes('Chain Exit'));
+  assert.ok(config['proxy-groups'].some((g) => g.name === 'Chain Relay'));
+});

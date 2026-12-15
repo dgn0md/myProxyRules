@@ -333,9 +333,9 @@ function buildTemplateOutbounds(api, options, active, { dnsForeign = DEFAULT_DNS
       if (spec.name === api.siriGroup) {
         members = eligibleServiceRegions.length ? [...eligibleServiceRegions] : [];
       } else if (api.warpStrictGroups.has(spec.name)) {
-        members = [...eligibleServiceRegions, ...strictWarpNames];
+        members = [...eligibleServiceRegions, ...customGroupNames, ...strictWarpNames];
       } else {
-        members = [...eligibleServiceRegions, ...warpPoolNames];
+        members = [...eligibleServiceRegions, ...customGroupNames, ...warpPoolNames];
       }
     } else {
       members = spec.allowDirect ? [...serviceMembers, 'Direct'] : [...serviceMembers];

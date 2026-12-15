@@ -1262,6 +1262,38 @@ test('sing-box multi-region WARP endpoints enforce strict anti-misalignment, enc
   assert.equal(wgRes.endpoint.type, 'wireguard');
   assert.equal(wgRes.endpoint.detour, 'US 01');
 
+  // Chain Proxy exposes Chain Exit to AI, Google, Meta, TikTok while keeping Siri AI pure
+  const chainTemplate = buildSingboxTemplate({
+    settings: {
+      options: { 'Chain Proxy': true },
+      customProxies: [{ name: 'US Landing', type: 'socks5', server: '198.51.100.10', port: 1080 }],
+    },
+  });
+  const chainConfig = substore.injectSingboxNodes(
+    chainTemplate,
+    [
+      {
+        tag: 'US 01',
+        type: 'shadowsocks',
+        server: '192.0.2.10',
+        server_port: 443,
+        method: 'aes-128-gcm',
+        password: 'pw',
+      },
+    ],
+    {
+      customOutbounds: [{ tag: 'US Landing', type: 'socks', server: '198.51.100.10', server_port: 1080 }],
+      defaultOutbounds: { AI: 'Chain Exit', Google: 'Chain Exit', Meta: 'Chain Exit', TikTok: 'Chain Exit' },
+    },
+  );
+  for (const tag of ['AI', 'Google', 'Meta', 'TikTok']) {
+    const group = chainConfig.outbounds.find((o) => o.tag === tag);
+    assert.equal(group.default, 'Chain Exit');
+    assert.ok(group.outbounds.includes('Chain Exit'));
+  }
+  assert.ok(!chainConfig.outbounds.find((o) => o.tag === 'Siri AI').outbounds.includes('Chain Exit'));
+  assert.equal(chainConfig.outbounds.find((o) => o.tag.includes('US Landing')).detour, 'Chain Relay');
+
   const cyclicTpl = buildSingboxTemplate();
   cyclicTpl.endpoints = [
     buildSingboxWarpEndpoint(

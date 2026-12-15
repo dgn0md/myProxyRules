@@ -4,11 +4,11 @@
  * 来源：最初基于 AIsouler/MyClash（commit 4861619be366c7bacabfed6d581bb8c450de1ca1），现由本项目独立维护。
  * 许可：MIT License；Copyright (c) 2026 dgn0md、AIsouler。
  *
- * 最新 Raw SHA-256：d4efea433e445a79351123c042384391548990b4f61e33aeb8af69df7a42a384
+ * 最新 Raw SHA-256：3e363d7a65d171c254fa820760768764385b1b25e4a916075a2cbc7e26afe1dc
  * Raw 脚本：https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Script/mihomoScript.js
  * CDN 脚本：https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Script/mihomoScript.cdn.js
  *
- * 缓存 CDN SHA-256：8e4e59555be8a6a02dd2f37101e7a1599768e94226215cba4c3a1c4349c6e5e7
+ * 缓存 CDN SHA-256：e46c9b3312d1abd52a0b541d5749bae95330116368e1e4b69860b27bc57fb97d
  */
 
 // --- 客户端选项和节点设置 ---
@@ -1428,9 +1428,13 @@ function validateGroupDefaults(defaults, options, normalizedProfiles = [], custo
     if (name === siriGroup) {
       allowed = [...serviceRegionNames];
     } else if (warpStrictGroups.has(name)) {
-      allowed = [...serviceRegionNames, ...strictWarpNames];
+      allowed = [...serviceRegionNames, ...(customGroupName ? [customGroupName] : []), ...strictWarpNames];
     } else if (spec.members === 'regions') {
-      allowed = [...serviceRegionNames, ...(warpEnabled && allWarpNames.length ? [warpGroup, ...allWarpNames] : [])];
+      allowed = [
+        ...serviceRegionNames,
+        ...(customGroupName ? [customGroupName] : []),
+        ...(warpEnabled && allWarpNames.length ? [warpGroup, ...allWarpNames] : []),
+      ];
     } else {
       allowed = [
         'Proxy',
@@ -1568,11 +1572,11 @@ function buildPolicyGroups(
         candidates = [...regions];
       } else if (warpStrictGroups.has(name)) {
         const baseRegions = regions.filter((member) => !rejectTargets.has(member));
-        const combined = [...baseRegions, ...strictWarpNames];
+        const combined = [...baseRegions, ...customGroupNames, ...strictWarpNames];
         candidates = combined.length ? combined : ['REJECT'];
       } else {
         const baseRegions = regions.filter((member) => !rejectTargets.has(member));
-        const combined = [...baseRegions, ...warpPoolNames];
+        const combined = [...baseRegions, ...customGroupNames, ...warpPoolNames];
         candidates = combined.length ? combined : ['REJECT'];
       }
     } else if (members === 'block') {

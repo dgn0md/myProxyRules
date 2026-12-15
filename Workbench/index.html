@@ -181,15 +181,61 @@
               </div>
               <div id="node-options"></div>
             </div>
-            <div class="panel">
+            <div class="panel" id="custom-nodes-panel" hidden>
               <div class="panel-heading">
                 <div>
-                  <h2>自定义节点</h2>
-                  <p>可选：输入 Clash 格式或 sing-box 格式的 JSON 数组，保存在当前浏览器。</p>
+                  <h2>自定义落地节点（Chain Proxy）</h2>
+                  <p>
+                    已开启 <code>Chain Proxy</code>，请填写一个或多个落地节点；所有节点会自动通过
+                    <code>Chain Relay</code> 策略组中转（无需手写 <code>dialer-proxy</code> / <code>detour</code>）。
+                  </p>
                 </div>
               </div>
+              <div class="format-guide">
+                <strong>格式注释与示例（严格 JSON 数组，可填 Clash/Mihomo 格式或 sing-box 格式）</strong>
+                <ul>
+                  <li>
+                    <strong>Clash / Mihomo 节点对象（三端通用，推荐）</strong>：含
+                    <code>name</code>（节点名）、<code>type</code>（如 <code>socks5</code> / <code>http</code> /
+                    <code>ss</code> / <code>vless</code> / <code>trojan</code> /
+                    <code>wireguard</code>）、<code>server</code>、<code>port</code> 及对应鉴权字段。
+                  </li>
+                  <li>
+                    <strong>sing-box Outbound 对象（仅导出 sing-box 时透传）</strong>：含
+                    <code>tag</code>、<code>type</code>、<code>server</code>、<code>server_port</code> 等原生字段。
+                  </li>
+                  <li>注意：JSON 内不能保留 <code>//</code> 注释，下方仅作字段说明；输入时请使用标准双引号 JSON。</li>
+                </ul>
+                <pre class="code-note">
+[
+  {
+    "name": "🇺🇸 US-Landing",
+    "type": "socks5",
+    "server": "198.51.100.10",
+    "port": 1080,
+    "username": "user",
+    "password": "password",
+    "udp": true
+  }
+]</pre>
+              </div>
               <label class="full-label" for="custom-nodes"
-                >节点数组<textarea id="custom-nodes" rows="6" spellcheck="false" placeholder="[]"></textarea>
+                >节点数组（JSON）<textarea
+                  id="custom-nodes"
+                  rows="8"
+                  spellcheck="false"
+                  placeholder='[
+  {
+    "name": "🇺🇸 US-Landing",
+    "type": "socks5",
+    "server": "198.51.100.10",
+    "port": 1080,
+    "username": "user",
+    "password": "password",
+    "udp": true
+  }
+]'
+                ></textarea>
               </label>
             </div>
           </section>

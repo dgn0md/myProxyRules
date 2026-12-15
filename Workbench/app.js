@@ -652,12 +652,20 @@
   });
 
   function dynamicGroupChoices(group, warpSummary) {
-    if (group.siriOnly || !warpSummary.enabled) return [...group.choices];
+    if (group.siriOnly) return [...group.choices];
+    const chainChoices = state.options['Chain Proxy'] ? ['Chain Exit'] : [];
+    if (!warpSummary.enabled) return [...group.choices, ...chainChoices];
     if (group.strictWarp) {
-      return [...group.choices, ...warpSummary.strictWarpNames];
+      return [...group.choices, ...chainChoices, ...warpSummary.strictWarpNames];
     }
     const poolChoices = warpSummary.allWarpNames.length ? ['Cloudflare WARP', ...warpSummary.allWarpNames] : [];
-    return [...group.choices, ...poolChoices];
+    return [...group.choices, ...chainChoices, ...poolChoices];
+  }
+
+  function syncCustomNodesPanel() {
+    const panel = $('#custom-nodes-panel');
+    if (!panel) return;
+    panel.hidden = !Boolean(state.options['Chain Proxy']);
   }
 
   function renderOptions() {
@@ -719,10 +727,15 @@
         makeToggle(optionValue(option), (value) => {
           state.options[option.name] = value;
           save();
+          if (option.name === 'Chain Proxy') {
+            syncCustomNodesPanel();
+            renderOptions();
+          }
         }),
       );
       (networkNames.has(option.name) ? networkList : nodeList).append(row);
     }
+    syncCustomNodesPanel();
   }
   document.querySelector('[data-reset-defaults]').addEventListener('click', () => {
     if (!schema) return;
@@ -1028,7 +1041,7 @@
       updateTargetHint();
       renderWarpProfiles();
       renderOptions();
-      scanLocalWarp({ autoFill: true });
+      scanLocalWarp({ autoFill: false });
       $('#footer-status').textContent = '设置已就绪，选择导出格式后手动生成配置';
     })
     .catch(() => {

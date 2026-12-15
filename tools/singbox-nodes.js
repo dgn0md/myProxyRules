@@ -825,9 +825,9 @@ function injectSingboxNodes(template, rawOutbounds, rawArgs = {}) {
       if (ob.tag === SIRI_GROUP) {
         combined = [...eligibleServiceRegions];
       } else if (WARP_STRICT_GROUPS.has(ob.tag)) {
-        combined = [...eligibleServiceRegions, ...activeStrictWarpTags];
+        combined = [...eligibleServiceRegions, ...customGroupNames, ...activeStrictWarpTags];
       } else {
-        combined = [...eligibleServiceRegions, ...activeWarpPoolTags];
+        combined = [...eligibleServiceRegions, ...customGroupNames, ...activeWarpPoolTags];
       }
       if (!combined.length) {
         degradedGroups.push(ob.tag);
