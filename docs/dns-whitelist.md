@@ -6,17 +6,18 @@ Mihomo 的路由规则决定连接走向，`nameserver-policy` 决定匹配域�
 
 ## 解析器分工
 
-| 查询范围                               | 默认解析方式                                                                           |
-| -------------------------------------- | -------------------------------------------------------------------------------------- |
-| 加密 DNS 端点的启动解析                | 阿里/腾讯 IP DoH，用于引导域名形式的加密 DNS 端点。                                    |
-| 代理节点域名                           | 阿里/腾讯 DoH，使用 `#DIRECT`，避免节点引导依赖代理。                                  |
-| 显式直连、国内集合、默认直连的大流量组 | 阿里/腾讯 DoH。                                                                        |
-| `Microsoft` / `Google FCM` 指定集合           | 阿里/腾讯 DoH；代理时 Fake-IP 可由远端继续解析。                                       |
-| 其他代理服务组                         | Cloudflare / Google HTTPS DoH，经对应策略组。                                          |
-| Cloudflare WARP 内层 DNS               | Mihomo 启用 `remote-dns-resolve: true` 配合加密 DoH (`1.1.1.1`)；sing-box 若端点 `peer` 为 IP 字面量则使用无 `detour` 的 `dns_warp_<id>` 加密 HTTPS DoH，若为域名则通过 `dns_cn` 解析并校验无依赖环。 |
-| 非下载、上传传输类 Apple 域名          | 经 Siri 组；没有合格候选时返回 `name_error`。                                          |
-| 其他查询                               | Cloudflare / Google HTTPS DoH，经 `Auto (ex CN&HK)`；该组关闭时经 `Proxy`。            |
-| 私网 / 拦截集合                        | 私网返回 `rcode://success`；广告、HTTPDNS 和浏览器 DoH 探测域按配置返回 `name_error`。 |
+| 查询范围                                       | 默认解析方式                                                                                                                                                                                          |
+| ---------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 加密 DNS 端点的启动解析                        | 阿里/腾讯 IP DoH，用于引导域名形式的加密 DNS 端点。                                                                                                                                                   |
+| 代理节点域名                                   | 阿里/腾讯 DoH，使用 `#DIRECT`，避免节点引导依赖代理。                                                                                                                                                 |
+| 链式落地节点域名（Mihomo，`Chain Proxy` 开启） | Cloudflare/Google DoH，使用 `#Chain Relay`，经 `proxy-server-nameserver-policy` 跟随 `Chain Relay` 所选地区；IP 形式的节点服务器不生成条目。sing-box 版不变。                                         |
+| 显式直连、国内集合、默认直连的大流量组         | 阿里/腾讯 DoH。                                                                                                                                                                                       |
+| `Microsoft` / `Google FCM` 指定集合            | 阿里/腾讯 DoH；代理时 Fake-IP 可由远端继续解析。                                                                                                                                                      |
+| 其他代理服务组                                 | Cloudflare / Google HTTPS DoH，经对应策略组。                                                                                                                                                         |
+| Cloudflare WARP 内层 DNS                       | Mihomo 启用 `remote-dns-resolve: true` 配合加密 DoH (`1.1.1.1`)；sing-box 若端点 `peer` 为 IP 字面量则使用无 `detour` 的 `dns_warp_<id>` 加密 HTTPS DoH，若为域名则通过 `dns_cn` 解析并校验无依赖环。 |
+| 非下载、上传传输类 Apple 域名                  | 经 Siri 组；没有合格候选时返回 `name_error`。                                                                                                                                                         |
+| 其他查询                                       | Cloudflare / Google HTTPS DoH，经 `Auto (ex CN&HK)`；该组关闭时经 `Proxy`。                                                                                                                           |
+| 私网 / 拦截集合                                | 私网返回 `rcode://success`；广告、HTTPDNS 和浏览器 DoH 探测域按配置返回 `name_error`。                                                                                                                |
 
 sing-box 按服务路由的先后次序处理重叠集合。例如 Microsoft Bulk 在 Microsoft 国内集合之前选择解析方式，Apple 精确产品域在广告集合之前选择解析方式。受限组缺少合格节点时，匹配该组的地址查询返回 NXDOMAIN。
 
@@ -32,13 +33,13 @@ Stash `.stoverride` 覆写直接叠加在已有订阅上使用 `dns: #!replace` 
 
 下表概括主要集合的优先级，实际规则以生成配置为准。路由顺序另见[规则来源与优先级](rule-sources.md#路由顺序)。
 
-| 顺序 | 主要范围                                                                           |
-| ---- | ---------------------------------------------------------------------------------- |
-| 1    | 私网与 `use-application-dns.net`。                                                 |
-| 2    | Apple 大流量 → Siri → Apple 精确产品域、Apple TV 和 Apple proxy → 广告 / HTTPDNS。 |
-| 3    | Microsoft、游戏和 PikPak 大流量 → 前置直连与服务组 → 通用 Apple 兜底。             |
+| 顺序 | 主要范围                                                                                                          |
+| ---- | ----------------------------------------------------------------------------------------------------------------- |
+| 1    | 私网与 `use-application-dns.net`。                                                                                |
+| 2    | Apple 大流量 → Siri → Apple 精确产品域、Apple TV 和 Apple proxy → 广告 / HTTPDNS。                                |
+| 3    | Microsoft、游戏和 PikPak 大流量 → 前置直连与服务组 → 通用 Apple 兜底。                                            |
 | 4    | `dns_domestic_cdn` → `geolocation-cn` → `domestic_cn`（`cn AND NOT category-cn-expat AND NOT geolocation-!cn`）。 |
-| 5    | `category-stun` → `geolocation-!cn` → 默认解析器。                                 |
+| 5    | `category-stun` → `geolocation-!cn` → 默认解析器。                                                                |
 
 `Direct Domestic Services` 控制 `geolocation-cn` 路由以及 `domestic_cn` 路由和对应 DNS policy；关闭时 `geolocation-cn` 的 DNS policy 仍保留。`dns_domestic_cdn` 和四个大流量组不受该开关控制。上游排除集只反映已标注的成员，不证明剩余域名全部位于大陆。
 

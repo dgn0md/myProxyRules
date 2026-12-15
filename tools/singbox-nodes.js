@@ -719,7 +719,12 @@ function injectSingboxNodes(template, rawOutbounds, rawArgs = {}) {
 
   const customTags = [...customNodes.map((n) => n.tag), ...customEndpoints.map((ep) => ep.tag)];
   const allNodeTags = [...subscriptionTags, ...customTags];
-  const { regionGroups, selectRegionNames } = buildRegionGroups(subscriptionNodes, customNodes, opts, cache);
+  const { regionGroups, selectRegionNames } = buildRegionGroups(
+    subscriptionNodes,
+    hasChain ? [] : customNodes,
+    opts,
+    cache,
+  );
   const eligibleServiceRegions = selectRegionNames.filter((name) => SERVICE_REGION_NAMES.has(name));
 
   const selectRegionSet = new Set(selectRegionNames);
@@ -794,7 +799,7 @@ function injectSingboxNodes(template, rawOutbounds, rawArgs = {}) {
     }
     if (ob.tag === 'Chain Relay') {
       if (hasChain && customTags.length) {
-        const relayMembers = ['Proxy-Auto', ...(hasAuto ? [AUTO_GROUP] : [])];
+        const relayMembers = ['Proxy-Auto', ...(hasAuto ? [AUTO_GROUP] : []), ...eligibleServiceRegions];
         preservedOutbounds.push({ ...ob, outbounds: relayMembers, default: relayMembers[0] });
       }
       continue;

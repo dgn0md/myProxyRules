@@ -3197,3 +3197,19 @@ test('Chain Proxy exposes Chain Exit to AI, Google, Meta, and TikTok while keepi
   assert.ok(!siri.proxies.includes('Chain Exit'));
   assert.ok(config['proxy-groups'].some((g) => g.name === 'Chain Relay'));
 });
+
+test('Chain Relay resolves landing node domains through the relay group', () => {
+  const { config } = build({
+    subscription: { proxies: [proxy('US 01'), proxy('JP 01')] },
+    settings: {
+      options: { 'Chain Proxy': true },
+      customProxies: [
+        { name: 'US Landing', type: 'socks5', server: 'Landing.Example.com', port: 1080 },
+        { name: 'IP Landing', type: 'socks5', server: '198.51.100.10', port: 1080 },
+      ],
+    },
+  });
+  const policy = config.dns['proxy-server-nameserver-policy'];
+  assert.deepEqual(Object.keys(policy), ['landing.example.com']);
+  assert.ok(policy['landing.example.com'].every((dns) => dns.endsWith('#Chain Relay')));
+});

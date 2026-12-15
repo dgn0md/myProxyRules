@@ -4,7 +4,7 @@
  * 来源：最初基于 AIsouler/MyClash（commit 4861619be366c7bacabfed6d581bb8c450de1ca1），现由本项目独立维护。
  * 许可：MIT License；Copyright (c) 2026 dgn0md、AIsouler。
  *
- * 最新 Raw SHA-256：1734d0d32ca6c523a38743c5578c8f015566c740d0c6b64f623baf6603f9b731
+ * 最新 Raw SHA-256：efd42eb7369207748a5365eac0531406cee6e9cee2767d1f4a1d292aa97b96d2
  * Raw 脚本：https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Script/mihomoScript.js
  * CDN 脚本：https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Script/mihomoScript.cdn.js
  */
@@ -1550,7 +1550,11 @@ function buildPolicyGroups(
       ? {
           ...selectBaseOption,
           name: dialerProxyName,
-          proxies: [proxyAutoGroup, ...(hasAutoGroup ? [autoGroup] : [])],
+          proxies: [
+            proxyAutoGroup,
+            ...(hasAutoGroup ? [autoGroup] : []),
+            ...regions.filter((member) => !rejectTargets.has(member)),
+          ],
           icon: `${iconBaseUrl}common/Bypass.svg`,
         }
       : null;
@@ -1886,7 +1890,11 @@ function main(subscription) {
 
   const { customProxies, customGroup } = buildCustomGroup(filteredProxies, customNodes, classificationCache);
 
-  const regionGroups = buildRegionGroups(filteredProxies, customProxies, classificationCache);
+  const regionGroups = buildRegionGroups(
+    filteredProxies,
+    ruleOptionsEnable['Chain Proxy'] ? [] : customProxies, // 链式落地节点不进入地区组，避免 Chain Relay 回环
+    classificationCache,
+  );
 
   const options = ruleOptionsEnable;
   for (const [key, value] of Object.entries(options)) {
@@ -1972,6 +1980,15 @@ function main(subscription) {
   newConfig.rules = buildRoutes(newConfig, options, routes, active);
   applyOptions(newConfig, options);
   applyDnsPolicies(newConfig);
+  // 链式落地节点经 Chain Relay 到达，其服务器域名同样跟随所选中转地区解析。
+  if (chainGroup) {
+    const relayDns = dnsForGroup(dialerProxyName);
+    for (const { server } of customProxies) {
+      if (typeof server !== 'string' || !server) continue;
+      if (/^[0-9.]+$/.test(server) || server.includes(':')) continue;
+      newConfig.dns['proxy-server-nameserver-policy'][server.toLowerCase()] = [...relayDns];
+    }
+  }
   validateDns(newConfig, options);
   pruneProviders(newConfig);
   staggerRuleProviderIntervals(newConfig['rule-providers']);

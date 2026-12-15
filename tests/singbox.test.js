@@ -1301,7 +1301,7 @@ test('sing-box multi-region WARP endpoints enforce strict anti-misalignment, enc
   assert.ok(!chainConfig.outbounds.find((o) => o.tag === 'Siri AI').outbounds.includes('Chain Exit'));
   assert.equal(chainConfig.outbounds.find((o) => o.tag.includes('US Landing')).detour, 'Chain Relay');
   const chainRelay = chainConfig.outbounds.find((o) => o.tag === 'Chain Relay');
-  assert.deepEqual(chainRelay.outbounds, ['Proxy-Auto', 'Auto (ex CN&HK)']);
+  assert.deepEqual(chainRelay.outbounds.slice(0, 2), ['Proxy-Auto', 'Auto (ex CN&HK)']);
   const chainTags = chainConfig.outbounds.map((o) => o.tag);
   assert.equal(chainTags.indexOf('Chain Relay'), chainTags.indexOf('Auto (ex CN&HK)') + 1);
   assert.equal(chainTags.indexOf('Chain Exit'), chainTags.indexOf('Chain Relay') + 1);

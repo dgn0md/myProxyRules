@@ -650,7 +650,8 @@ function runIntegrationTests(h, api, fx, loadScript, scriptFile) {
       const chain = groupByName(out['proxy-groups'], 'Chain Relay');
       h.assert(chain, '应生成 Chain Relay 组');
       h.assertEqual(chain.type, 'select');
-      h.assertEqual(JSON.stringify(chain.proxies), JSON.stringify(['Proxy-Auto', 'Auto (ex CN&HK)']));
+      h.assertEqual(JSON.stringify(chain.proxies.slice(0, 2)), JSON.stringify(['Proxy-Auto', 'Auto (ex CN&HK)']));
+      h.assert(chain.proxies.length > 2, 'Chain Relay 应包含地区组');
 
       // Chain Relay 与 Chain Exit 紧邻排列在基础组（Auto (ex CN&HK)）之后
       const groupOrder = out['proxy-groups'].map((g) => g.name);
