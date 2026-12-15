@@ -104,6 +104,7 @@ function hasMeaningfulTlsOption(field, value) {
 
 function unsupportedField(proxy) {
   const type = String(proxy.type || '').toLowerCase();
+  if (type === 'wireguard') return 'wireguard（请使用 Cloudflare WARP 配置或自定义节点）';
   const fields = PROTOCOL_FIELDS[type];
   if (!fields) return null;
   const allowed = new Set([...COMMON_FIELDS, ...fields]);

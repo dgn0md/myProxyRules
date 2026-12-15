@@ -46,6 +46,8 @@
     sources: Array.isArray(stored.sources) ? stored.sources : [],
     options: stored.options && typeof stored.options === 'object' ? stored.options : {},
     groupDefaults: stored.groupDefaults && typeof stored.groupDefaults === 'object' ? stored.groupDefaults : {},
+    warpProfiles: Array.isArray(stored.warpProfiles) ? stored.warpProfiles : [],
+    target: typeof stored.target === 'string' && stored.target ? stored.target : 'singbox-json',
     dnsCn: restoreDnsSelection(stored.dnsCn, VALID_DNS_CN, DNS_CN_DEFAULT),
     dnsForeign: restoreDnsSelection(stored.dnsForeign, VALID_DNS_FOREIGN, DNS_FOREIGN_DEFAULT),
     mixedPort: stored.mixedPort || '',
@@ -54,9 +56,19 @@
     skipUnsupportedNodes: stored.skipUnsupportedNodes !== undefined ? Boolean(stored.skipUnsupportedNodes) : true,
   };
   let schema;
-  let lastConfig = '';
+  let lastExport = null;
   try {
-    lastConfig = localStorage.getItem(LAST) || '';
+    const rawLast = localStorage.getItem(LAST);
+    if (rawLast) {
+      try {
+        const parsed = JSON.parse(rawLast);
+        if (parsed && typeof parsed.text === 'string' && parsed.filename) {
+          lastExport = parsed;
+        }
+      } catch {
+        lastExport = { filename: 'sing-box-config.json', mimeType: 'application/json', text: rawLast };
+      }
+    }
   } catch {
     /* browser storage may be unavailable */
   }
@@ -72,6 +84,11 @@
   }
   function optionValue(option) {
     return Object.hasOwn(state.options, option.name) ? state.options[option.name] : option.value;
+  }
+  function isWarpEnabled() {
+    if (!schema) return Boolean(state.options['Cloudflare WARP']);
+    const opt = schema.options.find((item) => item.name === 'Cloudflare WARP');
+    return opt ? optionValue(opt) : false;
   }
   function setPage(name) {
     document.querySelectorAll('.page').forEach((page) => {
@@ -230,8 +247,328 @@
     renderSources();
   });
 
+  function getWarpPoolSummary() {
+    const enabled = isWarpEnabled();
+    const regionMap = new Map((schema?.regions || []).map((r) => [r.name, r]));
+    const allWarpNames = [];
+    const strictWarpNames = [];
+    const issues = [];
+    const seenKeys = new Set();
+    const seenRelays = new Set();
+    const seenNames = new Set();
+
+    if (enabled && !state.warpProfiles.length) {
+      issues.push('已开启 Cloudflare WARP，请点击右上角「＋ 添加地区 WARP」添加至少一个地区独立凭证。');
+    }
+
+    for (const profile of state.warpProfiles) {
+      const relay = String(profile.relay || '').trim();
+      const regionInfo = regionMap.get(relay);
+      const exitName = String(profile.name || '').trim() || (relay ? `${relay} WARP` : '未命名 WARP');
+      if (!regionInfo) {
+        issues.push(`「${exitName}」未选择有效前置地区。`);
+      } else {
+        if (seenRelays.has(relay)) issues.push(`地区「${relay}」存在重复配置，每个地区仅允许一个独立 WARP 出口。`);
+        seenRelays.add(relay);
+      }
+      if (seenNames.has(exitName)) issues.push(`WARP 出口名称「${exitName}」重复。`);
+      seenNames.add(exitName);
+
+      const priv = String(profile.privateKey || '').trim();
+      if (!priv) {
+        issues.push(`「${exitName}」缺少 Private Key。`);
+      } else {
+        if (seenKeys.has(priv)) issues.push(`「${exitName}」与其他地区复用了同一个 Private Key，必须使用独立密钥。`);
+        seenKeys.add(priv);
+      }
+      if (!String(profile.ip || '').trim()) {
+        issues.push(`「${exitName}」缺少分配的 IPv4 地址。`);
+      }
+
+      if (enabled && regionInfo) {
+        allWarpNames.push(exitName);
+        if (regionInfo.strictEligible) strictWarpNames.push(exitName);
+      }
+    }
+
+    return { enabled, allWarpNames, strictWarpNames, issues };
+  }
+
+  function updateWarpValidationBanner() {
+    const box = $('#warp-validation');
+    if (!box) return;
+    const { enabled, issues } = getWarpPoolSummary();
+    if (!enabled && !issues.length) {
+      box.hidden = true;
+      box.replaceChildren();
+      return;
+    }
+    if (!issues.length) {
+      box.hidden = true;
+      box.replaceChildren();
+      return;
+    }
+    box.hidden = false;
+    box.replaceChildren(...issues.map((msg) => node('div', '', msg)));
+  }
+
+  function newWarpProfile() {
+    const regions = schema?.regions || [];
+    const used = new Set(state.warpProfiles.map((p) => p.relay));
+    const nextRegion =
+      regions.find((r) => r.strictEligible && !used.has(r.name))?.name ||
+      regions.find((r) => !used.has(r.name))?.name ||
+      regions[0]?.name ||
+      '🇺🇸 United States';
+    const defaults = schema?.warpDefaults || {};
+    return {
+      id: crypto.randomUUID(),
+      relay: nextRegion,
+      name: '',
+      privateKey: '',
+      publicKey: defaults.publicKey || 'bmXOC+F1FxEMF9dyiK2H5/1SUtzH0JuVo51h2wPfgyo=',
+      ip: '',
+      ipv6: '',
+      reserved: '',
+      server: defaults.server || '162.159.192.1',
+      port: String(defaults.port || 2408),
+      mtu: String(defaults.mtu || 1280),
+    };
+  }
+
+  function renderWarpProfiles() {
+    const list = $('#warp-list');
+    const toggle = $('#warp-enabled');
+    const toggleText = $('#warp-enabled-text');
+    const enabled = isWarpEnabled();
+    toggle.checked = enabled;
+    toggleText.textContent = enabled ? '已开启' : '已关闭';
+
+    list.replaceChildren();
+    const regions = schema?.regions || [];
+    const regionMap = new Map(regions.map((r) => [r.name, r]));
+
+    state.warpProfiles.forEach((profile, index) => {
+      const card = node('article', 'source-card');
+      const top = node('div', 'source-top');
+      const info = node('div');
+      const title = node('h2');
+      const badge = node('span', 'warp-badge');
+      const updateHeader = () => {
+        const displayName = String(profile.name || '').trim() || `${profile.relay} WARP`;
+        const strictOk = regionMap.get(profile.relay)?.strictEligible;
+        title.textContent = displayName;
+        badge.textContent = strictOk ? '严格组可用' : '仅常规组';
+        badge.className = strictOk ? 'warp-badge' : 'warp-badge restricted';
+        title.append(badge);
+      };
+      updateHeader();
+      info.append(title, node('p', '', `出口 ${index + 1} · 前置中转：${profile.relay}`));
+
+      const actions = node('div', 'source-actions');
+      const remove = node('button', 'text-button', '移除');
+      remove.type = 'button';
+      remove.addEventListener('click', () => {
+        state.warpProfiles.splice(index, 1);
+        save();
+        renderWarpProfiles();
+        renderOptions();
+      });
+      actions.append(remove);
+      top.append(info, actions);
+      card.append(top);
+
+      const grid = node('div', 'field-grid');
+      const relaySelect = makeSelect(
+        regions.map((r) => [r.name, r.strictEligible ? r.name : `${r.name}（仅常规组）`]),
+        profile.relay,
+      );
+      relaySelect.addEventListener('change', () => {
+        profile.relay = relaySelect.value;
+        info.querySelector('p').textContent = `出口 ${index + 1} · 前置中转：${profile.relay}`;
+        nameInput.placeholder = `${profile.relay} WARP`;
+        updateHeader();
+        save();
+        updateWarpValidationBanner();
+        renderOptions();
+      });
+
+      const nameInput = makeInput('text', profile.name, `${profile.relay} WARP`);
+      nameInput.addEventListener('input', () => {
+        profile.name = nameInput.value;
+        updateHeader();
+        save();
+        updateWarpValidationBanner();
+        renderOptions();
+      });
+
+      const privInput = makeInput('password', profile.privateKey, '32 字节 Base64 私钥');
+      privInput.autocomplete = 'off';
+      privInput.spellcheck = false;
+      privInput.addEventListener('input', () => {
+        profile.privateKey = privInput.value;
+        save();
+        updateWarpValidationBanner();
+      });
+      const togglePriv = node('button', 'button secondary url-toggle', '显示');
+      togglePriv.type = 'button';
+      togglePriv.addEventListener('click', () => {
+        const showing = privInput.type === 'text';
+        privInput.type = showing ? 'password' : 'text';
+        togglePriv.textContent = showing ? '显示' : '隐藏';
+      });
+      const privWrap = node('div', 'url-input-wrap');
+      privWrap.append(privInput, togglePriv);
+      const privField = makeField('Private Key（各地区必须独立）', privWrap);
+      privField.classList.add('wide');
+
+      const ipInput = makeInput('text', profile.ip, '172.16.0.2');
+      ipInput.addEventListener('input', () => {
+        profile.ip = ipInput.value;
+        save();
+        updateWarpValidationBanner();
+      });
+      const ipv6Input = makeInput('text', profile.ipv6, '2606:4700:110::…（可选）');
+      ipv6Input.addEventListener('input', () => {
+        profile.ipv6 = ipv6Input.value;
+        save();
+      });
+      const reservedInput = makeInput('text', profile.reserved, '[0, 0, 0] 或 4 位 Base64（可选）');
+      reservedInput.addEventListener('input', () => {
+        profile.reserved = reservedInput.value;
+        save();
+      });
+      const serverInput = makeInput('text', profile.server, '162.159.192.1');
+      serverInput.addEventListener('input', () => {
+        profile.server = serverInput.value;
+        save();
+      });
+      const portInput = makeInput('number', profile.port, '2408');
+      portInput.min = '1';
+      portInput.max = '65535';
+      portInput.addEventListener('input', () => {
+        profile.port = portInput.value;
+        save();
+      });
+      const mtuInput = makeInput('number', profile.mtu, '1280');
+      mtuInput.min = '576';
+      mtuInput.max = '1500';
+      mtuInput.addEventListener('input', () => {
+        profile.mtu = mtuInput.value;
+        save();
+      });
+      const pubInput = makeInput('text', profile.publicKey, 'bmXOC+F1FxEMF9dyiK2H5/1SUtzH0JuVo51h2wPfgyo=');
+      pubInput.spellcheck = false;
+      pubInput.addEventListener('input', () => {
+        profile.publicKey = pubInput.value;
+        save();
+      });
+      const pubField = makeField('Public Key', pubInput);
+      pubField.classList.add('wide');
+
+      grid.append(
+        makeField('前置地区组', relaySelect),
+        makeField('出口名称（留空自动命名）', nameInput),
+        privField,
+        makeField('IPv4 地址', ipInput),
+        makeField('IPv6 地址（可选）', ipv6Input),
+        makeField('Reserved（可选）', reservedInput),
+        makeField('Endpoint 地址', serverInput),
+        makeField('Endpoint 端口', portInput),
+        makeField('MTU', mtuInput),
+        pubField,
+      );
+      card.append(grid);
+
+      const wgcfBox = node('details', 'wgcf-import');
+      wgcfBox.append(node('summary', '', '快捷导入 wgcf-profile.conf（本机离线解析）'));
+      const wgcfBody = node('div', 'wgcf-import-body');
+      const wgcfText = document.createElement('textarea');
+      wgcfText.rows = 4;
+      wgcfText.spellcheck = false;
+      wgcfText.placeholder =
+        '[Interface]\nPrivateKey = ...\nAddress = 172.16.0.2/32, 2606:4700:110::.../128\n...\n[Peer]\nPublicKey = ...\nEndpoint = engage.cloudflareclient.com:2408';
+      const wgcfActions = node('div', 'wgcf-import-actions');
+      const parseBtn = node('button', 'button secondary', '解析并填充');
+      parseBtn.type = 'button';
+      const parseHint = node('span', 'dns-hint', '');
+      parseBtn.addEventListener('click', async () => {
+        parseBtn.disabled = true;
+        parseHint.textContent = '解析中…';
+        try {
+          const response = await fetch('/api/parse-wgcf', {
+            method: 'POST',
+            headers: { 'content-type': 'application/json', 'x-myproxy-request': '1' },
+            body: JSON.stringify({ text: wgcfText.value }),
+          });
+          const data = await response.json();
+          if (!response.ok) throw new Error(data.error || '解析失败');
+          const p = data.profile;
+          profile.privateKey = p.privateKey || '';
+          profile.publicKey = p.publicKey || '';
+          profile.ip = p.ip || '';
+          profile.ipv6 = p.ipv6 || '';
+          profile.server = p.server || '162.159.192.1';
+          profile.port = String(p.port || 2408);
+          profile.mtu = String(p.mtu || 1280);
+          profile.reserved = Array.isArray(p.reserved) ? JSON.stringify(p.reserved) : '';
+          privInput.value = profile.privateKey;
+          pubInput.value = profile.publicKey;
+          ipInput.value = profile.ip;
+          ipv6Input.value = profile.ipv6;
+          serverInput.value = profile.server;
+          portInput.value = profile.port;
+          mtuInput.value = profile.mtu;
+          reservedInput.value = profile.reserved;
+          save();
+          updateWarpValidationBanner();
+          parseHint.textContent = '已导入配置字段（私钥仅保存在本机浏览器）。';
+        } catch (error) {
+          parseHint.textContent = error.message || '解析失败';
+        } finally {
+          parseBtn.disabled = false;
+        }
+      });
+      wgcfActions.append(parseBtn, parseHint);
+      wgcfBody.append(wgcfText, wgcfActions);
+      wgcfBox.append(wgcfBody);
+      card.append(wgcfBox);
+
+      list.append(card);
+    });
+    updateWarpValidationBanner();
+  }
+
+  $('#warp-enabled').addEventListener('change', (event) => {
+    const checked = event.target.checked;
+    state.options['Cloudflare WARP'] = checked;
+    $('#warp-enabled-text').textContent = checked ? '已开启' : '已关闭';
+    save();
+    updateWarpValidationBanner();
+    renderOptions();
+  });
+
+  $('#add-warp').addEventListener('click', () => {
+    if (!schema) return;
+    state.warpProfiles.push(newWarpProfile());
+    save();
+    renderWarpProfiles();
+    renderOptions();
+  });
+
+  function dynamicGroupChoices(group, warpSummary) {
+    if (group.siriOnly || !warpSummary.enabled) return [...group.choices];
+    if (group.strictWarp) {
+      return [...group.choices, ...warpSummary.strictWarpNames];
+    }
+    const poolChoices = warpSummary.allWarpNames.length ? ['Cloudflare WARP', ...warpSummary.allWarpNames] : [];
+    return [...group.choices, ...poolChoices];
+  }
+
   function renderOptions() {
+    if (!schema) return;
     const groups = new Map(schema.groups.map((group) => [group.option, group]));
+    const warpSummary = getWarpPoolSummary();
     const serviceList = $('#service-list');
     const networkList = $('#network-options');
     const nodeList = $('#node-options');
@@ -239,6 +576,7 @@
     networkList.replaceChildren();
     nodeList.replaceChildren();
     for (const option of schema.options) {
+      if (option.name === 'Cloudflare WARP') continue;
       const group = groups.get(option.name);
       if (group) {
         const card = node('article', 'service-card');
@@ -246,15 +584,13 @@
         const label = node('div');
         label.append(node('h2', '', group.name));
         top.append(label);
-        if (
-          Object.hasOwn(state.groupDefaults, group.name) &&
-          !group.choices.includes(state.groupDefaults[group.name])
-        ) {
+        const choices = dynamicGroupChoices(group, warpSummary);
+        if (Object.hasOwn(state.groupDefaults, group.name) && !choices.includes(state.groupDefaults[group.name])) {
           delete state.groupDefaults[group.name];
           save();
         }
         const select = makeSelect(
-          group.choices.map((choice) => [choice, choice]),
+          choices.map((choice) => [choice, choice]),
           state.groupDefaults[group.name] || group.first,
         );
         select.disabled = !optionValue(option);
@@ -278,23 +614,17 @@
       const row = node('div', 'option-row');
       const text = node('div');
       text.append(node('strong', '', option.name));
-      text.append(
-        node(
-          'p',
-          option.supported ? '' : 'unsupported',
-          option.supported ? option.description : 'sing-box 官方客户端暂无对应的隐藏策略组能力，此项不参与生成。',
-        ),
-      );
+      const desc =
+        option.name === 'Hide Manual Region Groups'
+          ? `${option.description}（仅 Mihomo 与 Stash 生效；sing-box 客户端暂无对应隐藏组能力）`
+          : option.description;
+      text.append(node('p', '', desc));
       row.append(
         text,
-        makeToggle(
-          optionValue(option),
-          (value) => {
-            state.options[option.name] = value;
-            save();
-          },
-          !option.supported,
-        ),
+        makeToggle(optionValue(option), (value) => {
+          state.options[option.name] = value;
+          save();
+        }),
       );
       (networkNames.has(option.name) ? networkList : nodeList).append(row);
     }
@@ -363,36 +693,32 @@
     input.addEventListener('change', update);
   }
 
-  function validate(config) {
-    if (
-      !config ||
-      !Array.isArray(config.outbounds) ||
-      !Array.isArray(config.inbounds) ||
-      !Array.isArray(config.dns?.servers) ||
-      !Array.isArray(config.route?.rules) ||
-      !Array.isArray(config.route?.rule_set)
-    )
-      throw new Error('生成的配置结构不完整');
-    const tags = new Set();
-    config.outbounds.forEach((outbound) => {
-      if (!outbound.tag || tags.has(outbound.tag)) throw new Error('出站名称缺失或重复');
-      tags.add(outbound.tag);
-    });
-    config.outbounds.forEach((outbound) => {
-      if ((outbound.outbounds || []).some((name) => !tags.has(name)))
-        throw new Error(`策略组 ${outbound.tag} 引用了不存在的出口`);
-      if (outbound.default && !outbound.outbounds?.includes(outbound.default))
-        throw new Error(`策略组 ${outbound.tag} 默认出口无效`);
-      if (outbound.detour && !tags.has(outbound.detour)) throw new Error(`节点 ${outbound.tag} 的链式出口不存在`);
-    });
-    if (config.dns.servers.some((server) => server.detour && !tags.has(server.detour)))
-      throw new Error('DNS 引用了不存在的出口');
+  const targetSelect = $('#export-target');
+  const targetHint = $('#export-target-hint');
+  function updateTargetHint() {
+    const spec = schema?.targets?.find((item) => item.id === state.target);
+    if (!spec) {
+      targetHint.textContent = '';
+      return;
+    }
+    const notes = [`导出文件名：${spec.filename}`];
+    if (spec.requiresSources) notes.push('需启用至少 1 个订阅来源');
+    else if (spec.allowsUrlSources) notes.push('可直接导出，若已填写 HTTPS 订阅链接将写入 proxy-providers');
+    else notes.push('无需订阅内容，可直接生成导出');
+    targetHint.textContent = notes.join(' · ');
   }
-  function download(text) {
-    const url = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
+  targetSelect.value = state.target;
+  targetSelect.addEventListener('change', () => {
+    state.target = targetSelect.value;
+    save();
+    updateTargetHint();
+  });
+
+  function downloadFile(text, filename = 'sing-box-config.json', mimeType = 'application/json') {
+    const url = URL.createObjectURL(new Blob([text], { type: mimeType }));
     const anchor = document.createElement('a');
     anchor.href = url;
-    anchor.download = 'sing-box-config.json';
+    anchor.download = filename;
     anchor.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
@@ -412,6 +738,40 @@
       target.append(box);
     }
   }
+  function parseReservedClient(raw) {
+    const text = String(raw ?? '').trim();
+    if (!text) return undefined;
+    const stripped = text.startsWith('[') && text.endsWith(']') ? text.slice(1, -1) : text;
+    if (stripped.includes(',')) {
+      const nums = stripped.split(',').map((s) => Number(s.trim()));
+      if (nums.length !== 3 || nums.some((n) => !Number.isInteger(n) || n < 0 || n > 255)) {
+        throw new Error(`WARP Reserved 格式无效：${text}`);
+      }
+      return nums;
+    }
+    return text;
+  }
+  function buildWarpPayload() {
+    if (!isWarpEnabled()) return [];
+    if (!state.warpProfiles.length) {
+      throw new Error('已开启 Cloudflare WARP，请在 Cloudflare WARP 页面至少添加一个地区独立凭证');
+    }
+    return state.warpProfiles.map((profile) => ({
+      relay: profile.relay,
+      ...(String(profile.name || '').trim() ? { name: String(profile.name).trim() } : {}),
+      'private-key': String(profile.privateKey || '').trim(),
+      'public-key': String(profile.publicKey || '').trim(),
+      ip: String(profile.ip || '').trim(),
+      ...(String(profile.ipv6 || '').trim() ? { ipv6: String(profile.ipv6).trim() } : {}),
+      server: String(profile.server || '').trim(),
+      ...(String(profile.port || '').trim() ? { port: Number(profile.port) } : {}),
+      ...(String(profile.mtu || '').trim() ? { mtu: Number(profile.mtu) } : {}),
+      ...(parseReservedClient(profile.reserved) !== undefined
+        ? { reserved: parseReservedClient(profile.reserved) }
+        : {}),
+    }));
+  }
+
   async function generate() {
     const status = $('#export-status');
     setPage('export');
@@ -420,23 +780,38 @@
       button.disabled = true;
     });
     status.className = 'result';
-    status.textContent = '正在拉取订阅并检查配置…';
+    status.textContent = '正在校验并生成配置…';
     try {
+      const targetSpec = schema?.targets?.find((item) => item.id === state.target);
       const selected = state.sources.filter((source) => source.enabled !== false);
-      if (!selected.length) throw new Error('请至少启用一个订阅');
       const sources = [];
-      for (const source of selected) {
-        if (!source.label?.trim()) throw new Error('请为每个订阅填写来源名称');
-        if (source.kind === 'file') {
-          const file = files.get(source.id);
-          if (!file) throw new Error(`请重新选择「${source.label}」的订阅文件`);
-          if (file.size > 10 * 1024 * 1024) throw new Error(`「${source.label}」的订阅文件超过 10 MB 上限`);
-          sources.push({ id: source.id, label: source.label, kind: 'file', content: await file.text() });
-        } else {
-          if (!source.url?.trim()) throw new Error(`请填写「${source.label}」的订阅地址`);
-          sources.push({ id: source.id, label: source.label, kind: 'url', url: source.url.trim() });
+      if (targetSpec?.requiresSources) {
+        if (!selected.length) throw new Error('当前导出格式请至少启用一个订阅');
+        for (const source of selected) {
+          if (!source.label?.trim()) throw new Error('请为每个订阅填写来源名称');
+          if (source.kind === 'file') {
+            const file = files.get(source.id);
+            if (!file) throw new Error(`请重新选择「${source.label}」的订阅文件`);
+            if (file.size > 10 * 1024 * 1024) throw new Error(`「${source.label}」的订阅文件超过 10 MB 上限`);
+            sources.push({ id: source.id, label: source.label, kind: 'file', content: await file.text() });
+          } else {
+            if (!source.url?.trim()) throw new Error(`请填写「${source.label}」的订阅地址`);
+            sources.push({ id: source.id, label: source.label, kind: 'url', url: source.url.trim() });
+          }
+        }
+      } else if (state.target === 'mihomo-provider') {
+        for (const source of selected) {
+          if (source.kind === 'url' && source.url?.trim()) {
+            sources.push({
+              id: source.id,
+              label: source.label?.trim() || 'Subscription',
+              kind: 'url',
+              url: source.url.trim(),
+            });
+          }
         }
       }
+
       let customProxies = [];
       if (state.customNodes.trim()) {
         try {
@@ -446,6 +821,9 @@
         }
       }
       if (!Array.isArray(customProxies)) throw new Error('自定义节点必须是 JSON 数组');
+
+      const warpProfiles = buildWarpPayload();
+
       const rawMixed = String(state.mixedPort ?? '').trim();
       let mixedPort = null;
       if (rawMixed !== '') {
@@ -455,6 +833,7 @@
         }
         mixedPort = portNum;
       }
+
       const enabledGroupDefaults = {};
       if (schema) {
         for (const group of schema.groups) {
@@ -464,10 +843,12 @@
           }
         }
       }
+
       const response = await fetch('/api/generate', {
         method: 'POST',
         headers: { 'content-type': 'application/json', 'x-myproxy-request': '1' },
         body: JSON.stringify({
+          target: state.target,
           sources,
           options: state.options,
           groupDefaults: enabledGroupDefaults,
@@ -476,6 +857,7 @@
           mixedPort,
           cdn: state.cdn === 'cdn',
           customProxies,
+          warpProfiles,
           skipUnsupportedNodes: state.skipUnsupportedNodes,
         }),
       });
@@ -489,12 +871,16 @@
         showIssues(result.issues, 'error');
         throw new Error(result.error || '生成失败');
       }
-      validate(result.config);
-      const text = `${JSON.stringify(result.config, null, 2)}\n`;
-      lastConfig = text;
+
+      const exportEntry = {
+        filename: result.filename || targetSpec?.filename || 'config.txt',
+        mimeType: result.mimeType || targetSpec?.mimeType || 'text/plain',
+        text: result.text,
+      };
+      lastExport = exportEntry;
       let persisted = true;
       try {
-        localStorage.setItem(LAST, text);
+        localStorage.setItem(LAST, JSON.stringify(exportEntry));
       } catch {
         persisted = false;
       }
@@ -508,12 +894,14 @@
       if (skipped.length) parts.push(`已跳过 ${skipped.length} 个不兼容节点（详见下方列表）`);
       if (fallbacks.length) parts.push(`默认出口回退：${fallbacks.join('；')}`);
       status.className = parts.length ? 'result warning' : 'result';
-      status.textContent = parts.length ? `配置已生成。${parts.join('；')}。` : '配置检查通过，已准备下载。';
+      status.textContent = parts.length
+        ? `配置已生成（${exportEntry.filename}）。${parts.join('；')}。`
+        : `配置检查通过，已准备下载（${exportEntry.filename}）。`;
       if (!persisted) status.textContent += ' 浏览器无法保存上次结果，请保留下载的文件。';
       $('#footer-status').textContent = skipped.length
         ? `最近一次生成成功（已跳过 ${skipped.length} 个节点）`
-        : '最近一次生成成功';
-      download(text);
+        : `最近一次生成成功：${exportEntry.filename}`;
+      downloadFile(exportEntry.text, exportEntry.filename, exportEntry.mimeType);
     } catch (error) {
       status.className = 'result error';
       status.textContent = `${error.message}。上一次有效配置未更改。`;
@@ -525,9 +913,9 @@
     }
   }
   document.querySelectorAll('[data-generate]').forEach((button) => button.addEventListener('click', generate));
-  $('#download-last').disabled = !lastConfig;
+  $('#download-last').disabled = !lastExport;
   $('#download-last').addEventListener('click', () => {
-    if (lastConfig) download(lastConfig);
+    if (lastExport) downloadFile(lastExport.text, lastExport.filename, lastExport.mimeType);
   });
   renderSources();
   fetch('/api/schema')
@@ -537,8 +925,15 @@
     })
     .then((value) => {
       schema = value;
+      if (!schema.targets.some((t) => t.id === state.target)) {
+        state.target = 'singbox-json';
+        targetSelect.value = state.target;
+        save();
+      }
+      updateTargetHint();
+      renderWarpProfiles();
       renderOptions();
-      $('#footer-status').textContent = '设置已就绪，手动生成配置';
+      $('#footer-status').textContent = '设置已就绪，选择导出格式后手动生成配置';
     })
     .catch(() => {
       $('#footer-status').textContent = '无法读取项目设置，请重新启动本地工作台';

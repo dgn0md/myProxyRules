@@ -7,4 +7,4 @@ if ! ./tools/nodew -e "require.resolve('yaml')" >/dev/null 2>&1 || ! ./tools/npm
   ./tools/bootstrap-local-environment.sh
 fi
 echo '请在浏览器打开 http://127.0.0.1:18847/，完成配置后下载导入。'
-exec ./tools/nodew tools/singbox-workbench.js
+exec ./tools/nodew tools/workbench.js

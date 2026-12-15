@@ -5,6 +5,9 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+concurrency:
+  group: verify-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   workbench-windows:
     runs-on: windows-latest
@@ -13,7 +16,7 @@ jobs:
       - uses: actions/checkout@v6
       - name: Verify local Windows setup and workbench
         shell: powershell
-        run: ./tools/start-singbox-windows.ps1 -Verify
+        run: ./tools/start-workbench-windows.ps1 -Verify
       - name: Verify the initialized toolchain from Git Bash
         shell: bash
         run: |
@@ -23,7 +26,16 @@ jobs:
         shell: bash
         run: sh .githooks/run-validation
   verify-macos:
-    runs-on: macos-15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: arm64
+            runner: macos-15
+          - arch: x86_64
+            runner: macos-15-intel
+    name: verify-macos (${{ matrix.arch }})
+    runs-on: ${{ matrix.runner }}
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v6

@@ -11,6 +11,8 @@ const TEMPLATE_PLACEHOLDER = '__TEMPLATE_PLACEHOLDER__';
 const AUTO_GROUP = sourceApi.autoGroup;
 const SIRI_GROUP = sourceApi.siriGroup;
 const US_GROUP = sourceApi.usGroup;
+const WARP_GROUP = sourceApi.warpGroup;
+const WARP_STRICT_GROUPS = sourceApi.warpStrictGroups;
 const RESTRICTED_SERVICE_GROUPS = new Set(
   sourceApi.displayOrder.filter((spec) => spec.members === 'regions').map((spec) => spec.name),
 );
@@ -82,6 +84,7 @@ function parseArgs(rawArgs = {}) {
         ? String(rawArgs.dnsForeign).toLowerCase()
         : undefined,
     customOutbounds: Array.isArray(rawArgs.customOutbounds) ? rawArgs.customOutbounds : [],
+    customEndpoints: Array.isArray(rawArgs.customEndpoints) ? rawArgs.customEndpoints : [],
     defaultOutbounds: rawArgs.defaultOutbounds || {},
   };
 }
@@ -323,6 +326,22 @@ function applyOverrides(config, opts) {
     }
     if (opts.ipv6) delete config.dns.strategy;
     else config.dns.strategy = 'ipv4_only';
+    if (!opts.ipv6 && Array.isArray(config.endpoints)) {
+      config.endpoints = config.endpoints.map((ep) => ({
+        ...ep,
+        ...(Array.isArray(ep.address) ? { address: ep.address.filter((addr) => !String(addr).includes(':')) } : {}),
+        ...(Array.isArray(ep.peers)
+          ? {
+              peers: ep.peers.map((peer) => ({
+                ...peer,
+                ...(Array.isArray(peer.allowed_ips)
+                  ? { allowed_ips: peer.allowed_ips.filter((cidr) => !String(cidr).includes(':')) }
+                  : {}),
+              })),
+            }
+          : {}),
+      }));
+    }
   }
 
   if (opts.dnsCn !== undefined || opts.dnsForeign !== undefined) {
@@ -403,7 +422,7 @@ function findQuicInsertIndex(rules) {
 }
 
 function applyNoUdpQuicFallback(config) {
-  const outboundMap = new Map((config.outbounds || []).map((ob) => [ob.tag, ob]));
+  const outboundMap = new Map([...(config.outbounds || []), ...(config.endpoints || [])].map((ob) => [ob.tag, ob]));
   const memo = new Map();
   const outboundSupportsNonDirectUdp = (tag, visiting = new Set()) => {
     if (memo.has(tag)) return memo.get(tag);
@@ -607,7 +626,7 @@ function collectReferencedSets(value, used = new Set()) {
   return used;
 }
 
-function collectReferencedDns(dns) {
+function collectReferencedDns(dns, endpoints = []) {
   const used = new Set(['dns_cn']);
   if (dns.final) used.add(dns.final);
   const walk = (node) => {
@@ -620,6 +639,10 @@ function collectReferencedDns(dns) {
     if (Array.isArray(node.rules)) walk(node.rules);
   };
   walk(dns.rules);
+  for (const ep of endpoints || []) {
+    const resolver = typeof ep?.domain_resolver === 'string' ? ep.domain_resolver : ep?.domain_resolver?.server;
+    if (resolver) used.add(resolver);
+  }
   return used;
 }
 
@@ -628,19 +651,23 @@ function injectSingboxNodes(template, rawOutbounds, rawArgs = {}) {
   const opts = parseArgs(rawArgs);
   opts.matchNames = new Map();
   const cache = new Map();
+  const warpSelectorTemplate = config.outbounds.find((o) => o.tag === WARP_GROUP);
+  const templateWarpTags = new Set(warpSelectorTemplate?.outbounds || []);
   const reservedTags = new Set([
     ...config.outbounds.map((o) => o.tag),
+    ...(config.endpoints || []).map((e) => e.tag),
     ...TEMPLATE_REGION_TAGS,
     'Custom Nodes',
     'Chain Exit',
     'Chain Relay',
+    WARP_GROUP,
     TEMPLATE_PLACEHOLDER,
   ]);
 
   const subscriptionNodes = prepareOutbounds(rawOutbounds, opts, cache, reservedTags);
   const subscriptionTags = subscriptionNodes.map((n) => n.tag);
 
-  // Support optional custom outbounds (e.g., Chain Proxy / custom nodes).
+  // Support optional custom outbounds & custom endpoints (e.g., Chain Proxy / custom nodes).
   const hasChain = config.outbounds.some((o) => o.tag === 'Chain Relay');
   const existingCustomGroup = config.outbounds.find((o) => o.tag === 'Custom Nodes' || o.tag === 'Chain Exit');
   const usedTags = new Set([...subscriptionTags, ...reservedTags]);
@@ -666,10 +693,52 @@ function injectSingboxNodes(template, rawOutbounds, rawArgs = {}) {
     });
   }
 
-  const customTags = customNodes.map((n) => n.tag);
+  const customEndpoints = [];
+  for (const rawEp of opts.customEndpoints) {
+    if (!rawEp || typeof rawEp !== 'object') continue;
+    const cleanEp = { ...rawEp };
+    delete cleanEp.name;
+    let tag = String(cleanEp.tag || '').trim();
+    if (!tag) continue;
+    if (usedTags.has(tag)) {
+      const flag = tag.match(FLAG_REGEX)?.[0];
+      let body = (flag ? tag.replace(flag, '') : tag).trim();
+      while (usedTags.has(tag)) {
+        body = `Custom-${body}`;
+        tag = flag ? `${flag} ${body}` : body;
+      }
+    }
+    usedTags.add(tag);
+    customEndpoints.push({
+      ...cleanEp,
+      tag,
+      ...(hasChain ? { detour: 'Chain Relay' } : {}),
+    });
+  }
+
+  const customTags = [...customNodes.map((n) => n.tag), ...customEndpoints.map((ep) => ep.tag)];
   const allNodeTags = [...subscriptionTags, ...customTags];
   const { regionGroups, selectRegionNames } = buildRegionGroups(subscriptionNodes, customNodes, opts, cache);
   const eligibleServiceRegions = selectRegionNames.filter((name) => SERVICE_REGION_NAMES.has(name));
+
+  const selectRegionSet = new Set(selectRegionNames);
+  const udpCapableRegions = new Set();
+  for (const node of [...subscriptionNodes, ...customNodes]) {
+    if (node.type === 'http' || node.network === 'tcp') continue;
+    const matchName = opts.matchNames.get(node.tag) || stripInvisible(node.tag);
+    for (const region of classifyNode(node.tag, cache, matchName)) {
+      if (selectRegionSet.has(region.name)) udpCapableRegions.add(region.name);
+    }
+  }
+  const activeWarpEndpoints = (config.endpoints || []).filter(
+    (ep) => templateWarpTags.has(ep.tag) && udpCapableRegions.has(ep.detour),
+  );
+  const activeWarpTags = activeWarpEndpoints.map((ep) => ep.tag);
+  const activeStrictWarpTags = activeWarpEndpoints
+    .filter((ep) => SERVICE_REGION_NAMES.has(ep.detour))
+    .map((ep) => ep.tag);
+  const activeWarpGroupTags = activeWarpTags.length ? [WARP_GROUP] : [];
+  const activeWarpPoolTags = [...activeWarpGroupTags, ...activeWarpTags];
 
   // Locate existing non-region, non-direct, non-placeholder policy groups in template order.
   const directTags = new Set(
@@ -683,7 +752,7 @@ function injectSingboxNodes(template, rawOutbounds, rawArgs = {}) {
   const activeBaseTags = baseGroupTags.filter((tag) => tag !== AUTO_GROUP || autoNodeTags.length > 0);
   const hasAuto = activeBaseTags.includes(AUTO_GROUP);
 
-  const customGroupTag = customNodes.length ? (hasChain ? 'Chain Exit' : 'Custom Nodes') : null;
+  const customGroupTag = customTags.length ? (hasChain ? 'Chain Exit' : 'Custom Nodes') : null;
   const customGroupNames = customGroupTag ? [customGroupTag] : [];
 
   const serviceMembers = [
@@ -691,6 +760,7 @@ function injectSingboxNodes(template, rawOutbounds, rawArgs = {}) {
     ...customGroupNames,
     ...activeBaseTags,
     ...selectRegionNames,
+    ...activeWarpPoolTags,
     ...(opts.allNodesInServiceGroups ? allNodeTags : []),
   ];
 
@@ -708,21 +778,28 @@ function injectSingboxNodes(template, rawOutbounds, rawArgs = {}) {
       preservedOutbounds.push({ ...ob, outbounds: [...directTags], default: [...directTags][0] });
       continue;
     }
+    if (ob.tag === WARP_GROUP) {
+      if (activeWarpTags.length) {
+        const members = preferFirst(activeWarpTags, `${US_GROUP} WARP`);
+        preservedOutbounds.push({ ...ob, outbounds: members, default: members[0] });
+      }
+      continue;
+    }
     if (ob.tag === 'Custom Nodes' || ob.tag === 'Chain Exit') {
-      if (customNodes.length) {
+      if (customTags.length) {
         preservedOutbounds.push({ ...ob, tag: customGroupTag, outbounds: customTags, default: customTags[0] });
       }
       continue;
     }
     if (ob.tag === 'Chain Relay') {
-      if (hasChain && customNodes.length) {
+      if (hasChain && customTags.length) {
         preservedOutbounds.push({ ...ob, outbounds: subscriptionTags, default: subscriptionTags[0] });
       }
       continue;
     }
     if (ob.tag === 'Proxy') {
       const members = preferFirst(
-        [...selectRegionNames, ...activeBaseTags, ...customGroupNames],
+        [...selectRegionNames, ...activeBaseTags, ...customGroupNames, ...activeWarpGroupTags],
         hasAuto ? AUTO_GROUP : null,
       );
       preservedOutbounds.push({ ...ob, outbounds: members, default: members[0] });
@@ -739,16 +816,24 @@ function injectSingboxNodes(template, rawOutbounds, rawArgs = {}) {
       continue;
     }
     if (ob.tag === 'Final') {
-      const members = ['Proxy', 'Direct', ...selectRegionNames];
+      const members = ['Proxy', 'Direct', ...selectRegionNames, ...activeWarpGroupTags];
       preservedOutbounds.push({ ...ob, outbounds: members, default: members[0] });
       continue;
     }
     if (RESTRICTED_SERVICE_GROUPS.has(ob.tag)) {
-      if (!eligibleServiceRegions.length) {
+      let combined;
+      if (ob.tag === SIRI_GROUP) {
+        combined = [...eligibleServiceRegions];
+      } else if (WARP_STRICT_GROUPS.has(ob.tag)) {
+        combined = [...eligibleServiceRegions, ...activeStrictWarpTags];
+      } else {
+        combined = [...eligibleServiceRegions, ...activeWarpPoolTags];
+      }
+      if (!combined.length) {
         degradedGroups.push(ob.tag);
         continue;
       }
-      const members = preferFirst(eligibleServiceRegions, opts.defaultOutbounds[ob.tag] ?? DEFAULT_PREFERENCES[ob.tag]);
+      const members = preferFirst(combined, opts.defaultOutbounds[ob.tag] ?? DEFAULT_PREFERENCES[ob.tag]);
       preservedOutbounds.push({ ...ob, outbounds: members, default: members[0] });
       continue;
     }
@@ -759,8 +844,8 @@ function injectSingboxNodes(template, rawOutbounds, rawArgs = {}) {
     preservedOutbounds.push({ ...ob, outbounds: members, default: members[0] });
   }
 
-  // If customNodes were provided externally when template didn't pre-declare Custom Nodes group, create it.
-  if (customNodes.length && !existingCustomGroup) {
+  // If customNodes/customEndpoints were provided externally when template didn't pre-declare Custom Nodes group, create it.
+  if (customTags.length && !existingCustomGroup) {
     preservedOutbounds.splice(1, 0, {
       tag: customGroupTag,
       type: 'selector',
@@ -775,6 +860,10 @@ function injectSingboxNodes(template, rawOutbounds, rawArgs = {}) {
   preservedOutbounds.splice(insertAt, 0, ...regionGroups);
   config.outbounds = [...preservedOutbounds, ...subscriptionNodes, ...customNodes];
 
+  const finalEndpoints = [...activeWarpEndpoints, ...customEndpoints];
+  if (finalEndpoints.length) config.endpoints = finalEndpoints;
+  else delete config.endpoints;
+
   if (!hasAuto) {
     for (const server of config.dns?.servers || []) {
       if (server.detour === AUTO_GROUP) server.detour = 'Proxy';
@@ -788,7 +877,7 @@ function injectSingboxNodes(template, rawOutbounds, rawArgs = {}) {
   applyOverrides(config, opts);
   syncQuicBlockRule(config, opts);
 
-  const usedDns = collectReferencedDns(config.dns);
+  const usedDns = collectReferencedDns(config.dns, config.endpoints);
   config.dns.servers = config.dns.servers.filter((s) => usedDns.has(s.tag));
 
   const usedSets = collectReferencedSets([config.route.rules, config.dns.rules]);
@@ -809,6 +898,8 @@ if (typeof module !== 'undefined' && module.exports) {
     RATE_DEFINITIONS,
     REGION_DEFINITIONS,
     SERVICE_REGION_NAMES,
+    WARP_GROUP,
+    WARP_STRICT_GROUPS,
     classifyNode,
     injectSingboxNodes,
     parseArgs,

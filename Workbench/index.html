@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="color-scheme" content="dark light" />
-    <title>sing-box 配置工作台 · myProxyRules</title>
+    <title>多端配置工作台 · myProxyRules</title>
     <link rel="stylesheet" href="/style.css" />
     <script defer src="/app.js"></script>
   </head>
@@ -13,7 +13,7 @@
       <aside class="sidebar">
         <div class="brand">
           <span class="brand-mark">m<span>p</span></span>
-          <div><strong>myProxyRules</strong><small>LOCAL WORKBENCH</small></div>
+          <div><strong>myProxyRules</strong><small>MULTI-CLIENT WORKBENCH</small></div>
         </div>
         <p class="sidebar-label">配置空间</p>
         <nav id="navigation" aria-label="工作台导航">
@@ -29,19 +29,22 @@
           <button type="button" class="nav-item" data-page="nodes" data-title="节点与代理">
             <span>⌘</span>节点与代理
           </button>
+          <button type="button" class="nav-item" data-page="warp" data-title="Cloudflare WARP">
+            <span>☁</span>Cloudflare WARP
+          </button>
           <button type="button" class="nav-item" data-page="export" data-title="生成与导出">
             <span>↓</span>生成与导出
           </button>
         </nav>
         <div class="sidebar-bottom">
           <span class="privacy-dot"></span>
-          <div><strong>仅在本机运行</strong><small>订阅与配置不会上传至云端</small></div>
+          <div><strong>仅在本机运行</strong><small>订阅与 WARP 私钥不会上传云端</small></div>
         </div>
       </aside>
       <main class="main">
         <header class="topbar">
           <div class="breadcrumb">myProxyRules <span>/</span> <strong id="breadcrumb">订阅来源</strong></div>
-          <span class="local-pill"><span></span>本地工作台</span>
+          <span class="local-pill"><span></span>本地多端工作台 · Mihomo / sing-box / Stash</span>
         </header>
         <div class="content">
           <section class="page active" id="page-subscriptions">
@@ -49,29 +52,36 @@
               <div>
                 <p class="eyebrow">YOUR SOURCES</p>
                 <h1>订阅来源</h1>
-                <p>管理多个机场订阅，将节点合并到同一份配置。</p>
+                <p>管理一个或多个 Clash / Mihomo YAML 订阅，供各客户端导出格式按需使用。</p>
               </div>
               <button class="button secondary" id="add-source" type="button">＋ 添加订阅</button>
             </div>
             <div class="notice">
               <strong>你的订阅由你掌控</strong>
-              <p>订阅地址只保存在当前浏览器。本地服务仅在请求时临时读取，不记录地址或节点。</p>
+              <p>
+                订阅地址只保存在当前浏览器。导出「sing-box JSON」或「Mihomo 展开
+                YAML」需要至少一个启用订阅；导出「Mihomo 覆写脚本」「Mihomo 静态 Provider」或「Stash 覆写」可直接生成。
+              </p>
             </div>
             <div id="source-list" class="stack"></div>
-            <div class="hint-line">支持 Clash / Mihomo YAML 订阅链接或本地文件。关闭的来源不会参与本次更新。</div>
+            <div class="hint-line">支持 Clash / Mihomo YAML 订阅链接或本地文件。关闭的来源不会参与本次生成。</div>
           </section>
           <section class="page" id="page-services" hidden>
             <div class="heading">
               <div>
                 <p class="eyebrow">ROUTING &amp; SERVICES</p>
                 <h1>服务与分流</h1>
-                <p>控制服务组，并选择生成配置时的默认出口。</p>
+                <p>控制服务组开关，并指定生成配置时的默认出口（含多地区 WARP 出口池）。</p>
               </div>
               <button class="button secondary" type="button" data-reset-defaults>恢复项目默认</button>
             </div>
             <div class="notice">
-              <strong>设置会一同生效</strong>
-              <p>修改默认出口时，相关路由和 DNS 会随配置重新生成。不可用的默认出口会在生成后提示回退。</p>
+              <strong>防错位与联动策略</strong>
+              <p>
+                开启 Cloudflare WARP 后：<code>AI</code>、<code>Google</code>、<code>Meta</code>
+                采用严格防错位模式，仅允许合规地区独立 WARP 出口（不放行总池与香港等高风险地区）；<code>Siri AI</code>
+                保持纯地区候选；<code>TikTok</code> 与其他服务组开放全量多地区 WARP 出口池。
+              </p>
             </div>
             <div id="service-list" class="service-grid"></div>
           </section>
@@ -119,7 +129,7 @@
                     type="number"
                     min="1"
                     max="65535"
-                    placeholder="留空不启用" /></label
+                    placeholder="留空按客户端默认" /></label
                 ><label
                   >规则来源<select id="cdn">
                     <option value="raw">GitHub Raw</option>
@@ -143,7 +153,7 @@
               <div>
                 <p class="eyebrow">NODES &amp; OUTBOUNDS</p>
                 <h1>节点与代理</h1>
-                <p>配置节点筛选、地区分组和链式代理。</p>
+                <p>配置节点筛选、地区分组、链式代理与自定义节点。</p>
               </div>
             </div>
             <div class="panel">
@@ -156,7 +166,7 @@
               <div id="workbench-node-options">
                 <div class="option-row">
                   <div>
-                    <strong>跳过无法转换的节点</strong>
+                    <strong>跳过无法转换的节点（仅 sing-box 生效）</strong>
                     <p>
                       单个节点存在不支持的协议/字段（如证书 SHA-256
                       fingerprint）或中转链路失效时跳过并保留其余节点，绝不静默降级安全性；关闭则按严格模式中止生成。
@@ -183,18 +193,71 @@
               </label>
             </div>
           </section>
+          <section class="page" id="page-warp" hidden>
+            <div class="heading">
+              <div>
+                <p class="eyebrow">MULTI-REGION WARP POOL</p>
+                <h1>Cloudflare WARP 出口池</h1>
+                <p>为指定地区配置独立的 WARP WireGuard 凭证，以对抗目标站点的 IP 检测审查。</p>
+              </div>
+              <button class="button secondary" id="add-warp" type="button">＋ 添加地区 WARP</button>
+            </div>
+            <div class="notice">
+              <strong>多地区独立密钥与严格防错位</strong>
+              <p>
+                每个地区必须绑定独立私钥（不可跨区复用同一个 Private Key，否则会触发 Cloudflare Peer Roaming
+                互踢掉线）。 中转链路自动过滤无 UDP 支持的前置节点；<code>AI</code>、<code>Google</code>、<code
+                  >Meta</code
+                >
+                严格仅显示合规地区的 WARP 出口，<code>TikTok</code> 及其他服务组可使用全量 <code>Cloudflare WARP</code>
+                出口池。
+              </p>
+            </div>
+            <div class="panel">
+              <div class="option-row">
+                <div>
+                  <strong>启用 Cloudflare WARP 出口池</strong>
+                  <p>开启后需至少配置 1 个地区独立凭证；可在「服务与分流」中把指定服务组默认出口切至 WARP。</p>
+                </div>
+                <label class="toggle"
+                  ><input type="checkbox" id="warp-enabled" /><span id="warp-enabled-text">已关闭</span></label
+                >
+              </div>
+            </div>
+            <div id="warp-validation" class="diagnostic warning" hidden></div>
+            <div id="warp-list" class="stack"></div>
+          </section>
           <section class="page" id="page-export" hidden>
             <div class="heading">
               <div>
                 <p class="eyebrow">READY TO BUILD</p>
                 <h1>生成与导出</h1>
-                <p>手动更新订阅，检查配置并下载。</p>
+                <p>选择目标客户端格式，检查配置并下载。</p>
               </div>
             </div>
             <div class="panel export-panel">
               <div class="export-icon">↓</div>
-              <h2>生成 sing-box 配置</h2>
-              <p>所有已启用的订阅都会参与合并。遇到拉取或节点转换错误时，保留上一次有效配置。</p>
+              <h2>选择目标格式并生成</h2>
+              <p>支持 Mihomo（JS 脚本 / 展开 YAML / 静态 Provider）、sing-box（1.14+ JSON）与 Stash（.stoverride）。</p>
+              <div class="export-target-box">
+                <label
+                  >导出目标格式
+                  <select id="export-target">
+                    <optgroup label="sing-box 1.14+">
+                      <option value="singbox-json">sing-box 完整配置 (JSON)</option>
+                    </optgroup>
+                    <optgroup label="Mihomo">
+                      <option value="mihomo-script">Mihomo 覆写脚本 (JS)</option>
+                      <option value="mihomo-yaml">Mihomo 展开完整配置 (YAML)</option>
+                      <option value="mihomo-provider">Mihomo 静态 Provider 配置 (YAML)</option>
+                    </optgroup>
+                    <optgroup label="Stash">
+                      <option value="stash-stoverride">Stash 覆写配置 (.stoverride)</option>
+                    </optgroup>
+                  </select>
+                </label>
+                <p id="export-target-hint" class="hint-line"></p>
+              </div>
               <div class="actions">
                 <button class="button primary" type="button" data-generate>检查并生成</button
                 ><button class="button secondary" type="button" id="download-last" disabled>下载上次有效配置</button>

@@ -15,6 +15,7 @@ const {
   validateSingboxConfig,
   TEMPLATE_PLACEHOLDER,
 } = require('../tools/build-singbox');
+const { buildSingboxWarpEndpoint } = require('../tools/clash-to-singbox');
 const substore = require('../tools/singbox-nodes');
 
 const ROOT = path.resolve(__dirname, '..');
@@ -72,6 +73,7 @@ test('singbox-nodes stays in 1:1 parity with Script/mihomoScript.js node definit
   assert.equal(substore.AUTO_EXCLUDE_REGEX.source, api.autoExcludeRegex.source);
   assert.deepEqual([...substore.EXCLUDED_SERVICE_REGIONS], [...api.excludedServiceRegionNames]);
   assert.deepEqual([...substore.SERVICE_REGION_NAMES], [...api.serviceRegionNames]);
+  assert.deepEqual([...substore.WARP_STRICT_GROUPS], [...api.warpStrictGroups]);
 
   assert.equal(substore.REGION_DEFINITIONS.length, api.regionDefinitions.length);
   for (let i = 0; i < api.regionDefinitions.length; i++) {
@@ -1156,4 +1158,126 @@ test('injectSingboxNodes auto-rejects proxy UDP/443 when outbounds lack UDP supp
   assert.deepEqual(aiReject.rules.find((sub) => Array.isArray(sub.rule_set)).rule_set, ['ai', 'ai_custom']);
   const ytIdx = mixedUdp.route.rules.findIndex((r) => r.outbound === 'YouTube');
   assert.ok(!isQuicReject(mixedUdp.route.rules[ytIdx - 1]));
+});
+
+test('sing-box multi-region WARP endpoints enforce strict anti-misalignment, encrypted dns_warp_*, IPv6 stripping, and UDP/cycle validation', () => {
+  const keyUs = 'AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE=';
+  const keyJp = 'AgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgI=';
+  const keyHk = 'AwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwM=';
+  const multiProfiles = [
+    {
+      relay: '🇺🇸 United States',
+      ip: '172.16.0.2',
+      ipv6: '2606:4700:110::2',
+      'private-key': keyUs,
+      reserved: [1, 2, 3],
+    },
+    { relay: '🇯🇵 Japan', ip: '172.16.0.3', ipv6: '2606:4700:110::3', 'private-key': keyJp, reserved: 'BAUG' },
+    { relay: '🇭🇰 Hong Kong', ip: '172.16.0.4', 'private-key': keyHk },
+  ];
+  const sub = {
+    proxies: [
+      { name: 'US 01', type: 'ss', server: '192.0.2.10', port: 443, cipher: 'aes-128-gcm', password: 'pw' },
+      { name: 'JP 01', type: 'ss', server: '192.0.2.11', port: 443, cipher: 'aes-128-gcm', password: 'pw' },
+      { name: 'HK 01', type: 'ss', server: '192.0.2.12', port: 443, cipher: 'aes-128-gcm', password: 'pw' },
+    ],
+  };
+
+  const { config } = buildSingbox({
+    settings: {
+      options: { 'Cloudflare WARP': true },
+      warpProfiles: multiProfiles,
+      groupDefaults: {
+        AI: '🇺🇸 United States WARP',
+        Google: '🇯🇵 Japan WARP',
+        TikTok: 'Cloudflare WARP',
+        YouTube: '🇭🇰 Hong Kong WARP',
+      },
+    },
+    subscription: sub,
+    dnsForeign: ['google'],
+  });
+  validateSingboxConfig(config, { strictDns: true });
+
+  assert.equal(config.endpoints.length, 3);
+  const usEp = config.endpoints.find((ep) => ep.tag === '🇺🇸 United States WARP');
+  assert.equal(usEp.type, 'wireguard');
+  assert.equal(usEp.detour, '🇺🇸 United States');
+  assert.deepEqual(usEp.address, ['172.16.0.2/32', '2606:4700:110::2/128']);
+  assert.match(usEp.domain_resolver, /^dns_warp_/);
+  const usDns = config.dns.servers.find((s) => s.tag === usEp.domain_resolver);
+  assert.equal(usDns.detour, '🇺🇸 United States WARP');
+  assert.equal(usDns.server, '8.8.8.8');
+
+  // Strict groups: AI, Google, Meta exclude Cloudflare WARP & HK WARP
+  for (const strictName of ['AI', 'Google', 'Meta']) {
+    const group = config.outbounds.find((o) => o.tag === strictName);
+    assert.ok(group.outbounds.includes('🇺🇸 United States WARP'));
+    assert.ok(group.outbounds.includes('🇯🇵 Japan WARP'));
+    assert.ok(!group.outbounds.includes('Cloudflare WARP'));
+    assert.ok(!group.outbounds.includes('🇭🇰 Hong Kong WARP'));
+  }
+  assert.equal(config.outbounds.find((o) => o.tag === 'AI').default, '🇺🇸 United States WARP');
+  assert.equal(config.outbounds.find((o) => o.tag === 'Google').default, '🇯🇵 Japan WARP');
+  assert.equal(config.outbounds.find((o) => o.tag === 'TikTok').default, 'Cloudflare WARP');
+  assert.equal(config.outbounds.find((o) => o.tag === 'YouTube').default, '🇭🇰 Hong Kong WARP');
+  const siri = config.outbounds.find((o) => o.tag === 'Siri AI');
+  assert.ok(!siri.outbounds.includes('Cloudflare WARP') && !siri.outbounds.includes('🇺🇸 United States WARP'));
+
+  // IPv6=false strips IPv6 CIDRs & ::/0 from endpoints
+  const ipv4Only = substore.injectSingboxNodes(
+    buildSingboxTemplate({ settings: { options: { 'Cloudflare WARP': true }, warpProfiles: multiProfiles } }),
+    [
+      {
+        tag: 'US 01',
+        type: 'shadowsocks',
+        server: '192.0.2.10',
+        server_port: 443,
+        method: 'aes-128-gcm',
+        password: 'pw',
+      },
+      { tag: 'HK TCP', type: 'http', server: '192.0.2.12', server_port: 8080 },
+    ],
+    { ipv6: 'false' },
+  );
+  validateSingboxConfig(ipv4Only, { strictDns: true });
+  // HK HTTP node has no UDP -> HK WARP endpoint & its dns_warp_* are pruned; JP absent -> pruned
+  assert.equal(ipv4Only.endpoints.length, 1);
+  assert.deepEqual(ipv4Only.endpoints[0].address, ['172.16.0.2/32']);
+  assert.deepEqual(ipv4Only.endpoints[0].peers[0].allowed_ips, ['0.0.0.0/0']);
+  assert.ok(!ipv4Only.dns.servers.some((s) => s.detour === '🇭🇰 Hong Kong WARP'));
+
+  // Clash wireguard conversion + validateSingboxConfig cycle rejection
+  const wgRes = convertClashProxy({
+    name: 'Custom WG',
+    type: 'wireguard',
+    server: '162.159.192.1',
+    port: 2408,
+    ip: '172.16.0.9',
+    'private-key': keyUs,
+    'public-key': 'bmXOC+F1FxEMF9dyiK2H5/1SUtzH0JuVo51h2wPfgyo=',
+    reserved: [1, 2, 3],
+    'dialer-proxy': 'US 01',
+  });
+  assert.equal(wgRes.endpoint.type, 'wireguard');
+  assert.equal(wgRes.endpoint.detour, 'US 01');
+
+  const cyclicTpl = buildSingboxTemplate();
+  cyclicTpl.endpoints = [
+    buildSingboxWarpEndpoint(
+      {
+        name: 'Loop WARP',
+        relay: 'Proxy',
+        ip: '172.16.0.2',
+        'private-key': keyUs,
+        'public-key': 'bmXOC+F1FxEMF9dyiK2H5/1SUtzH0JuVo51h2wPfgyo=',
+        server: '162.159.192.1',
+        port: 2408,
+        mtu: 1280,
+      },
+      { ipv6: false, domainResolver: 'dns_cn' },
+    ),
+  ];
+  cyclicTpl.outbounds.find((o) => o.tag === 'Proxy').outbounds.push('Loop WARP');
+  assert.throws(() => validateSingboxConfig(cyclicTpl, { strictDns: true }), /循环/);
 });

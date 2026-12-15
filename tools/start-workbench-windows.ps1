@@ -95,10 +95,10 @@ if (-not (Test-Path (Join-Path $DependencyPrefix 'node_modules\yaml')) -or -not 
     if ($LASTEXITCODE -ne 0) { throw '安装项目依赖失败。' }
 }
 if ($Verify) {
-    & (Join-Path $PSScriptRoot 'nodew.cmd') --test (Join-Path $Root 'tests\singbox-workbench.test.js')
+    & (Join-Path $PSScriptRoot 'nodew.cmd') --test (Join-Path $Root 'tests\workbench.test.js')
     exit $LASTEXITCODE
 }
 Write-Host '请在浏览器打开 http://127.0.0.1:18847/，完成配置后下载导入。'
 Write-Host '保持此窗口开启；按 Ctrl+C 停止工作台。'
-& (Join-Path $PSScriptRoot 'nodew.cmd') (Join-Path $Root 'tools\singbox-workbench.js')
+& (Join-Path $PSScriptRoot 'nodew.cmd') (Join-Path $Root 'tools\workbench.js')
 exit $LASTEXITCODE

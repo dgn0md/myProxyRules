@@ -18,7 +18,9 @@ const EXPORT_SUFFIX = `
   domesticPrefixRules, autoGroup, siriGroup, appleProxyGroup, appleBulkGroup,
   microsoftBulkGroup, gamesBulkGroup, pikpakBulkGroup, usGroup, autoExcludeRegex,
   serviceRegionNames, directProxies, dialerProxyName, displayOrder, baseGroupSpecs,
-  excludedServiceRegionNames, invisibleCharsRegex, flagRegex, rewriteSubscriptionServers
+  excludedServiceRegionNames, invisibleCharsRegex, flagRegex, rewriteSubscriptionServers,
+  warpProfiles, groupDefaults, warpGroup, warpStrictGroups, normalizeWarpProfiles,
+  validateGroupDefaults, warpDefaultServer, warpDefaultPort, warpDefaultPublicKey, warpDefaultMtu
 };`;
 let compiled = null;
 
@@ -85,6 +87,7 @@ const OPTION_ALIASES = new Map(
     ['Prefer IPv4 Nodes', ['节点IPv4优先', '代理IPV4优先']],
     ['Prefer IPv6 Nodes', ['节点IPv6优先', '代理IPV6优先']],
     ['Chain Proxy', ['链式代理']],
+    ['Cloudflare WARP', ['WARP', 'Cloudflare WARP 出口池']],
     [
       'Apple Services',
       ['AppleProxy', 'Apple Product地区', 'AppleNews', 'AppleTV', 'AppleFitness', 'AppleSports', 'AppleBooks'],
@@ -141,6 +144,16 @@ function applySettings(api, settings) {
   if (settings.customProxies) {
     if (!Array.isArray(settings.customProxies)) throw new Error('customProxies 必须为节点数组');
     api.customNodes.push(...settings.customProxies);
+  }
+  if (settings.warpProfiles) {
+    if (!Array.isArray(settings.warpProfiles)) throw new Error('warpProfiles 必须为数组');
+    api.warpProfiles.push(...settings.warpProfiles);
+  }
+  if (settings.groupDefaults) {
+    if (typeof settings.groupDefaults !== 'object' || Array.isArray(settings.groupDefaults)) {
+      throw new Error('groupDefaults 必须为对象');
+    }
+    Object.assign(api.groupDefaults, settings.groupDefaults);
   }
 }
 function buildProviderConfig(api, settings) {
@@ -212,11 +225,28 @@ function buildProviderConfig(api, settings) {
     { pattern: `(?i)(${taiwanName}.*)🇨🇳`, target: '$1' },
   ];
   const ipPreference = api.nodeIpPreference(api.ruleOptionsEnable);
-  out['proxy-providers'] = {
-    Subscription: {
+  const providerList =
+    Array.isArray(settings.subscriptions) && settings.subscriptions.length
+      ? settings.subscriptions
+      : [{ name: 'Subscription', url: provider.url || 'https://example.invalid/replace-with-your-subscription' }];
+  const usedProviderKeys = new Set();
+  out['proxy-providers'] = {};
+  for (let i = 0; i < providerList.length; i++) {
+    const entry = providerList[i];
+    const baseKey =
+      providerList.length === 1
+        ? 'Subscription'
+        : String(entry.name || `Subscription_${i + 1}`)
+            .trim()
+            .replace(/[^A-Za-z0-9_-]+/g, '_') || `Subscription_${i + 1}`;
+    let key = baseKey;
+    let suffix = 2;
+    while (usedProviderKeys.has(key)) key = `${baseKey}_${suffix++}`;
+    usedProviderKeys.add(key);
+    out['proxy-providers'][key] = {
       type: 'http',
-      url: provider.url || 'https://example.invalid/replace-with-your-subscription',
-      path: './proxy_provider/subscription.yaml',
+      url: entry.url || 'https://example.invalid/replace-with-your-subscription',
+      path: `./proxy_provider/${key.toLowerCase()}.yaml`,
       interval: 86400,
       proxy: 'DIRECT',
       'exclude-type': 'DIRECT|REJECT|REMATCH|DNS',
@@ -231,8 +261,12 @@ function buildProviderConfig(api, settings) {
         'proxy-name': taiwanFlagCorrection,
         ...(ipPreference && { 'ip-version': ipPreference }),
       },
-    },
-  };
+    };
+  }
+  // Keep legacy single-provider local path deterministic.
+  if (providerList.length === 1 && out['proxy-providers'].Subscription) {
+    out['proxy-providers'].Subscription.path = './proxy_provider/subscription.yaml';
+  }
   // Provider mode cannot inspect private DNS/hosts in a remote subscription. Use expanded mode for such providers.
   return out;
 }
@@ -254,6 +288,8 @@ function renderYaml(config, api) {
   const metadata = {
     options: { ...api.ruleOptionsEnable },
     customProxies: JSON.parse(JSON.stringify(api.customNodes)),
+    warpProfiles: JSON.parse(JSON.stringify(api.warpProfiles)),
+    groupDefaults: JSON.parse(JSON.stringify(api.groupDefaults)),
   };
   const doc = new YAML.Document({ 'x-myProxyRules': metadata, ...JSON.parse(JSON.stringify(config)) });
   const options = doc.getIn(['x-myProxyRules', 'options'], true);
@@ -274,10 +310,90 @@ function renderYaml(config, api) {
   }
   return updateConfigSha256(header + '\n\n' + doc.toString({ lineWidth: 120 })).text;
 }
-function build({ settings = {}, subscription } = {}) {
+function applyMihomoDnsAndOverrides(
+  config,
+  api,
+  { cdn = false, mixedPort = null, dnsCn = null, dnsForeign = null } = {},
+) {
+  const {
+    DNS_CN_SERVERS,
+    DNS_FOREIGN_SERVERS,
+    DEFAULT_DNS_CN,
+    DEFAULT_DNS_FOREIGN,
+    normalizeDnsProviders,
+  } = require('./singbox-dns');
+  if (mixedPort === 0) {
+    delete config['mixed-port'];
+  } else if (mixedPort != null) {
+    config['mixed-port'] = mixedPort;
+  }
+  if (cdn && config['rule-providers']) {
+    const rawPrefix = 'https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Rules/';
+    const cdnPrefix = 'https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Rules/';
+    for (const provider of Object.values(config['rule-providers'])) {
+      if (provider?.type === 'http' && typeof provider.url === 'string' && provider.url.startsWith(rawPrefix)) {
+        provider.url = cdnPrefix + provider.url.slice(rawPrefix.length);
+      }
+    }
+  }
+  if (dnsCn !== null && dnsCn !== undefined) {
+    const selectedCn = normalizeDnsProviders(dnsCn, DNS_CN_SERVERS, DEFAULT_DNS_CN, '国内 DoH');
+    const cnUrlMap = {
+      ali: 'https://dns.alidns.com/dns-query#DIRECT',
+      tencent: 'https://doh.pub/dns-query#DIRECT',
+    };
+    const bootstrapMap = {
+      ali: 'https://223.5.5.5/dns-query#DIRECT&name-cert-verify=dns.alidns.com',
+      tencent: 'https://1.12.12.12/dns-query#DIRECT&name-cert-verify=doh.pub',
+    };
+    const nextCn = selectedCn.map((k) => cnUrlMap[k]);
+    const oldCnSet = new Set(Object.values(cnUrlMap));
+    config.dns['default-nameserver'] = selectedCn.map((k) => bootstrapMap[k]);
+    config.dns['proxy-server-nameserver'] = [...nextCn];
+    for (const [key, val] of Object.entries(config.dns['nameserver-policy'] || {})) {
+      if (Array.isArray(val) && val.length && val.every((entry) => oldCnSet.has(entry))) {
+        config.dns['nameserver-policy'][key] = [...nextCn];
+      }
+    }
+  }
+  if (dnsForeign !== null && dnsForeign !== undefined) {
+    const selectedForeign = normalizeDnsProviders(dnsForeign, DNS_FOREIGN_SERVERS, DEFAULT_DNS_FOREIGN, '海外 DoH');
+    const foreignHostMap = {
+      cloudflare: 'https://cloudflare-dns.com/dns-query',
+      google: 'https://dns.google/dns-query',
+    };
+    const rewriteForeignList = (list) => {
+      if (!Array.isArray(list) || !list.length) return list;
+      const sample = list[0];
+      const hashIdx = typeof sample === 'string' ? sample.indexOf('#') : -1;
+      const fragment = hashIdx !== -1 ? sample.slice(hashIdx) : '#Proxy';
+      const isForeignList = list.every(
+        (entry) =>
+          typeof entry === 'string' &&
+          (entry.startsWith(foreignHostMap.cloudflare) || entry.startsWith(foreignHostMap.google)),
+      );
+      if (!isForeignList) return list;
+      return selectedForeign.map((k) => `${foreignHostMap[k]}${fragment}`);
+    };
+    config.dns.nameserver = rewriteForeignList(config.dns.nameserver);
+    for (const [key, val] of Object.entries(config.dns['nameserver-policy'] || {})) {
+      if (Array.isArray(val)) config.dns['nameserver-policy'][key] = rewriteForeignList(val);
+    }
+    if (selectedForeign.length) {
+      for (const proxy of config.proxies || []) {
+        if (proxy?.type === 'wireguard' && Array.isArray(proxy.dns)) {
+          proxy.dns = [selectedForeign[0] === 'google' ? 'https://8.8.8.8/dns-query' : 'https://1.1.1.1/dns-query'];
+        }
+      }
+    }
+  }
+  return config;
+}
+function build({ settings = {}, subscription, cdn = false, mixedPort = null, dnsCn = null, dnsForeign = null } = {}) {
   const api = load();
   applySettings(api, settings);
   const config = subscription ? api.main(subscription) : buildProviderConfig(api, settings);
+  applyMihomoDnsAndOverrides(config, api, { cdn, mixedPort, dnsCn, dnsForeign });
   return { config: JSON.parse(JSON.stringify(config)), text: renderYaml(config, api) };
 }
 function parseArgs(args) {
@@ -314,6 +430,7 @@ function cli(args) {
   const privateInput = Boolean(
     flags.subscription ||
     settings.customProxies?.length ||
+    settings.warpProfiles?.length ||
     (settings.subscription?.url &&
       settings.subscription.url !== 'https://example.invalid/replace-with-your-subscription'),
   );
@@ -334,6 +451,7 @@ module.exports = {
   load,
   build,
   applySettings,
+  applyMihomoDnsAndOverrides,
   readYaml,
   optionDescriptions: () => ({ ...compileScript().descriptions }),
 };

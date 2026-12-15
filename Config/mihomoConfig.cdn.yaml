@@ -1,10 +1,10 @@
 # myProxyRules Mihomo 全量静态配置
 # 来源：最初基于 AIsouler/MyClash（commit 4861619be366c7bacabfed6d581bb8c450de1ca1），现由本项目独立维护。
 # 许可：MIT License；Copyright (c) 2026 dgn0md、AIsouler。
-# 最新 Raw SHA-256：11582561a9c49927590d1903ee41aa49c8156e1bd3e137cac40df4b04d4c9edc
+# 最新 Raw SHA-256：b9f045348bc6ed41968e8d083f35cc0db46d5931b39b4d2815f48eda1cef4f7f
 # Raw 配置：https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Config/mihomoConfig.yaml
 # CDN 配置：https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Config/mihomoConfig.cdn.yaml
-# 缓存 CDN SHA-256：6ceed987b4af46a07a89cd2d5ae2c5d7bb57cdbb917d5064df774e2a00f7b966
+# 缓存 CDN SHA-256：e5a4e0b2964532cc868f9f100bceda965582ff2fdd8874a29e907261805bfbc5
 # 仅适用于 Mihomo。关闭客户端 DNS 覆写。第一次使用请填 proxy-providers.Subscription.url。
 # 此 YAML 的开关由生成器读取，Mihomo 不执行 x-myProxyRules。修改开关并推送后由 GitHub Actions 重新生成。
 # 机场非节点设置不会继承；需处理实际节点与节点 hosts 映射时使用 --subscription .local/subscription.yaml。
@@ -62,7 +62,10 @@ x-myProxyRules:
     Prefer IPv4 Nodes: false # 是否将订阅节点统一为 IPv4 优先（与“Prefer IPv6 Nodes”同时开启时不生效）
     Prefer IPv6 Nodes: false # 是否将订阅节点统一为 IPv6 优先（与“Prefer IPv4 Nodes”同时开启时不生效）
     Chain Proxy: false # 是否启用链式代理（自定义节点作为落地节点，经“Chain Relay”策略组中转）
+    Cloudflare WARP: false # 是否启用多地区独立 Cloudflare WARP 出口池（需在 warpProfiles 配置各地区独立凭证）
   customProxies: []
+  warpProfiles: []
+  groupDefaults: {}
 dns:
   # DNS：显式直连域名规则、各大流量直连组（Apple/Microsoft/Games/PikPak Bulk，默认 Direct 时）、geolocation-cn、domestic_cn（cn 排除出海域与非大陆域，含 .cn）、白名单和代理节点域名引导使用阿里/腾讯 DoH；非下载/上传传输类 Apple 域名随 Siri 组解析，其他服务组目标经对应组选择出口；普通默认查询使用 Cloudflare 和 Google 的 HTTPS/TCP DoH。domestic_cn 的 DNS policy 随 Direct Domestic Services 开关启停。default-nameserver 使用阿里/腾讯 IP DoH 仅作域名端点启动解析。
   enable: true

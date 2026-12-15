@@ -39,8 +39,8 @@
 | 类型       | 默认开启                                                                                                             | 默认关闭                                                                                                                                    |
 | ---------- | -------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
 | 分流       | 服务组、四个大流量组、`Direct Domestic Services`                                                                     | `Block Proxy QUIC`                                                                                                                          |
-| 网络       | `Strict DNS Check`、`TUN`、`Domain Sniffing`、`IPv6`、`Block PCDN`                                                   | `Allow LAN`、`Chain Proxy`                                                                                                                  |
-| 节点与分组 | `Manual`、`Auto (ex CN&HK)`、`Region Auto Groups`、`Rate Node Groups`、`Residential Node Group`、`Filter Info Nodes` | `Hide Manual Region Groups`、`All Nodes in Service Groups`、`Filter Low Rate`、`Filter High Rate`、`Prefer IPv4 Nodes`、`Prefer IPv6 Nodes` |
+| 网络       | `Strict DNS Check`、`TUN`、`Domain Sniffing`、`IPv6`、`Block PCDN`                                                   | `Allow LAN`、`Chain Proxy`、`Cloudflare WARP`                                                                                               |
+| 节点与分组 | `Manual`、`Auto (ex CN&HK)`、`Region Auto Groups`、`Rate Node Groups`、`Residential Node Group`、`Filter Info Nodes` | `Hide Manual Region Groups`（Mihomo / Stash 生效）、`All Nodes in Service Groups`、`Filter Low Rate`、`Filter High Rate`、`Prefer IPv4 Nodes`、`Prefer IPv6 Nodes` |
 
 `Direct Domestic Services` 控制 `geolocation-cn`、`domestic_cn`（含 `.cn`、国内通用及已排除出海企业的国内集合）及相关国内直连路由；它不控制 Apple 分流、四个大流量组或常驻的 `dns_domestic_cdn`。关闭后，`geolocation-cn` 路由与 `domestic_cn` 路由及对应 `domestic_cn` DNS policy 移除，但 `geolocation-cn` 的 DNS policy 保留。
 
@@ -49,6 +49,8 @@
 策略组开关控制该组的专用路由。必须代理的服务 IP 在关闭对应组时继续使用 `Proxy`。关闭 `Apple Intelligence` 会移除 Siri 专用路由，通用 Apple 域名仍可通过 Siri 选择组解析。
 
 构建器接受已有的开关别名。显式填写标准键时，以它的布尔值为准。若只有多个旧别名，其中任一为 `true` 即启用该开关。生成的 YAML 使用标准键。Bettbox 中 `Apple Intelligence` 开关对应 `Siri AI` 策略组。
+
+默认构建的公共产物保持 `Cloudflare WARP: false`、`warpProfiles: []` 与 `groupDefaults: {}`，不写入私钥或私人参数。开启 `Cloudflare WARP` 并配置 `warpProfiles` 后，`AI`、`Google`、`Meta` 启用严格防错位模式（仅接入合规地区组与合规地区 WARP 出口，不暴露 `Cloudflare WARP` 汇总组与非合规地区 WARP 出口）；`Siri AI` 始终仅使用合规地区组；`TikTok` 及其他服务组与四个大流量组接入完整多地区 `Cloudflare WARP` 出口池。可通过 `groupDefaults` 覆盖非默认服务组首项。
 
 | 其他行为   | 说明                                                                                                     |
 | ---------- | -------------------------------------------------------------------------------------------------------- |
@@ -65,7 +67,7 @@
 | --------- | --------------------------------------- | ----------------------------------------------------------- |
 | 脚本覆写  | 含 `proxies` 的订阅与 `mihomoScript.js` | 客户端执行 `main(config)`，处理实际节点与符合条件的 hosts。 |
 | 静态 YAML | `proxy-providers.Subscription.url`      | 内核直接拉取订阅；生成时看不到远端节点名或机场 hosts。      |
-| Stash 覆写 | 已有订阅 + `Config/myProxyRules[.cdn].stoverride` | 直接叠加在已有订阅上，以 `#!replace` 隔离原 DNS/策略组/规则，通过 `include-all` 汇聚订阅节点；不提供本地开关/订阅编译，也不改写机场 `hosts`。 |
+| Stash 覆写 | 已有订阅 + `Config/myProxyRules[.cdn].stoverride`（或工作台定制 `.stoverride`） | 直接叠加在已有订阅上，以 `#!replace` 隔离原 DNS/策略组/规则，通过 `include-all` 汇聚订阅节点；公共产物不含私钥/节点，工作台定制导出支持 WARP `proxies: #!append` 与自定义开关/DoH。 |
 | 本地展开  | 选项 YAML 与已解析的订阅 YAML           | 处理实际节点与符合条件的 hosts；订阅变化后需要重新展开。    |
 
 ### 修改静态配置的开关

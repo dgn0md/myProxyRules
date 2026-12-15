@@ -8,9 +8,12 @@ const fs = require('node:fs');
 const path = require('node:path');
 const zlib = require('node:zlib');
 const { execFileSync } = require('node:child_process');
+const { createHash } = require('node:crypto');
 const YAML = require('yaml');
-const { load, optionDescriptions } = require('./build');
+const { load, build, optionDescriptions } = require('./build');
 const { buildSingbox } = require('./build-singbox');
+const { buildStashOverride } = require('./build-stash');
+const { buildCustomMihomoScript, parseWgcfProfile } = require('./warp-parser');
 const { DEFAULT_DNS_CN, DEFAULT_DNS_FOREIGN } = require('./singbox-dns');
 
 const PORT = 18847;
@@ -26,6 +29,65 @@ const FILES = {
   '/app.js': ['app.js', 'text/javascript; charset=utf-8'],
   '/style.css': ['style.css', 'text/css; charset=utf-8'],
 };
+const EXPORT_TARGETS = [
+  {
+    id: 'singbox-json',
+    client: 'sing-box',
+    label: 'sing-box 完整配置 (JSON)',
+    filename: 'sing-box-config.json',
+    mimeType: 'application/json',
+    requiresSources: true,
+    allowsUrlSources: true,
+    supportsCustomNodes: true,
+    supportsMixedPort: true,
+  },
+  {
+    id: 'mihomo-script',
+    client: 'Mihomo',
+    label: 'Mihomo 覆写脚本 (JS)',
+    filename: 'mihomoScript.custom.js',
+    mimeType: 'text/javascript',
+    requiresSources: false,
+    allowsUrlSources: false,
+    supportsCustomNodes: true,
+    supportsMixedPort: true,
+  },
+  {
+    id: 'mihomo-yaml',
+    client: 'Mihomo',
+    label: 'Mihomo 展开完整配置 (YAML)',
+    filename: 'mihomo-config.yaml',
+    mimeType: 'application/yaml',
+    requiresSources: true,
+    allowsUrlSources: true,
+    supportsCustomNodes: true,
+    supportsMixedPort: true,
+  },
+  {
+    id: 'mihomo-provider',
+    client: 'Mihomo',
+    label: 'Mihomo 静态 Provider 配置 (YAML)',
+    filename: 'mihomo-provider.yaml',
+    mimeType: 'application/yaml',
+    requiresSources: false,
+    allowsUrlSources: true,
+    supportsCustomNodes: true,
+    supportsMixedPort: true,
+  },
+  {
+    id: 'stash-stoverride',
+    client: 'Stash',
+    label: 'Stash 覆写配置 (.stoverride)',
+    filename: 'myProxyRules.custom.stoverride',
+    mimeType: 'application/yaml',
+    requiresSources: false,
+    allowsUrlSources: false,
+    supportsCustomNodes: true,
+    supportsMixedPort: false,
+  },
+];
+const TARGET_MAP = new Map(EXPORT_TARGETS.map((entry) => [entry.id, entry]));
+
 const blocked = new net.BlockList();
 for (const [address, bits] of [
   ['0.0.0.0', 8],
@@ -433,7 +495,11 @@ function schema() {
       name,
       value,
       description: descriptions[name] || '',
-      supported: name !== 'Hide Manual Region Groups',
+      supported: true,
+    })),
+    regions: api.regionDefinitions.map((region) => ({
+      name: region.name,
+      strictEligible: api.serviceRegionNames.has(region.name),
     })),
     groups: api.displayOrder
       .filter((spec) => spec.members !== 'nodes' && spec.members !== 'block')
@@ -441,6 +507,10 @@ function schema() {
         name: spec.name,
         option: spec.option || spec.name,
         first: spec.first || 'Proxy',
+        strictWarp: api.warpStrictGroups.has(spec.name),
+        siriOnly: spec.name === api.siriGroup,
+        restricted: spec.members === 'regions',
+        allowDirect: Boolean(spec.allowDirect),
         choices:
           spec.members === 'regions'
             ? [...api.serviceRegionNames]
@@ -452,6 +522,15 @@ function schema() {
                 ...(spec.allowDirect ? ['Direct'] : []),
               ],
       })),
+    targets: EXPORT_TARGETS,
+    warpDefaults: {
+      server: api.warpDefaultServer,
+      port: api.warpDefaultPort,
+      publicKey: api.warpDefaultPublicKey,
+      mtu: api.warpDefaultMtu,
+      groupName: api.warpGroup,
+      strictGroups: [...api.warpStrictGroups],
+    },
   };
 }
 
@@ -596,6 +675,72 @@ function parseSubscription(text) {
   return parsed;
 }
 
+function mergeMihomoSources(sources, api) {
+  const labels = new Map();
+  for (const source of sources) {
+    const label = String(source.label || '订阅').trim();
+    labels.set(label, (labels.get(label) || 0) + 1);
+  }
+  const merged = [];
+  const qualify = sources.length > 1;
+  for (const source of sources) {
+    const proxies = source.subscription?.proxies;
+    if (!Array.isArray(proxies) || !proxies.length) {
+      throw new Error(`订阅「${source.label}」缺少 proxies 节点列表`);
+    }
+    const rewritten = api.rewriteSubscriptionServers(source.subscription, proxies);
+    if (!qualify) {
+      merged.push(...rewritten);
+      continue;
+    }
+    const label = String(source.label || '订阅').trim();
+    const suffix = ` · ${label}${labels.get(label) > 1 ? ` ${createHash('sha256').update(String(source.id)).digest('hex').slice(0, 8)}` : ''}`;
+    for (const proxy of rewritten) {
+      if (!proxy || typeof proxy !== 'object') continue;
+      merged.push({
+        ...proxy,
+        ...(typeof proxy.name === 'string' && proxy.name.trim()
+          ? { __classificationName: proxy.name, name: proxy.name + suffix }
+          : {}),
+        ...(typeof proxy['dialer-proxy'] === 'string' && proxy['dialer-proxy']
+          ? { 'dialer-proxy': proxy['dialer-proxy'] + suffix }
+          : {}),
+      });
+    }
+  }
+  return { proxies: merged };
+}
+
+async function resolveInputSources(rawSources, fetcher) {
+  if (!Array.isArray(rawSources) || !rawSources.length || rawSources.length > 64) {
+    throw new Error('请选择 1 至 64 个订阅');
+  }
+  const sources = [];
+  for (const source of rawSources) {
+    if (!source || typeof source !== 'object') throw new Error('订阅信息无效');
+    let text;
+    try {
+      text = source.kind === 'file' ? source.content : await fetcher(source.url);
+    } catch (error) {
+      const label = String(source.label || '未命名').slice(0, 80);
+      if (error instanceof FetchError && error.safe) {
+        throw new Error(`订阅「${label}」拉取失败：${error.message}`);
+      }
+      throw new Error(`订阅「${label}」拉取失败，请检查网络和地址`);
+    }
+    try {
+      sources.push({ id: source.id, label: source.label, subscription: parseSubscription(text) });
+    } catch (error) {
+      const label = String(source.label || '未命名').slice(0, 80);
+      if (error instanceof SubscriptionParseError && error.safe) {
+        throw new Error(`订阅「${label}」${error.message}`);
+      }
+      throw new Error(`订阅「${label}」的 YAML 内容无效或过大`);
+    }
+  }
+  return sources;
+}
+
 function createWorkbenchHandler({ fetcher = fetchSubscription } = {}) {
   return async (request, response) => {
     const host = request.headers.host || '';
@@ -628,7 +773,7 @@ function createWorkbenchHandler({ fetcher = fetchSubscription } = {}) {
       sendJson(response, 200, schema());
       return;
     }
-    if (request.method !== 'POST' || route !== '/api/generate') {
+    if (request.method !== 'POST' || (route !== '/api/generate' && route !== '/api/parse-wgcf')) {
       sendJson(response, 404, { error: '请求不存在' });
       return;
     }
@@ -640,48 +785,147 @@ function createWorkbenchHandler({ fetcher = fetchSubscription } = {}) {
       sendJson(response, 403, { error: '请求来源不允许' });
       return;
     }
+    if (route === '/api/parse-wgcf') {
+      try {
+        const body = await readBody(request);
+        const profile = parseWgcfProfile(body.text);
+        sendJson(response, 200, { profile });
+      } catch (error) {
+        sendJson(response, 400, { error: error.message || 'wgcf 配置解析失败' });
+      }
+      return;
+    }
     try {
       const body = await readBody(request);
-      if (!Array.isArray(body.sources) || !body.sources.length || body.sources.length > 64)
-        throw new Error('请选择 1 至 64 个订阅');
-      const sources = [];
-      for (const source of body.sources) {
-        if (!source || typeof source !== 'object') throw new Error('订阅信息无效');
-        let text;
-        try {
-          text = source.kind === 'file' ? source.content : await fetcher(source.url);
-        } catch (error) {
-          const label = String(source.label || '未命名').slice(0, 80);
-          if (error instanceof FetchError && error.safe) {
-            throw new Error(`订阅「${label}」拉取失败：${error.message}`);
-          }
-          throw new Error(`订阅「${label}」拉取失败，请检查网络和地址`);
-        }
-        try {
-          sources.push({ id: source.id, label: source.label, subscription: parseSubscription(text) });
-        } catch (error) {
-          const label = String(source.label || '未命名').slice(0, 80);
-          if (error instanceof SubscriptionParseError && error.safe) {
-            throw new Error(`订阅「${label}」${error.message}`);
-          }
-          throw new Error(`订阅「${label}」的 YAML 内容无效或过大`);
-        }
+      const targetId = String(body.target || 'singbox-json');
+      const targetSpec = TARGET_MAP.get(targetId);
+      if (!targetSpec) {
+        throw new Error(`不支持的导出格式：${targetId}`);
       }
       const settings = {
         options: body.options || {},
         groupDefaults: body.groupDefaults || {},
         customProxies: body.customProxies || [],
+        warpProfiles: body.warpProfiles || [],
       };
-      const result = buildSingbox({
-        settings,
-        sources,
-        cdn: Boolean(body.cdn),
-        mixedPort: body.mixedPort == null || body.mixedPort === '' ? null : Number(body.mixedPort),
-        dnsCn: body.dnsCn ?? DEFAULT_DNS_CN,
-        dnsForeign: body.dnsForeign ?? DEFAULT_DNS_FOREIGN,
-        skipUnsupportedNodes: Boolean(body.skipUnsupportedNodes),
-      });
-      sendJson(response, 200, { config: result.config, warnings: result.warnings, skipped: result.skipped || [] });
+      const cdn = Boolean(body.cdn);
+      const mixedPort = body.mixedPort == null || body.mixedPort === '' ? null : Number(body.mixedPort);
+      const dnsCn = body.dnsCn ?? DEFAULT_DNS_CN;
+      const dnsForeign = body.dnsForeign ?? DEFAULT_DNS_FOREIGN;
+
+      if (targetId === 'singbox-json') {
+        const sources = await resolveInputSources(body.sources, fetcher);
+        const result = buildSingbox({
+          settings,
+          sources,
+          cdn,
+          mixedPort,
+          dnsCn,
+          dnsForeign,
+          skipUnsupportedNodes: Boolean(body.skipUnsupportedNodes),
+        });
+        sendJson(response, 200, {
+          target: targetSpec.id,
+          filename: targetSpec.filename,
+          mimeType: targetSpec.mimeType,
+          text: result.text,
+          config: result.config,
+          warnings: result.warnings,
+          skipped: result.skipped || [],
+        });
+        return;
+      }
+
+      if (targetId === 'mihomo-script') {
+        const text = buildCustomMihomoScript({
+          settings,
+          cdn,
+          mixedPort,
+          dnsCn,
+          dnsForeign,
+        });
+        sendJson(response, 200, {
+          target: targetSpec.id,
+          filename: targetSpec.filename,
+          mimeType: targetSpec.mimeType,
+          text,
+          warnings: [],
+          skipped: [],
+        });
+        return;
+      }
+
+      if (targetId === 'mihomo-yaml') {
+        const sources = await resolveInputSources(body.sources, fetcher);
+        const api = load();
+        const subscription = mergeMihomoSources(sources, api);
+        const result = build({
+          settings,
+          subscription,
+          cdn,
+          mixedPort,
+          dnsCn,
+          dnsForeign,
+        });
+        sendJson(response, 200, {
+          target: targetSpec.id,
+          filename: targetSpec.filename,
+          mimeType: targetSpec.mimeType,
+          text: result.text,
+          warnings: [],
+          skipped: [],
+        });
+        return;
+      }
+
+      if (targetId === 'mihomo-provider') {
+        const providerUrls = (Array.isArray(body.sources) ? body.sources : [])
+          .filter((source) => source && source.kind !== 'file' && typeof source.url === 'string' && source.url.trim())
+          .map((source, index) => {
+            validateSubscriptionUrl(source.url.trim());
+            return {
+              name: String(source.label || `Subscription_${index + 1}`).trim(),
+              url: source.url.trim(),
+            };
+          });
+        const providerSettings = {
+          ...settings,
+          ...(providerUrls.length ? { subscriptions: providerUrls } : {}),
+        };
+        const result = build({
+          settings: providerSettings,
+          cdn,
+          mixedPort,
+          dnsCn,
+          dnsForeign,
+        });
+        sendJson(response, 200, {
+          target: targetSpec.id,
+          filename: targetSpec.filename,
+          mimeType: targetSpec.mimeType,
+          text: result.text,
+          warnings: [],
+          skipped: [],
+        });
+        return;
+      }
+
+      if (targetId === 'stash-stoverride') {
+        const result = buildStashOverride({
+          cdn,
+          settings,
+          dnsCn,
+          dnsForeign,
+        });
+        sendJson(response, 200, {
+          target: targetSpec.id,
+          filename: targetSpec.filename,
+          mimeType: targetSpec.mimeType,
+          text: result.text,
+          warnings: [],
+          skipped: [],
+        });
+      }
     } catch (error) {
       sendJson(response, 400, {
         error: error.message || '生成失败',
@@ -707,6 +951,7 @@ if (require.main === module) {
 }
 
 module.exports = {
+  EXPORT_TARGETS,
   FetchError,
   SubscriptionParseError,
   createWorkbenchHandler,
@@ -715,6 +960,7 @@ module.exports = {
   fetchSubscription,
   isFakeIpAddress,
   isPublicAddress,
+  mergeMihomoSources,
   parseMacProxy,
   parseSubscription,
   parseWindowsProxy,

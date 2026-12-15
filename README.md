@@ -24,7 +24,7 @@
 | **Mihomo 脚本覆写** | 支持执行 `main(config)` 的 Mihomo 客户端 | 每次更新订阅时由客户端运行脚本，处理实际节点与符合条件的 `hosts` | [Raw 脚本](https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Script/mihomoScript.js) · [CDN 脚本](https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Script/mihomoScript.cdn.js) |
 | **Mihomo 静态配置** | 支持 `proxy-providers` 的 Mihomo 内核/客户端 | 由内核按 HTTP provider 拉取订阅；生成阶段不读取远端节点名或机场 `hosts` | [Raw 配置](https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Config/mihomoConfig.yaml) · [CDN 配置](https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Config/mihomoConfig.cdn.yaml) |
 | **Stash 覆写** | 支持 `.stoverride` 的 Stash 客户端 | 直接叠加在已有订阅上，通过 `#!replace` 替换原 DNS、策略组与分流规则；不读取机场 `hosts` 或提供本地编译 | [Raw 覆写](https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Config/myProxyRules.stoverride) · [CDN 覆写](https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Config/myProxyRules.cdn.stoverride) |
-| **sing-box 本地工作台** | Mac / Windows 生成配置并导入 SFI / SFM 等 sing-box `1.14+` 客户端 | 在本机浏览器合并一个或多个 Clash / Mihomo 订阅，手动生成并下载 JSON | [本地工作台指南](docs/sing-box.md) |
+| **本地可视化工作台** | Mac / Windows 生成定制配置并导入 Mihomo / sing-box `1.14+` / Stash | 在本机浏览器合并订阅、配置多地区 `Cloudflare WARP` 出口池并导出 5 种客户端配置 | [本地工作台指南](docs/sing-box.md) |
 | **本地 CLI 展开** | 需修改默认开关，或离线展开订阅为完整 Mihomo YAML / sing-box JSON | 直接解析本地订阅 YAML 并展开节点与 `hosts`；订阅变更后需重新生成 | [配置模式说明](docs/feature-matrix.md#配置模式) |
 
 > [!NOTE]
@@ -52,15 +52,15 @@
 2. 导入上方的 **Raw 覆写** 或 **CDN 覆写**（`.stoverride`）并启用即可；覆写通过 `#!replace` 完整替换订阅自带的 `hosts`、`dns`、`proxy-groups`、`rule-providers` 与 `rules`，仅保留订阅原有节点与 `proxy-providers`。
 3. 如订阅依赖机场内置 `hosts` 解析节点域名，静态覆写无法改写节点地址；该模式亦不提供本地自定义开关或订阅展开编译。
 
-### 4. sing-box（1.14+）本地工作台
+### 4. Mihomo / sing-box（1.14+）/ Stash 本地工作台
 
 1. 下载或克隆本仓库完整目录至 macOS（Apple Silicon / Intel）或 Windows 电脑。
 2. 按平台启动本地工作台（首次运行会自动准备项目本地运行环境与依赖）：
-   - **macOS**：在项目根目录执行 `chmod +x tools/Start-Singbox.command tools/bootstrap-local-environment.sh tools/nodew tools/npmw && ./tools/Start-Singbox.command`
-   - **Windows**：双击 `tools/Start-Singbox.cmd`
-3. 在本机浏览器打开 `http://127.0.0.1:18847/`，添加一个或多个 Clash / Mihomo 订阅（HTTPS 链接或本地 YAML），按需调整分组开关与默认出口后下载 JSON 并导入 SFM / SFI。
+   - **macOS**：在项目根目录执行 `chmod +x tools/Start-Workbench.command tools/bootstrap-local-environment.sh tools/nodew tools/npmw && ./tools/Start-Workbench.command`
+   - **Windows**：双击 `tools/Start-Workbench.cmd`
+3. 在本机浏览器打开 `http://127.0.0.1:18847/`，添加一个或多个 Clash / Mihomo 订阅（HTTPS 链接或本地 YAML），按需启用多地区 `Cloudflare WARP` 出口池、调整策略开关与默认出口，导出所需客户端格式（`sing-box-config.json`、`mihomoScript.custom.js`、`mihomo-config.yaml`、`mihomo-provider.yaml` 或 `myProxyRules.custom.stoverride`）。
 
-完整步骤、协议兼容范围与排错说明见 [sing-box 本地配置工作台](docs/sing-box.md)。
+完整步骤、协议兼容范围、WARP 严格防错位规则与排错说明见 [本地配置工作台](docs/sing-box.md)。
 
 > [!IMPORTANT]
 > 请勿将包含真实订阅链接、节点凭证、代理密码或运行日志的配置副本提交到仓库或公开分享。
@@ -105,8 +105,8 @@
 | [`Script/`](Script/) | 唯一功能源 [`mihomoScript.js`](Script/mihomoScript.js) 及其自动生成的 CDN 副本 |
 | [`Config/`](Config/) | 自动生成的 Mihomo 静态配置（Raw / CDN）、Stash `.stoverride` 覆写（Raw / CDN）与 sing-box 模板（Raw / CDN） |
 | [`Rules/`](Rules/) | 30 份仓库自维护分流与 CDN 正则清单（`*.list`）及编译产物 [`Rules/sing-box/*.srs`](Rules/sing-box/) |
-| [`Workbench/`](Workbench/) | sing-box 本地可视化配置工作台前端与本机服务 |
-| [`tools/`](tools/) | 构建、校验、原生回环验证、sing-box 启动器与 Windows MCC 缓存 IP 向导 |
+| [`Workbench/`](Workbench/) | Mihomo / sing-box / Stash 本地可视化配置工作台前端与本机服务 |
+| [`tools/`](tools/) | 构建、校验、原生回环验证、工作台启动器与 Windows MCC 缓存 IP 向导 |
 | [`Icons/`](Icons/) | 自动同步的 Qure-Style-SVG 策略组与地区图标及上游许可记录 |
 | [`docs/`](docs/) | 功能矩阵、Apple 路由、DNS 分工、sing-box、MCC 与开发验证文档 |
 | [`Test/`](Test/) · [`tests/`](tests/) | 脚本单元测试、QuickJS 兼容校验、配置回归与 sing-box / MCC 测试套件 |
@@ -117,7 +117,7 @@
 
 **使用与配置**
 
-- [sing-box 本地配置工作台](docs/sing-box.md)：Mac / Windows 一键启动、多订阅合并与 `.srs` 规则集说明
+- [本地配置工作台](docs/sing-box.md)：Mac / Windows 一键启动、多端导出、多地区 Cloudflare WARP 出口池与 `.srs` 规则集说明
 - [功能与默认值](docs/feature-matrix.md)：策略组、开关全表、旧别名兼容与三种 Mihomo 配置模式
 - [Apple 路由](docs/apple-routing.md)：`Apple Bulk`、`Siri AI` 与 `Apple Services` 的分流与 DNS 边界
 - [DNS 分工与白名单](docs/dns-whitelist.md)：解析器分工、`nameserver-policy` 优先级与安全边界

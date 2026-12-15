@@ -635,7 +635,94 @@ function convertClashProxy(proxy) {
     return finish(out);
   }
 
+  if (type === 'wireguard') {
+    const privateKey = String(proxy['private-key'] ?? proxy.privateKey ?? proxy.private_key ?? '').trim();
+    const publicKey = String(proxy['public-key'] ?? proxy.publicKey ?? proxy.public_key ?? '').trim();
+    const privBuf = Buffer.from(privateKey, 'base64');
+    const pubBuf = Buffer.from(publicKey, 'base64');
+    if (!privateKey || privBuf.length !== 32 || privBuf.toString('base64') !== privateKey) {
+      return { skipped: `${tag}: invalid WireGuard private-key` };
+    }
+    if (!publicKey || pubBuf.length !== 32 || pubBuf.toString('base64') !== publicKey) {
+      return { skipped: `${tag}: invalid WireGuard public-key` };
+    }
+    const rawIp = String(proxy.ip || '').trim();
+    const ipBare = rawIp.includes('/') ? rawIp.slice(0, rawIp.indexOf('/')) : rawIp;
+    if (net.isIP(ipBare) !== 4) {
+      return { skipped: `${tag}: invalid WireGuard ip` };
+    }
+    const address = [`${ipBare}/32`];
+    const rawIpv6 = proxy.ipv6 !== undefined && proxy.ipv6 !== null ? String(proxy.ipv6).trim() : '';
+    if (rawIpv6) {
+      const ipv6Bare = rawIpv6.includes('/') ? rawIpv6.slice(0, rawIpv6.indexOf('/')) : rawIpv6;
+      if (net.isIP(ipv6Bare) !== 6) {
+        return { skipped: `${tag}: invalid WireGuard ipv6` };
+      }
+      address.push(`${ipv6Bare}/128`);
+    }
+    const mtu = proxy.mtu === undefined || proxy.mtu === null || proxy.mtu === '' ? 1280 : Number(proxy.mtu);
+    if (!Number.isInteger(mtu) || mtu < 576 || mtu > 1500) {
+      return { skipped: `${tag}: invalid WireGuard mtu` };
+    }
+    let reserved;
+    if (proxy.reserved !== undefined && proxy.reserved !== null && proxy.reserved !== '') {
+      if (Array.isArray(proxy.reserved)) {
+        if (proxy.reserved.length !== 3 || proxy.reserved.some((b) => !Number.isInteger(b) || b < 0 || b > 255)) {
+          return { skipped: `${tag}: invalid WireGuard reserved` };
+        }
+        reserved = [...proxy.reserved];
+      } else if (typeof proxy.reserved === 'string') {
+        const resBuf = Buffer.from(proxy.reserved.trim(), 'base64');
+        if (resBuf.length !== 3 || resBuf.toString('base64') !== proxy.reserved.trim()) {
+          return { skipped: `${tag}: invalid WireGuard reserved` };
+        }
+        reserved = [resBuf[0], resBuf[1], resBuf[2]];
+      } else {
+        return { skipped: `${tag}: invalid WireGuard reserved` };
+      }
+    }
+    const endpoint = {
+      type: 'wireguard',
+      tag,
+      mtu,
+      address,
+      private_key: privateKey,
+      peers: [
+        {
+          address: String(proxy.server),
+          port: Number(proxy.port),
+          public_key: publicKey,
+          allowed_ips: rawIpv6 ? ['0.0.0.0/0', '::/0'] : ['0.0.0.0/0'],
+          ...(reserved ? { reserved } : {}),
+        },
+      ],
+      ...(proxy['dialer-proxy'] ? { detour: String(proxy['dialer-proxy']) } : {}),
+    };
+    return { endpoint };
+  }
+
   return { skipped: `${tag}: unsupported Clash proxy type "${type}"` };
+}
+
+function buildSingboxWarpEndpoint(profile, { ipv6 = true, domainResolver } = {}) {
+  return {
+    type: 'wireguard',
+    tag: profile.name,
+    mtu: profile.mtu,
+    address: [`${profile.ip}/32`, ...(ipv6 && profile.ipv6 ? [`${profile.ipv6}/128`] : [])],
+    private_key: profile['private-key'],
+    peers: [
+      {
+        address: profile.server,
+        port: profile.port,
+        public_key: profile['public-key'],
+        allowed_ips: ipv6 ? ['0.0.0.0/0', '::/0'] : ['0.0.0.0/0'],
+        ...(profile.reserved ? { reserved: [...profile.reserved] } : {}),
+      },
+    ],
+    detour: profile.relay,
+    ...(domainResolver ? { domain_resolver: domainResolver } : {}),
+  };
 }
 
 function isClashProxy(entry) {
@@ -653,6 +740,7 @@ function convertClashSubscription(subscription, { rewriteServers, allowEmpty = f
   const rewritten = typeof rewriteServers === 'function' ? rewriteServers(subscription, rawProxies) : rawProxies;
 
   const outbounds = [];
+  const endpoints = [];
   const skipped = [];
   const failures = [];
   for (const [index, proxy] of rawProxies.entries()) {
@@ -661,20 +749,24 @@ function convertClashSubscription(subscription, { rewriteServers, allowEmpty = f
       // TLS defaults (in particular the certificate name) belong to the original endpoint.
       result.outbound.server = rewritten[index].server;
       outbounds.push(result.outbound);
+    } else if (result.endpoint) {
+      result.endpoint.peers[0].address = rewritten[index].server;
+      endpoints.push(result.endpoint);
     } else if (result.skipped) {
       skipped.push(result.skipped);
       failures.push({ index, reason: result.skipped, node: rawProxies[index] });
     }
   }
 
-  if (!outbounds.length && !allowEmpty) {
+  if (!outbounds.length && !endpoints.length && !allowEmpty) {
     throw new Error('Clash 订阅中未找到可转换为 sing-box 的代理节点');
   }
 
-  return { outbounds, skipped, failures };
+  return { outbounds, endpoints, skipped, failures };
 }
 
 module.exports = {
+  buildSingboxWarpEndpoint,
   convertClashProxy,
   convertClashSubscription,
   isClashProxy,

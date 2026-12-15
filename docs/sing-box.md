@@ -1,8 +1,18 @@
-# sing-box 本地配置工作台
+# 本地配置工作台（Mihomo / sing-box / Stash）
 
-[文档首页](../README.md) / sing-box 本地配置工作台
+[文档首页](../README.md) / 本地配置工作台
 
-在 Mac 或 Windows 上运行本地工作台，合并 Clash / Mihomo YAML 订阅，调整开关与默认出口，再由浏览器下载 JSON 并手动导入 SFI 或 SFM。项目从同一 Mihomo 功能定义生成 sing-box 配置，规则集使用原生 `.srs`；请使用与项目锁定版本兼容的最新稳定版 sing-box。
+在 Mac 或 Windows 上运行本地工作台，合并一个或多个 Clash / Mihomo YAML 订阅，按需配置多地区 `Cloudflare WARP` 出口池、功能开关与服务组默认出口，并在浏览器中导出 5 种客户端格式：
+
+| 导出格式 | 适用客户端 | 说明 |
+| --- | --- | --- |
+| `sing-box-config.json` | sing-box `1.14+`（SFI / SFM / SFA） | 全量本地节点 + 原生 `.srs` 规则集；WARP 通过 `endpoints`（WireGuard）接入。 |
+| `mihomoScript.custom.js` | Clash Verge Rev / Party / FlClash | 含定制开关、`warpProfiles` 与 `groupDefaults` 的覆写脚本。 |
+| `mihomo-config.yaml` | Mihomo 命令行 / GUI 全量导入 | 已将当前订阅节点与 WARP WireGuard 节点展开的完整 YAML（含订阅内节点）。 |
+| `mihomo-provider.yaml` | Mihomo `proxy-providers` 托管模式 | 保留 HTTPS `proxy-providers` 链接与自定义策略/WARP 配置的 YAML。 |
+| `myProxyRules.custom.stoverride` | Stash（iOS / macOS） | 自定义规则与策略组覆写，启用 WARP 时通过 `proxies: #!append` 注入节点。 |
+
+项目始终从 `Script/mihomoScript.js` 单一功能源驱动以上全部目标；sing-box 规则集使用原生 `.srs`，请使用与项目锁定版本兼容的最新稳定版客户端。
 
 ## 首次启动
 
@@ -10,13 +20,21 @@
 2. **Mac**：打开“终端”，输入 `cd `（末尾有一个空格），将项目文件夹拖入终端并按回车；然后运行：
 
    ```sh
-   chmod +x tools/Start-Singbox.command tools/bootstrap-local-environment.sh tools/nodew tools/npmw
-   ./tools/Start-Singbox.command
+   chmod +x tools/Start-Workbench.command tools/bootstrap-local-environment.sh tools/nodew tools/npmw
+   ./tools/Start-Workbench.command
    ```
 
    Apple Silicon 和 Intel Mac 均有对应的本地工具链。首次运行自动安装项目所需的工具及依赖。
 
-3. **Windows**：打开项目目录中的 `tools` 文件夹，双击 `Start-Singbox.cmd`。首次运行会下载校验过的项目本地工具及依赖；请保持窗口打开。
+3. **Windows**：打开项目目录中的 `tools` 文件夹，双击 `Start-Workbench.cmd`。首次运行会下载校验过的项目本地工具及依赖；请保持窗口打开。
+
+## 多地区 Cloudflare WARP 出口池与防错位策略
+
+1. 在工作台 **Cloudflare WARP** 页面开启总开关并添加按地区命名的 WireGuard 配置卡片（支持直接粘贴 `wgcf-profile.conf` 离线解析私钥、IPv4/IPv6、Reserved 与 `162.159.192.1` 端点），每个地区需使用独立私钥与支持 UDP 的机场地区中继组（`relay`）。
+2. **`AI`、`Google`、`Meta` 严格防错位模式**：这 3 个服务组仅接受合规地区组及对应的合规地区 WARP 出口，不暴露无地区过滤的 `Cloudflare WARP` 总入口，也不包含 HK/MO/CN/RU/BY/CU/IR/KP/Crimea/Donetsk/Luhansk 等非合规中继与 WARP 出口。
+3. **`Siri AI` 保持纯净**：`Siri AI` 维持纯合规地区组，不混入 WARP 节点，以保障 PCC、Private Relay 与 Apple DNS 稳定性。
+4. **其他服务组与大流量直连组**：`TikTok` 及其他常规服务组与 4 个大流量直连组在开启 `Cloudflare WARP` 时同时获得 `Cloudflare WARP` 总入口与全部启用地区 WARP 出口，可在出口池与各服务组默认项之间自由切换。
+5. **sing-box `1.14+` 原生映射**：WARP 通过 WireGuard `endpoints`（经机场地区组 `detour`）实现；当 `peer` 为 IP 字面量（如 `162.159.192.1`）时使用独立无 `detour` 的 `dns_warp_<id>` HTTPS 解析，当 `peer` 为域名时使用 `dns_cn` 引导解析，且当开启全局 IPv6 开关为关闭时省略 `ipv6` 地址前缀。
 4. 在同一台电脑的浏览器打开 **http://127.0.0.1:18847/**。该地址只在本机有效；终端或命令窗口保持打开，按 `Ctrl+C` 停止。
 
 ## 添加订阅并生成

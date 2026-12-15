@@ -3,7 +3,14 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const YAML = require('yaml');
-const { load: loadMihomoApi } = require('./build');
+const { load: loadMihomoApi, applySettings } = require('./build');
+const {
+  DNS_CN_SERVERS,
+  DNS_FOREIGN_SERVERS,
+  DEFAULT_DNS_CN,
+  DEFAULT_DNS_FOREIGN,
+  normalizeDnsProviders,
+} = require('./singbox-dns');
 
 const ROOT = path.resolve(__dirname, '..');
 const RULES_DIR = path.join(ROOT, 'Rules');
@@ -165,7 +172,62 @@ function transformProxyGroups(api, mihomo, seedNames) {
   return groups;
 }
 
-function transformRules(api, mihomo, defaultDnsEgress) {
+function resolveStashDnsConfig(dnsCn, dnsForeign) {
+  const cnList =
+    dnsCn !== undefined && dnsCn !== null
+      ? normalizeDnsProviders(dnsCn, DNS_CN_SERVERS, DEFAULT_DNS_CN, '国内 DoH')
+      : DEFAULT_DNS_CN;
+  const foreignList =
+    dnsForeign !== undefined && dnsForeign !== null
+      ? normalizeDnsProviders(dnsForeign, DNS_FOREIGN_SERVERS, DEFAULT_DNS_FOREIGN, '海外 DoH')
+      : DEFAULT_DNS_FOREIGN;
+
+  const bootstrapMap = {
+    ali: ['https://223.5.5.5/dns-query', 'https://223.6.6.6/dns-query'],
+    tencent: ['https://1.12.12.12/dns-query', 'https://120.53.53.53/dns-query'],
+  };
+  const cnDoHMap = {
+    ali: 'https://dns.alidns.com/dns-query',
+    tencent: 'https://doh.pub/dns-query',
+  };
+  const cnDirectRulesMap = {
+    ali: [
+      'DOMAIN,dns.alidns.com,Direct',
+      'IP-CIDR,223.5.5.5/32,Direct,no-resolve',
+      'IP-CIDR,223.6.6.6/32,Direct,no-resolve',
+    ],
+    tencent: [
+      'DOMAIN,doh.pub,Direct',
+      'IP-CIDR,1.12.12.12/32,Direct,no-resolve',
+      'IP-CIDR,120.53.53.53/32,Direct,no-resolve',
+    ],
+  };
+  const foreignDoHMap = {
+    cloudflare: 'https://cloudflare-dns.com/dns-query',
+    google: 'https://dns.google/dns-query',
+  };
+  const foreignHostMap = {
+    cloudflare: 'cloudflare-dns.com',
+    google: 'dns.google',
+  };
+
+  // Preserve exact historical ordering when both defaults are selected.
+  const defaultCnSelected = cnList.length === 2 && cnList[0] === 'ali' && cnList[1] === 'tencent';
+  const defaultForeignSelected =
+    foreignList.length === 2 && foreignList[0] === 'cloudflare' && foreignList[1] === 'google';
+
+  return {
+    bootstrapDns: defaultCnSelected ? [...BOOTSTRAP_DNS] : cnList.flatMap((k) => bootstrapMap[k]),
+    domesticDns: defaultCnSelected ? [...DOMESTIC_DNS] : cnList.map((k) => cnDoHMap[k]),
+    foreignDns: defaultForeignSelected ? [...FOREIGN_DNS] : foreignList.map((k) => foreignDoHMap[k]),
+    dohDirectRules: defaultCnSelected
+      ? [...DOH_DIRECT_RULES]
+      : [...cnList.map((k) => cnDirectRulesMap[k][0]), ...cnList.flatMap((k) => cnDirectRulesMap[k].slice(1))],
+    foreignHosts: foreignList.map((k) => foreignHostMap[k]),
+  };
+}
+
+function transformRules(api, mihomo, defaultDnsEgress, dnsConfig = resolveStashDnsConfig()) {
   const blockQuic = api.ruleOptionsEnable['Block Proxy QUIC'];
   const cleanedBody = [];
   for (const rule of mihomo.rules) {
@@ -184,9 +246,8 @@ function transformRules(api, mihomo, defaultDnsEgress) {
 
   const rules = [
     'DST-PORT,853,REJECT,pre-matching',
-    ...DOH_DIRECT_RULES,
-    `DOMAIN,cloudflare-dns.com,${defaultDnsEgress}`,
-    `DOMAIN,dns.google,${defaultDnsEgress}`,
+    ...dnsConfig.dohDirectRules,
+    ...dnsConfig.foreignHosts.map((host) => `DOMAIN,${host},${defaultDnsEgress}`),
   ];
   if (blockQuic) {
     rules.push('RULE-SET,block_foreign_quic,REJECT,pre-matching');
@@ -221,12 +282,13 @@ function ensureDomainProvider(name, mihomoProviders, inlineDomainProviders, list
   return dnsName;
 }
 
-function buildStashDns(api, mihomo) {
+function buildStashDns(api, mihomo, dnsConfig = resolveStashDnsConfig()) {
   const options = api.ruleOptionsEnable;
   const mihomoProviders = mihomo['rule-providers'];
   const inlineDomainProviders = new Map();
   const listCache = new Map();
   const policy = {};
+  const { domesticDns, foreignDns, bootstrapDns } = dnsConfig;
 
   const setRuleSetPolicy = (providerName, resolvers) => {
     const domainProvider = ensureDomainProvider(providerName, mihomoProviders, inlineDomainProviders, listCache);
@@ -247,7 +309,8 @@ function buildStashDns(api, mihomo) {
   for (const spec of api.appleSpecs) {
     const key = spec.option ?? spec.name;
     if (!options[key]) continue;
-    const resolvers = spec.bulkProvider && spec.first === 'Direct' ? DOMESTIC_DNS : FOREIGN_DNS;
+    const appleGroup = mihomo['proxy-groups']?.find((group) => group.name === spec.name);
+    const resolvers = spec.bulkProvider && appleGroup?.proxies?.[0] === 'Direct' ? domesticDns : foreignDns;
     for (const name of Object.keys(spec.earlyDomains || {})) setRuleSetPolicy(name, resolvers);
     for (const name of Object.keys(spec.domains || {})) setRuleSetPolicy(name, resolvers);
   }
@@ -259,37 +322,38 @@ function buildStashDns(api, mihomo) {
 
   for (const spec of api.bulkServiceSpecs) {
     if (!options[spec.name]) continue;
-    const resolvers = spec.first === 'Direct' ? DOMESTIC_DNS : FOREIGN_DNS;
+    const bulkGroup = mihomo['proxy-groups']?.find((group) => group.name === spec.name);
+    const resolvers = bulkGroup?.proxies?.[0] === 'Direct' ? domesticDns : foreignDns;
     for (const name of Object.keys(spec.domains || {})) setRuleSetPolicy(name, resolvers);
   }
 
   const domestic = options['Direct Domestic Services'];
   if (domestic) {
     for (const name of ['synology', 'nvidia_cn', 'microsoft_cn', 'domestic_custom_domains']) {
-      setRuleSetPolicy(name, DOMESTIC_DNS);
+      setRuleSetPolicy(name, domesticDns);
     }
   }
 
   for (const spec of api.serviceSpecs) {
     if (!options[spec.name] || spec.members === 'block') continue;
-    const resolvers = spec.localDns ? DOMESTIC_DNS : FOREIGN_DNS;
+    const resolvers = spec.localDns ? domesticDns : foreignDns;
     for (const name of Object.keys(spec.domains || {})) setRuleSetPolicy(name, resolvers);
   }
 
   for (const name of Object.keys(api.appleGeneralProviders)) {
-    setRuleSetPolicy(name, FOREIGN_DNS);
+    setRuleSetPolicy(name, foreignDns);
   }
 
   // Match domestic_cn = cn AND NOT category-cn-expat AND NOT geolocation-!cn via sequential first-match rule-set order.
-  setRuleSetPolicy('geolocation-cn', DOMESTIC_DNS);
+  setRuleSetPolicy('geolocation-cn', domesticDns);
   if (domestic) {
-    setRuleSetPolicy('category-cn-expat', FOREIGN_DNS);
-    setRuleSetPolicy('geolocation-!cn', FOREIGN_DNS);
-    setRuleSetPolicy('cn', DOMESTIC_DNS);
+    setRuleSetPolicy('category-cn-expat', foreignDns);
+    setRuleSetPolicy('geolocation-!cn', foreignDns);
+    setRuleSetPolicy('cn', domesticDns);
   } else {
-    setRuleSetPolicy('geolocation-!cn', FOREIGN_DNS);
+    setRuleSetPolicy('geolocation-!cn', foreignDns);
   }
-  setRuleSetPolicy('category-stun', FOREIGN_DNS);
+  setRuleSetPolicy('category-stun', foreignDns);
 
   const fakeIpFilter = ['private', 'fakeip_filter', 'apple_siri_domains']
     .map((name) => ensureDomainProvider(name, mihomoProviders, inlineDomainProviders, listCache))
@@ -302,10 +366,10 @@ function buildStashDns(api, mihomo) {
     'enhanced-mode': 'fake-ip',
     'fake-ip-range': '198.18.0.1/15',
     'follow-rule': true,
-    'default-nameserver': [...BOOTSTRAP_DNS],
-    'proxy-server-nameserver': [...DOMESTIC_DNS],
+    'default-nameserver': [...bootstrapDns],
+    'proxy-server-nameserver': [...domesticDns],
     'fake-ip-filter': fakeIpFilter,
-    nameserver: [...FOREIGN_DNS],
+    nameserver: [...foreignDns],
     'nameserver-policy': policy,
   };
 
@@ -430,21 +494,39 @@ function renderStoverride(config, { cdn = false } = {}) {
   for (const pair of doc.contents.items) {
     if (REPLACE_KEYS.has(pair.key.value)) {
       pair.key.comment = '!replace';
+    } else if (pair.key.value === 'proxies') {
+      pair.key.comment = '!append';
     }
   }
   return header + '\n\n' + doc.toString({ lineWidth: 0 });
 }
 
-function buildStashOverride({ cdn = false } = {}) {
+function buildStashOverride({ cdn = false, settings = {}, dnsCn = null, dnsForeign = null } = {}) {
   const api = loadMihomoApi();
+  applySettings(api, settings);
   const { mihomo, seedNames } = compileMihomoSeedConfig(api);
   const options = api.ruleOptionsEnable;
   const defaultDnsEgress = options[api.autoGroup] ? api.autoGroup : 'Proxy';
+  const dnsConfig = resolveStashDnsConfig(dnsCn, dnsForeign);
 
   const hosts = JSON.parse(JSON.stringify(mihomo.hosts));
+  if (!options['Block PCDN']) {
+    for (const [name, address] of Object.entries(hosts)) {
+      if (Array.isArray(address) && address[0] === '0.0.0.0') delete hosts[name];
+    }
+  }
+  const injectedProxies = mihomo.proxies
+    .filter((proxy) => !seedNames.has(proxy.name) && proxy.type !== 'direct' && proxy.type !== 'dns')
+    .map((proxy) => {
+      if (proxy.type !== 'wireguard') return proxy;
+      const copy = { ...proxy };
+      delete copy['remote-dns-resolve'];
+      delete copy.dns;
+      return copy;
+    });
   const proxyGroups = transformProxyGroups(api, mihomo, seedNames);
-  const rules = transformRules(api, mihomo, defaultDnsEgress);
-  const { dns, inlineDomainProviders } = buildStashDns(api, mihomo);
+  const rules = transformRules(api, mihomo, defaultDnsEgress, dnsConfig);
+  const { dns, inlineDomainProviders } = buildStashDns(api, mihomo, dnsConfig);
   const ruleProviders = transformRuleProviders(mihomo['rule-providers'], inlineDomainProviders, rules, dns, { cdn });
 
   const config = {
@@ -458,6 +540,7 @@ function buildStashOverride({ cdn = false } = {}) {
     'tcp-concurrent': true,
     hosts,
     dns,
+    ...(injectedProxies.length ? { proxies: injectedProxies } : {}),
     'proxy-groups': proxyGroups,
     'rule-providers': ruleProviders,
     rules,

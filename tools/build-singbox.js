@@ -5,7 +5,7 @@ const path = require('node:path');
 const { privateOutputPath, writePrivateOutput } = require('./private-output');
 const net = require('node:net');
 const { load: loadMihomoApi, applySettings, readYaml } = require('./build');
-const { convertClashProxy, isClashProxy } = require('./clash-to-singbox');
+const { convertClashProxy, isClashProxy, buildSingboxWarpEndpoint } = require('./clash-to-singbox');
 const {
   DEFAULT_DNS_CN,
   DEFAULT_DNS_FOREIGN,
@@ -13,6 +13,7 @@ const {
   DNS_FOREIGN_SERVERS,
   buildDnsServerGroup,
   emitDnsServerRules,
+  makeHttpsServer,
   normalizeDnsProviders,
 } = require('./singbox-dns');
 
@@ -72,19 +73,46 @@ function preferFirst(members, first) {
 }
 
 function applyGroupDefaults(api, groupDefaults = {}) {
-  if (!groupDefaults || typeof groupDefaults !== 'object' || Array.isArray(groupDefaults)) {
+  const mergedDefaults = { ...api.groupDefaults, ...(groupDefaults || {}) };
+  if (!mergedDefaults || typeof mergedDefaults !== 'object' || Array.isArray(mergedDefaults)) {
     throw new Error('groupDefaults 必须为策略组到默认出口的对象');
   }
+  const warpEnabled = Boolean(api.ruleOptionsEnable['Cloudflare WARP']);
+  const normalizedWarp = warpEnabled ? api.normalizeWarpProfiles(api.warpProfiles, api.ruleOptionsEnable) : [];
+  const allWarpNames = normalizedWarp.map((p) => p.name);
+  const strictWarpNames = normalizedWarp.filter((p) => p.strictEligible).map((p) => p.name);
+  const customGroupName = api.customNodes.length
+    ? api.ruleOptionsEnable['Chain Proxy']
+      ? 'Chain Exit'
+      : 'Custom Nodes'
+    : null;
   const regions = api.regionDefinitions.map((region) => region.name);
-  for (const [name, selected] of Object.entries(groupDefaults)) {
+  for (const [name, selected] of Object.entries(mergedDefaults)) {
     const spec = api.displayOrder.find((item) => item.name === name);
     if (!spec || spec.members === 'nodes' || spec.members === 'block') {
       throw new Error(`不支持设置默认出口的策略组：${name}`);
     }
-    const allowed =
-      spec.members === 'regions'
-        ? [...api.serviceRegionNames]
-        : ['Proxy', 'Manual', api.autoGroup, ...regions, ...(spec.allowDirect ? ['Direct'] : [])];
+    let allowed;
+    if (name === api.siriGroup) {
+      allowed = [...api.serviceRegionNames];
+    } else if (api.warpStrictGroups.has(name)) {
+      allowed = [...api.serviceRegionNames, ...strictWarpNames];
+    } else if (spec.members === 'regions') {
+      allowed = [
+        ...api.serviceRegionNames,
+        ...(warpEnabled && allWarpNames.length ? [api.warpGroup, ...allWarpNames] : []),
+      ];
+    } else {
+      allowed = [
+        'Proxy',
+        'Manual',
+        api.autoGroup,
+        ...(customGroupName ? [customGroupName] : []),
+        ...regions,
+        ...(warpEnabled && allWarpNames.length ? [api.warpGroup, ...allWarpNames] : []),
+        ...(spec.allowDirect ? ['Direct'] : []),
+      ];
+    }
     if (typeof selected !== 'string' || !allowed.includes(selected)) {
       throw new Error(`策略组 ${name} 不允许默认出口 ${selected}`);
     }
@@ -150,13 +178,48 @@ function buildDirectOutbounds(directProxies) {
   });
 }
 
-function buildTemplateOutbounds(api, options, active) {
+function buildTemplateOutbounds(api, options, active, { dnsForeign = DEFAULT_DNS_FOREIGN } = {}) {
   const includeNodes = options['All Nodes in Service Groups'];
   const generateRegionAuto = options['Region Auto Groups'];
   const generateRateGroups = options['Rate Node Groups'];
   const generateHomeGroup = options['Residential Node Group'];
   const chainEnabled = options['Chain Proxy'];
+  const warpEnabled = options['Cloudflare WARP'];
   const healthUrl = api.groupBaseOption.url;
+
+  const foreignProviders = normalizeDnsProviders(dnsForeign, DNS_FOREIGN_SERVERS, DEFAULT_DNS_FOREIGN, '海外 DoH');
+  const normalizedWarp = warpEnabled ? api.normalizeWarpProfiles(api.warpProfiles, options) : [];
+  const allWarpNames = normalizedWarp.map((p) => p.name);
+  const strictWarpNames = normalizedWarp.filter((p) => p.strictEligible).map((p) => p.name);
+  const warpGroupNames = allWarpNames.length ? [api.warpGroup] : [];
+  const warpPoolNames = [...warpGroupNames, ...allWarpNames];
+
+  const endpoints = [];
+  const warpDnsServers = [];
+  const usedWarpDnsTags = new Set();
+  for (const profile of normalizedWarp) {
+    let domainResolver = 'dns_cn';
+    if (net.isIP(profile.server)) {
+      const baseSlug = groupDnsTag(profile.name).replace(/^dns_/, '') || 'exit';
+      let resolverTag = `dns_warp_${baseSlug}`;
+      let suffix = 2;
+      while (usedWarpDnsTags.has(resolverTag)) resolverTag = `dns_warp_${baseSlug}_${suffix++}`;
+      usedWarpDnsTags.add(resolverTag);
+      domainResolver = resolverTag;
+      warpDnsServers.push(makeHttpsServer(resolverTag, DNS_FOREIGN_SERVERS[foreignProviders[0]], profile.name));
+    }
+    endpoints.push(buildSingboxWarpEndpoint(profile, { ipv6: options.IPv6, domainResolver }));
+  }
+  const warpGroupOutbounds = allWarpNames.length
+    ? [
+        {
+          tag: api.warpGroup,
+          type: 'selector',
+          outbounds: preferFirst(allWarpNames, `${api.usGroup} WARP`),
+          default: preferFirst(allWarpNames, `${api.usGroup} WARP`)[0],
+        },
+      ]
+    : [];
 
   const directOutbounds = buildDirectOutbounds(api.directProxies);
   const directGroup = {
@@ -240,7 +303,10 @@ function buildTemplateOutbounds(api, options, active) {
     : [];
   const customGroupNames = api.customNodes.length ? [customGroupName] : [];
 
-  const proxyOutboundsList = preferFirst([...selectRegionNames, ...baseGroupNames, ...customGroupNames], api.autoGroup);
+  const proxyOutboundsList = preferFirst(
+    [...selectRegionNames, ...baseGroupNames, ...customGroupNames, ...warpGroupNames],
+    api.autoGroup,
+  );
   const proxyGroup = {
     tag: 'Proxy',
     type: 'selector',
@@ -253,6 +319,7 @@ function buildTemplateOutbounds(api, options, active) {
     ...customGroupNames,
     ...baseGroupNames,
     ...selectRegionNames,
+    ...warpPoolNames,
     ...(includeNodes ? [TEMPLATE_PLACEHOLDER] : []),
   ];
 
@@ -263,7 +330,13 @@ function buildTemplateOutbounds(api, options, active) {
     if (spec.members === 'nodes') {
       members = [TEMPLATE_PLACEHOLDER];
     } else if (spec.members === 'regions') {
-      members = eligibleServiceRegions.length ? [...eligibleServiceRegions] : [];
+      if (spec.name === api.siriGroup) {
+        members = eligibleServiceRegions.length ? [...eligibleServiceRegions] : [];
+      } else if (api.warpStrictGroups.has(spec.name)) {
+        members = [...eligibleServiceRegions, ...strictWarpNames];
+      } else {
+        members = [...eligibleServiceRegions, ...warpPoolNames];
+      }
     } else {
       members = spec.allowDirect ? [...serviceMembers, 'Direct'] : [...serviceMembers];
     }
@@ -299,7 +372,7 @@ function buildTemplateOutbounds(api, options, active) {
     });
   }
 
-  const finalMembers = ['Proxy', 'Direct', ...selectRegionNames];
+  const finalMembers = ['Proxy', 'Direct', ...selectRegionNames, ...warpGroupNames];
   const finalGroup = {
     tag: 'Final',
     type: 'selector',
@@ -311,6 +384,7 @@ function buildTemplateOutbounds(api, options, active) {
     outbounds: [
       proxyGroup,
       ...policyGroups,
+      ...warpGroupOutbounds,
       finalGroup,
       ...customOutbounds,
       directGroup,
@@ -318,6 +392,8 @@ function buildTemplateOutbounds(api, options, active) {
       ...directOutbounds,
       placeholder,
     ],
+    endpoints,
+    warpDnsServers,
   };
 }
 
@@ -496,7 +572,7 @@ function buildIsomorphicHybridDns(
   api,
   options,
   active,
-  { dnsCn = DEFAULT_DNS_CN, dnsForeign = DEFAULT_DNS_FOREIGN } = {},
+  { dnsCn = DEFAULT_DNS_CN, dnsForeign = DEFAULT_DNS_FOREIGN, extraServers = [] } = {},
 ) {
   const cnProviders = normalizeDnsProviders(dnsCn, DNS_CN_SERVERS, DEFAULT_DNS_CN, '国内 DoH');
   const foreignProviders = normalizeDnsProviders(dnsForeign, DNS_FOREIGN_SERVERS, DEFAULT_DNS_FOREIGN, '海外 DoH');
@@ -527,6 +603,7 @@ function buildIsomorphicHybridDns(
     ...defaultGroup.servers,
     ...proxyGroup.servers,
     ...siriGroup.servers,
+    ...extraServers,
   ];
 
   const serverTags = new Set(servers.map((s) => s.tag));
@@ -694,7 +771,7 @@ function collectReferencedRuleSets(value, used = new Set()) {
   return used;
 }
 
-function collectReferencedDnsServers(dns) {
+function collectReferencedDnsServers(dns, endpoints = []) {
   const used = new Set();
   if (dns.final) used.add(dns.final);
   const walk = (node) => {
@@ -707,11 +784,24 @@ function collectReferencedDnsServers(dns) {
     if (Array.isArray(node.rules)) walk(node.rules);
   };
   walk(dns.rules);
+  for (const endpoint of endpoints || []) {
+    const resolver =
+      typeof endpoint?.domain_resolver === 'string' ? endpoint.domain_resolver : endpoint?.domain_resolver?.server;
+    if (resolver) used.add(resolver);
+  }
   return used;
 }
 
 function validateSingboxConfig(config, { strictDns = true } = {}) {
   const outboundTags = new Set();
+  const endpointTags = new Set();
+  const forbiddenDialFields = [
+    'domain_strategy',
+    'bind_interface',
+    'routing_mark',
+    'inet4_bind_address',
+    'inet6_bind_address',
+  ];
   for (const outbound of config.outbounds || []) {
     if (!outbound?.tag) throw new Error('存在缺少 tag 的 outbound');
     if (outbound.type === 'block' || outbound.type === 'dns') {
@@ -721,18 +811,25 @@ function validateSingboxConfig(config, { strictDns = true } = {}) {
       throw new Error(`outbound tag 重复：${outbound.tag}`);
     }
     outboundTags.add(outbound.tag);
-    for (const forbidden of [
-      'domain_strategy',
-      'bind_interface',
-      'routing_mark',
-      'inet4_bind_address',
-      'inet6_bind_address',
-    ]) {
+    for (const forbidden of forbiddenDialFields) {
       if (outbound[forbidden] !== undefined) {
         throw new Error(`outbound ${outbound.tag} 含不受信任或已废弃字段：${forbidden}`);
       }
     }
   }
+  for (const endpoint of config.endpoints || []) {
+    if (!endpoint?.tag) throw new Error('存在缺少 tag 的 endpoint');
+    if (outboundTags.has(endpoint.tag) || endpointTags.has(endpoint.tag)) {
+      throw new Error(`endpoint tag 重复或与 outbound 冲突：${endpoint.tag}`);
+    }
+    endpointTags.add(endpoint.tag);
+    for (const forbidden of forbiddenDialFields) {
+      if (endpoint[forbidden] !== undefined) {
+        throw new Error(`endpoint ${endpoint.tag} 含不受信任或已废弃字段：${forbidden}`);
+      }
+    }
+  }
+  const allTargetTags = new Set([...outboundTags, ...endpointTags]);
   for (const inbound of config.inbounds || []) {
     for (const forbidden of ['sniff', 'sniff_override_destination', 'sniff_timeout', 'domain_strategy', 'stack']) {
       if (inbound[forbidden] !== undefined) {
@@ -772,7 +869,7 @@ function validateSingboxConfig(config, { strictDns = true } = {}) {
   for (const client of config.http_clients || []) {
     if (!client?.tag) throw new Error('存在缺少 tag 的 http_client');
     httpClientTags.add(client.tag);
-    if (client.detour && !outboundTags.has(client.detour)) {
+    if (client.detour && !allTargetTags.has(client.detour)) {
       throw new Error(`http_client ${client.tag} 引用了不存在的 detour ${client.detour}`);
     }
   }
@@ -781,25 +878,31 @@ function validateSingboxConfig(config, { strictDns = true } = {}) {
   }
   for (const outbound of config.outbounds || []) {
     for (const member of outbound.outbounds || []) {
-      if (!outboundTags.has(member)) throw new Error(`策略组 ${outbound.tag} 引用了不存在的出口 ${member}`);
+      if (!allTargetTags.has(member)) throw new Error(`策略组 ${outbound.tag} 引用了不存在的出口 ${member}`);
     }
     if (outbound.default && !outbound.outbounds?.includes(outbound.default)) {
       throw new Error(`策略组 ${outbound.tag} 的默认出口不存在于候选列表`);
     }
-    if (outbound.detour && !outboundTags.has(outbound.detour)) {
+    if (outbound.detour && !allTargetTags.has(outbound.detour)) {
       throw new Error(`出口 ${outbound.tag} 引用了不存在的 detour ${outbound.detour}`);
     }
   }
-  // Check the final graph after renaming and deduplication, including custom chain selectors.
-  const dependencies = new Map(
-    config.outbounds.map((outbound) => [
+  for (const endpoint of config.endpoints || []) {
+    if (endpoint.detour && !allTargetTags.has(endpoint.detour)) {
+      throw new Error(`endpoint ${endpoint.tag} 引用了不存在的 detour ${endpoint.detour}`);
+    }
+  }
+  // Check the final graph across both outbounds and endpoints, including custom chain and WARP selectors.
+  const dependencies = new Map([
+    ...(config.outbounds || []).map((outbound) => [
       outbound.tag,
       outbound.outbounds || (outbound.detour ? [outbound.detour] : []),
     ]),
-  );
+    ...(config.endpoints || []).map((endpoint) => [endpoint.tag, endpoint.detour ? [endpoint.detour] : []]),
+  ]);
   const checked = new Set();
   const checking = new Set();
-  for (const tag of outboundTags) {
+  for (const tag of allTargetTags) {
     const pending = [{ tag, done: false }];
     while (pending.length) {
       const entry = pending.pop();
@@ -811,14 +914,14 @@ function validateSingboxConfig(config, { strictDns = true } = {}) {
         if (checking.has(entry.tag)) throw new Error(`出口依赖存在循环：${entry.tag}`);
         checking.add(entry.tag);
         pending.push({ tag: entry.tag, done: true });
-        for (const target of dependencies.get(entry.tag)) pending.push({ tag: target, done: false });
+        for (const target of dependencies.get(entry.tag) || []) pending.push({ tag: target, done: false });
       }
     }
   }
   for (const rule of config.route?.rules || []) {
-    if (rule.outbound && !outboundTags.has(rule.outbound)) throw new Error(`路由引用了不存在的出口 ${rule.outbound}`);
+    if (rule.outbound && !allTargetTags.has(rule.outbound)) throw new Error(`路由引用了不存在的出口 ${rule.outbound}`);
   }
-  if (!outboundTags.has(config.route?.final)) throw new Error('默认路由出口不存在');
+  if (!allTargetTags.has(config.route?.final)) throw new Error('默认路由出口不存在');
   const ruleSetTags = new Set((config.route?.rule_set || []).map((r) => r.tag));
   const dnsTags = new Set((config.dns?.servers || []).map((s) => s.tag));
 
@@ -834,6 +937,22 @@ function validateSingboxConfig(config, { strictDns = true } = {}) {
         throw new Error(`严格 DNS 校验：outbound ${outbound.tag} 的 domain_resolver 必须指向 dns_cn`);
       }
     }
+    for (const endpoint of config.endpoints || []) {
+      if (endpoint.domain_resolver === undefined) continue;
+      const resolverTag =
+        typeof endpoint.domain_resolver === 'string' ? endpoint.domain_resolver : endpoint.domain_resolver?.server;
+      if (resolverTag === 'dns_cn') continue;
+      const server = (config.dns?.servers || []).find((s) => s.tag === resolverTag);
+      const allIpPeers =
+        Array.isArray(endpoint.peers) &&
+        endpoint.peers.length > 0 &&
+        endpoint.peers.every((peer) => net.isIP(String(peer?.address || '')) !== 0);
+      if (!server || server.detour !== endpoint.tag || !allIpPeers) {
+        throw new Error(
+          `严格 DNS 校验：endpoint ${endpoint.tag} 的 domain_resolver 必须指向 dns_cn 或仅含 IP peer 的同出口加密 DNS`,
+        );
+      }
+    }
     for (const server of config.dns?.servers || []) {
       if (server.type === 'fakeip') continue;
       if (server.type !== 'https') {
@@ -845,7 +964,7 @@ function validateSingboxConfig(config, { strictDns = true } = {}) {
       if (!server.tls?.enabled || !server.tls?.server_name || server.tls?.insecure) {
         throw new Error(`严格 DNS 校验：HTTPS DNS ${server.tag} 必须启用 TLS 证书主机名校验且禁止 insecure`);
       }
-      if (server.detour && !outboundTags.has(server.detour)) {
+      if (server.detour && !allTargetTags.has(server.detour)) {
         throw new Error(`严格 DNS 校验：DNS ${server.tag} 引用了不存在的策略组 ${server.detour}`);
       }
     }
@@ -905,11 +1024,11 @@ function buildSingboxTemplate({
     });
   }
 
-  const { outbounds } = buildTemplateOutbounds(api, options, active);
+  const { outbounds, endpoints, warpDnsServers } = buildTemplateOutbounds(api, options, active, { dnsForeign });
   const routes = collectSingboxRoutes(api, options, active);
-  const dns = buildIsomorphicHybridDns(api, options, active, { dnsCn, dnsForeign });
+  const dns = buildIsomorphicHybridDns(api, options, active, { dnsCn, dnsForeign, extraServers: warpDnsServers });
 
-  const usedDnsServers = collectReferencedDnsServers(dns);
+  const usedDnsServers = collectReferencedDnsServers(dns, endpoints);
   usedDnsServers.add('dns_cn'); // Referenced by route.default_domain_resolver and direct outbounds.
   dns.servers = dns.servers.filter((server) => usedDnsServers.has(server.tag));
 
@@ -930,6 +1049,7 @@ function buildSingboxTemplate({
     },
     dns,
     inbounds,
+    ...(endpoints.length ? { endpoints } : {}),
     outbounds,
     route: {
       auto_detect_interface: true,
@@ -988,7 +1108,9 @@ function buildSingbox({
   }
 
   const SKIPPED_CUSTOM_TYPES = new Set(['direct', 'block', 'dns', 'selector', 'urltest']);
-  const customOutbounds = (settings.customProxies || []).map((entry) => {
+  const customOutbounds = [];
+  const customEndpoints = [];
+  for (const entry of settings.customProxies || []) {
     if (!entry || typeof entry !== 'object' || Array.isArray(entry)) {
       const error = new Error('自定义节点格式无效');
       error.issues = [{ source: '自定义节点', reason: '节点条目必须是对象', node: entry }];
@@ -1002,7 +1124,9 @@ function buildSingbox({
         error.issues = [{ source: '自定义节点', reason: '节点缺少有效 tag/name 或 type', node: entry }];
         throw error;
       }
-      return entry;
+      if (type === 'wireguard') customEndpoints.push(entry);
+      else customOutbounds.push(entry);
+      continue;
     }
     const unsupported = unsupportedField(entry);
     if (unsupported) {
@@ -1011,17 +1135,22 @@ function buildSingbox({
       throw error;
     }
     const res = convertClashProxy(entry);
+    if (res.endpoint) {
+      customEndpoints.push(res.endpoint);
+      continue;
+    }
     if (!res.outbound) {
       const error = new Error('自定义节点转换失败');
       error.issues = [{ source: '自定义节点', reason: res.skipped || '节点无效', node: entry }];
       throw error;
     }
-    return res.outbound;
-  });
+    customOutbounds.push(res.outbound);
+  }
 
   const injectOptions = {
     allowLan: opts['Allow LAN'],
     ...(customOutbounds.length ? { customOutbounds } : {}),
+    ...(customEndpoints.length ? { customEndpoints } : {}),
     filterLowRate: opts['Filter Low Rate'],
     filterHighRate: opts['Filter High Rate'],
     filterInfoNodes: opts['Filter Info Nodes'],
@@ -1033,15 +1162,16 @@ function buildSingbox({
     preferIpv6Nodes: opts['Prefer IPv6 Nodes'],
     dnsCn,
     dnsForeign,
-    defaultOutbounds: settings.groupDefaults || {},
+    defaultOutbounds: { ...api.groupDefaults, ...(settings.groupDefaults || {}) },
   };
   let config = injectSingboxNodes(template, rawNodes, injectOptions);
   const activeGroupNames = new Set(
     api.displayOrder.filter((spec) => opts[spec.option ?? spec.name]).map((spec) => spec.name),
   );
   const warnings = [];
-  const actualDefaults = { ...(settings.groupDefaults || {}) };
-  for (const [group, requested] of Object.entries(settings.groupDefaults || {})) {
+  const requestedDefaults = { ...api.groupDefaults, ...(settings.groupDefaults || {}) };
+  const actualDefaults = { ...requestedDefaults };
+  for (const [group, requested] of Object.entries(requestedDefaults)) {
     if (!activeGroupNames.has(group)) continue;
     const selected = config.outbounds.find((outbound) => outbound.tag === group)?.default;
     if (selected !== requested) {
@@ -1097,7 +1227,7 @@ function cli(args) {
           ? path.join(ROOT, 'Config/singboxTemplate.cdn.json')
           : DEFAULT_OUTPUT),
   );
-  const privateInput = Boolean(subscription || settings.customProxies?.length);
+  const privateInput = Boolean(subscription || settings.customProxies?.length || settings.warpProfiles?.length);
   const output = privateInput ? privateOutputPath(requestedOutput) : requestedOutput;
 
   const { text, skipped } = buildSingbox({

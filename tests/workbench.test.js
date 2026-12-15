@@ -4,7 +4,9 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
+const vm = require('node:vm');
 const { Readable } = require('node:stream');
+const YAML = require('yaml');
 const { buildSingbox } = require('../tools/build-singbox');
 const {
   FetchError,
@@ -16,10 +18,11 @@ const {
   parseSubscription,
   parseWindowsProxy,
   resolveProxyForUrl,
-} = require('../tools/singbox-workbench');
+  schema,
+} = require('../tools/workbench');
 
 test('Windows workbench launcher is UTF-8 with BOM for Windows PowerShell 5.1', () => {
-  const launcher = fs.readFileSync(path.join(__dirname, '../tools/start-singbox-windows.ps1'));
+  const launcher = fs.readFileSync(path.join(__dirname, '../tools/start-workbench-windows.ps1'));
   assert.deepEqual(launcher.subarray(0, 3), Buffer.from([0xef, 0xbb, 0xbf]));
 });
 
@@ -138,10 +141,13 @@ test('TUN switch removes tun inbound and restricted groups reject Direct default
   assert.throws(() => buildSingbox({ settings: { groupDefaults: { 'Siri AI': 'Direct' } } }), /不允许默认出口/);
 });
 
-async function requestWorkbench(body, { origin = 'http://127.0.0.1:18847', host = '127.0.0.1:18847', fetcher } = {}) {
+async function requestWorkbench(
+  body,
+  { route = '/api/generate', origin = 'http://127.0.0.1:18847', host = '127.0.0.1:18847', fetcher } = {},
+) {
   const request = Readable.from([Buffer.from(JSON.stringify(body))]);
   request.method = 'POST';
-  request.url = '/api/generate';
+  request.url = route;
   request.socket = { localPort: 18847 };
   request.headers = { host, origin, 'x-myproxy-request': '1', 'content-type': 'application/json' };
   const response = {
@@ -624,4 +630,123 @@ test('parseSubscription handles YAML anchors/aliases, multi-doc YAML, malformed 
 
   // 6. Oversized (> 10 MB) safe error
   assert.throws(() => parseSubscription('a'.repeat(10 * 1024 * 1024 + 1)), /10 MB/);
+});
+
+test('unified workbench schema, wgcf-profile.conf parsing, and all 5 export targets with multi-region WARP pool', async () => {
+  const s = schema();
+  assert.equal(s.targets.length, 5);
+  assert.ok(s.regions.some((r) => r.name === '🇺🇸 United States' && r.strictEligible));
+  assert.ok(s.regions.some((r) => r.name === '🇭🇰 Hong Kong' && !r.strictEligible));
+  assert.deepEqual(s.warpDefaults.strictGroups, ['AI', 'Google', 'Meta']);
+  assert.equal(s.groups.find((g) => g.name === 'AI').strictWarp, true);
+  assert.equal(s.groups.find((g) => g.name === 'TikTok').strictWarp, false);
+  assert.equal(s.groups.find((g) => g.name === 'Siri AI').siriOnly, true);
+
+  const keyUs = 'AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE=';
+  const keyHk = 'AwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwM=';
+  const wgcfConf = [
+    '[Interface]',
+    `PrivateKey = ${keyUs}`,
+    'Address = 172.16.0.2/32, 2606:4700:110::2/128',
+    'MTU = 1280',
+    'Reserved = 1, 2, 3',
+    '[Peer]',
+    'PublicKey = bmXOC+F1FxEMF9dyiK2H5/1SUtzH0JuVo51h2wPfgyo=',
+    'Endpoint = engage.cloudflareclient.com:2408',
+  ].join('\n');
+  const parsedWgcf = await requestWorkbench({ text: wgcfConf }, { route: '/api/parse-wgcf' });
+  assert.equal(parsedWgcf.status, 200);
+  assert.equal(parsedWgcf.body.profile.ip, '172.16.0.2');
+  assert.equal(parsedWgcf.body.profile.ipv6, '2606:4700:110::2');
+  assert.equal(parsedWgcf.body.profile.server, '162.159.192.1');
+  assert.deepEqual(parsedWgcf.body.profile.reserved, [1, 2, 3]);
+
+  const badWgcf = await requestWorkbench({ text: '[Interface]\nPrivateKey = bad\n' }, { route: '/api/parse-wgcf' });
+  assert.equal(badWgcf.status, 400);
+
+  const warpProfiles = [
+    {
+      relay: '🇺🇸 United States',
+      ip: parsedWgcf.body.profile.ip,
+      ipv6: parsedWgcf.body.profile.ipv6,
+      'private-key': parsedWgcf.body.profile.privateKey,
+      reserved: parsedWgcf.body.profile.reserved,
+    },
+    { relay: '🇭🇰 Hong Kong', ip: '172.16.0.4', 'private-key': keyHk },
+  ];
+  const basePayload = {
+    options: { 'Cloudflare WARP': true, 'Hide Manual Region Groups': true },
+    warpProfiles,
+    groupDefaults: { AI: '🇺🇸 United States WARP', TikTok: 'Cloudflare WARP', YouTube: '🇭🇰 Hong Kong WARP' },
+    dnsCn: ['tencent'],
+    dnsForeign: ['google'],
+    mixedPort: 7895,
+    cdn: true,
+  };
+
+  // 1. mihomo-script (no sources required)
+  const scriptRes = await requestWorkbench({ target: 'mihomo-script', ...basePayload });
+  assert.equal(scriptRes.status, 200);
+  assert.equal(scriptRes.body.filename, 'mihomoScript.custom.js');
+  assert.match(scriptRes.body.text, /cdn\.jsdelivr\.net\/gh\/dgn0md\/myProxyRules@main\/Rules\//);
+  const sandbox = {};
+  vm.createContext(sandbox);
+  vm.runInContext(`${scriptRes.body.text}; globalThis.__main = main;`, sandbox);
+  const executed = sandbox.__main({
+    proxies: [
+      { name: 'US 01', type: 'ss', server: '192.0.2.10', port: 443, cipher: 'aes-128-gcm', password: 'pw' },
+      { name: 'HK 01', type: 'ss', server: '192.0.2.11', port: 443, cipher: 'aes-128-gcm', password: 'pw' },
+    ],
+  });
+  assert.equal(executed['mixed-port'], 7895);
+  assert.equal(executed['proxy-groups'].find((g) => g.name === 'AI').proxies[0], '🇺🇸 United States WARP');
+
+  // 2. mihomo-yaml (multi-source with scoped hosts + source-name isolation)
+  const yamlRes = await requestWorkbench({
+    target: 'mihomo-yaml',
+    ...basePayload,
+    sources: [
+      {
+        id: 'a',
+        label: '香港 A',
+        kind: 'file',
+        content: JSON.stringify(source('a', '香港 A', '192.0.2.10').subscription),
+      },
+      {
+        id: 'b',
+        label: '机场 B',
+        kind: 'file',
+        content: JSON.stringify(source('b', '机场 B', '192.0.2.20').subscription),
+      },
+    ],
+  });
+  assert.equal(yamlRes.status, 200);
+  assert.equal(yamlRes.body.filename, 'mihomo-config.yaml');
+  const parsedYaml = YAML.parse(yamlRes.body.text);
+  const usRelayA = parsedYaml.proxies.find((p) => p.name.includes('US Relay · 香港 A'));
+  assert.equal(usRelayA.server, '192.0.2.10');
+  assert.ok(!parsedYaml['proxy-groups'].find((g) => g.name === '🇭🇰 Hong Kong')?.proxies.includes(usRelayA.name));
+  assert.equal(parsedYaml['proxy-groups'].find((g) => g.name === 'AI').proxies[0], '🇺🇸 United States WARP');
+
+  // 3. mihomo-provider (with optional URL sources)
+  const providerRes = await requestWorkbench({
+    target: 'mihomo-provider',
+    ...basePayload,
+    sources: [{ id: 'p1', label: '机场主', kind: 'url', url: 'https://sub.example.test/clash.yaml' }],
+  });
+  assert.equal(providerRes.status, 200);
+  assert.equal(providerRes.body.filename, 'mihomo-provider.yaml');
+  const parsedProvider = YAML.parse(providerRes.body.text);
+  assert.equal(parsedProvider['proxy-providers'].Subscription.url, 'https://sub.example.test/clash.yaml');
+  assert.equal(parsedProvider.proxies.filter((p) => p.type === 'wireguard').length, 2);
+
+  // 4. stash-stoverride (no sources required)
+  const stashRes = await requestWorkbench({ target: 'stash-stoverride', ...basePayload });
+  assert.equal(stashRes.status, 200);
+  assert.equal(stashRes.body.filename, 'myProxyRules.custom.stoverride');
+  assert.match(stashRes.body.text, /^proxies: #!append$/m);
+  const parsedStash = YAML.parse(stashRes.body.text);
+  assert.equal(parsedStash.proxies.length, 2);
+  assert.equal(parsedStash['proxy-groups'].find((g) => g.name === 'AI').proxies[0], '🇺🇸 United States WARP');
+  assert.equal(parsedStash['proxy-groups'].find((g) => g.name === 'TikTok').proxies[0], 'Cloudflare WARP');
 });

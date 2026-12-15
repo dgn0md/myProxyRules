@@ -182,7 +182,8 @@ function rewriteDnsProviders(config, { dnsCn, dnsForeign } = {}) {
       }
     } else {
       if (foreignProviders) {
-        const built = buildDnsServerGroup(group.baseTag, foreignProviders, DNS_FOREIGN_SERVERS, group.detour);
+        const providersForGroup = group.baseTag.startsWith('dns_warp_') ? [foreignProviders[0]] : foreignProviders;
+        const built = buildDnsServerGroup(group.baseTag, providersForGroup, DNS_FOREIGN_SERVERS, group.detour);
         newTagsByBase.set(group.baseTag, built.tags);
         newServers.push(...built.servers);
       } else {
