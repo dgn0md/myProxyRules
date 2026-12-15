@@ -98,7 +98,10 @@ function parseWgcfProfile(text) {
     if (eqIdx === -1) continue;
     const key = line.slice(0, eqIdx).trim().toLowerCase();
     const value = line.slice(eqIdx + 1).trim();
-    if (value) sections[current][key] = value;
+    if (value) {
+      sections[current][key] =
+        key === 'address' && sections[current][key] ? `${sections[current][key]}, ${value}` : value;
+    }
   }
 
   const privateKey = sections.interface.privatekey || '';

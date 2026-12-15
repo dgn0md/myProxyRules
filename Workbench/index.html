@@ -224,6 +224,19 @@
                 >
               </div>
             </div>
+            <div class="panel" id="warp-local-panel" hidden>
+              <div class="source-top">
+                <div>
+                  <strong>本地 .local/warp/ 自动发现</strong>
+                  <p id="warp-local-status" class="hint-line">正在扫描本地目录中的多地区 wgcf 配置…</p>
+                </div>
+                <div class="source-actions">
+                  <select id="warp-local-device" aria-label="选择本地 WARP 设备目录"></select>
+                  <button class="button secondary" id="warp-local-apply" type="button">载入选中设备</button>
+                  <button class="button secondary" id="warp-local-rescan" type="button">重新扫描</button>
+                </div>
+              </div>
+            </div>
             <div id="warp-validation" class="diagnostic warning" hidden></div>
             <div id="warp-list" class="stack"></div>
           </section>

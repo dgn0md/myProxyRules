@@ -57,6 +57,7 @@
   };
   let schema;
   let lastExport = null;
+  let localWarpDevices = [];
   try {
     const rawLast = localStorage.getItem(LAST);
     if (rawLast) {
@@ -548,6 +549,100 @@
     renderOptions();
   });
 
+  function detectPreferredWarpDeviceId(devices) {
+    if (!devices.length) return '';
+    const ua = String(navigator.userAgent || '');
+    const platform = String(navigator.platform || '');
+    const candidates = [];
+    if (/iPad/i.test(ua) || (/Macintosh/i.test(ua) && navigator.maxTouchPoints > 1)) {
+      candidates.push('ipad');
+    } else if (/iPhone|iPod/i.test(ua)) {
+      candidates.push('ios', 'iphone');
+    } else if (/Win/i.test(platform) || /Windows/i.test(ua)) {
+      candidates.push('windows', 'win');
+    } else if (/Mac/i.test(platform) || /Macintosh/i.test(ua)) {
+      candidates.push('mac', 'macos');
+    }
+    for (const id of candidates) {
+      const match = devices.find((d) => d.id.toLowerCase() === id);
+      if (match) return match.id;
+    }
+    return devices[0].id;
+  }
+
+  function applyLocalWarpDevice(device, { auto = false } = {}) {
+    if (!device || !Array.isArray(device.profiles) || !device.profiles.length) return;
+    state.warpProfiles = device.profiles.map((item) => ({
+      id: crypto.randomUUID(),
+      relay: item.relay,
+      name: '',
+      privateKey: item.privateKey || '',
+      publicKey: item.publicKey || 'bmXOC+F1FxEMF9dyiK2H5/1SUtzH0JuVo51h2wPfgyo=',
+      ip: item.ip || '',
+      ipv6: item.ipv6 || '',
+      reserved: item.reserved || '',
+      server: item.server || '162.159.192.1',
+      port: String(item.port || 2408),
+      mtu: String(item.mtu || 1280),
+    }));
+    state.options['Cloudflare WARP'] = true;
+    save();
+    renderWarpProfiles();
+    renderOptions();
+    $('#warp-local-status').textContent = auto
+      ? `已自动检索 .local/warp/${device.id}/ 并填入 ${device.profiles.length} 个地区配置（已自动开启 Cloudflare WARP）。`
+      : `已载入 .local/warp/${device.id}/ 的 ${device.profiles.length} 个地区配置。`;
+  }
+
+  async function scanLocalWarp({ autoFill = false, manual = false } = {}) {
+    const panel = $('#warp-local-panel');
+    const select = $('#warp-local-device');
+    const status = $('#warp-local-status');
+    try {
+      const response = await fetch('/api/local-warp', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', 'x-myproxy-request': '1' },
+        body: '{}',
+      });
+      if (!response.ok) return;
+      const data = await response.json();
+      localWarpDevices = Array.isArray(data.devices) ? data.devices : [];
+      select.replaceChildren();
+      if (!localWarpDevices.length) {
+        panel.hidden = !manual;
+        if (manual) status.textContent = '未在 .local/warp/ 中发现可用的 wgcf-profile.conf 或 settings.yaml。';
+        return;
+      }
+      panel.hidden = false;
+      for (const dev of localWarpDevices) {
+        select.append(node('option', '', `${dev.label} (${dev.profiles.length} 个地区)`));
+        select.lastChild.value = dev.id;
+      }
+      const preferredId = detectPreferredWarpDeviceId(localWarpDevices);
+      if (preferredId) select.value = preferredId;
+      if (autoFill && !state.warpProfiles.length) {
+        const chosen = localWarpDevices.find((d) => d.id === select.value) || localWarpDevices[0];
+        applyLocalWarpDevice(chosen, { auto: true });
+      } else {
+        status.textContent = `发现 ${localWarpDevices.length} 组本地设备配置，可直接切换载入。`;
+      }
+    } catch {
+      if (manual) {
+        panel.hidden = false;
+        status.textContent = '扫描本地 WARP 目录失败。';
+      }
+    }
+  }
+
+  $('#warp-local-apply').addEventListener('click', () => {
+    const chosen = localWarpDevices.find((d) => d.id === $('#warp-local-device').value);
+    if (chosen) applyLocalWarpDevice(chosen, { auto: false });
+  });
+
+  $('#warp-local-rescan').addEventListener('click', () => {
+    scanLocalWarp({ autoFill: false, manual: true });
+  });
+
   $('#add-warp').addEventListener('click', () => {
     if (!schema) return;
     state.warpProfiles.push(newWarpProfile());
@@ -933,6 +1028,7 @@
       updateTargetHint();
       renderWarpProfiles();
       renderOptions();
+      scanLocalWarp({ autoFill: true });
       $('#footer-status').textContent = '设置已就绪，选择导出格式后手动生成配置';
     })
     .catch(() => {

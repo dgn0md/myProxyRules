@@ -11,6 +11,7 @@ const { buildSingbox } = require('../tools/build-singbox');
 const {
   FetchError,
   createWorkbenchHandler,
+  discoverLocalWarpProfiles,
   fetchSubscription,
   isFakeIpAddress,
   isPublicAddress,
@@ -749,4 +750,84 @@ test('unified workbench schema, wgcf-profile.conf parsing, and all 5 export targ
   assert.equal(parsedStash.proxies.length, 2);
   assert.equal(parsedStash['proxy-groups'].find((g) => g.name === 'AI').proxies[0], '🇺🇸 United States WARP');
   assert.equal(parsedStash['proxy-groups'].find((g) => g.name === 'TikTok').proxies[0], 'Cloudflare WARP');
+});
+
+test('discoverLocalWarpProfiles and POST /api/local-warp auto-scan device directories safely', async () => {
+  const os = require('node:os');
+  const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'myproxy-local-warp-'));
+  try {
+    const keyUs = Buffer.alloc(32, 11).toString('base64');
+    const keyJp = Buffer.alloc(32, 12).toString('base64');
+    fs.mkdirSync(path.join(tmpRoot, 'mac', 'us'), { recursive: true });
+    fs.mkdirSync(path.join(tmpRoot, 'mac', 'jp'), { recursive: true });
+    fs.writeFileSync(
+      path.join(tmpRoot, 'mac', 'us', 'wgcf-profile.conf'),
+      `[Interface]\nPrivateKey = ${keyUs}\nAddress = 172.16.0.2/32\nMTU = 1280\n[Peer]\nPublicKey = bmXOC+F1FxEMF9dyiK2H5/1SUtzH0JuVo51h2wPfgyo=\nEndpoint = engage.cloudflareclient.com:2408\n`,
+    );
+    fs.writeFileSync(
+      path.join(tmpRoot, 'mac', 'jp', 'wgcf-profile.conf'),
+      `[Interface]\nPrivateKey = ${keyJp}\nAddress = 172.16.0.3/32\nAddress = 2606:4700:d0::a/128\nMTU = 1280\n[Peer]\nPublicKey = bmXOC+F1FxEMF9dyiK2H5/1SUtzH0JuVo51h2wPfgyo=\nEndpoint = engage.cloudflareclient.com:2408\n`,
+    );
+
+    const discovered = discoverLocalWarpProfiles(tmpRoot);
+    assert.equal(discovered.devices.length, 1);
+    assert.equal(discovered.devices[0].id, 'mac');
+    assert.deepEqual(
+      discovered.devices[0].profiles.map((p) => p.relay),
+      ['🇯🇵 Japan', '🇺🇸 United States'],
+    );
+    assert.equal(discovered.devices[0].profiles[0].server, '162.159.192.1');
+
+    const handler = createWorkbenchHandler({ warpRootDir: tmpRoot });
+    const req = Readable.from(['{}']);
+    req.method = 'POST';
+    req.url = '/api/local-warp';
+    req.socket = { localPort: 18847 };
+    req.headers = {
+      host: '127.0.0.1:18847',
+      origin: 'http://127.0.0.1:18847',
+      'x-myproxy-request': '1',
+      'content-type': 'application/json',
+    };
+    const res = {
+      status: 0,
+      chunks: [],
+      writeHead(code) {
+        this.status = code;
+      },
+      end(chunk) {
+        this.chunks.push(chunk);
+      },
+    };
+    await handler(req, res);
+    assert.equal(res.status, 200);
+    const parsed = JSON.parse(Buffer.concat(res.chunks.map((c) => Buffer.from(c))).toString('utf8'));
+    assert.equal(parsed.devices[0].profiles.length, 2);
+
+    // Cross-origin request to /api/local-warp is rejected with 403
+    const crossReq = Readable.from(['{}']);
+    crossReq.method = 'POST';
+    crossReq.url = '/api/local-warp';
+    crossReq.socket = { localPort: 18847 };
+    crossReq.headers = {
+      host: '127.0.0.1:18847',
+      origin: 'https://evil.example',
+      'x-myproxy-request': '1',
+      'content-type': 'application/json',
+    };
+    const crossRes = {
+      status: 0,
+      chunks: [],
+      writeHead(code) {
+        this.status = code;
+      },
+      end(chunk) {
+        this.chunks.push(chunk);
+      },
+    };
+    await handler(crossReq, crossRes);
+    assert.equal(crossRes.status, 403);
+  } finally {
+    fs.rmSync(tmpRoot, { recursive: true, force: true });
+  }
 });
