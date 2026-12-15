@@ -624,25 +624,41 @@ function runIntegrationTests(h, api, fx, loadScript, scriptFile) {
       h.assert(!groupByName(out['proxy-groups'], 'Custom Nodes'), '链式代理启用时不应存在“Custom Nodes”组');
       h.assert(customGroup.proxies.includes('🇭🇰 Custom-香港 01 | 中转'), 'Chain Exit 组应含自定义节点');
 
-      // Chain Relay 组存在且为 select
-      const chain = groupByName(out['proxy-groups'], 'Chain Relay');
-      h.assert(chain, '应生成 Chain Relay 组');
-      h.assertEqual(chain.type, 'select');
-
-      // Chain Relay 直接放入所有订阅节点（不含自定义节点与直连节点），不放入任何策略组
+      // Proxy-Auto 组存在且为 url-test，仅包含订阅节点（不含自定义节点与直连节点）
+      const proxyAuto = groupByName(out['proxy-groups'], 'Proxy-Auto');
+      h.assert(proxyAuto, '应生成 Proxy-Auto 组');
+      h.assertEqual(proxyAuto.type, 'url-test');
+      h.assertEqual(proxyAuto.hidden, true);
       const customNodeNames = new Set(customGroup.proxies);
       const subscriptionNodes = out.proxies
         .filter((p) => p.type !== 'direct' && p.type !== 'dns' && !customNodeNames.has(p.name))
         .map((p) => p.name);
       h.assert(subscriptionNodes.length > 0, '前置：应存在订阅节点');
-      h.assertEqual(chain.proxies.length, subscriptionNodes.length, 'Chain Relay 应仅包含订阅节点');
+      h.assertEqual(proxyAuto.proxies.length, subscriptionNodes.length, 'Proxy-Auto 应仅包含订阅节点');
       for (const name of subscriptionNodes) {
-        h.assert(chain.proxies.includes(name), `Chain Relay 应包含节点 ${name}`);
+        h.assert(proxyAuto.proxies.includes(name), `Proxy-Auto 应包含节点 ${name}`);
       }
-      const allGroupNames = new Set(out['proxy-groups'].map((g) => g.name));
-      for (const x of chain.proxies) {
-        h.assert(!allGroupNames.has(x), `Chain Relay 不应放入策略组 ${x}`);
+
+      // Auto (ex CN&HK) 在链式代理启用时排除自定义节点，避免回环
+      const autoEx = groupByName(out['proxy-groups'], 'Auto (ex CN&HK)');
+      h.assert(autoEx, 'Auto (ex CN&HK) 组应存在');
+      for (const customName of customNodeNames) {
+        h.assert(!autoEx.proxies.includes(customName), `Auto (ex CN&HK) 不应包含自定义节点 ${customName}`);
       }
+
+      // Chain Relay 组存在且为 select，仅包含 Proxy-Auto 与 Auto (ex CN&HK)
+      const chain = groupByName(out['proxy-groups'], 'Chain Relay');
+      h.assert(chain, '应生成 Chain Relay 组');
+      h.assertEqual(chain.type, 'select');
+      h.assertEqual(JSON.stringify(chain.proxies), JSON.stringify(['Proxy-Auto', 'Auto (ex CN&HK)']));
+
+      // Chain Relay 与 Chain Exit 紧邻排列在基础组（Auto (ex CN&HK)）之后
+      const groupOrder = out['proxy-groups'].map((g) => g.name);
+      const autoIdx = groupOrder.indexOf('Auto (ex CN&HK)');
+      const relayIdx = groupOrder.indexOf('Chain Relay');
+      const exitIdx = groupOrder.indexOf('Chain Exit');
+      h.assert(autoIdx !== -1 && relayIdx === autoIdx + 1, 'Chain Relay 应紧邻排在 Auto (ex CN&HK) 之后');
+      h.assert(exitIdx === relayIdx + 1, 'Chain Exit 应紧邻排在 Chain Relay 之后');
 
       // Chain Relay 仅嵌套进 GLOBAL，不嵌套进其他任何策略组
       const global = groupByName(out['proxy-groups'], 'GLOBAL');

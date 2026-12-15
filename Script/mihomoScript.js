@@ -4,7 +4,7 @@
  * 来源：最初基于 AIsouler/MyClash（commit 4861619be366c7bacabfed6d581bb8c450de1ca1），现由本项目独立维护。
  * 许可：MIT License；Copyright (c) 2026 dgn0md、AIsouler。
  *
- * 最新 Raw SHA-256：3e363d7a65d171c254fa820760768764385b1b25e4a916075a2cbc7e26afe1dc
+ * 最新 Raw SHA-256：1734d0d32ca6c523a38743c5578c8f015566c740d0c6b64f623baf6603f9b731
  * Raw 脚本：https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Script/mihomoScript.js
  * CDN 脚本：https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Script/mihomoScript.cdn.js
  */
@@ -20,6 +20,7 @@ const microsoftBulkGroup = 'Microsoft Bulk';
 const gamesBulkGroup = 'Games Bulk';
 const pikpakBulkGroup = 'PikPak Bulk';
 const autoGroup = 'Auto (ex CN&HK)';
+const proxyAutoGroup = 'Proxy-Auto';
 const usGroup = '🇺🇸 United States';
 const warpGroup = 'Cloudflare WARP';
 const warpDefaultServer = '162.159.192.1';
@@ -827,6 +828,7 @@ const reservedProxyNames = new Set([
   'Custom Nodes',
   'Chain Exit',
   dialerProxyName,
+  proxyAutoGroup,
   warpGroup,
   ...directProxyNames,
   ...groupSpecs.map(({ name }) => name),
@@ -1533,12 +1535,22 @@ function buildPolicyGroups(
   const strictWarpNames = warpPool.strictWarpNames || [];
   const warpPoolNames = [...warpGroupNames, ...allWarpNames];
 
+  const hasAutoGroup = baseGroupNames.includes(autoGroup);
+  const proxyAutoEntry =
+    chainEnabled && customGroup
+      ? {
+          ...urlTestBaseOption,
+          name: proxyAutoGroup,
+          proxies: subscriptionNames,
+        }
+      : null;
+
   const chainGroup =
     chainEnabled && customGroup
       ? {
           ...selectBaseOption,
           name: dialerProxyName,
-          proxies: subscriptionNames,
+          proxies: [proxyAutoGroup, ...(hasAutoGroup ? [autoGroup] : [])],
           icon: `${iconBaseUrl}common/Bypass.svg`,
         }
       : null;
@@ -1559,12 +1571,21 @@ function buildPolicyGroups(
     ...(includeNodes ? allNodeNames : []),
   ];
 
+  let chainPlaced = false;
+  const placeChainGroups = () => {
+    if (chainPlaced || !chainGroup) return;
+    chainPlaced = true;
+    policyGroups.push(chainGroup, customGroup, proxyAutoEntry);
+  };
+
   for (const { name, members, base = selectBaseOption, allowDirect, exclude, first, icon } of displayOrder.filter(
     (spec) => active.includes(spec),
   )) {
+    if (members !== 'nodes') placeChainGroups();
     let candidates;
     if (members === 'nodes') {
-      candidates = allNodeNames.filter((node) => !exclude?.test(stripInvisible(node)));
+      const pool = chainEnabled && name === autoGroup ? subscriptionNames : allNodeNames;
+      candidates = pool.filter((node) => !exclude?.test(stripInvisible(node)));
     } else if (members === 'regions') {
       if (name === siriGroup) {
         candidates = [...regions];
@@ -1592,6 +1613,7 @@ function buildPolicyGroups(
       ...(exclude && { 'exclude-filter': `(?i)(${exclude.source})` }),
     });
   }
+  placeChainGroups();
 
   policyGroups.push({
     ...selectBaseOption,
@@ -1615,8 +1637,7 @@ function buildPolicyGroups(
       [
         ...policyGroups.map((g) => g.name),
         ...warpGroupNames,
-        ...customGroupNames,
-        ...(chainGroup ? [chainGroup.name] : []),
+        ...(!chainGroup ? customGroupNames : []),
         directGroup.name,
         ...regionGroups.map((g) => g.name),
       ],
@@ -1882,7 +1903,9 @@ function main(subscription) {
   validateGroupDefaults(groupDefaults, options, warpPool.normalizedProfiles, customGroup?.name || null);
   const hasAutoNodes =
     options[autoGroup] &&
-    [...filteredProxies, ...customProxies].some((proxy) => !autoExcludeRegex.test(stripInvisible(proxy.name)));
+    (options['Chain Proxy'] ? filteredProxies : [...filteredProxies, ...customProxies]).some(
+      (proxy) => !autoExcludeRegex.test(stripInvisible(proxy.name)),
+    );
   const active = groupSpecs.filter((spec) => options[optionKey(spec)] && (spec.name !== autoGroup || hasAutoNodes));
   const { globalGroup, policyGroups, chainGroup, directGroup } = buildPolicyGroups(
     filteredProxies,
@@ -1938,8 +1961,7 @@ function main(subscription) {
       globalGroup,
       ...policyGroups,
       ...(warpPool.warpGroupEntry ? [warpPool.warpGroupEntry] : []),
-      ...(customGroup ? [customGroup] : []),
-      ...(chainGroup ? [chainGroup] : []),
+      ...(!chainGroup && customGroup ? [customGroup] : []),
       directGroup,
       ...regionGroups,
     ],

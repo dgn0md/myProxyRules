@@ -578,8 +578,15 @@ test('injectSingboxNodes applies cross-platform CLI/GUI overrides and Chain Prox
   assert.equal(config.dns.servers.find((s) => s.tag === 'dns_default').server, '8.8.8.8');
   assert.ok(!config.dns.servers.some((s) => s.tag === 'dns_default_cloudflare' || s.tag === 'dns_default_google'));
   assert.ok(!config.dns.rules.some((r) => r.action === 'evaluate'));
+  const relay = config.outbounds.find((o) => o.tag === 'Chain Relay');
+  const proxyAuto = config.outbounds.find((o) => o.tag === 'Proxy-Auto');
   assert.ok(config.outbounds.some((o) => o.tag === 'Chain Exit'));
-  assert.ok(config.outbounds.some((o) => o.tag === 'Chain Relay'));
+  assert.ok(relay);
+  assert.ok(proxyAuto);
+  assert.deepEqual(relay.outbounds, ['Proxy-Auto']);
+  assert.deepEqual(proxyAuto.outbounds, ['🇭🇰 HK Relay']);
+  const outboundTags = config.outbounds.map((o) => o.tag);
+  assert.equal(outboundTags.indexOf('Chain Exit'), outboundTags.indexOf('Chain Relay') + 1);
   const exitNode = config.outbounds.find((o) => o.tag === '🇺🇸 US Exit');
   assert.equal(exitNode.detour, 'Chain Relay');
 
@@ -1293,6 +1300,11 @@ test('sing-box multi-region WARP endpoints enforce strict anti-misalignment, enc
   }
   assert.ok(!chainConfig.outbounds.find((o) => o.tag === 'Siri AI').outbounds.includes('Chain Exit'));
   assert.equal(chainConfig.outbounds.find((o) => o.tag.includes('US Landing')).detour, 'Chain Relay');
+  const chainRelay = chainConfig.outbounds.find((o) => o.tag === 'Chain Relay');
+  assert.deepEqual(chainRelay.outbounds, ['Proxy-Auto', 'Auto (ex CN&HK)']);
+  const chainTags = chainConfig.outbounds.map((o) => o.tag);
+  assert.equal(chainTags.indexOf('Chain Relay'), chainTags.indexOf('Auto (ex CN&HK)') + 1);
+  assert.equal(chainTags.indexOf('Chain Exit'), chainTags.indexOf('Chain Relay') + 1);
 
   const cyclicTpl = buildSingboxTemplate();
   cyclicTpl.endpoints = [

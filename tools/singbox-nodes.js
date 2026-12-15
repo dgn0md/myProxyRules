@@ -660,6 +660,7 @@ function injectSingboxNodes(template, rawOutbounds, rawArgs = {}) {
     'Custom Nodes',
     'Chain Exit',
     'Chain Relay',
+    'Proxy-Auto',
     WARP_GROUP,
     TEMPLATE_PLACEHOLDER,
   ]);
@@ -746,9 +747,9 @@ function injectSingboxNodes(template, rawOutbounds, rawArgs = {}) {
   );
   const baseGroupTags = config.outbounds.filter((o) => o.tag === 'Manual' || o.tag === AUTO_GROUP).map((o) => o.tag);
 
-  const autoNodeTags = subscriptionTags
-    .concat(customTags)
-    .filter((tag) => !AUTO_EXCLUDE_REGEX.test(opts.matchNames.get(tag) || stripInvisible(tag)));
+  const autoNodeTags = (hasChain ? subscriptionTags : subscriptionTags.concat(customTags)).filter(
+    (tag) => !AUTO_EXCLUDE_REGEX.test(opts.matchNames.get(tag) || stripInvisible(tag)),
+  );
   const activeBaseTags = baseGroupTags.filter((tag) => tag !== AUTO_GROUP || autoNodeTags.length > 0);
   const hasAuto = activeBaseTags.includes(AUTO_GROUP);
 
@@ -793,7 +794,14 @@ function injectSingboxNodes(template, rawOutbounds, rawArgs = {}) {
     }
     if (ob.tag === 'Chain Relay') {
       if (hasChain && customTags.length) {
-        preservedOutbounds.push({ ...ob, outbounds: subscriptionTags, default: subscriptionTags[0] });
+        const relayMembers = ['Proxy-Auto', ...(hasAuto ? [AUTO_GROUP] : [])];
+        preservedOutbounds.push({ ...ob, outbounds: relayMembers, default: relayMembers[0] });
+      }
+      continue;
+    }
+    if (ob.tag === 'Proxy-Auto') {
+      if (hasChain && customTags.length) {
+        preservedOutbounds.push({ ...ob, outbounds: subscriptionTags });
       }
       continue;
     }
