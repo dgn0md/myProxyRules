@@ -108,7 +108,11 @@ function regionFilterSource(def) {
   return def.exactCodeRegex ? `${def.regex.source}|(?-i:${def.exactCodeRegex.source})` : def.regex.source;
 }
 
-function transformProxyGroups(api, mihomo, seedNames) {
+function escapeRegex(value) {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+function transformProxyGroups(api, mihomo, seedNames, chainedNames = []) {
   const definitions = new Map(
     [...api.regionDefinitions, ...api.rateRegionDefinitions, ...api.homeRegionDefinitions].map((region) => [
       region.name,
@@ -122,6 +126,8 @@ function transformProxyGroups(api, mihomo, seedNames) {
   if (api.ruleOptionsEnable['Filter Low Rate']) excludedRates.push(api.rateRegionDefinitions[0].regex.source);
   if (api.ruleOptionsEnable['Filter High Rate']) excludedRates.push(api.rateRegionDefinitions[1].regex.source);
 
+  // include-all 会把注入的带 dialer-proxy 节点也纳入，经中转组形成循环依赖，须排除。
+  const chainedExclude = chainedNames.map(escapeRegex);
   const groups = [];
   for (const rawGroup of mihomo['proxy-groups']) {
     if (rawGroup.name === 'GLOBAL') continue;
@@ -153,7 +159,12 @@ function transformProxyGroups(api, mihomo, seedNames) {
       const configuredExclude = group['exclude-filter']
         ?.replace(/^\(\?i\)\(([\s\S]*)\)$/, '$1')
         .replace(/^\(\?i\)/, '');
-      const excludes = [...(configuredExclude ? [configuredExclude] : []), ...announcements, ...excludedRates];
+      const excludes = [
+        ...(configuredExclude ? [configuredExclude] : []),
+        ...announcements,
+        ...excludedRates,
+        ...chainedExclude,
+      ];
       if (baseName === 'Other') {
         excludes.push(...api.regionDefinitions.map(regionFilterSource));
         excludes.push(...softInfo);
@@ -524,7 +535,12 @@ function buildStashOverride({ cdn = false, settings = {}, dnsCn = null, dnsForei
       delete copy.dns;
       return copy;
     });
-  const proxyGroups = transformProxyGroups(api, mihomo, seedNames);
+  const proxyGroups = transformProxyGroups(
+    api,
+    mihomo,
+    seedNames,
+    injectedProxies.filter((proxy) => proxy['dialer-proxy']).map((proxy) => proxy.name),
+  );
   const rules = transformRules(api, mihomo, defaultDnsEgress, dnsConfig);
   const { dns, inlineDomainProviders } = buildStashDns(api, mihomo, dnsConfig);
   const ruleProviders = transformRuleProviders(mihomo['rule-providers'], inlineDomainProviders, rules, dns, { cdn });
