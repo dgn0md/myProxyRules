@@ -13,7 +13,7 @@ const YAML = require('yaml');
 const { load, build, optionDescriptions } = require('./build');
 const { buildSingbox } = require('./build-singbox');
 const { buildStashOverride } = require('./build-stash');
-const { buildCustomMihomoScript, parseWgcfProfile } = require('./warp-parser');
+const { buildCustomMihomoScript, parseWgcfProfile, WgcfParseError } = require('./warp-parser');
 const { DEFAULT_DNS_CN, DEFAULT_DNS_FOREIGN } = require('./singbox-dns');
 
 const PORT = 18847;
@@ -807,7 +807,6 @@ function readWarpProfilesFromDir(dirPath, knownRegions, regionOrder) {
         port: parsed.port,
         mtu: parsed.mtu,
         reserved: '',
-        sourcePath: path.relative(path.dirname(dirPath), confPath).replace(/\\/g, '/'),
       });
     } catch {
       // 忽略格式无效的本地 conf 文件
@@ -835,7 +834,6 @@ function readWarpProfilesFromDir(dirPath, knownRegions, regionOrder) {
               port: Number(item.port || 2408),
               mtu: Number(item.mtu || 1280),
               reserved: Array.isArray(item.reserved) ? item.reserved.join(',') : String(item.reserved || ''),
-              sourcePath: path.basename(dirPath) + '/settings.yaml',
             });
           }
         }
@@ -846,6 +844,23 @@ function readWarpProfilesFromDir(dirPath, knownRegions, regionOrder) {
   }
   profiles.sort((a, b) => (regionOrder.get(a.relay) ?? 999) - (regionOrder.get(b.relay) ?? 999));
   return profiles;
+}
+
+function summarizeIssueNode(node) {
+  if (!node || typeof node !== 'object' || Array.isArray(node)) return null;
+  const summary = {};
+  for (const key of ['name', 'tag', 'type']) {
+    if (typeof node[key] === 'string' && node[key].trim()) summary[key] = node[key];
+  }
+  return Object.keys(summary).length ? summary : null;
+}
+
+function sanitizeIssueList(issues) {
+  return (Array.isArray(issues) ? issues : []).map((issue) => ({
+    source: issue?.source,
+    reason: issue?.reason,
+    ...(issue?.node == null ? {} : { node: summarizeIssueNode(issue.node) }),
+  }));
 }
 
 function discoverLocalWarpProfiles(warpRootDir = DEFAULT_WARP_ROOT) {
@@ -923,8 +938,8 @@ function createWorkbenchHandler({ fetcher = fetchSubscription, warpRootDir = DEF
     if (route === '/api/local-warp') {
       try {
         sendJson(response, 200, discoverLocalWarpProfiles(warpRootDir));
-      } catch (error) {
-        sendJson(response, 500, { error: error.message || '本地 WARP 目录扫描失败' });
+      } catch {
+        sendJson(response, 500, { error: '本地 WARP 目录扫描失败' });
       }
       return;
     }
@@ -934,7 +949,7 @@ function createWorkbenchHandler({ fetcher = fetchSubscription, warpRootDir = DEF
         const profile = parseWgcfProfile(body.text);
         sendJson(response, 200, { profile });
       } catch (error) {
-        sendJson(response, 400, { error: error.message || 'wgcf 配置解析失败' });
+        sendJson(response, 400, { error: error instanceof WgcfParseError ? error.message : 'wgcf 配置解析失败' });
       }
       return;
     }
@@ -974,7 +989,7 @@ function createWorkbenchHandler({ fetcher = fetchSubscription, warpRootDir = DEF
           text: result.text,
           config: result.config,
           warnings: result.warnings,
-          skipped: result.skipped || [],
+          skipped: sanitizeIssueList(result.skipped || []),
         });
         return;
       }
@@ -1072,7 +1087,7 @@ function createWorkbenchHandler({ fetcher = fetchSubscription, warpRootDir = DEF
     } catch (error) {
       sendJson(response, 400, {
         error: error.message || '生成失败',
-        ...(error.issues ? { issues: error.issues } : {}),
+        ...(error.issues ? { issues: sanitizeIssueList(error.issues) } : {}),
       });
     }
   };

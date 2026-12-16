@@ -20,6 +20,8 @@ const DEFAULT_WARP_PORT = 2408;
 const DEFAULT_WARP_MTU = 1280;
 const DEFAULT_WARP_PUBLIC_KEY = 'bmXOC+F1FxEMF9dyiK2H5/1SUtzH0JuVo51h2wPfgyo=';
 
+class WgcfParseError extends Error {}
+
 function parseReservedInput(raw) {
   if (raw === undefined || raw === null) return undefined;
   const text = String(raw).trim();
@@ -28,7 +30,7 @@ function parseReservedInput(raw) {
   if (bracketed.includes(',')) {
     const nums = bracketed.split(',').map((part) => Number(part.trim()));
     if (nums.length !== 3 || nums.some((n) => !Number.isInteger(n) || n < 0 || n > 255)) {
-      throw new Error('Reserved 数组必须是 3 个 0 至 255 的整数');
+      throw new WgcfParseError('Reserved 数组必须是 3 个 0 至 255 的整数');
     }
     return nums;
   }
@@ -36,7 +38,7 @@ function parseReservedInput(raw) {
   if (bytes.length === 3 && bytes.toString('base64') === text) {
     return [bytes[0], bytes[1], bytes[2]];
   }
-  throw new Error('Reserved 格式无效，请填写如 [1, 2, 3] 或 4 位 Base64');
+  throw new WgcfParseError('Reserved 格式无效，请填写如 [1, 2, 3] 或 4 位 Base64');
 }
 
 function parseEndpoint(raw) {
@@ -46,7 +48,7 @@ function parseEndpoint(raw) {
   let portText;
   if (text.startsWith('[')) {
     const closeIdx = text.indexOf(']');
-    if (closeIdx === -1) throw new Error('Endpoint IPv6 格式无效');
+    if (closeIdx === -1) throw new WgcfParseError('Endpoint IPv6 格式无效');
     host = text.slice(1, closeIdx).trim();
     const rest = text.slice(closeIdx + 1).trim();
     if (rest.startsWith(':')) portText = rest.slice(1).trim();
@@ -59,13 +61,13 @@ function parseEndpoint(raw) {
       host = text;
     }
   }
-  if (!host) throw new Error('Endpoint 地址不能为空');
+  if (!host) throw new WgcfParseError('Endpoint 地址不能为空');
   if (host.toLowerCase() === 'engage.cloudflareclient.com') {
     host = DEFAULT_WARP_SERVER;
   }
   const port = portText ? Number(portText) : DEFAULT_WARP_PORT;
   if (!Number.isInteger(port) || port < 1 || port > 65535) {
-    throw new Error(`Endpoint 端口无效：${portText}`);
+    throw new WgcfParseError('Endpoint 端口无效');
   }
   return { server: host, port };
 }
@@ -79,7 +81,7 @@ function stripAddressCidr(token) {
 
 function parseWgcfProfile(text) {
   if (typeof text !== 'string' || !text.trim()) {
-    throw new Error('请粘贴 wgcf-profile.conf 配置文本');
+    throw new WgcfParseError('请粘贴 wgcf-profile.conf 配置文本');
   }
   const sections = { interface: {}, peer: {} };
   let current = null;
@@ -106,30 +108,30 @@ function parseWgcfProfile(text) {
 
   const privateKey = sections.interface.privatekey || '';
   if (!privateKey) {
-    throw new Error('未在 [Interface] 中找到 PrivateKey');
+    throw new WgcfParseError('未在 [Interface] 中找到 PrivateKey');
   }
   const privBuf = Buffer.from(privateKey, 'base64');
   if (privBuf.length !== 32 || privBuf.toString('base64') !== privateKey) {
-    throw new Error('PrivateKey 必须是有效的 32 字节 Base64 密钥');
+    throw new WgcfParseError('PrivateKey 必须是有效的 32 字节 Base64 密钥');
   }
 
   const rawAddresses = (sections.interface.address || '').split(',').map(stripAddressCidr).filter(Boolean);
   const ip = rawAddresses.find((addr) => net.isIP(addr) === 4) || '';
   const ipv6 = rawAddresses.find((addr) => net.isIP(addr) === 6) || '';
   if (!ip) {
-    throw new Error('未在 [Interface] Address 中找到有效的 IPv4 地址');
+    throw new WgcfParseError('未在 [Interface] Address 中找到有效的 IPv4 地址');
   }
 
   const publicKey = sections.peer.publickey || DEFAULT_WARP_PUBLIC_KEY;
   const pubBuf = Buffer.from(publicKey, 'base64');
   if (pubBuf.length !== 32 || pubBuf.toString('base64') !== publicKey) {
-    throw new Error('PublicKey 必须是有效的 32 字节 Base64 密钥');
+    throw new WgcfParseError('PublicKey 必须是有效的 32 字节 Base64 密钥');
   }
 
   const { server, port } = parseEndpoint(sections.peer.endpoint);
   const mtu = sections.interface.mtu ? Number(sections.interface.mtu) : DEFAULT_WARP_MTU;
   if (!Number.isInteger(mtu) || mtu < 576 || mtu > 1500) {
-    throw new Error(`MTU 无效：${sections.interface.mtu}`);
+    throw new WgcfParseError('MTU 无效，需为 576 至 1500 的整数');
   }
   const rawReserved = sections.interface.reserved ?? sections.peer.reserved;
   const reserved = parseReservedInput(rawReserved);
@@ -267,6 +269,7 @@ function buildCustomMihomoScript({
 }
 
 module.exports = {
+  WgcfParseError,
   buildCustomMihomoScript,
   parseWgcfProfile,
   parseReservedInput,

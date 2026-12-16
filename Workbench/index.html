@@ -275,6 +275,10 @@
                 <div>
                   <strong>本地 .local/warp/ 自动发现</strong>
                   <p id="warp-local-status" class="hint-line">正在扫描本地目录中的多地区 wgcf 配置…</p>
+                  <p class="hint-line">
+                    设备目录名仅在本机用于区分配置；<code>.local/</code>
+                    已被忽略，请勿提交或公开分享包含设备名、订阅或私钥的截图。
+                  </p>
                 </div>
                 <div class="source-actions">
                   <select id="warp-local-device" aria-label="选择本地 WARP 设备目录"></select>
@@ -323,6 +327,10 @@
               </div>
               <p id="export-status" class="result" aria-live="polite">尚未生成配置</p>
               <div id="diagnostics"></div>
+              <p class="hint-line">
+                订阅地址、WARP
+                私钥与上次有效配置保存在当前浏览器本地存储，清除站点数据可删除；生成文件与诊断详情可能包含节点凭证，请勿公开分享。
+              </p>
             </div>
           </section>
         </div>

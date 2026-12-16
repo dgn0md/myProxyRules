@@ -153,8 +153,8 @@ function runIntegrationTests(h, api, fx, loadScript, scriptFile) {
     const cfg = fx.typicalSubscription();
     cfg.dns['fake-ip-filter'].push('+.airport-filter.example');
     cfg.dns['fake-ip-filter-mode'] = 'blacklist';
-    cfg.dns['nameserver'] = ['192.0.2.53', 'https://private.example-dns.com/dns-query#proxy'];
-    cfg.dns['proxy-server-nameserver'] = ['https://private-proxy.example-dns.com/dns-query'];
+    cfg.dns['nameserver'] = ['192.0.2.53', 'https://private-dns.example.com/dns-query#proxy'];
+    cfg.dns['proxy-server-nameserver'] = ['https://private-proxy-dns.example.com/dns-query'];
     const out = api.main(cfg);
     h.assertEqual(out.dns.enable, true);
     h.assertEqual(out.dns['enhanced-mode'], 'fake-ip');
@@ -176,7 +176,7 @@ function runIntegrationTests(h, api, fx, loadScript, scriptFile) {
       'dhcp://eth0',
       'udp://127.0.0.1:53',
       'tcp://192.0.2.53:53',
-      'https://private.example-dns.com/dns-query#skip-cert-verify=true',
+      'https://private-dns.example.com/dns-query#skip-cert-verify=true',
     ]) {
       const cfg = fx.typicalSubscription();
       cfg.dns.nameserver = [resolver];
@@ -199,12 +199,12 @@ function runIntegrationTests(h, api, fx, loadScript, scriptFile) {
   h.test('机场 nameserver-policy 与 proxy-server-nameserver-policy 全部被脚本策略替换', () => {
     const cfg = fx.typicalSubscription();
     cfg.dns['nameserver-policy'] = {
-      'jp1.example.com': 'https://private-ns.example-dns.com/dns-query#PROXY',
-      'unrelated-ns.com': 'https://foo-ns.com/dns-query',
+      'jp1.example.com': 'https://private-ns-dns.example.com/dns-query#PROXY',
+      'unrelated-ns.example.com': 'https://foo-ns.example.com/dns-query',
     };
     const out = api.main(cfg);
     h.assert(!out.dns['nameserver-policy']['jp1.example.com']);
-    h.assert(!out.dns['nameserver-policy']['unrelated-ns.com']);
+    h.assert(!out.dns['nameserver-policy']['unrelated-ns.example.com']);
     h.assertDeep(out.dns['proxy-server-nameserver-policy'], {});
     h.assert(!out.dns['nameserver-policy']['rule-set:cn']);
     const policyKeys = Object.keys(out.dns['nameserver-policy']);
@@ -219,7 +219,7 @@ function runIntegrationTests(h, api, fx, loadScript, scriptFile) {
     const p = out.proxies.find((x) => x.name === '🇭🇰 香港 01 | 中转');
     h.assertEqual(p.server, '10.0.0.1', 'hosts 映射的节点 server 应被改写');
     h.assert(!('hk1.example.com' in out.hosts), '映射后的节点 hosts 不应复制到新配置');
-    h.assert(!('www.unrelated.com' in out.hosts), '无关 hosts 应被过滤');
+    h.assert(!('www.unrelated.example.com' in out.hosts), '无关 hosts 应被过滤');
   });
   h.test('fake-ip-filter 完全由脚本定义，不继承机场条目', () => {
     const out = api.main(fx.typicalSubscription());
@@ -227,14 +227,14 @@ function runIntegrationTests(h, api, fx, loadScript, scriptFile) {
     h.assert(!f.includes('+.example.com'), '不得继承机场后缀例外');
     h.assert(!f.includes('*.example.com'), '不得继承机场通配例外');
     h.assert(!f.includes('hk1.example.com'), '映射为 IP 的节点域名应被排除');
-    h.assert(!f.includes('www.unrelated.com'), '无关条目应被过滤');
+    h.assert(!f.includes('www.unrelated.example.com'), '无关条目应被过滤');
     h.assert(!f.includes('rule-set:unrelated'), 'rule-set 条目应被过滤');
     h.assertEqual(f[0], 'rule-set:private');
     h.assertEqual(f[1], 'rule-set:fakeip_filter');
     // hosts 只用于改写节点 server，不会把机场的 fake-ip-filter 带入输出
     const f2 = api.main(fx.hostsMappedSubscription()).dns['fake-ip-filter'];
-    h.assert(!f2.includes('+.example-apt.com'), '不得继承节点 hosts 目标对应的机场例外');
-    h.assert(!f2.includes('+.unrelated-filter.com'), '不得继承机场自定义例外');
+    h.assert(!f2.includes('+.apt.example.com'), '不得继承节点 hosts 目标对应的机场例外');
+    h.assert(!f2.includes('+.unrelated-filter.example.com'), '不得继承机场自定义例外');
   });
   h.test('hosts 改写触发条件不满足时跳过改写', () => {
     const find = (cfg) => api.main(cfg).proxies.find((x) => x.name === '🇭🇰 香港 01 | 中转');
@@ -249,7 +249,7 @@ function runIntegrationTests(h, api, fx, loadScript, scriptFile) {
     // 新写法：proxy-server-nameserver 不含 127.0.0.1 → 不触发
     cfg = fx.typicalSubscription();
     cfg.dns.listen = '0.0.0.0:7874';
-    cfg.dns['proxy-server-nameserver'] = ['udp://1.2.3.4:7874'];
+    cfg.dns['proxy-server-nameserver'] = ['udp://192.0.2.54:7874'];
     h.assertEqual(find(cfg).server, 'hk1.example.com', 'proxy-server-nameserver 不含 127.0.0.1 时不应改写');
     // 新写法：listen 不含 0.0.0.0 → 不触发
     cfg = fx.typicalSubscription();
@@ -283,7 +283,7 @@ function runIntegrationTests(h, api, fx, loadScript, scriptFile) {
     delete cfg.dns['proxy-server-nameserver-policy'];
     const out3 = api.main(cfg);
     h.assertDeep(out3.dns['proxy-server-nameserver-policy'], {}, '机场 DNS policy 应明确清空');
-    h.assert(!JSON.stringify(out3.dns).includes('private.example-dns.com'), '机场私有 DNS 不应进入输出');
+    h.assert(!JSON.stringify(out3.dns).includes('private-dns.example.com'), '机场私有 DNS 不应进入输出');
   });
   h.test('无 dns/hosts 输入时生成默认配置', () => {
     const cfg = fx.typicalSubscription();
@@ -534,7 +534,7 @@ function runIntegrationTests(h, api, fx, loadScript, scriptFile) {
     );
     const cfg = fx.typicalSubscription();
     // 为自定义节点域名添加 hosts 映射，验证自定义节点不参与 hosts 改写
-    cfg.hosts['custom1.example.com'] = '9.9.9.9';
+    cfg.hosts['custom1.example.com'] = '192.0.2.99';
     const out = customApi.main(cfg);
     const n = proxyNames(out.proxies);
 

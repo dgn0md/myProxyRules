@@ -12,30 +12,30 @@ function typicalSubscription() {
       enable: true,
       // 设置 dns.listen 且 proxy-server-nameserver 仅含一个 DNS 且包含 listen 端口（:端口），用于触发 hosts 映射改写
       listen: '198.18.0.1:53',
-      nameserver: ['192.0.2.53', '198.51.100.53', 'https://private.example-dns.com/dns-query'],
+      nameserver: ['192.0.2.53', '198.51.100.53', 'https://private-dns.example.com/dns-query'],
       'proxy-server-nameserver': ['198.18.0.1:53'],
       'proxy-server-nameserver-policy': {
-        'hk1.example.com': 'https://private.example-dns.com/dns-query',
-        '+.example.com': ['https://other-dns.com/dns-query'],
-        'unrelated.com': 'https://foo-dns.com/dns-query',
+        'hk1.example.com': 'https://private-dns.example.com/dns-query',
+        '+.example.com': ['https://other-dns.example.com/dns-query'],
+        'unrelated.example.com': 'https://foo-dns.example.com/dns-query',
       },
       'fake-ip-filter': [
         'hk1.example.com',
         '+.example.com',
         '*.example.com',
-        'www.unrelated.com',
+        'www.unrelated.example.com',
         'rule-set:unrelated',
       ],
     },
     hosts: {
       // 只改写 hk1 的 server；无关 hosts 和订阅 DNS 字段用于验证隔离边界。
       'hk1.example.com': ['10.0.0.1'],
-      'www.unrelated.com': ['10.0.0.3'],
+      'www.unrelated.example.com': ['10.0.0.3'],
     },
     proxies: [
       // --- 香港 ---
       { name: '🇭🇰 香港 01 | 中转', type: 'vmess', server: 'hk1.example.com', port: 443, uuid: 'x', alterId: 0 },
-      { name: 'HK 02 - 香港', type: 'trojan', server: '1.2.3.4', port: 443, password: 'x' },
+      { name: 'HK 02 - 香港', type: 'trojan', server: '192.0.2.4', port: 443, password: 'x' },
       { name: 'hongkong-03', type: 'ss', server: 'hk3.example.com', port: 8388, cipher: 'aes-256-gcm', password: 'x' },
       // --- 日本 ---
       {
@@ -46,7 +46,7 @@ function typicalSubscription() {
         cipher: 'aes-128-gcm',
         password: 'x',
       },
-      { name: 'JAPAN-02', type: 'vmess', server: '1.2.3.5', port: 443, uuid: 'y', alterId: 0 },
+      { name: 'JAPAN-02', type: 'vmess', server: '192.0.2.5', port: 443, uuid: 'y', alterId: 0 },
       // --- 美国 ---
       {
         name: '🇺🇸 美国 01 | 解锁',
@@ -56,7 +56,7 @@ function typicalSubscription() {
         cipher: 'aes-256-gcm',
         password: 'x',
       },
-      { name: 'US-LosAngeles-02', type: 'trojan', server: '1.2.3.6', port: 443, password: 'x' },
+      { name: 'US-LosAngeles-02', type: 'trojan', server: '192.0.2.6', port: 443, password: 'x' },
       // --- 新加坡 ---
       {
         name: 'SG 01 | 新加坡',
@@ -69,15 +69,22 @@ function typicalSubscription() {
       // --- 台湾 ---
       { name: '🇹🇼 台湾 01', type: 'vmess', server: 'tw1.example.com', port: 443, uuid: 'z', alterId: 0 },
       // --- 低倍率节点 ---
-      { name: '日本 0.3x 流量', type: 'ss', server: '1.2.3.7', port: 443, cipher: 'aes-256-gcm', password: 'x' },
-      { name: '0.5倍 香港', type: 'ss', server: '1.2.3.8', port: 443, cipher: 'aes-256-gcm', password: 'x' },
+      { name: '日本 0.3x 流量', type: 'ss', server: '192.0.2.7', port: 443, cipher: 'aes-256-gcm', password: 'x' },
+      { name: '0.5倍 香港', type: 'ss', server: '192.0.2.8', port: 443, cipher: 'aes-256-gcm', password: 'x' },
       // --- 高倍率节点 ---
-      { name: '香港 2x 速率', type: 'ss', server: '1.2.3.9', port: 443, cipher: 'aes-256-gcm', password: 'x' },
-      { name: 'US*3 高倍率', type: 'ss', server: '1.2.3.10', port: 443, cipher: 'aes-256-gcm', password: 'x' },
+      { name: '香港 2x 速率', type: 'ss', server: '192.0.2.9', port: 443, cipher: 'aes-256-gcm', password: 'x' },
+      { name: 'US*3 高倍率', type: 'ss', server: '192.0.2.10', port: 443, cipher: 'aes-256-gcm', password: 'x' },
       // --- 非地区 / 信息节点（应被过滤）---
-      { name: '官方网站', type: 'ss', server: '2.2.2.1', port: 443, cipher: 'aes-256-gcm', password: 'x' },
-      { name: '剩余流量', type: 'ss', server: '2.2.2.2', port: 443, cipher: 'aes-256-gcm', password: 'x' },
-      { name: '节点到期 2026-08-01', type: 'ss', server: '2.2.2.3', port: 443, cipher: 'aes-256-gcm', password: 'x' },
+      { name: '官方网站', type: 'ss', server: '198.51.100.1', port: 443, cipher: 'aes-256-gcm', password: 'x' },
+      { name: '剩余流量', type: 'ss', server: '198.51.100.2', port: 443, cipher: 'aes-256-gcm', password: 'x' },
+      {
+        name: '节点到期 2026-08-01',
+        type: 'ss',
+        server: '198.51.100.3',
+        port: 443,
+        cipher: 'aes-256-gcm',
+        password: 'x',
+      },
       // --- 内核内置类型（应被过滤）---
       { name: 'DIRECT', type: 'direct' },
       { name: 'REJECT', type: 'reject' },
@@ -117,7 +124,7 @@ function typicalSubscription() {
       {
         name: '测试节点A',
         type: 'ss',
-        server: '1.2.3.11',
+        server: '192.0.2.11',
         port: 443,
         cipher: 'aes-256-gcm',
         password: 'x',
@@ -149,8 +156,8 @@ function emptySubscription() {
 function allFilteredSubscription() {
   return {
     proxies: [
-      { name: '官方网站', type: 'ss', server: '2.2.2.1', port: 443, cipher: 'aes-256-gcm', password: 'x' },
-      { name: '剩余流量', type: 'ss', server: '2.2.2.2', port: 443, cipher: 'aes-256-gcm', password: 'x' },
+      { name: '官方网站', type: 'ss', server: '198.51.100.1', port: 443, cipher: 'aes-256-gcm', password: 'x' },
+      { name: '剩余流量', type: 'ss', server: '198.51.100.2', port: 443, cipher: 'aes-256-gcm', password: 'x' },
       { name: 'REMATCH', type: 'rematch' },
     ],
   };
@@ -162,18 +169,18 @@ function hostsMappedSubscription() {
     dns: {
       listen: '198.18.0.1:53',
       'proxy-server-nameserver': ['198.18.0.1:53'],
-      'fake-ip-filter': ['+.example-apt.com', '+.unrelated-filter.com'],
+      'fake-ip-filter': ['+.apt.example.com', '+.unrelated-filter.example.com'],
     },
     hosts: {
-      'node-a1b2c3.example-node.biz': 'node-a1b2c3.example-apt.com',
-      'www.unrelated.com': '10.0.0.9',
+      'node-a1b2c3.origin.example.com': 'node-a1b2c3.apt.example.com',
+      'www.unrelated.example.com': '10.0.0.9',
     },
     proxies: [
       { name: '🇭🇰 香港 A', type: 'ss', server: 'hk1.example.com', port: 443, cipher: 'aes-256-gcm', password: 'x' },
       {
         name: '🇺🇸 美国 B',
         type: 'vmess',
-        server: 'node-a1b2c3.example-node.biz',
+        server: 'node-a1b2c3.origin.example.com',
         port: 443,
         uuid: 'x',
         alterId: 0,

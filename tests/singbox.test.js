@@ -840,7 +840,7 @@ test('injectSingboxNodes strips hostile airport sing-box JSON settings, node fie
         routing_mark: 255,
         inet4_bind_address: '10.0.0.1',
         inet6_bind_address: '::1',
-        override_address: '1.2.3.4',
+        override_address: '192.0.2.44',
         override_port: 80,
         tls: {
           enabled: true,

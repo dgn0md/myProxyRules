@@ -139,15 +139,18 @@ function runUnitTests(h, api) {
   const apply = (proxies, hosts) => api.rewriteNodeHosts(proxies, hosts);
   const mkProxy = (server) => ({ name: 'x', server });
   h.test('精确映射改写：字符串直接替换、数组取首个值', () => {
-    h.assertEqual(apply([mkProxy('node.example.com')], { 'node.example.com': '1.2.3.4' })[0].server, '1.2.3.4');
+    h.assertEqual(apply([mkProxy('node.example.com')], { 'node.example.com': '192.0.2.4' })[0].server, '192.0.2.4');
     h.assertEqual(
-      apply([mkProxy('node.example.com')], { 'node.example.com': ['1.2.3.4', '1.2.3.5'] })[0].server,
-      '1.2.3.4',
+      apply([mkProxy('node.example.com')], { 'node.example.com': ['192.0.2.4', '192.0.2.5'] })[0].server,
+      '192.0.2.4',
     );
   });
   h.test('精确映射优先于通配映射', () => {
-    const out = apply([mkProxy('hk1.example.com')], { '+.example.com': '9.9.9.9', 'hk1.example.com': '1.1.1.1' });
-    h.assertEqual(out[0].server, '1.1.1.1');
+    const out = apply([mkProxy('hk1.example.com')], {
+      '+.example.com': '198.51.100.9',
+      'hk1.example.com': '192.0.2.8',
+    });
+    h.assertEqual(out[0].server, '192.0.2.8');
   });
   const hostCases = [
     ['精确匹配忽略大小写', 'Node.Example.com', { 'NODE.EXAMPLE.COM': '192.0.2.1' }, '192.0.2.1'],
@@ -173,8 +176,8 @@ function runUnitTests(h, api) {
     h.test(label, () => h.assertEqual(apply([mkProxy(server)], hosts)[0].server, expected));
   }
   h.test('链式映射逐级改写至最终目标', () => {
-    const out = apply([mkProxy('a.example.com')], { 'a.example.com': 'b.example.com', 'b.example.com': '1.2.3.4' });
-    h.assertEqual(out[0].server, '1.2.3.4');
+    const out = apply([mkProxy('a.example.com')], { 'a.example.com': 'b.example.com', 'b.example.com': '192.0.2.4' });
+    h.assertEqual(out[0].server, '192.0.2.4');
   });
   h.test('链式映射中途无后继时仅单层改写', () => {
     const out = apply([mkProxy('a.example.com')], { 'a.example.com': 'b.example.com' });
@@ -188,7 +191,10 @@ function runUnitTests(h, api) {
     h.assert(['a.example.com', 'b.example.com'].includes(out[0].server), '回环映射不应死循环');
   });
   h.test('与节点无关的 hosts 条目不参与改写', () => {
-    const out = apply([mkProxy('node.example.com')], { 'cdn.unrelated.com': '1.1.1.1', '+.other.com': '2.2.2.2' });
+    const out = apply([mkProxy('node.example.com')], {
+      'cdn.unrelated.example.com': '198.51.100.8',
+      '+.other.example.com': '198.51.100.2',
+    });
     h.assertEqual(out[0].server, 'node.example.com');
   });
 }

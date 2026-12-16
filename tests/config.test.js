@@ -1430,7 +1430,7 @@ test('airport DNS policy does not override the script-owned node resolver policy
 test('private hosts rewrite still removes local-loop DNS before strict validation', () => {
   const config = build({ subscription: fixtures.hostsMappedSubscription() }).config;
   encryptedDns(config);
-  assert.ok(config.proxies.some((p) => p.server === 'node-a1b2c3.example-apt.com'));
+  assert.ok(config.proxies.some((p) => p.server === 'node-a1b2c3.apt.example.com'));
 });
 const warpSampleProfiles = [
   {

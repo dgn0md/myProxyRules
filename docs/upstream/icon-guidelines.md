@@ -845,7 +845,7 @@ Start-Process -FilePath "<python.exe>" -ArgumentList '-m','http.server','8765','
 
 - ❌ 不要在 PowerShell 里写多行 `python -c "..."`：转义规则不同会让会话卡在 `>>` 续行，之后 sync 命令全被吞（要用 `.py` 文件或新开 async 终端）。
 - ❌ 批量改文件禁止 `open(f,'wb').write(open(f,'rb').read()...)`：写模式会**先截断**，参数里的读取拿到空文件（曾把 32 个图标清成 0 字节；靠 git index 才恢复）。
-- ✅ Python 一律用绝对路径：`C:\Users\AIsouler\AppData\Local\Python\pythoncore-3.14-64\python.exe`（脚本内用 `os.environ["TEMP"]`，别写字面 `%TEMP%`）。
+- ✅ Python 一律用绝对路径：`C:\Users\<用户名>\AppData\Local\Python\pythoncore-3.14-64\python.exe`（将 `<用户名>` 替换为你的 Windows 用户目录；脚本内用 `os.environ["TEMP"]`，别写字面 `%TEMP%`）。
 - ✅ PowerShell 里 `foreach (...) {...} | ...` 会报错，用 `$arr | ForEach-Object {...}`。
 - 仓库 `core.autocrlf=true`：提交时行尾会被规范化（SVG 内容不受影响），别为此改动文件。
 - `Icons/svg` 里 **不要**放进位图；需要位图时放 `Icons/png`。

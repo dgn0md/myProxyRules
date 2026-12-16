@@ -576,13 +576,23 @@ test('skipUnsupportedNodes skips SHA-256 fingerprint, unsupported protocols, and
   assert.equal(response.body.skipped.length, 4);
   assert.ok(response.body.skipped.some((item) => item.reason.includes('fingerprint')));
   assert.ok(response.body.skipped.some((item) => item.reason.includes('链式中转')));
+  const pinIssue = response.body.skipped.find((item) => item.reason.includes('fingerprint'));
+  assert.deepEqual(pinIssue.node, { name: 'JP Cert Pin Relay', type: 'trojan' });
+  const skippedJson = JSON.stringify(response.body.skipped);
+  assert.ok(!skippedJson.includes('"password"') && !skippedJson.includes('"server"'));
+  assert.ok(!skippedJson.includes('192.0.2.'));
 
   const allBad = await requestWorkbench({
     sources: [{ id: 'a', label: 'A', kind: 'file', content: JSON.stringify({ proxies: [mixedSub.proxies[1]] }) }],
     skipUnsupportedNodes: true,
   });
   assert.equal(allBad.status, 400);
-  assert.ok(allBad.body.issues.some((item) => item.reason.includes('fingerprint')));
+  const badPinIssue = allBad.body.issues.find((item) => item.reason.includes('fingerprint'));
+  assert.ok(badPinIssue);
+  assert.deepEqual(badPinIssue.node, { name: 'JP Cert Pin Relay', type: 'trojan' });
+  const issuesJson = JSON.stringify(allBad.body.issues);
+  assert.ok(!issuesJson.includes('"password"') && !issuesJson.includes('"server"'));
+  assert.ok(!issuesJson.includes('192.0.2.'));
 });
 
 test('parseSubscription handles YAML anchors/aliases, multi-doc YAML, malformed unused rules, and safe format diagnostics', async () => {
@@ -664,6 +674,37 @@ test('unified workbench schema, wgcf-profile.conf parsing, and all 5 export targ
 
   const badWgcf = await requestWorkbench({ text: '[Interface]\nPrivateKey = bad\n' }, { route: '/api/parse-wgcf' });
   assert.equal(badWgcf.status, 400);
+  const badMtu = await requestWorkbench(
+    {
+      text: [
+        '[Interface]',
+        `PrivateKey = ${keyUs}`,
+        'Address = 172.16.0.2/32',
+        'MTU = sensitive-echo',
+        '[Peer]',
+        'PublicKey = bmXOC+F1FxEMF9dyiK2H5/1SUtzH0JuVo51h2wPfgyo=',
+      ].join('\n'),
+    },
+    { route: '/api/parse-wgcf' },
+  );
+  assert.equal(badMtu.status, 400);
+  assert.ok(!JSON.stringify(badMtu.body).includes('sensitive-echo'));
+  assert.ok(!JSON.stringify(badMtu.body).includes(keyUs));
+  const badPort = await requestWorkbench(
+    {
+      text: [
+        '[Interface]',
+        `PrivateKey = ${keyUs}`,
+        'Address = 172.16.0.2/32',
+        '[Peer]',
+        'PublicKey = bmXOC+F1FxEMF9dyiK2H5/1SUtzH0JuVo51h2wPfgyo=',
+        'Endpoint = engage.cloudflareclient.com:sensitive-port',
+      ].join('\n'),
+    },
+    { route: '/api/parse-wgcf' },
+  );
+  assert.equal(badPort.status, 400);
+  assert.ok(!JSON.stringify(badPort.body).includes('sensitive-port'));
 
   const warpProfiles = [
     {
@@ -777,6 +818,7 @@ test('discoverLocalWarpProfiles and POST /api/local-warp auto-scan device direct
       ['🇯🇵 Japan', '🇺🇸 United States'],
     );
     assert.equal(discovered.devices[0].profiles[0].server, '162.159.192.1');
+    assert.ok(discovered.devices[0].profiles.every((p) => !Object.hasOwn(p, 'sourcePath')));
 
     const handler = createWorkbenchHandler({ warpRootDir: tmpRoot });
     const req = Readable.from(['{}']);
@@ -803,6 +845,33 @@ test('discoverLocalWarpProfiles and POST /api/local-warp auto-scan device direct
     assert.equal(res.status, 200);
     const parsed = JSON.parse(Buffer.concat(res.chunks.map((c) => Buffer.from(c))).toString('utf8'));
     assert.equal(parsed.devices[0].profiles.length, 2);
+    assert.ok(!JSON.stringify(parsed).includes('sourcePath'));
+    assert.ok(!JSON.stringify(parsed).includes(tmpRoot));
+
+    // Filesystem errors must not echo a local absolute path.
+    const bogusRoot = path.join(tmpRoot, 'not-a-directory.txt');
+    fs.writeFileSync(bogusRoot, 'x');
+    const errorHandler = createWorkbenchHandler({ warpRootDir: bogusRoot });
+    const errorReq = Readable.from(['{}']);
+    errorReq.method = 'POST';
+    errorReq.url = '/api/local-warp';
+    errorReq.socket = { localPort: 18847 };
+    errorReq.headers = req.headers;
+    const errorRes = {
+      status: 0,
+      chunks: [],
+      writeHead(code) {
+        this.status = code;
+      },
+      end(chunk) {
+        this.chunks.push(chunk);
+      },
+    };
+    await errorHandler(errorReq, errorRes);
+    assert.equal(errorRes.status, 500);
+    const errorBody = Buffer.concat(errorRes.chunks.map((c) => Buffer.from(c))).toString('utf8');
+    assert.equal(JSON.parse(errorBody).error, '本地 WARP 目录扫描失败');
+    assert.ok(!errorBody.includes(tmpRoot));
 
     // Cross-origin request to /api/local-warp is rejected with 403
     const crossReq = Readable.from(['{}']);

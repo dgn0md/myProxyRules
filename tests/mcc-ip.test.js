@@ -39,13 +39,15 @@ test('MCC list accepts only unique public IPv4 host prefixes', () => {
   assert.throws(() => readList('1.0.0.1\n'));
 });
 
+// MCC validation deliberately rejects RFC 5737 documentation ranges, so these positive
+// fixtures use public IPv4 literals without contacting them.
 test('MCC removal only removes confirmed exact hosts and preserves comments', () => {
   const content = '# caches\n1.0.0.1/32\n8.8.8.8/32\n';
   assert.deepEqual(removeList(content, ['1.0.0.1', '1.0.0.1/32']), {
     content: '# caches\n8.8.8.8/32\n',
     removed: ['1.0.0.1/32'],
   });
-  assert.equal(removeList(content, ['9.9.9.9']).content, content);
+  assert.equal(removeList(content, ['8.8.4.4']).content, content);
   assert.throws(() => removeList(content, ['1.0.0.1', '10.0.0.1']));
 });
 

@@ -228,7 +228,7 @@ async function verifySniffing({ binary, rulesDir, temp }) {
           ['gateway.fe2.apple-dns.net', relayIp],
           ['gateway.fe2.apple-dns.net.edgesuite.net', relayIp],
           ['github.com', relayIp],
-          ['unlisted-route-check.net', '17.0.0.1'],
+          ['unlisted-route-check.example.org', '17.0.0.1'],
         ]) {
           evidence.push(
             await probeQuic({
@@ -261,15 +261,16 @@ async function verifySniffing({ binary, rulesDir, temp }) {
               payload: 'apple_siri_regex',
               ip: relayIp,
             },
+            // Public Apple IP literals exercise no-resolve IP rules; probes terminate at loopback.
             {
-              host: 'unlisted-route-check.net',
+              host: 'unlisted-route-check.example.org',
               protocol: 'TLS',
               ip: '17.0.0.1',
               expected: 'Final',
               payload: '',
             },
             {
-              host: 'unlisted-route-check.net',
+              host: 'unlisted-route-check.example.org',
               protocol: 'TLS',
               ip: '17.81.2.1',
               expected: 'Final',
