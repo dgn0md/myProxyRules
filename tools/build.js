@@ -60,7 +60,6 @@ const OPTION_ALIASES = new Map(
     ['Game Services', ['Games']],
     ['X (Twitter)', ['Twitter']],
     ['Manual', ['手动选择']],
-    ['Auto (ex CN&HK)', ['排除大陆香港自动选', '自动选择', '自动选择ex(大陆&香港)']],
     ['Game Services', ['海外游戏', 'Steam']],
     [
       'Apple Intelligence',

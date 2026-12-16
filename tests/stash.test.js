@@ -154,7 +154,7 @@ test('Stash routing pins DoH endpoints before body rules and strips Mihomo-speci
     assert.ok(idx > 0 && idx < firstBodyRuleIdx, `expected ${directRule} before body rules`);
   }
 
-  for (const foreignDoHRule of ['DOMAIN,cloudflare-dns.com,Auto (ex CN&HK)', 'DOMAIN,dns.google,Auto (ex CN&HK)']) {
+  for (const foreignDoHRule of ['DOMAIN,cloudflare-dns.com,Auto (ex CN,HK)', 'DOMAIN,dns.google,Auto (ex CN,HK)']) {
     const idx = rules.indexOf(foreignDoHRule);
     assert.ok(idx > 0 && idx < firstBodyRuleIdx, `expected ${foreignDoHRule} before body rules`);
   }
@@ -242,12 +242,12 @@ test('Stash proxy-groups graph is valid, clean, and safe under include-all / exc
   for (const name of groupMap.keys()) visit(name);
 
   // Verify region/auto groups use include-all: true
-  const autoGroup = groupMap.get('Auto (ex CN&HK)');
+  const autoGroup = groupMap.get('Auto (ex CN,HK)');
   assert.equal(autoGroup['include-all'], true);
   assert.equal(groupMap.get('Manual')['include-all'], true);
   assert.equal(groupMap.get('🇺🇸 United States')['include-all'], true);
 
-  // Auto (ex CN&HK) exclude-filter excludes HK and mainland CN while preserving Taiwan and non-CN nodes (Go RE2)
+  // Auto (ex CN,HK) exclude-filter excludes HK and mainland CN while preserving Taiwan and non-CN nodes (Go RE2)
   const autoExclude = compilePcreForTest(autoGroup['exclude-filter']);
   assert.equal(autoExclude.test('🇭🇰 Hong Kong 01'), true);
   assert.equal(autoExclude.test('🇨🇳 大陆节点'), true);

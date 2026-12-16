@@ -451,8 +451,8 @@ test('injectSingboxNodes classifies nodes, strips announcements/invisible chars,
   const otherNode = config.outbounds.find((o) => o.tag === '神秘专线');
   assert.equal(otherNode.detour, undefined);
 
-  // Auto (ex CN&HK) excludes HK while retaining Taiwan
-  const auto = config.outbounds.find((o) => o.tag === 'Auto (ex CN&HK)');
+  // Auto (ex CN,HK) excludes HK while retaining Taiwan
+  const auto = config.outbounds.find((o) => o.tag === 'Auto (ex CN,HK)');
   assert.ok(!auto.outbounds.includes('🇭🇰 H\u200BK 01 专线'));
   assert.ok(auto.outbounds.includes('🇹🇼 台北 01 0.5x'));
   assert.ok(auto.outbounds.includes('🇺🇸 US 01 洛杉矶 家宽'));
@@ -511,7 +511,7 @@ test('injectSingboxNodes degrades restricted groups and Auto cleanly on HK-only 
   validateSingboxConfig(config, { strictDns: true });
 
   const tags = new Set(config.outbounds.map((o) => o.tag));
-  assert.ok(!tags.has('Auto (ex CN&HK)'));
+  assert.ok(!tags.has('Auto (ex CN,HK)'));
   for (const restricted of ['Siri AI', 'Google', 'AI', 'TikTok', 'Meta']) {
     assert.ok(!tags.has(restricted), `${restricted} should be removed when no eligible region exists`);
     assert.ok(!config.route.rules.some((r) => r.outbound === restricted));
@@ -1353,9 +1353,9 @@ test('sing-box multi-region WARP endpoints enforce strict anti-misalignment, enc
   }
 
   const chainRelay = chainConfig.outbounds.find((o) => o.tag === 'Chain Relay');
-  assert.deepEqual(chainRelay.outbounds.slice(0, 2), ['Proxy-Auto', 'Auto (ex CN&HK)']);
+  assert.deepEqual(chainRelay.outbounds.slice(0, 2), ['Proxy-Auto', 'Auto (ex CN,HK)']);
   const chainTags = chainConfig.outbounds.map((o) => o.tag);
-  assert.equal(chainTags.indexOf('Chain Relay'), chainTags.indexOf('Auto (ex CN&HK)') + 1);
+  assert.equal(chainTags.indexOf('Chain Relay'), chainTags.indexOf('Auto (ex CN,HK)') + 1);
   assert.equal(chainTags.indexOf('Chain Exit'), chainTags.indexOf('Chain Relay') + 1);
 
   const cyclicTpl = buildSingboxTemplate();

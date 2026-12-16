@@ -52,7 +52,7 @@
           "enabled": true,
           "server_name": "cloudflare-dns.com"
         },
-        "detour": "Auto (ex CN&HK)"
+        "detour": "Auto (ex CN,HK)"
       },
       {
         "tag": "dns_default_google",
@@ -63,7 +63,7 @@
           "enabled": true,
           "server_name": "dns.google"
         },
-        "detour": "Auto (ex CN&HK)"
+        "detour": "Auto (ex CN,HK)"
       },
       {
         "tag": "dns_proxy",
@@ -3103,7 +3103,7 @@
       "tag": "Proxy",
       "type": "selector",
       "outbounds": [
-        "Auto (ex CN&HK)",
+        "Auto (ex CN,HK)",
         "🇭🇰 Hong Kong",
         "🇯🇵 Japan",
         "🇺🇸 United States",
@@ -3136,7 +3136,7 @@
         "Other",
         "Manual"
       ],
-      "default": "Auto (ex CN&HK)"
+      "default": "Auto (ex CN,HK)"
     },
     {
       "tag": "Manual",
@@ -3147,7 +3147,7 @@
       "default": "__TEMPLATE_PLACEHOLDER__"
     },
     {
-      "tag": "Auto (ex CN&HK)",
+      "tag": "Auto (ex CN,HK)",
       "type": "urltest",
       "outbounds": [
         "__TEMPLATE_PLACEHOLDER__"
@@ -3195,7 +3195,7 @@
         "🇺🇸 United States",
         "Proxy",
         "Manual",
-        "Auto (ex CN&HK)",
+        "Auto (ex CN,HK)",
         "🇭🇰 Hong Kong",
         "🇯🇵 Japan",
         "🇸🇬 Singapore",
@@ -3236,7 +3236,7 @@
         "Direct",
         "Proxy",
         "Manual",
-        "Auto (ex CN&HK)",
+        "Auto (ex CN,HK)",
         "🇭🇰 Hong Kong",
         "🇯🇵 Japan",
         "🇺🇸 United States",
@@ -3276,7 +3276,7 @@
       "outbounds": [
         "Proxy",
         "Manual",
-        "Auto (ex CN&HK)",
+        "Auto (ex CN,HK)",
         "🇭🇰 Hong Kong",
         "🇯🇵 Japan",
         "🇺🇸 United States",
@@ -3317,7 +3317,7 @@
       "outbounds": [
         "Proxy",
         "Manual",
-        "Auto (ex CN&HK)",
+        "Auto (ex CN,HK)",
         "🇭🇰 Hong Kong",
         "🇯🇵 Japan",
         "🇺🇸 United States",
@@ -3419,7 +3419,7 @@
       "outbounds": [
         "Proxy",
         "Manual",
-        "Auto (ex CN&HK)",
+        "Auto (ex CN,HK)",
         "🇭🇰 Hong Kong",
         "🇯🇵 Japan",
         "🇺🇸 United States",
@@ -3459,7 +3459,7 @@
       "outbounds": [
         "Proxy",
         "Manual",
-        "Auto (ex CN&HK)",
+        "Auto (ex CN,HK)",
         "🇭🇰 Hong Kong",
         "🇯🇵 Japan",
         "🇺🇸 United States",
@@ -3501,7 +3501,7 @@
         "Direct",
         "Proxy",
         "Manual",
-        "Auto (ex CN&HK)",
+        "Auto (ex CN,HK)",
         "🇭🇰 Hong Kong",
         "🇯🇵 Japan",
         "🇺🇸 United States",
@@ -3541,7 +3541,7 @@
       "outbounds": [
         "Proxy",
         "Manual",
-        "Auto (ex CN&HK)",
+        "Auto (ex CN,HK)",
         "🇭🇰 Hong Kong",
         "🇯🇵 Japan",
         "🇺🇸 United States",
@@ -3581,7 +3581,7 @@
       "outbounds": [
         "Proxy",
         "Manual",
-        "Auto (ex CN&HK)",
+        "Auto (ex CN,HK)",
         "🇭🇰 Hong Kong",
         "🇯🇵 Japan",
         "🇺🇸 United States",
@@ -3623,7 +3623,7 @@
         "Direct",
         "Proxy",
         "Manual",
-        "Auto (ex CN&HK)",
+        "Auto (ex CN,HK)",
         "🇭🇰 Hong Kong",
         "🇯🇵 Japan",
         "🇺🇸 United States",
@@ -3694,7 +3694,7 @@
       "outbounds": [
         "Proxy",
         "Manual",
-        "Auto (ex CN&HK)",
+        "Auto (ex CN,HK)",
         "🇭🇰 Hong Kong",
         "🇯🇵 Japan",
         "🇺🇸 United States",
@@ -3765,7 +3765,7 @@
       "outbounds": [
         "Proxy",
         "Manual",
-        "Auto (ex CN&HK)",
+        "Auto (ex CN,HK)",
         "🇭🇰 Hong Kong",
         "🇯🇵 Japan",
         "🇺🇸 United States",
@@ -3805,7 +3805,7 @@
       "outbounds": [
         "Proxy",
         "Manual",
-        "Auto (ex CN&HK)",
+        "Auto (ex CN,HK)",
         "🇭🇰 Hong Kong",
         "🇯🇵 Japan",
         "🇺🇸 United States",
@@ -3845,7 +3845,7 @@
       "outbounds": [
         "Proxy",
         "Manual",
-        "Auto (ex CN&HK)",
+        "Auto (ex CN,HK)",
         "🇭🇰 Hong Kong",
         "🇯🇵 Japan",
         "🇺🇸 United States",
@@ -3886,7 +3886,7 @@
       "outbounds": [
         "Proxy",
         "Manual",
-        "Auto (ex CN&HK)",
+        "Auto (ex CN,HK)",
         "🇭🇰 Hong Kong",
         "🇯🇵 Japan",
         "🇺🇸 United States",
@@ -3928,7 +3928,7 @@
         "Direct",
         "Proxy",
         "Manual",
-        "Auto (ex CN&HK)",
+        "Auto (ex CN,HK)",
         "🇭🇰 Hong Kong",
         "🇯🇵 Japan",
         "🇺🇸 United States",
@@ -3968,7 +3968,7 @@
       "outbounds": [
         "Proxy",
         "Manual",
-        "Auto (ex CN&HK)",
+        "Auto (ex CN,HK)",
         "🇭🇰 Hong Kong",
         "🇯🇵 Japan",
         "🇺🇸 United States",
@@ -4009,7 +4009,7 @@
       "outbounds": [
         "Proxy",
         "Manual",
-        "Auto (ex CN&HK)",
+        "Auto (ex CN,HK)",
         "🇭🇰 Hong Kong",
         "🇯🇵 Japan",
         "🇺🇸 United States",
@@ -4051,7 +4051,7 @@
         "🇯🇵 Japan",
         "Proxy",
         "Manual",
-        "Auto (ex CN&HK)",
+        "Auto (ex CN,HK)",
         "🇭🇰 Hong Kong",
         "🇺🇸 United States",
         "🇸🇬 Singapore",
@@ -4091,7 +4091,7 @@
         "🇺🇸 United States",
         "Proxy",
         "Manual",
-        "Auto (ex CN&HK)",
+        "Auto (ex CN,HK)",
         "🇭🇰 Hong Kong",
         "🇯🇵 Japan",
         "🇸🇬 Singapore",
@@ -4131,7 +4131,7 @@
         "🇭🇰 Hong Kong",
         "Proxy",
         "Manual",
-        "Auto (ex CN&HK)",
+        "Auto (ex CN,HK)",
         "🇯🇵 Japan",
         "🇺🇸 United States",
         "🇸🇬 Singapore",
@@ -4171,7 +4171,7 @@
         "🇺🇸 United States",
         "Proxy",
         "Manual",
-        "Auto (ex CN&HK)",
+        "Auto (ex CN,HK)",
         "🇭🇰 Hong Kong",
         "🇯🇵 Japan",
         "🇸🇬 Singapore",

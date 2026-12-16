@@ -427,7 +427,7 @@ async function run() {
       const taiwanConflictName = proxies['🇹🇼 Taiwan'].all.find((name) => name.includes('台湾 矛盾 1x'));
       assert.ok(taiwanConflictName, 'Taiwan name with contradictory mainland flag was not classified');
       assert.ok(
-        proxies['Auto (ex CN&HK)'].all.includes(taiwanConflictName),
+        proxies['Auto (ex CN,HK)'].all.includes(taiwanConflictName),
         'Taiwan node was excluded by its contradictory flag',
       );
       assert.equal(proxies['Apple Services'].now, '🇺🇸 United States');

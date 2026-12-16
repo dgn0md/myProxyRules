@@ -1,10 +1,10 @@
 # myProxyRules Mihomo 全量静态配置
 # 来源：最初基于 AIsouler/MyClash（commit 4861619be366c7bacabfed6d581bb8c450de1ca1），现由本项目独立维护。
 # 许可：MIT License；Copyright (c) 2026 dgn0md、AIsouler。
-# 最新 Raw SHA-256：b9f045348bc6ed41968e8d083f35cc0db46d5931b39b4d2815f48eda1cef4f7f
+# 最新 Raw SHA-256：791801cee13fffe465246cf2707c56e44fde869afe7038d9dc9e4002a408e27e
 # Raw 配置：https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Config/mihomoConfig.yaml
 # CDN 配置：https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Config/mihomoConfig.cdn.yaml
-# 缓存 CDN SHA-256：e5a4e0b2964532cc868f9f100bceda965582ff2fdd8874a29e907261805bfbc5
+# 缓存 CDN SHA-256：df80007ad03cc5e9810f122498f0066a00bf44121410c14029583101fa3d8ff1
 # 仅适用于 Mihomo。关闭客户端 DNS 覆写。第一次使用请填 proxy-providers.Subscription.url。
 # 此 YAML 的开关由生成器读取，Mihomo 不执行 x-myProxyRules。修改开关并推送后由 GitHub Actions 重新生成。
 # 机场非节点设置不会继承；需处理实际节点与节点 hosts 映射时使用 --subscription .local/subscription.yaml。
@@ -14,7 +14,7 @@
 x-myProxyRules:
   options:
     Manual: true # 生成 Manual，候选含全部保留节点
-    Auto (ex CN&HK): true # 生成排除大陆与香港节点的测速组，并作为 Proxy 和默认 DoH 的首选出口
+    Auto (ex CN,HK): true # 生成排除大陆与香港节点的测速组，并作为 Proxy 和默认 DoH 的首选出口
     Google FCM: true # Firebase Cloud Messaging，连接默认走 Proxy，指定集合使用国内 DoH
     YouTube: true # YouTube 专用集合先于通用 Google 集合
     Google: true # Google 服务与 STUN，优先使用美国地区组
@@ -90,8 +90,8 @@ dns:
     - https://doh.pub/dns-query#DIRECT
   proxy-server-nameserver-policy: {}
   nameserver:
-    - https://cloudflare-dns.com/dns-query#Auto (ex CN%26HK)
-    - https://dns.google/dns-query#Auto (ex CN%26HK)
+    - https://cloudflare-dns.com/dns-query#Auto (ex CN,HK)
+    - https://dns.google/dns-query#Auto (ex CN,HK)
   nameserver-policy:
     use-application-dns.net: rcode://name_error
     rule-set:private: rcode://success
@@ -204,7 +204,7 @@ allow-lan: false
 ipv6: true
 mode: rule
 log-level: warning
-bind-address: 127.0.0.1
+bind-address: "*"
 unified-delay: true
 tcp-concurrent: true
 disable-keep-alive: true
@@ -261,7 +261,7 @@ proxy-groups:
       - 🇺🇸 United States
       - Proxy
       - Manual
-      - Auto (ex CN&HK)
+      - Auto (ex CN,HK)
       - Siri AI
       - Apple Services
       - Apple Bulk
@@ -359,7 +359,7 @@ proxy-groups:
     type: select
     name: Proxy
     proxies:
-      - Auto (ex CN&HK)
+      - Auto (ex CN,HK)
       - 🇭🇰 Hong Kong
       - 🇯🇵 Japan
       - 🇺🇸 United States
@@ -414,7 +414,7 @@ proxy-groups:
     exclude-type: DIRECT|REJECT|REMATCH|DNS
     icon: https://fastly.jsdelivr.net/gh/dgn0md/myProxyRules@main/Icons/svg/common/Auto.svg
     hidden: true
-    name: Auto (ex CN&HK)
+    name: Auto (ex CN,HK)
     exclude-filter: (?i)(🇭🇰|香港|\b(H​*K|H​*K​*G)\b|hong\s*kong|🇨🇳|大陆|内地|\b(C​*N|C​*H​*N|P​*R​*C)\b|\bChina\b|\bMainland\b|(官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z]+(\/\S*)?))
     include-all-providers: true
   - timeout: 5000
@@ -460,7 +460,7 @@ proxy-groups:
       - 🇺🇸 United States
       - Proxy
       - Manual
-      - Auto (ex CN&HK)
+      - Auto (ex CN,HK)
       - 🇭🇰 Hong Kong
       - 🇯🇵 Japan
       - 🇸🇬 Singapore
@@ -502,7 +502,7 @@ proxy-groups:
       - Direct
       - Proxy
       - Manual
-      - Auto (ex CN&HK)
+      - Auto (ex CN,HK)
       - 🇭🇰 Hong Kong
       - 🇯🇵 Japan
       - 🇺🇸 United States
@@ -543,7 +543,7 @@ proxy-groups:
     proxies:
       - Proxy
       - Manual
-      - Auto (ex CN&HK)
+      - Auto (ex CN,HK)
       - 🇭🇰 Hong Kong
       - 🇯🇵 Japan
       - 🇺🇸 United States
@@ -585,7 +585,7 @@ proxy-groups:
     proxies:
       - Proxy
       - Manual
-      - Auto (ex CN&HK)
+      - Auto (ex CN,HK)
       - 🇭🇰 Hong Kong
       - 🇯🇵 Japan
       - 🇺🇸 United States
@@ -690,7 +690,7 @@ proxy-groups:
     proxies:
       - Proxy
       - Manual
-      - Auto (ex CN&HK)
+      - Auto (ex CN,HK)
       - 🇭🇰 Hong Kong
       - 🇯🇵 Japan
       - 🇺🇸 United States
@@ -731,7 +731,7 @@ proxy-groups:
     proxies:
       - Proxy
       - Manual
-      - Auto (ex CN&HK)
+      - Auto (ex CN,HK)
       - 🇭🇰 Hong Kong
       - 🇯🇵 Japan
       - 🇺🇸 United States
@@ -774,7 +774,7 @@ proxy-groups:
       - Direct
       - Proxy
       - Manual
-      - Auto (ex CN&HK)
+      - Auto (ex CN,HK)
       - 🇭🇰 Hong Kong
       - 🇯🇵 Japan
       - 🇺🇸 United States
@@ -815,7 +815,7 @@ proxy-groups:
     proxies:
       - Proxy
       - Manual
-      - Auto (ex CN&HK)
+      - Auto (ex CN,HK)
       - 🇭🇰 Hong Kong
       - 🇯🇵 Japan
       - 🇺🇸 United States
@@ -856,7 +856,7 @@ proxy-groups:
     proxies:
       - Proxy
       - Manual
-      - Auto (ex CN&HK)
+      - Auto (ex CN,HK)
       - 🇭🇰 Hong Kong
       - 🇯🇵 Japan
       - 🇺🇸 United States
@@ -899,7 +899,7 @@ proxy-groups:
       - Direct
       - Proxy
       - Manual
-      - Auto (ex CN&HK)
+      - Auto (ex CN,HK)
       - 🇭🇰 Hong Kong
       - 🇯🇵 Japan
       - 🇺🇸 United States
@@ -972,7 +972,7 @@ proxy-groups:
     proxies:
       - Proxy
       - Manual
-      - Auto (ex CN&HK)
+      - Auto (ex CN,HK)
       - 🇭🇰 Hong Kong
       - 🇯🇵 Japan
       - 🇺🇸 United States
@@ -1045,7 +1045,7 @@ proxy-groups:
     proxies:
       - Proxy
       - Manual
-      - Auto (ex CN&HK)
+      - Auto (ex CN,HK)
       - 🇭🇰 Hong Kong
       - 🇯🇵 Japan
       - 🇺🇸 United States
@@ -1086,7 +1086,7 @@ proxy-groups:
     proxies:
       - Proxy
       - Manual
-      - Auto (ex CN&HK)
+      - Auto (ex CN,HK)
       - 🇭🇰 Hong Kong
       - 🇯🇵 Japan
       - 🇺🇸 United States
@@ -1127,7 +1127,7 @@ proxy-groups:
     proxies:
       - Proxy
       - Manual
-      - Auto (ex CN&HK)
+      - Auto (ex CN,HK)
       - 🇭🇰 Hong Kong
       - 🇯🇵 Japan
       - 🇺🇸 United States
@@ -1169,7 +1169,7 @@ proxy-groups:
     proxies:
       - Proxy
       - Manual
-      - Auto (ex CN&HK)
+      - Auto (ex CN,HK)
       - 🇭🇰 Hong Kong
       - 🇯🇵 Japan
       - 🇺🇸 United States
@@ -1212,7 +1212,7 @@ proxy-groups:
       - Direct
       - Proxy
       - Manual
-      - Auto (ex CN&HK)
+      - Auto (ex CN,HK)
       - 🇭🇰 Hong Kong
       - 🇯🇵 Japan
       - 🇺🇸 United States
@@ -1253,7 +1253,7 @@ proxy-groups:
     proxies:
       - Proxy
       - Manual
-      - Auto (ex CN&HK)
+      - Auto (ex CN,HK)
       - 🇭🇰 Hong Kong
       - 🇯🇵 Japan
       - 🇺🇸 United States
@@ -1295,7 +1295,7 @@ proxy-groups:
     proxies:
       - Proxy
       - Manual
-      - Auto (ex CN&HK)
+      - Auto (ex CN,HK)
       - 🇭🇰 Hong Kong
       - 🇯🇵 Japan
       - 🇺🇸 United States
@@ -1338,7 +1338,7 @@ proxy-groups:
       - 🇯🇵 Japan
       - Proxy
       - Manual
-      - Auto (ex CN&HK)
+      - Auto (ex CN,HK)
       - 🇭🇰 Hong Kong
       - 🇺🇸 United States
       - 🇸🇬 Singapore
@@ -1379,7 +1379,7 @@ proxy-groups:
       - 🇺🇸 United States
       - Proxy
       - Manual
-      - Auto (ex CN&HK)
+      - Auto (ex CN,HK)
       - 🇭🇰 Hong Kong
       - 🇯🇵 Japan
       - 🇸🇬 Singapore
@@ -1420,7 +1420,7 @@ proxy-groups:
       - 🇭🇰 Hong Kong
       - Proxy
       - Manual
-      - Auto (ex CN&HK)
+      - Auto (ex CN,HK)
       - 🇯🇵 Japan
       - 🇺🇸 United States
       - 🇸🇬 Singapore
@@ -1461,7 +1461,7 @@ proxy-groups:
       - 🇺🇸 United States
       - Proxy
       - Manual
-      - Auto (ex CN&HK)
+      - Auto (ex CN,HK)
       - 🇭🇰 Hong Kong
       - 🇯🇵 Japan
       - 🇸🇬 Singapore

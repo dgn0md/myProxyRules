@@ -20,7 +20,7 @@ const siriDnsResolvers = [
   `https://dns.google/dns-query#${siriAiGroup}`,
 ];
 const dnsRouteFor = (resolver) => resolver.split('#')[1]?.split('&')[0];
-const autoGroup = 'Auto (ex CN&HK)';
+const autoGroup = 'Auto (ex CN,HK)';
 const proxy = (name) => ({ name, type: 'ss', server: '192.0.2.1', port: 443, cipher: 'aes-128-gcm', password: 'test' });
 const clean = () => ({
   proxies: [proxy('美国 测试')],
@@ -129,6 +129,11 @@ function encryptedDns(config) {
     assert.match(value, /^(https|tls|quic|rcode):\/\//);
     assert.doesNotMatch(value, /skip-cert-verify=true|^system|^dhcp/);
     assert.doesNotMatch(value, /^https:\/\/cloudflare-dns\.com\/dns-query#.*&h3=true(?:&|$)/i);
+    const fragment = value.split('#')[1];
+    if (fragment) {
+      const group = decodeURIComponent(fragment.split('&')[0]);
+      assert.doesNotMatch(group, /[&=#]/, `DNS 出口组名必须 URL 安全：${value}`);
+    }
   }
   assert.deepEqual(dns['default-nameserver'], [
     'https://223.5.5.5/dns-query#DIRECT&name-cert-verify=dns.alidns.com',
@@ -136,7 +141,7 @@ function encryptedDns(config) {
   ]);
   const expectedDefaultNameserverGroup =
     config['proxy-groups'].some((g) => g.name === 'Final') && config['proxy-groups'].some((g) => g.name === autoGroup)
-      ? 'Auto (ex CN%26HK)'
+      ? 'Auto (ex CN,HK)'
       : 'Proxy';
   assert.deepEqual(dns.nameserver, [
     `https://cloudflare-dns.com/dns-query#${expectedDefaultNameserverGroup}`,
@@ -387,13 +392,8 @@ test('mainland/Hong Kong auto-select group excludes those labels and keeps Taiwa
 
   const disabled = build({ settings: { options: { [autoGroup]: false } } }).config;
   assert.ok(!disabled['proxy-groups'].some((entry) => entry.name === autoGroup));
-  const migrated = build({ settings: { options: { 自动选择: false } } });
-  assert.ok(!migrated.config['proxy-groups'].some((entry) => entry.name === autoGroup));
-  assert.equal(YAML.parse(migrated.text)['x-myProxyRules'].options[autoGroup], false);
-  const explicitNewOptionWins = build({
-    settings: { options: { 自动选择: false, [autoGroup]: true } },
-  }).config;
-  assert.ok(explicitNewOptionWins['proxy-groups'].some((entry) => entry.name === autoGroup));
+  const explicitNewOption = build({ settings: { options: { [autoGroup]: true } } }).config;
+  assert.ok(explicitNewOption['proxy-groups'].some((entry) => entry.name === autoGroup));
 });
 
 test('GLOBAL and default proxy prefer the requested available groups', () => {
@@ -1373,8 +1373,8 @@ test('proxy node hostname bootstrap uses mainland encrypted DNS before proxies a
     'https://doh.pub/dns-query#DIRECT',
   ]);
   assert.deepEqual(dns.nameserver, [
-    'https://cloudflare-dns.com/dns-query#Auto (ex CN%26HK)',
-    'https://dns.google/dns-query#Auto (ex CN%26HK)',
+    'https://cloudflare-dns.com/dns-query#Auto (ex CN,HK)',
+    'https://dns.google/dns-query#Auto (ex CN,HK)',
   ]);
 });
 test('strict script output discards unsafe airport DNS settings instead of blocking import', () => {
@@ -1401,8 +1401,8 @@ test('strict script output discards unsafe airport DNS settings instead of block
     const config = build({ subscription }).config;
     encryptedDns(config);
     assert.deepEqual(config.dns.nameserver, [
-      'https://cloudflare-dns.com/dns-query#Auto (ex CN%26HK)',
-      'https://dns.google/dns-query#Auto (ex CN%26HK)',
+      'https://cloudflare-dns.com/dns-query#Auto (ex CN,HK)',
+      'https://dns.google/dns-query#Auto (ex CN,HK)',
     ]);
     assert.deepEqual(config.dns['proxy-server-nameserver'], [
       'https://dns.alidns.com/dns-query#DIRECT',
@@ -1481,6 +1481,24 @@ test('Apple/CDN/PCDN/IPv6/TUN/LAN switches change their advertised behavior', ()
   assert.ok(config.rules.some((r) => r.startsWith('DST-PORT,53,')));
   assert.ok(config.rules.includes('DST-PORT,853,REJECT'));
 });
+test('bind-address stays wildcard so client allow-lan controls LAN exposure', () => {
+  const config = build({ settings: { options: { 'Allow LAN': false } } }).config;
+  assert.equal(config['allow-lan'], false);
+  assert.equal(config['bind-address'], '*');
+});
+test('VMess nodes missing cipher get auto during node cleanup', () => {
+  const config = build({
+    subscription: {
+      proxies: [{ name: '美国 测试', type: 'vmess', server: '192.0.2.1', port: 443, uuid: 'x', alterId: 0 }],
+    },
+    settings: {
+      customProxies: [{ name: '日本 自建', type: 'vmess', server: '192.0.2.2', port: 443, uuid: 'y', alterId: 0 }],
+    },
+  }).config;
+  const byServer = (server) => config.proxies.find((proxy) => proxy.type === 'vmess' && proxy.server === server);
+  assert.equal(byServer('192.0.2.1')?.cipher, 'auto');
+  assert.equal(byServer('192.0.2.2')?.cipher, 'auto');
+});
 test('invalid true/false values and unknown options are rejected', () => {
   for (const value of ['ture', 'false', 1, null])
     assert.throws(() => build({ settings: { options: { [siriAiOption]: value } } }), /true.*false/);
@@ -1550,7 +1568,7 @@ test('combined group switches and custom chain stay acyclic', () => {
     options: {
       'Chain Proxy': true,
       Manual: false,
-      'Auto (ex CN&HK)': false,
+      'Auto (ex CN,HK)': false,
       负载均衡: false,
       'Region Auto Groups': false,
       'Rate Node Groups': false,
@@ -1857,9 +1875,6 @@ test('legacy Apple group switches migrate to consolidated names and removed swit
 test('renamed option keys migrate to their English names and explicit English names win', () => {
   const aliases = {
     手动选择: 'Manual',
-    排除大陆香港自动选: 'Auto (ex CN&HK)',
-    自动选择: 'Auto (ex CN&HK)',
-    '自动选择ex(大陆&香港)': 'Auto (ex CN&HK)',
     海外游戏: 'Game Services',
     Steam: 'Game Services',
     Apple智能分流: 'Apple Intelligence',
@@ -1924,6 +1939,12 @@ test('renamed option keys migrate to their English names and explicit English na
     });
     const explicitOptions = YAML.parse(explicit.text)['x-myProxyRules'].options;
     assert.equal(explicitOptions[newName], defaults[newName], `${newName} should take precedence`);
+  }
+});
+
+test('old Auto switch names are rejected without migration', () => {
+  for (const oldName of ['Auto (ex CN&HK)', '排除大陆香港自动选', '自动选择', '自动选择ex(大陆&香港)']) {
+    assert.throws(() => build({ settings: { options: { [oldName]: true } } }), /未知配置项/, `${oldName} 不应再被接受`);
   }
 });
 

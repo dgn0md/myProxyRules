@@ -44,7 +44,7 @@
 
 ### DNS 解析分工
 
-① 显式直连域名/后缀、各大流量直连组（`Apple Bulk`、`Microsoft Bulk`、`Games Bulk`、`PikPak Bulk`，当各自首项为 `Direct` 时）、`dns_domestic_cdn`、`geolocation-cn`、`domestic_cn`（`cn AND NOT category-cn-expat AND NOT geolocation-!cn`）、`Microsoft`/`Google FCM` 本地解析 → **阿里/腾讯 DoH**；② 代理服务组目标（含非下载/上传传输类 Apple 域名集）→ **跟随对应服务组出口**；③ 普通默认查询 → **Cloudflare DoH + Google DoH（HTTPS/TCP）**，经 `#Auto (ex CN%26HK)`（关闭该组时 `#Proxy`）；④ 节点域名引导 → **阿里/腾讯 DoH `#DIRECT`**；⑤ `default-nameserver` → **阿里/腾讯 IP DoH**（仅用于启动解析加密 DNS 端点）；⑥ 仅因 IP 兜底直连的查询不切换国内 DNS，不配置 `direct-nameserver`。
+① 显式直连域名/后缀、各大流量直连组（`Apple Bulk`、`Microsoft Bulk`、`Games Bulk`、`PikPak Bulk`，当各自首项为 `Direct` 时）、`dns_domestic_cdn`、`geolocation-cn`、`domestic_cn`（`cn AND NOT category-cn-expat AND NOT geolocation-!cn`）、`Microsoft`/`Google FCM` 本地解析 → **阿里/腾讯 DoH**；② 代理服务组目标（含非下载/上传传输类 Apple 域名集）→ **跟随对应服务组出口**；③ 普通默认查询 → **Cloudflare DoH + Google DoH（HTTPS/TCP）**，经 `#Auto (ex CN,HK)`（关闭该组时 `#Proxy`）；④ 节点域名引导 → **阿里/腾讯 DoH `#DIRECT`**；⑤ `default-nameserver` → **阿里/腾讯 IP DoH**（仅用于启动解析加密 DNS 端点）；⑥ 仅因 IP 兜底直连的查询不切换国内 DNS，不配置 `direct-nameserver`。
 
 ### 防泄漏与内核栈
 

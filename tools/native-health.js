@@ -131,7 +131,7 @@ async function verifyHealth({ binary, temp }) {
         name: 'exclude-hk',
         type: 'select',
         use: ['names'],
-        'exclude-filter': findFilter('Auto (ex CN&HK)', 'exclude-filter'),
+        'exclude-filter': findFilter('Auto (ex CN,HK)', 'exclude-filter'),
       },
     ],
     rules: ['MATCH,automatic'],

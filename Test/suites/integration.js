@@ -159,8 +159,8 @@ function runIntegrationTests(h, api, fx, loadScript, scriptFile) {
     h.assertEqual(out.dns.enable, true);
     h.assertEqual(out.dns['enhanced-mode'], 'fake-ip');
     h.assertDeep(out.dns.nameserver, [
-      'https://cloudflare-dns.com/dns-query#Auto (ex CN%26HK)',
-      'https://dns.google/dns-query#Auto (ex CN%26HK)',
+      'https://cloudflare-dns.com/dns-query#Auto (ex CN,HK)',
+      'https://dns.google/dns-query#Auto (ex CN,HK)',
     ]);
     h.assertDeep(out.dns['proxy-server-nameserver'], [
       'https://dns.alidns.com/dns-query#DIRECT',
@@ -185,8 +185,8 @@ function runIntegrationTests(h, api, fx, loadScript, scriptFile) {
       cfg.dns['proxy-server-nameserver-policy'] = { 'hk1.example.com': resolver };
       const out = api.main(cfg);
       h.assertDeep(out.dns.nameserver, [
-        'https://cloudflare-dns.com/dns-query#Auto (ex CN%26HK)',
-        'https://dns.google/dns-query#Auto (ex CN%26HK)',
+        'https://cloudflare-dns.com/dns-query#Auto (ex CN,HK)',
+        'https://dns.google/dns-query#Auto (ex CN,HK)',
       ]);
       h.assertDeep(out.dns['proxy-server-nameserver'], [
         'https://dns.alidns.com/dns-query#DIRECT',
@@ -639,26 +639,26 @@ function runIntegrationTests(h, api, fx, loadScript, scriptFile) {
         h.assert(proxyAuto.proxies.includes(name), `Proxy-Auto 应包含节点 ${name}`);
       }
 
-      // Auto (ex CN&HK) 在链式代理启用时排除自定义节点，避免回环
-      const autoEx = groupByName(out['proxy-groups'], 'Auto (ex CN&HK)');
-      h.assert(autoEx, 'Auto (ex CN&HK) 组应存在');
+      // Auto (ex CN,HK) 在链式代理启用时排除自定义节点，避免回环
+      const autoEx = groupByName(out['proxy-groups'], 'Auto (ex CN,HK)');
+      h.assert(autoEx, 'Auto (ex CN,HK) 组应存在');
       for (const customName of customNodeNames) {
-        h.assert(!autoEx.proxies.includes(customName), `Auto (ex CN&HK) 不应包含自定义节点 ${customName}`);
+        h.assert(!autoEx.proxies.includes(customName), `Auto (ex CN,HK) 不应包含自定义节点 ${customName}`);
       }
 
-      // Chain Relay 组存在且为 select，仅包含 Proxy-Auto 与 Auto (ex CN&HK)
+      // Chain Relay 组存在且为 select，仅包含 Proxy-Auto 与 Auto (ex CN,HK)
       const chain = groupByName(out['proxy-groups'], 'Chain Relay');
       h.assert(chain, '应生成 Chain Relay 组');
       h.assertEqual(chain.type, 'select');
-      h.assertEqual(JSON.stringify(chain.proxies.slice(0, 2)), JSON.stringify(['Proxy-Auto', 'Auto (ex CN&HK)']));
+      h.assertEqual(JSON.stringify(chain.proxies.slice(0, 2)), JSON.stringify(['Proxy-Auto', 'Auto (ex CN,HK)']));
       h.assert(chain.proxies.length > 2, 'Chain Relay 应包含地区组');
 
-      // Chain Relay 与 Chain Exit 紧邻排列在基础组（Auto (ex CN&HK)）之后
+      // Chain Relay 与 Chain Exit 紧邻排列在基础组（Auto (ex CN,HK)）之后
       const groupOrder = out['proxy-groups'].map((g) => g.name);
-      const autoIdx = groupOrder.indexOf('Auto (ex CN&HK)');
+      const autoIdx = groupOrder.indexOf('Auto (ex CN,HK)');
       const relayIdx = groupOrder.indexOf('Chain Relay');
       const exitIdx = groupOrder.indexOf('Chain Exit');
-      h.assert(autoIdx !== -1 && relayIdx === autoIdx + 1, 'Chain Relay 应紧邻排在 Auto (ex CN&HK) 之后');
+      h.assert(autoIdx !== -1 && relayIdx === autoIdx + 1, 'Chain Relay 应紧邻排在 Auto (ex CN,HK) 之后');
       h.assert(exitIdx === relayIdx + 1, 'Chain Exit 应紧邻排在 Chain Relay 之后');
 
       // Chain Relay 仅嵌套进 GLOBAL，不嵌套进其他任何策略组

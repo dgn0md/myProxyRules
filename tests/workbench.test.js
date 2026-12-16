@@ -70,7 +70,7 @@ test('multiple subscriptions retain names, scoped hosts and detours without sour
     const exit = nodes.find((node) => node.tag.includes('JP Exit') && node.tag.endsWith(label));
     assert.equal(relay.server, ip);
     assert.equal(exit.detour, relay.tag);
-    assert.ok(result.config.outbounds.find((group) => group.tag === 'Auto (ex CN&HK)').outbounds.includes(relay.tag));
+    assert.ok(result.config.outbounds.find((group) => group.tag === 'Auto (ex CN,HK)').outbounds.includes(relay.tag));
     assert.equal(relay.__classificationName, undefined);
   }
   assert.ok(!JSON.stringify(result.config).includes('MATCH,DIRECT'));

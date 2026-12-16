@@ -73,7 +73,7 @@
 
 | 分类 | 策略组 | 默认选择 | 说明 |
 | --- | --- | --- | --- |
-| **核心出口** | `Proxy` | `Auto (ex CN&HK)` | 自动测速排除大陆与香港节点，保留台湾节点 |
+| **核心出口** | `Proxy` | `Auto (ex CN,HK)` | 自动测速排除大陆与香港节点，保留台湾节点 |
 | **大流量直连** | `Apple Bulk`、`Microsoft Bulk`、`Games Bulk`、`PikPak Bulk` | `Direct` | 仅覆盖限定的纯数据面下载/上传域及已确认的 MCC IP |
 | **Apple 服务** | `Siri AI` / `Apple Services` | 优先 `🇺🇸 United States` | `Siri AI` 无合格地区候选时为 `REJECT`；`Apple Services` 可选 `Direct` |
 | **受限服务组** | `Google`、`AI`、`TikTok`、`Meta` | 优先 `🇺🇸 United States` | 仅使用合格地区候选；无候选时拒绝流量 |
@@ -88,11 +88,12 @@
 | 显式直连、国内集合、默认首项为 `Direct` 的大流量组 | 阿里/腾讯 DoH |
 | `Microsoft` / `Google FCM` 指定集合 | 阿里/腾讯 DoH（代理连接由远端在 Fake-IP 下继续解析） |
 | 代理服务组目标 / 非传输类 Apple 域名 | 跟随对应服务组 DoH 出口（非传输类 Apple 统一经 Siri 出口，无候选返回 `name_error`） |
-| 普通默认查询 | Cloudflare / Google HTTPS DoH（经 `Auto (ex CN&HK)`，关闭时经 `Proxy`） |
+| 普通默认查询 | Cloudflare / Google HTTPS DoH（经 `Auto (ex CN,HK)`，关闭时经 `Proxy`） |
 
 ### 使用边界与注意事项
 
 - **国区 Apple 场景**：本仓库不再维护规则级国区 Apple 业务直连；使用国区 Apple ID 或云上贵州时，请直接在客户端切换为**直连模式**。
+- **旧开关名**：`Auto (ex CN&HK)` 组名与开关名不再兼容，请统一使用 `Auto (ex CN,HK)`。
 - **动态切换与静态策略**：四个大流量组的 DNS policy 与 `Block Proxy QUIC` 豁免均在**配置生成时**依据组首项确定，客户端运行期切换组内选择不会动态重写 DNS policy。
 - **地区与安全声明**：地区分组仅根据节点名称关键字识别，不代表真实落地位置；路由规则不能保证账号资格或服务可用性，DoH / Fake-IP / `no-resolve` 亦不能单独证明在所有设备与系统环境下“零泄漏”。
 

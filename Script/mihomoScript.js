@@ -4,7 +4,7 @@
  * 来源：最初基于 AIsouler/MyClash（commit 4861619be366c7bacabfed6d581bb8c450de1ca1），现由本项目独立维护。
  * 许可：MIT License；Copyright (c) 2026 dgn0md、AIsouler。
  *
- * 最新 Raw SHA-256：b5d3894cefdb7722008d6a54a9976cffa3126d60539ec266373c622eadbaa623
+ * 最新 Raw SHA-256：2ce4bc2aa89d0d03f60a8d9e40747c40ed94f75ea8f4b5ea396e4c2bba499639
  * Raw 脚本：https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Script/mihomoScript.js
  * CDN 脚本：https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Script/mihomoScript.cdn.js
  */
@@ -19,7 +19,7 @@ const appleBulkGroup = 'Apple Bulk';
 const microsoftBulkGroup = 'Microsoft Bulk';
 const gamesBulkGroup = 'Games Bulk';
 const pikpakBulkGroup = 'PikPak Bulk';
-const autoGroup = 'Auto (ex CN&HK)';
+const autoGroup = 'Auto (ex CN,HK)';
 const proxyAutoGroup = 'Proxy-Auto';
 const usGroup = '🇺🇸 United States';
 const warpGroup = 'Cloudflare WARP';
@@ -36,7 +36,7 @@ const warpStrictGroups = new Set(['AI', 'Google', 'Meta']);
 const ruleOptionsEnable = {
   // 基础策略组
   Manual: true, // 生成 Manual，候选含全部保留节点
-  'Auto (ex CN&HK)': true, // 生成排除大陆与香港节点的测速组，并作为 Proxy 和默认 DoH 的首选出口
+  'Auto (ex CN,HK)': true, // 生成排除大陆与香港节点的测速组，并作为 Proxy 和默认 DoH 的首选出口
 
   // 服务路由与对应的策略组
   'Google FCM': true, // Firebase Cloud Messaging，连接默认走 Proxy，指定集合使用国内 DoH
@@ -921,6 +921,13 @@ function normalizeNode(proxy, cache = new Map(), matchName) {
   return normalizedName === originalName ? proxy : { ...proxy, name: normalizedName };
 }
 
+/** VMess 的 cipher 在 Mihomo 和 Concord 中均为必填；不规范订阅省略时按通用默认值 auto 补齐。 */
+function ensureVmessCipher(proxy) {
+  if (proxy?.type?.toLowerCase() !== 'vmess') return proxy;
+  if (typeof proxy.cipher === 'string' && proxy.cipher.trim()) return proxy;
+  return { ...proxy, cipher: 'auto' };
+}
+
 /**
  * 用标准化后的节点名保留中继引用，已过滤或不存在的中继由节点直接连接。
  */
@@ -993,7 +1000,7 @@ function prepareNodes(subscription, classificationCache = new Map()) {
     const sanitizedRaw = Object.hasOwn(rawProxy, '__classificationName')
       ? (({ __classificationName, ...rest }) => rest)(rawProxy)
       : rawProxy;
-    const normalized = normalizeNode(sanitizedRaw, classificationCache, matchableName);
+    const normalized = normalizeNode(ensureVmessCipher(sanitizedRaw), classificationCache, matchableName);
     let name = canonicalNames.get(normalized.name);
     if (name === undefined) {
       name = normalized.name;
@@ -1138,7 +1145,7 @@ function buildCustomGroup(filteredProxies, nodes = customNodes, classificationCa
   const customProxies = [];
 
   for (const proxy of nodes) {
-    const normalized = normalizeNode(proxy, classificationCache);
+    const normalized = normalizeNode(ensureVmessCipher(proxy), classificationCache);
     let name = normalized.name;
     if (usedNames.has(name)) {
       const flag = name.match(flagRegex)?.[0];
@@ -1701,8 +1708,10 @@ const bootstrapDns = [
   'https://1.12.12.12/dns-query#DIRECT&name-cert-verify=doh.pub',
 ];
 function dnsForGroup(groupName) {
-  const encodedGroupName = groupName.replace(/&/g, '%26');
-  return foreignDns.map((dns) => dns.replace('#Proxy', `#${encodedGroupName}`));
+  if (/[&=#]/.test(groupName)) {
+    throw new Error(`DNS 出口组名不能包含 &、= 或 #：${groupName}`);
+  }
+  return foreignDns.map((dns) => dns.replace('#Proxy', `#${groupName}`));
 }
 
 /**
@@ -2028,7 +2037,6 @@ function main(subscription) {
 /** 将开关同步到监听、IPv6、TUN、嗅探和 PCDN hosts。 */
 function applyOptions(config, options) {
   config['allow-lan'] = options['Allow LAN'];
-  config['bind-address'] = options['Allow LAN'] ? '*' : '127.0.0.1';
   config.ipv6 = options.IPv6;
   config.dns.ipv6 = options.IPv6;
   config.tun.enable = options.TUN;
@@ -2355,6 +2363,8 @@ function validateDns(config, options) {
           } catch {
             throw new Error(`严格DNS校验：脚本生成的 ${field} 含不受支持或明文 DNS；严格模式不会降级。`);
           }
+          if (/[&=#]/.test(outbound))
+            throw new Error(`严格DNS校验：脚本生成的 ${field} 的 DNS 出口组名不能包含 &、= 或 #`);
         }
         if (
           parts.length > 2 ||

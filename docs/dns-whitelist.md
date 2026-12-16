@@ -16,7 +16,7 @@ Mihomo 的路由规则决定连接走向，`nameserver-policy` 决定匹配域�
 | 其他代理服务组                                 | Cloudflare / Google HTTPS DoH，经对应策略组。                                                                                                                                                         |
 | Cloudflare WARP 内层 DNS                       | Mihomo 启用 `remote-dns-resolve: true` 配合加密 DoH (`1.1.1.1`)；sing-box 若端点 `peer` 为 IP 字面量则使用无 `detour` 的 `dns_warp_<id>` 加密 HTTPS DoH，若为域名则通过 `dns_cn` 解析并校验无依赖环。 |
 | 非下载、上传传输类 Apple 域名                  | 经 Siri 组；没有合格候选时返回 `name_error`。                                                                                                                                                         |
-| 其他查询                                       | Cloudflare / Google HTTPS DoH，经 `Auto (ex CN&HK)`；该组关闭时经 `Proxy`。                                                                                                                           |
+| 其他查询                                       | Cloudflare / Google HTTPS DoH，经 `Auto (ex CN,HK)`；该组关闭时经 `Proxy`。                                                                                                                           |
 | 私网 / 拦截集合                                | 私网返回 `rcode://success`；广告、HTTPDNS 和浏览器 DoH 探测域按配置返回 `name_error`。                                                                                                                |
 
 sing-box 按服务路由的先后次序处理重叠集合。例如 Microsoft Bulk 在 Microsoft 国内集合之前选择解析方式，Apple 精确产品域在广告集合之前选择解析方式。受限组缺少合格节点时，匹配该组的地址查询返回 NXDOMAIN。
