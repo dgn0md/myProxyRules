@@ -22,7 +22,8 @@ const EXPORT_SUFFIX = `
   excludedServiceRegionNames, invisibleCharsRegex, flagRegex, rewriteSubscriptionServers,
   warpProfiles, groupDefaults, warpGroup, warpStrictGroups, normalizeWarpProfiles,
   validateGroupDefaults, warpDefaultServer, warpDefaultPort, warpDefaultPublicKey, warpDefaultMtu,
-  buildQuicBlockCondition
+  buildQuicBlockCondition, automationGroup, automationInboundName, automationConfig, validateAutomationPort,
+  automationSpec, automationProcessNames, automationProcessPathRegex
 };`;
 let compiled = null;
 
@@ -81,6 +82,9 @@ function applySettings(api, settings) {
       throw new Error('groupDefaults 必须为对象');
     }
     Object.assign(api.groupDefaults, settings.groupDefaults);
+  }
+  if (settings.automationPort !== undefined && settings.automationPort !== null && settings.automationPort !== '') {
+    api.automationConfig.port = api.validateAutomationPort(settings.automationPort, null);
   }
 }
 function buildProviderConfig(api, settings) {
@@ -194,6 +198,7 @@ function renderYaml(config, api) {
     customProxies: JSON.parse(JSON.stringify(api.customNodes)),
     warpProfiles: JSON.parse(JSON.stringify(api.warpProfiles)),
     groupDefaults: JSON.parse(JSON.stringify(api.groupDefaults)),
+    automationPort: api.automationConfig.port,
   };
   const doc = new YAML.Document({ 'x-myProxyRules': metadata, ...JSON.parse(JSON.stringify(config)) });
   const options = doc.getIn(['x-myProxyRules', 'options'], true);
@@ -217,7 +222,7 @@ function renderYaml(config, api) {
 function applyMihomoDnsAndOverrides(
   config,
   api,
-  { cdn = false, mixedPort = null, dnsCn = null, dnsForeign = null } = {},
+  { cdn = false, mixedPort = null, automationPort = null, dnsCn = null, dnsForeign = null } = {},
 ) {
   const {
     DNS_CN_SERVERS,
@@ -230,6 +235,17 @@ function applyMihomoDnsAndOverrides(
     delete config['mixed-port'];
   } else if (mixedPort != null) {
     config['mixed-port'] = mixedPort;
+  }
+  const effectiveMixedPort = config['mixed-port'] ?? null;
+  if (automationPort != null) {
+    api.validateAutomationPort(automationPort, effectiveMixedPort);
+  }
+  if (Array.isArray(config.listeners)) {
+    const automationListener = config.listeners.find((entry) => entry?.name === api.automationInboundName);
+    if (automationListener) {
+      if (automationPort != null) automationListener.port = automationPort;
+      api.validateAutomationPort(automationListener.port, effectiveMixedPort);
+    }
   }
   if (cdn && config['rule-providers']) {
     const rawPrefix = 'https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Rules/';
@@ -300,11 +316,22 @@ function applyMihomoDnsAndOverrides(
   }
   return config;
 }
-function build({ settings = {}, subscription, cdn = false, mixedPort = null, dnsCn = null, dnsForeign = null } = {}) {
+function build({
+  settings = {},
+  subscription,
+  cdn = false,
+  mixedPort = null,
+  automationPort = null,
+  dnsCn = null,
+  dnsForeign = null,
+} = {}) {
   const api = load();
   applySettings(api, settings);
+  if (automationPort != null) {
+    api.automationConfig.port = api.validateAutomationPort(automationPort, null);
+  }
   const config = subscription ? api.main(subscription) : buildProviderConfig(api, settings);
-  applyMihomoDnsAndOverrides(config, api, { cdn, mixedPort, dnsCn, dnsForeign });
+  applyMihomoDnsAndOverrides(config, api, { cdn, mixedPort, automationPort, dnsCn, dnsForeign });
   return { config: JSON.parse(JSON.stringify(config)), text: renderYaml(config, api) };
 }
 function parseArgs(args) {
@@ -312,6 +339,7 @@ function parseArgs(args) {
   for (let i = 0; i < args.length; i++) {
     const name = args[i];
     if (name === '--check') flags.check = true;
+    else if (name === '--automation-port' && args[i + 1]) flags.automationPort = Number(args[++i]);
     else if (
       ['--settings', '--subscription', '--output'].includes(name) &&
       args[i + 1] &&
@@ -331,7 +359,7 @@ function cli(args) {
   if (subscriptionUrl) settings.subscription = { url: subscriptionUrl };
   const subscription = flags.subscription ? readYaml(flags.subscription) : undefined;
   if (flags.subscription && !subscription) throw new Error('订阅内容为空或格式无效');
-  const result = build({ settings, subscription });
+  const result = build({ settings, subscription, automationPort: flags.automationPort ?? null });
   const requestedOutput = path.resolve(
     flags.output || path.join(ROOT, flags.subscription ? '.local/expanded.yaml' : 'Config/mihomoConfig.yaml'),
   );

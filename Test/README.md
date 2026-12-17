@@ -25,8 +25,8 @@
 | `Test/run-tests.js`            | 节点过滤、补旗、去重、分类、hosts 与订阅隔离；Mihomo / Concord Raw 与 CDN 的 ES2026 语法与 QuickJS 完整输出对照。                                                |
 | `tests/*.test.js`              | 配置图、服务路由、Apple、国内模块、DNS、MCC 规则、多地区 WARP 出口池与严格防错位、Concord 架构合规与同构对齐、Stash `.stoverride` 契约与隔离校验、sing-box 规则集/模板/本地节点注入、工作台（`tests/workbench.test.js`）、构建一致性和跟踪文件隐私扫描（`tests/privacy.test.js`）。 |
 | `tests/mcc-collector.test.ps1` | Windows PowerShell 5.1 下的合成采集、确认、去重和向导；由 Windows CI 运行。                                             |
-| `tools/native-check.js`        | Mihomo 语法和隔离回环；公开快照抽样、DNS、HTTP / TLS / QUIC 嗅探及健康检查。通过 `./tools/npmw run native:check` 运行。 |
-| `tools/singbox-native-check.js` | 锁定版 sing-box `.srs` 反编译校验，以及模板、全开关组合与 本地节点注入场景的 `sing-box check`。随 `native:check` 一并运行。 |
+| `tools/native-check.js`        | Mihomo 语法和隔离回环（含 `Automation Isolation` 双端口与纯 API Key 域名隔离探测）；公开快照抽样、DNS、HTTP / TLS / QUIC 嗅探及健康检查。通过 `./tools/npmw run native:check` 运行。 |
+| `tools/singbox-native-check.js` | 锁定版 sing-box `.srs` 反编译校验，以及模板、全开关组合（含链式代理与自动化隔离）和本地节点注入场景的 `sing-box check`。随 `native:check` 一并运行。 |
 
 ## 添加回归样本
 

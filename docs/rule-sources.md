@@ -22,7 +22,7 @@
 | `apple_*`                                                                   | Apple 大流量、Siri、产品域及 CDN；详见 [Apple 路由](apple-routing.md)。        |
 | `microsoft_bulk_direct`、`overseas_games_bulk_direct`、`pikpak_bulk_direct` | 限定下载数据面，优先于相应控制域组。                                           |
 | `mcc_ip`                                                                    | 用户逐批确认的公网 IPv4 /32，仅匹配无域名 TCP/80；详见 [MCC 向导](mcc-ip.md)。 |
-| `ai_custom`、`googlefcm_device`、`microsoft_365`                            | 服务专用补充，保留跨组优先级与 DNS 分工。                                      |
+| `ai_custom`、`ai_api_automation`、`googlefcm_device`、`microsoft_365` | 服务专用补充（`ai_api_automation` 仅在开启 `Automation Isolation` 时先于 `AI`/`Google` 生效），保留跨组优先级与 DNS 分工。 |
 | `*_cdn_regex`                                                               | 服务自有 CDN / CNAME 补充；不将公共 CDN 或公共云根域作为服务专属代理规则。     |
 | `domestic_custom_domains`、`domestic_media_custom`、`emby_custom`、`tiktok_custom`、`crypto_custom` | 现有动态集合以外的有限补充。 |
 

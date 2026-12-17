@@ -269,6 +269,11 @@ test('Concord output conforms to Concord schema, uses native smart groups, and s
     { label: 'quic-block', patch: { 'Block Proxy QUIC': true } },
     { label: 'domestic-off', patch: { 'Direct Domestic Services': false } },
     { label: 'chain-and-warp', patch: { 'Chain Proxy': true, 'Cloudflare WARP': true }, customProxies, warpProfiles },
+    {
+      label: 'automation-isolation',
+      patch: { 'Automation Isolation': true, 'Block Proxy QUIC': true, 'Chain Proxy': true },
+      customProxies,
+    },
   ];
 
   for (const scenario of scenarios) {

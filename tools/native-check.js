@@ -169,6 +169,172 @@ async function verifySyntax(binary, temp) {
   console.log(`Mihomo syntax checks: ${cases.length} cases passed`);
 }
 
+async function verifyAutomationIsolation({ binary, copiedRulesDir, temp, domesticWitness }) {
+  const isoDir = path.join(temp, 'automation-isolation');
+  fs.mkdirSync(isoDir, { recursive: true });
+  const local = await createLoopbackFixtures();
+  const relaySockets = new Set();
+  const relayServer = net.createServer((socket) => {
+    relaySockets.add(socket);
+    socket.on('close', () => relaySockets.delete(socket));
+    socket.on('error', () => {});
+    let buffer = Buffer.alloc(0);
+    let stage = 0;
+    socket.on('data', function parse(chunk) {
+      buffer = Buffer.concat([buffer, chunk]);
+      if (stage === 0) {
+        if (buffer.length < 2 || buffer.length < 2 + buffer[1]) return;
+        buffer = buffer.subarray(2 + buffer[1]);
+        socket.write(Buffer.from([5, 0]));
+        stage = 1;
+      }
+      if (stage === 1) {
+        if (buffer.length < 5) return;
+        const end = buffer[3] === 1 ? 10 : buffer[3] === 4 ? 22 : 7 + buffer[4];
+        if (buffer.length < end) return;
+        const rest = buffer.subarray(end);
+        buffer = Buffer.alloc(0);
+        stage = 2;
+        socket.removeListener('data', parse);
+        const target = net.connect(local.socksPort, '127.0.0.1', () => {
+          socket.write(Buffer.from([5, 0, 0, 1, 127, 0, 0, 1, 0, 0]));
+          if (rest.length) target.write(rest);
+          socket.pipe(target);
+          target.pipe(socket);
+        });
+        relaySockets.add(target);
+        target.on('close', () => {
+          relaySockets.delete(target);
+          socket.destroy();
+        });
+        target.on('error', () => {});
+        socket.once('close', () => target.destroy());
+      }
+    });
+  });
+  await new Promise((resolve) => relayServer.listen(0, '127.0.0.1', resolve));
+  const relayPort = relayServer.address().port;
+  const ctrlPort = await freePort();
+  const mainPort = await freePort();
+  const isoPort = await freePort();
+
+  const cfg = build({
+    mixedPort: mainPort,
+    automationPort: isoPort,
+    settings: {
+      options: { 'Automation Isolation': true, 'Chain Proxy': true },
+      customProxies: [
+        { name: '🇺🇸 ISP-Landing', type: 'socks5', server: '127.0.0.1', port: local.socksPort, udp: true },
+      ],
+      groupDefaults: { AI: 'Chain Exit' },
+    },
+  }).config;
+  cfg.tun.enable = false;
+  cfg.dns.enable = true;
+  cfg.dns.listen = '';
+  cfg.dns['use-hosts'] = false;
+  for (const key of ['nameserver', 'direct-nameserver', 'proxy-server-nameserver']) cfg.dns[key] = ['rcode://success'];
+  for (const key of Object.keys(cfg.dns['nameserver-policy'] || {}))
+    cfg.dns['nameserver-policy'][key] = ['rcode://success'];
+  cfg.ntp.enable = false;
+  cfg['external-controller'] = `127.0.0.1:${ctrlPort}`;
+  delete cfg['external-ui'];
+  delete cfg['external-ui-url'];
+  cfg.profile = { 'store-selected': false, 'store-fake-ip': false };
+
+  const subPath = path.join(isoDir, 'subscription.yaml');
+  fs.writeFileSync(
+    subPath,
+    YAML.stringify({
+      proxies: [
+        { name: '🇺🇸 美国 1x', type: 'socks5', server: '127.0.0.1', port: relayPort },
+        { name: '🇯🇵 日本 1x', type: 'socks5', server: '127.0.0.1', port: relayPort },
+      ],
+    }),
+  );
+  cfg['proxy-providers'] = {
+    Subscription: { type: 'file', path: subPath, 'health-check': { enable: false } },
+  };
+  for (const [name, spec] of ruleInventory()) {
+    if (spec.type === 'inline') continue;
+    const localFile = path.join(copiedRulesDir, `${name}${path.extname(spec.path)}`);
+    if (Object.hasOwn(cfg['rule-providers'], name)) cfg['rule-providers'][name] = offlineRuleProvider(spec, localFile);
+  }
+  cfg.hosts.localhost = '127.0.0.1';
+  cfg.hosts[domesticWitness] = '127.0.0.1';
+
+  const cfgPath = path.join(isoDir, 'runtime.yaml');
+  fs.writeFileSync(cfgPath, YAML.stringify(cfg));
+  const child = spawn(binary, ['-d', temp, '-f', cfgPath], { stdio: ['ignore', 'pipe', 'pipe'] });
+  let logs = '';
+  child.stdout.on('data', (x) => {
+    logs += x;
+  });
+  child.stderr.on('data', (x) => {
+    logs += x;
+  });
+  const api = async (route) =>
+    (await fetch(`http://127.0.0.1:${ctrlPort}${route}`, { signal: AbortSignal.timeout(2000) })).json();
+  const expectedProviders = Object.keys(cfg['rule-providers']).length;
+
+  try {
+    let providers;
+    for (let i = 0; i < 50; i++) {
+      if (child.exitCode !== null) throw new Error(`Automation isolation Mihomo exited: ${logs}`);
+      try {
+        providers = (await api('/providers/rules')).providers;
+        const entries = Object.values(providers || {});
+        if (entries.length >= expectedProviders && entries.every((p) => p.ruleCount > 0)) break;
+      } catch {}
+      await new Promise((resolve) => setTimeout(resolve, 100));
+    }
+    assert.ok(providers, logs);
+    for (const [group, member] of [
+      ['🇺🇸 United States', '🇺🇸 美国 1x'],
+      ['Chain Relay', '🇺🇸 United States'],
+      ['Automation', '🇺🇸 United States'],
+    ]) {
+      const res = await fetch(`http://127.0.0.1:${ctrlPort}/proxies/${encodeURIComponent(group)}`, {
+        method: 'PUT',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ name: member }),
+      });
+      assert.equal(res.status, 204, `cannot select ${member} on ${group}`);
+    }
+    const mainRoutes = await verifyRouting({
+      port: mainPort,
+      sinkPort: local.sinkPort,
+      track: local.track,
+      api,
+      cases: [
+        ['openai-api.arkoselabs.com', 'Chain Exit', 'ai_custom', 'Automation'],
+        ['api.anthropic.com', 'Chain Exit', 'ai', 'Automation'],
+        ['api.openai.com', 'Automation', 'ai_api_automation', 'Chain Exit'],
+        ['generativelanguage.googleapis.com', 'Automation', 'ai_api_automation', 'Chain Exit'],
+      ],
+    });
+    const isoRoutes = await verifyRouting({
+      port: isoPort,
+      sinkPort: local.sinkPort,
+      track: local.track,
+      api,
+      cases: [
+        ['openai-api.arkoselabs.com', 'Automation', undefined, 'Chain Exit'],
+        ['api.anthropic.com', 'Automation', undefined, 'Chain Exit'],
+        ['localhost', 'Direct', undefined, 'Automation'],
+        [domesticWitness, 'Direct', undefined, 'Automation'],
+      ],
+    });
+    return [...mainRoutes, ...isoRoutes];
+  } finally {
+    fs.writeFileSync(path.join(isoDir, 'runtime.log'), logs);
+    await terminateChild(child);
+    for (const s of relaySockets) s.destroy();
+    await new Promise((resolve) => relayServer.close(resolve));
+    await local.close();
+  }
+}
+
 async function run() {
   const { binary, rulesDir, probe, selections } = parseArgs(process.argv.slice(2));
   const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'myproxy-native-'));
@@ -672,6 +838,14 @@ async function run() {
       await terminateChild(child);
       await local.close();
     }
+    const automationEvidence = await verifyAutomationIsolation({
+      binary,
+      copiedRulesDir,
+      temp,
+      domesticWitness: domesticSamples.includedCandidates[0],
+    });
+    fs.writeFileSync(path.join(temp, 'automation-isolation.json'), JSON.stringify(automationEvidence, null, 2));
+    console.log(`Automation isolation: ${automationEvidence.length} dual-port loopback CONNECT decisions verified`);
     const sniffing = await verifySniffing({ binary, rulesDir: copiedRulesDir, temp });
     fs.writeFileSync(path.join(temp, 'sniffing.json'), JSON.stringify(sniffing, null, 2));
     console.log(`Offline sniffing: ${sniffing.length} pure-IP HTTP/TLS/QUIC routing decisions verified`);

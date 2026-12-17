@@ -385,3 +385,25 @@ test('Stash Block Proxy QUIC emits top-level AND rule without classical nesting 
   assert.equal(usExclude.test('🇺🇸 US'), true, 'exact chained node name must be excluded');
   assert.equal(usExclude.test('🇺🇸 US 01'), false, 'anchored chainedExclude must not drop US 01');
 });
+
+test('Stash override retains Automation group and ai_api_automation while stripping listeners, IN-NAME, and PROCESS-PATH-REGEX', () => {
+  const built = buildStashOverride({
+    settings: {
+      options: { 'Automation Isolation': true, 'Chain Proxy': true },
+      customProxies: [
+        { name: 'US Landing', type: 'ss', server: '192.0.2.81', port: 443, cipher: 'aes-128-gcm', password: 'pw' },
+      ],
+    },
+  });
+  const parsed = YAML.parse(built.text);
+  assert.equal(Object.hasOwn(parsed, 'listeners'), false);
+  const autoGroup = parsed['proxy-groups'].find((g) => g.name === 'Automation');
+  assert.ok(autoGroup, 'Stash must retain Automation group when Automation Isolation is enabled');
+  assert.ok(!autoGroup.proxies.includes('Chain Exit'));
+  assert.ok(parsed.rules.includes('RULE-SET,ai_api_automation,Automation'));
+  assert.ok(parsed.dns['nameserver-policy']['rule-set:ai_api_automation_dns']);
+  assert.equal(
+    parsed.rules.some((r) => r.includes('IN-NAME,') || r.includes('PROCESS-PATH-REGEX,')),
+    false,
+  );
+});

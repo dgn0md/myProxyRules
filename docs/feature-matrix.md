@@ -17,6 +17,7 @@
 | `Siri AI`                        | 优先美国地区组    | WARP 候选仅使用合格地区；开启 `Chain Proxy` 时另加 `Chain Exit` / `Proxy-Auto`；没有候选时为 `REJECT`。 |
 | `Apple Services`                 | 优先美国地区组    | Apple 产品及通用服务；可选 `Direct`，无美国候选时回退 `Proxy`。                               |
 | `Google`、`AI`、`TikTok`、`Meta` | 优先美国地区组    | 仅使用合格地区候选，开启 `Chain Proxy` 时另加 `Chain Exit` / `Proxy-Auto`；没有候选时为 `REJECT`。 |
+| `Automation`                     | 优先美国地区组    | 开启 `Automation Isolation` 时生成，承接无歧义测试/压测进程、纯 API Key 端点（`ai_api_automation`）与 `127.0.0.1:7891` 回环入站；严格排除 `Chain Exit` 与 `Custom Nodes`。 |
 | `Proxy`                          | `Auto (ex CN,HK)` | 按名称排除大陆和香港节点，保留台湾节点。展开时如无测速候选，省略该组，默认 DNS 改经 `Proxy`。 |
 | `Microsoft`、`Google FCM`        | `Proxy`           | `microsoft_cn` 默认前置直连；两组有专门的 DNS 处理。                                          |
 
@@ -39,7 +40,7 @@
 | 类型       | 默认开启                                                                                                             | 默认关闭                                                                                                                                                           |
 | ---------- | -------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | 分流       | 服务组、四个大流量组、`Direct Domestic Services`                                                                     | `Block Proxy QUIC`                                                                                                                                                 |
-| 网络       | `Strict DNS Check`、`TUN`、`Domain Sniffing`、`IPv6`、`Block PCDN`                                                   | `Allow LAN`、`Chain Proxy`、`Cloudflare WARP`                                                                                                                      |
+| 网络       | `Strict DNS Check`、`TUN`、`Domain Sniffing`、`IPv6`、`Block PCDN`                                                   | `Allow LAN`、`Chain Proxy`、`Cloudflare WARP`、`Automation Isolation`                                                                                               |
 | 节点与分组 | `Manual`、`Auto (ex CN,HK)`、`Region Auto Groups`、`Rate Node Groups`、`Residential Node Group`、`Filter Info Nodes` | `Hide Manual Region Groups`（Mihomo / Concord / Stash 生效）、`All Nodes in Service Groups`、`Filter Low Rate`、`Filter High Rate`、`Prefer IPv4 Nodes`、`Prefer IPv6 Nodes` |
 
 `Direct Domestic Services` 控制 `geolocation-cn`、`domestic_cn`（含 `.cn`、国内通用及已排除出海企业的国内集合）及相关国内直连路由；它不控制 Apple 分流、四个大流量组或常驻的 `dns_domestic_cdn`。关闭后，`geolocation-cn` 路由与 `domestic_cn` 路由及对应 `domestic_cn` DNS policy 移除，但 `geolocation-cn` 的 DNS policy 保留。
@@ -47,6 +48,8 @@
 `Block Proxy QUIC` 默认关闭；代理出口不支持 UDP 时，同条件的拒绝规则仍会阻止 UDP/443 落入后续直连规则。开启该开关时，首项为 `Direct` 的大流量组在生成配置时进入豁免集合；客户端之后切换组内选择不会动态更新该集合。
 
 `Chain Proxy` 开启时，`Chain Relay` 除 `Proxy-Auto`、`Auto (ex CN,HK)` 外还可选各服务地区组；自定义落地节点不进入地区组以避免回环，其域名解析（Mihomo）跟随 `Chain Relay` 所选地区，sing-box 版同样提供地区选项。`Chain Exit` 与 `Proxy-Auto` 同时作为默认出口候选加入所有服务策略组（含 `Siri AI`、大流量直连组与 `Proxy` / `Final`），可通过 `groupDefaults` 覆盖；节点列表组 `Manual`、`Auto (ex CN,HK)` 与拦截组 `AdBlock` 不参与。
+
+`Automation Isolation` 默认关闭。开启后在 Mihomo、Concord 与 sing-box `1.14+` 同时激活三层保护：① 自动识别无头浏览器（`chrome-headless-shell`、`chromedriver`/`geckodriver`/`msedgedriver`/`safaridriver` 及 `ms-playwright`/`puppeteer`/`selenium`/`chrome-for-testing` 路径）与命令行抓取/压测进程（`curl`、`wget`、`http`/`xh`、`aria2c`、`k6`/`wrk`/`hey`/`vegeta`/`ab`/`oha`/`bombardier`/`locust`），绝不列入通用 `node`、`python`、主力浏览器或 IDE；② 通过 `Rules/ai_api_automation.list`（优先于 `AI` / `Google`）将纯 API Key 推理端点（如 `api.openai.com`、`generativelanguage.googleapis.com` 等，刻意排除 `api.anthropic.com` 以保住 Claude Code 个人 OAuth 登录态）自动路由及解析至 `Automation`；③ 生成仅绑定 `127.0.0.1` 的回环混合入站 `automation-in`（默认端口 `7891`，可通过 `--automation-port` 或工作台修改，严禁与 `mixed-port` 或 `1053` 冲突），供需要隔离的通用 `python`/`node` 脚本显式指定。上述流量保留私网直连、（开启 `Direct Domestic Services` 时的）国内集合直连与（开启 `AdBlock` 时的）HTTPDNS 拦截，其余海外目标统一经 `Automation` 组出站（仅含合规地区组、`Proxy-Auto`、合规地区 WARP 与 `Proxy`，严格禁止 `Chain Exit` 与 `Custom Nodes`）。Stash `.stoverride` 不支持自定义 `listeners`、`IN-NAME` 与 `PROCESS-PATH-REGEX`，导出时保留 `Automation` 组与 `ai_api_automation` 纯 API Key 域名隔离并省略其余入站/路径正则规则。
 
 策略组开关控制该组的专用路由。必须代理的服务 IP 在关闭对应组时继续使用 `Proxy`。关闭 `Apple Intelligence` 会移除 Siri 专用路由，通用 Apple 域名仍可通过 Siri 选择组解析。
 

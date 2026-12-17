@@ -933,3 +933,84 @@ test('discoverLocalWarpProfiles and POST /api/local-warp auto-scan device direct
     fs.rmSync(tmpRoot, { recursive: true, force: true });
   }
 });
+
+test('workbench schema and /api/generate support Automation Isolation port, strict group exclusion, and Stash warning', async () => {
+  const meta = schema();
+  assert.equal(meta.automationDefaults.port, 7891);
+  assert.equal(meta.automationDefaults.groupName, 'Automation');
+  const autoMeta = meta.groups.find((g) => g.name === 'Automation');
+  assert.ok(autoMeta && autoMeta.automationOnly);
+  assert.ok(!autoMeta.choices.includes('Chain Exit'));
+  assert.ok(!autoMeta.choices.includes('Custom Nodes'));
+
+  const handler = createWorkbenchHandler();
+  const invoke = async (payload) => {
+    const req = Readable.from([Buffer.from(JSON.stringify(payload))]);
+    req.method = 'POST';
+    req.url = '/api/generate';
+    req.socket = { localPort: 18847 };
+    req.headers = {
+      host: '127.0.0.1:18847',
+      origin: 'http://127.0.0.1:18847',
+      'x-myproxy-request': '1',
+      'content-type': 'application/json',
+    };
+    const res = {
+      status: 0,
+      chunks: [],
+      writeHead(code) {
+        this.status = code;
+      },
+      end(chunk) {
+        this.chunks.push(chunk);
+      },
+    };
+    await handler(req, res);
+    return {
+      status: res.status,
+      body: JSON.parse(Buffer.concat(res.chunks.map((c) => Buffer.from(c))).toString('utf8')),
+    };
+  };
+
+  const mihomoScriptRes = await invoke({
+    target: 'mihomo-script',
+    options: { 'Automation Isolation': true },
+    automationPort: 17891,
+  });
+  assert.equal(mihomoScriptRes.status, 200);
+  assert.match(mihomoScriptRes.body.text, /const automationConfig = \{ port: 17891 \};/);
+
+  const sbRes = await invoke({
+    target: 'singbox-json',
+    options: { 'Automation Isolation': true },
+    automationPort: 17891,
+    sources: [
+      { id: 'a', label: 'A', kind: 'file', content: JSON.stringify(source('a', 'A', '192.0.2.10').subscription) },
+    ],
+  });
+  assert.equal(sbRes.status, 200);
+  assert.equal(sbRes.body.config.inbounds.find((ib) => ib.tag === 'automation-in')?.listen_port, 17891);
+
+  const stashRes = await invoke({
+    target: 'stash-stoverride',
+    options: { 'Automation Isolation': true },
+    automationPort: 17891,
+  });
+  assert.equal(stashRes.status, 200);
+  assert.equal(stashRes.body.warnings.length, 1);
+  assert.equal(stashRes.body.warnings[0].group, 'Automation');
+  assert.ok(stashRes.body.text.includes('RULE-SET,ai_api_automation,Automation'));
+  assert.ok(!stashRes.body.text.includes('IN-NAME,'));
+  assert.ok(!stashRes.body.text.includes('PROCESS-PATH-REGEX,'));
+
+  const badDefaultRes = await invoke({
+    target: 'mihomo-script',
+    options: { 'Automation Isolation': true, 'Chain Proxy': true },
+    customProxies: [
+      { name: 'US Landing', type: 'ss', server: '192.0.2.80', port: 443, cipher: 'aes-128-gcm', password: 'pw' },
+    ],
+    groupDefaults: { Automation: 'Chain Exit' },
+  });
+  assert.equal(badDefaultRes.status, 400);
+  assert.match(badDefaultRes.body.error, /不允许默认出口/);
+});

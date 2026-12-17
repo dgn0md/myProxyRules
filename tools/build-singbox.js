@@ -328,6 +328,13 @@ function buildTemplateOutbounds(api, options, active, { dnsForeign = DEFAULT_DNS
     let members;
     if (spec.members === 'nodes') {
       members = [TEMPLATE_PLACEHOLDER];
+    } else if (spec.members === 'automation') {
+      members = [
+        ...eligibleServiceRegions,
+        ...(chainOptionNames.length ? ['Proxy-Auto'] : []),
+        ...strictWarpNames,
+        'Proxy',
+      ];
     } else if (spec.members === 'regions') {
       if (spec.name === api.siriGroup) {
         members = [...eligibleServiceRegions, ...chainOptionNames];
@@ -478,6 +485,10 @@ function collectSingboxRoutes(api, options, active) {
     pushDomainSets(appleEarly, spec.domains, spec.name);
   }
 
+  if (enabled.has(api.automationSpec)) {
+    pushDomainSets(serviceRules, api.automationSpec.domains, api.automationSpec.name);
+  }
+
   for (const spec of api.serviceSpecs) {
     if (!enabled.has(spec)) continue;
     const target = spec.members === 'block' ? 'REJECT' : spec.name;
@@ -527,7 +538,45 @@ function collectSingboxRoutes(api, options, active) {
   }
   rules.push({ protocol: 'dns', action: 'hijack-dns' });
 
+  const automationIsolation = Boolean(options['Automation Isolation']);
+  const automationSourceRule = {
+    type: 'logical',
+    mode: 'or',
+    rules: [
+      { inbound: [api.automationInboundName] },
+      { process_name: [...api.automationProcessNames] },
+      { process_path_regex: [api.automationProcessPathRegex] },
+    ],
+  };
+  const andAutomation = (subRules, extra = {}) => ({
+    type: 'logical',
+    mode: 'and',
+    rules: [automationSourceRule, ...subRules],
+    ...extra,
+  });
+  const automationRules = automationIsolation
+    ? [
+        andAutomation([{ rule_set: ['private'] }], { outbound: 'Direct' }),
+        ...(enabled.has(api.serviceSpecs.find((s) => s.name === 'AdBlock'))
+          ? [andAutomation([{ rule_set: ['httpdns'] }], { action: 'reject' })]
+          : []),
+        ...(domestic
+          ? [
+              andAutomation([{ rule_set: ['geolocation-cn'] }], { outbound: 'Direct' }),
+              andAutomation(
+                [{ rule_set: ['cn'] }, { rule_set: ['category-cn-expat', 'geolocation-!cn'], invert: true }],
+                { outbound: 'Direct' },
+              ),
+            ]
+          : []),
+        andAutomation([{ rule_set: ['private_ip'] }], { outbound: 'Direct' }),
+        ...(domestic ? [andAutomation([{ rule_set: ['cn_ip'] }], { outbound: 'Direct' })] : []),
+        { ...automationSourceRule, outbound: api.automationGroup },
+      ]
+    : [];
+
   const bodyRules = [
+    ...automationRules,
     ...appleEarly,
     ...blockRules,
     { rule_set: ['private'], outbound: 'Direct' },
@@ -562,7 +611,7 @@ function collectSingboxRoutes(api, options, active) {
       .map((spec) => spec.bulkProvider);
     const directRuleSets = new Set(['cn', ...bulkExceptions]);
     for (const rule of bodyRules) {
-      if (rule.outbound === 'Direct' && Array.isArray(rule.rule_set)) {
+      if (rule.outbound === 'Direct' && !rule.inbound && Array.isArray(rule.rule_set)) {
         for (const setName of rule.rule_set) directRuleSets.add(setName);
       }
     }
@@ -694,6 +743,12 @@ function buildIsomorphicHybridDns(
   }
   if (domestic) {
     addHybridRule(domesticPrefixProviderNames(api), cnGroup.tags);
+  }
+  if (enabled.has(api.automationSpec)) {
+    const automationSets = Object.keys(api.automationSpec.domains || {});
+    if (automationSets.length) {
+      addHybridRule(automationSets, addGroupServers(api.automationSpec.name));
+    }
   }
   let pendingPhaseBBatch = [];
   const flushPhaseBBatch = () => {
@@ -956,6 +1011,7 @@ function buildSingboxTemplate({
   settings = {},
   cdn = false,
   mixedPort = null,
+  automationPort = null,
   dnsCn = DEFAULT_DNS_CN,
   dnsForeign = DEFAULT_DNS_FOREIGN,
 } = {}) {
@@ -972,6 +1028,11 @@ function buildSingboxTemplate({
   const active = api.displayOrder.filter((spec) => options[spec.option ?? spec.name]);
   const ipv6 = options.IPv6;
   const allowLan = options['Allow LAN'];
+  const requestedAutomationPort = automationPort ?? settings.automationPort ?? null;
+  if (requestedAutomationPort != null) {
+    api.automationConfig.port = api.validateAutomationPort(requestedAutomationPort, mixedPort);
+  }
+  const effectiveAutomationPort = api.automationConfig.port;
 
   const inbounds = options.TUN
     ? [
@@ -995,6 +1056,15 @@ function buildSingboxTemplate({
       type: 'mixed',
       listen: allowLan ? '::' : '127.0.0.1',
       listen_port: mixedPort,
+    });
+  }
+  if (options['Automation Isolation']) {
+    api.validateAutomationPort(effectiveAutomationPort, mixedPort);
+    inbounds.push({
+      tag: api.automationInboundName,
+      type: 'mixed',
+      listen: '127.0.0.1',
+      listen_port: effectiveAutomationPort,
     });
   }
 
@@ -1043,12 +1113,13 @@ function buildSingbox({
   subscription = null,
   cdn = false,
   mixedPort = null,
+  automationPort = null,
   dnsCn = DEFAULT_DNS_CN,
   dnsForeign = DEFAULT_DNS_FOREIGN,
   sources = null,
   skipUnsupportedNodes = false,
 } = {}) {
-  const template = buildSingboxTemplate({ settings, cdn, mixedPort, dnsCn, dnsForeign });
+  const template = buildSingboxTemplate({ settings, cdn, mixedPort, automationPort, dnsCn, dnsForeign });
   if (!subscription && !sources) {
     return { config: template, text: JSON.stringify(template, null, 2) + '\n', skipped: [] };
   }
@@ -1159,7 +1230,14 @@ function buildSingbox({
     )
   ) {
     const correctedSettings = { ...settings, groupDefaults: actualDefaults };
-    const corrected = buildSingboxTemplate({ settings: correctedSettings, cdn, mixedPort, dnsCn, dnsForeign });
+    const corrected = buildSingboxTemplate({
+      settings: correctedSettings,
+      cdn,
+      mixedPort,
+      automationPort,
+      dnsCn,
+      dnsForeign,
+    });
     config = injectSingboxNodes(corrected, rawNodes, { ...injectOptions, defaultOutbounds: actualDefaults });
   }
   validateSingboxConfig(config, { strictDns: opts['Strict DNS Check'] });
@@ -1174,6 +1252,7 @@ function parseArgs(args) {
     else if (arg === '--cdn') flags.cdn = true;
     else if (arg === '--skip-unsupported') flags.skipUnsupported = true;
     else if (arg === '--mixed-port' && args[i + 1]) flags.mixedPort = Number(args[++i]);
+    else if (arg === '--automation-port' && args[i + 1]) flags.automationPort = Number(args[++i]);
     else if (['--settings', '--subscription', '--output', '--dns-cn', '--dns-foreign'].includes(arg) && args[i + 1]) {
       flags[arg.slice(2).replace(/-([a-z])/g, (_, ch) => ch.toUpperCase())] = args[++i];
     } else {
@@ -1205,6 +1284,7 @@ function cli(args) {
     subscription,
     cdn: Boolean(flags.cdn),
     mixedPort: flags.mixedPort ?? null,
+    automationPort: flags.automationPort ?? null,
     dnsCn: flags.dnsCn || DEFAULT_DNS_CN,
     dnsForeign: flags.dnsForeign || DEFAULT_DNS_FOREIGN,
     skipUnsupportedNodes: Boolean(flags.skipUnsupported),

@@ -169,9 +169,62 @@ function runNodeScript(script, args) {
   }
 }
 
+function syncRepoRuleSnapshots() {
+  const manifestPath = path.join(RULES_DIR, 'manifest.json');
+  if (!fs.existsSync(manifestPath)) return false;
+  let manifest;
+  try {
+    manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
+  } catch {
+    return false;
+  }
+  const recorded = new Map((manifest.providers || []).map((entry) => [entry.name, entry]));
+  const files = expectedRuleFiles();
+  const repoFiles = [];
+  for (const entry of files) {
+    if (entry.url.startsWith(REPO_RULES_PREFIX)) {
+      repoFiles.push(entry);
+      continue;
+    }
+    if (!fs.existsSync(entry.file)) return false;
+    const data = fs.readFileSync(entry.file);
+    const item = recorded.get(entry.name);
+    if (data.length <= 16 || item?.url !== entry.url || item?.bytes !== data.length || item?.sha256 !== sha256(data)) {
+      return false;
+    }
+  }
+  const inv = ruleInventory();
+  for (const entry of repoFiles) {
+    const repoRule = path.join(ROOT, 'Rules', entry.url.slice(REPO_RULES_PREFIX.length));
+    if (!fs.existsSync(repoRule)) return false;
+    const bytes = fs.readFileSync(repoRule);
+    const digest = sha256(bytes);
+    fs.writeFileSync(entry.file, bytes);
+    const spec = inv.get(entry.name);
+    recorded.set(entry.name, {
+      name: entry.name,
+      url: entry.url,
+      ...(spec?.format && spec.format !== 'mrs' ? { format: spec.format } : {}),
+      behavior: spec?.behavior || 'classical',
+      bytes: bytes.length,
+      sha256: digest,
+    });
+  }
+  const nextProviders = [...recorded.values()].sort((a, b) => a.name.localeCompare(b.name, 'en'));
+  fs.writeFileSync(
+    manifestPath,
+    JSON.stringify({ checkedAt: new Date().toISOString(), providers: nextProviders }, null, 2) + '\n',
+  );
+  return true;
+}
+
 async function ensureRules(refresh) {
   if (!refresh && rulesAreComplete()) {
     console.log('复用已校验的本地规则快照：' + RULES_DIR);
+    return;
+  }
+  if (!refresh && syncRepoRuleSnapshots() && rulesAreComplete()) {
+    console.log('已同步仓库自维护规则并复用其余本地规则快照：' + RULES_DIR);
     return;
   }
   runNodeScript('tools/download-rules.js', [RULES_DIR]);

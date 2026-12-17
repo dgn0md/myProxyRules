@@ -198,6 +198,19 @@ async function runNativeSingboxCheck(explicitBin = null) {
         }).config,
       ],
       [
+        'chain-and-automation-isolation',
+        buildSingbox({
+          settings: {
+            options: { 'Chain Proxy': true, 'Automation Isolation': true, 'Block Proxy QUIC': true },
+            customProxies: [sampleCustom],
+            groupDefaults: { AI: 'Chain Exit', Automation: 'Proxy-Auto' },
+          },
+          subscription: multiRegion,
+          mixedPort: 7890,
+          automationPort: 7891,
+        }).config,
+      ],
+      [
         'warp-multi-region-pool',
         buildSingbox({
           settings: {

@@ -132,6 +132,13 @@
                     max="65535"
                     placeholder="留空按客户端默认" /></label
                 ><label
+                  >自动化隔离端口（仅监听 127.0.0.1，默认 7891）<input
+                    id="automation-port"
+                    type="number"
+                    min="1"
+                    max="65535"
+                    placeholder="7891（Mihomo / Concord / sing-box 生效；Stash 不支持）" /></label
+                ><label
                   >规则来源<select id="cdn">
                     <option value="raw">GitHub Raw</option>
                     <option value="cdn">CDN</option>

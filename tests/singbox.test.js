@@ -28,9 +28,9 @@ function findRouteRuleIndex(rules, predicate) {
   return rules.findIndex(predicate);
 }
 
-test('listToRuleSetJson converts all 31 Rules/*.list files including AND/NOT logical regexes and mcc_ip', () => {
+test('listToRuleSetJson converts all 32 Rules/*.list files including AND/NOT logical regexes and mcc_ip', () => {
   const entries = listRuleFiles();
-  assert.equal(entries.length, 31);
+  assert.equal(entries.length, 32);
 
   for (const entry of entries) {
     const content = fs.readFileSync(entry.srcPath, 'utf8');
@@ -1323,7 +1323,7 @@ test('sing-box multi-region WARP endpoints enforce strict anti-misalignment, enc
   );
   const chainApi = loadMihomoApi();
   const chainServiceTags = chainApi.displayOrder
-    .filter((spec) => spec.members !== 'nodes' && spec.members !== 'block')
+    .filter((spec) => spec.members !== 'nodes' && spec.members !== 'block' && spec.members !== 'automation')
     .map((spec) => spec.name);
   for (const tag of [...chainServiceTags, 'Proxy', 'Final']) {
     const group = chainConfig.outbounds.find((o) => o.tag === tag);
@@ -1516,5 +1516,111 @@ test('buildSingboxTemplate and injectSingboxNodes handle Chain Relay regions, cu
     (noUdpChainConfig.endpoints || []).some((ep) => ep.tag === 'WARP HK'),
     false,
     'WARP HK should be dropped when only HK node detours over TCP-only US Relay and custom nodes are chained',
+  );
+});
+
+test('sing-box Automation Isolation emits 127.0.0.1 mixed inbound, isolates Automation selector from Chain Exit / Custom Nodes, and enforces port validation', () => {
+  const customProxies = [
+    {
+      name: '🇺🇸 ISP Landing',
+      type: 'socks5',
+      server: '192.0.2.80',
+      port: 1080,
+      username: 'u',
+      password: 'p',
+      udp: true,
+    },
+  ];
+  const tpl = buildSingboxTemplate({
+    mixedPort: 7890,
+    automationPort: 17891,
+    settings: {
+      options: { 'Automation Isolation': true, 'Chain Proxy': true, 'Allow LAN': true },
+      customProxies,
+      groupDefaults: { AI: 'Chain Exit', Automation: 'Proxy-Auto' },
+    },
+  });
+  validateSingboxConfig(tpl, { strictDns: true });
+  const autoInbound = tpl.inbounds.find((ib) => ib.tag === 'automation-in');
+  assert.deepEqual(autoInbound, {
+    tag: 'automation-in',
+    type: 'mixed',
+    listen: '127.0.0.1',
+    listen_port: 17891,
+  });
+
+  const expanded = buildSingbox({
+    mixedPort: 7890,
+    automationPort: 17891,
+    settings: {
+      options: { 'Automation Isolation': true, 'Chain Proxy': true, 'Allow LAN': true },
+      customProxies,
+      groupDefaults: { AI: 'Chain Exit', Automation: 'Proxy-Auto' },
+    },
+    subscription: [
+      {
+        tag: 'US Node 01',
+        type: 'shadowsocks',
+        server: '192.0.2.10',
+        server_port: 443,
+        method: 'aes-128-gcm',
+        password: 'pw',
+      },
+    ],
+  }).config;
+  validateSingboxConfig(expanded, { strictDns: true });
+  const autoGroup = expanded.outbounds.find((o) => o.tag === 'Automation');
+  assert.ok(autoGroup, 'Automation selector must exist');
+  assert.equal(autoGroup.default, 'Proxy-Auto');
+  assert.ok(!autoGroup.outbounds.includes('Chain Exit'), 'Automation must exclude Chain Exit');
+  assert.ok(!autoGroup.outbounds.includes('Custom Nodes'), 'Automation must exclude Custom Nodes');
+
+  const idxIn = expanded.route.rules.findIndex(
+    (r) =>
+      r.type === 'logical' &&
+      r.mode === 'or' &&
+      r.outbound === 'Automation' &&
+      r.rules.some((sub) => Array.isArray(sub.inbound) && sub.inbound.includes('automation-in')) &&
+      r.rules.some((sub) => Array.isArray(sub.process_name) && sub.process_name.includes('curl')) &&
+      r.rules.some(
+        (sub) => Array.isArray(sub.process_path_regex) && sub.process_path_regex[0].includes('ms-playwright'),
+      ),
+  );
+  const idxApiAuto = expanded.route.rules.findIndex(
+    (r) => Array.isArray(r.rule_set) && r.rule_set.includes('ai_api_automation') && r.outbound === 'Automation',
+  );
+  const idxAi = expanded.route.rules.findIndex((r) => r.outbound === 'AI');
+  const idxGoogle = expanded.route.rules.findIndex((r) => r.outbound === 'Google');
+  assert.ok(idxIn !== -1 && idxAi !== -1 && idxIn < idxAi, 'automation source rule must precede AI rules');
+  assert.ok(
+    idxApiAuto !== -1 && idxApiAuto < idxAi && idxApiAuto < idxGoogle,
+    'ai_api_automation must precede AI and Google rules',
+  );
+  const dnsApiAuto = expanded.dns.rules.find(
+    (r) => Array.isArray(r.rule_set) && r.rule_set.includes('ai_api_automation') && typeof r.server === 'string',
+  );
+  assert.ok(
+    dnsApiAuto && dnsApiAuto.server.startsWith('dns_automation'),
+    'ai_api_automation DNS must route via Automation',
+  );
+
+  assert.throws(
+    () =>
+      buildSingboxTemplate({
+        mixedPort: 7891,
+        settings: { options: { 'Automation Isolation': true } },
+      }),
+    /mixed-port/,
+  );
+  assert.throws(
+    () =>
+      buildSingboxTemplate({
+        settings: {
+          options: { 'Automation Isolation': true, 'Chain Proxy': true },
+          customProxies,
+          groupDefaults: { Automation: 'Chain Exit' },
+        },
+      }),
+    /不允许默认出口/,
   );
 });

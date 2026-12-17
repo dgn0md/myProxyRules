@@ -713,7 +713,7 @@ function runIntegrationTests(h, api, fx, loadScript, scriptFile) {
 
       // Chain Exit / Proxy-Auto 作为默认出口候选出现在所有策略组（含 Siri AI）
       const chainGroups = customApi.displayOrder
-        .filter((spec) => spec.members !== 'nodes' && spec.members !== 'block')
+        .filter((spec) => spec.members !== 'nodes' && spec.members !== 'block' && spec.members !== 'automation')
         .map((spec) => spec.name);
       for (const name of [...chainGroups, 'Proxy', 'Final']) {
         const group = groupByName(out['proxy-groups'], name);

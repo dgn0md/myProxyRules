@@ -19,6 +19,8 @@ const AUTO_GROUP = sourceApi.autoGroup;
 const SIRI_GROUP = sourceApi.siriGroup;
 const US_GROUP = sourceApi.usGroup;
 const WARP_GROUP = sourceApi.warpGroup;
+const AUTOMATION_GROUP = sourceApi.automationGroup;
+const AUTOMATION_INBOUND = sourceApi.automationInboundName;
 const WARP_STRICT_GROUPS = sourceApi.warpStrictGroups;
 const RESTRICTED_SERVICE_GROUPS = new Set(
   sourceApi.displayOrder.filter((spec) => spec.members === 'regions').map((spec) => spec.name),
@@ -354,7 +356,15 @@ function applyOverrides(config, opts) {
           (sub) => !sub.invert && Array.isArray(sub.rule_set) && sub.rule_set.every((s) => domesticPrefixSets.has(s)),
         ));
     const isGeolocationCnRule = (rule) =>
-      Array.isArray(rule.rule_set) && rule.rule_set.length === 1 && rule.rule_set[0] === 'geolocation-cn';
+      (Array.isArray(rule.rule_set) && rule.rule_set[0] === 'geolocation-cn') ||
+      (rule.type === 'logical' &&
+        rule.mode === 'and' &&
+        Array.isArray(rule.rules) &&
+        rule.rules.some((sub) => sub.type === 'logical' && sub.mode === 'or') &&
+        rule.rules.some(
+          (sub) =>
+            Array.isArray(sub.rule_set) && (sub.rule_set.includes('geolocation-cn') || sub.rule_set.includes('cn_ip')),
+        ));
     const isDomesticLogicalRule = (rule) =>
       rule.type === 'logical' &&
       rule.mode === 'and' &&
@@ -395,7 +405,7 @@ function buildProxyQuicBlockRule(config) {
     }
   }
   for (const rule of config.route.rules) {
-    if (rule.outbound === 'Direct' && Array.isArray(rule.rule_set)) {
+    if (rule.outbound === 'Direct' && !rule.inbound && Array.isArray(rule.rule_set)) {
       for (const s of rule.rule_set) directRuleSets.add(s);
     }
   }
@@ -494,6 +504,34 @@ function applyNoUdpQuicFallback(config) {
           action: 'reject',
         });
       }
+    } else if (
+      rule.outbound === AUTOMATION_GROUP &&
+      rule.type === 'logical' &&
+      rule.mode === 'or' &&
+      Array.isArray(rule.rules) &&
+      !outboundSupportsNonDirectUdp(rule.outbound)
+    ) {
+      nextRules.push({
+        type: 'logical',
+        mode: 'and',
+        rules: [{ network: 'udp' }, { port: 443 }, { type: 'logical', mode: 'or', rules: rule.rules }],
+        action: 'reject',
+      });
+    } else if (
+      rule.outbound &&
+      !isDirectTarget(rule.outbound) &&
+      Array.isArray(rule.inbound) &&
+      rule.inbound.length > 0 &&
+      !rule.rule_set &&
+      rule.network !== 'tcp' &&
+      !outboundSupportsNonDirectUdp(rule.outbound)
+    ) {
+      nextRules.push({
+        type: 'logical',
+        mode: 'and',
+        rules: [{ network: 'udp' }, { port: 443 }, { inbound: [...rule.inbound] }],
+        action: 'reject',
+      });
     }
     nextRules.push(rule);
   }
@@ -621,6 +659,7 @@ function injectSingboxNodes(template, rawOutbounds, rawArgs = {}) {
     'Chain Exit',
     'Chain Relay',
     'Proxy-Auto',
+    AUTOMATION_GROUP,
     WARP_GROUP,
     TEMPLATE_PLACEHOLDER,
   ]);
@@ -823,6 +862,17 @@ function injectSingboxNodes(template, rawOutbounds, rawArgs = {}) {
     }
     if (ob.tag === 'Final') {
       const members = ['Proxy', 'Direct', ...selectRegionNames, ...activeWarpGroupTags, ...chainOptionNames];
+      preservedOutbounds.push({ ...ob, outbounds: members, default: members[0] });
+      continue;
+    }
+    if (ob.tag === AUTOMATION_GROUP) {
+      const combined = [
+        ...eligibleServiceRegions,
+        ...(chainOptionNames.length ? ['Proxy-Auto'] : []),
+        ...activeStrictWarpTags,
+        'Proxy',
+      ];
+      const members = preferFirst(combined, opts.defaultOutbounds[ob.tag] ?? DEFAULT_PREFERENCES[ob.tag]);
       preservedOutbounds.push({ ...ob, outbounds: members, default: members[0] });
       continue;
     }

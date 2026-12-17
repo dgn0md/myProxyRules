@@ -225,6 +225,7 @@ function transformRules(api, mihomo, defaultDnsEgress, dnsConfig = resolveStashD
     if (rule === 'DST-PORT,853,REJECT') continue;
     if (/^DST-PORT,53,/.test(rule)) continue;
     if (rule === 'RULE-SET,block_foreign_quic,REJECT') continue;
+    if (rule.includes('IN-NAME,') || rule.includes('PROCESS-PATH-REGEX,')) continue;
     if (/^AND,\(\(NETWORK,UDP\),\(DST-PORT,443\)/.test(rule)) continue;
     if (rule === 'RULE-SET,domestic_cn,Direct') {
       cleanedBody.push(
@@ -330,8 +331,12 @@ function buildStashDns(api, mihomo, dnsConfig = resolveStashDnsConfig()) {
     }
   }
 
+  if (options[api.automationSpec.option ?? api.automationSpec.name]) {
+    for (const name of Object.keys(api.automationSpec.domains || {})) setRuleSetPolicy(name, foreignDns);
+  }
+
   for (const spec of api.serviceSpecs) {
-    if (!options[spec.name] || spec.members === 'block') continue;
+    if (!options[spec.name] || spec.members === 'block' || spec.members === 'automation') continue;
     const resolvers = spec.localDns ? domesticDns : foreignDns;
     for (const name of Object.keys(spec.domains || {})) setRuleSetPolicy(name, resolvers);
   }

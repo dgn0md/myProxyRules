@@ -4,7 +4,7 @@
  * 来源：最初基于 AIsouler/MyClash（commit 4861619be366c7bacabfed6d581bb8c450de1ca1），现由本项目独立维护。
  * 许可：MIT License；Copyright (c) 2026 dgn0md、AIsouler。
  *
- * 最新 Raw SHA-256：f4136addbf7edfc75d7b6857398ae94f7ccaa08d37708b14022d57e48c8675b5
+ * 最新 Raw SHA-256：e55dcc2858ac277958da4f498406faa3cb44a728a1c872967a923fb420bcdb6f
  * Raw 脚本：https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Script/concordScript.js
  * CDN 脚本：https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Script/concordScript.cdn.js
  */
@@ -19,6 +19,9 @@ const gamesBulkGroup = 'Games Bulk';
 const pikpakBulkGroup = 'PikPak Bulk';
 const autoGroup = 'Auto (ex CN,HK)';
 const proxyAutoGroup = 'Proxy-Auto';
+const automationGroup = 'Automation';
+const automationInboundName = 'automation-in';
+const automationDefaultPort = 7891;
 const usGroup = '🇺🇸 United States';
 const warpGroup = 'Cloudflare WARP';
 const warpDefaultServer = '162.159.192.1';
@@ -93,6 +96,7 @@ const ruleOptionsEnable = {
   'Prefer IPv6 Nodes': false, // 是否将订阅节点统一为 IPv6 优先（与“Prefer IPv4 Nodes”同时开启时不生效）
   'Chain Proxy': false, // 是否启用链式代理（自定义节点作为落地节点，经“Chain Relay”策略组中转）
   'Cloudflare WARP': false, // 是否启用多地区独立 Cloudflare WARP 出口池（需在 warpProfiles 配置各地区独立凭证）
+  'Automation Isolation': false, // 是否开启自动化隔离（无歧义自动化进程 + 纯 API Key 端点 + 127.0.0.1 回环端口经 Automation 组出站，隔离独享落地 IP）
 };
 
 // 共用的路由锚点。专用域名在地理兜底之前匹配，IP 规则只在 no-resolve 模式下兜底。
@@ -146,6 +150,62 @@ const warpProfiles = [];
 
 // 可选：指定策略组默认出口覆盖（例如 { AI: '🇺🇸 United States WARP', YouTube: 'Cloudflare WARP' }）
 const groupDefaults = {};
+
+// 本机回环自动化隔离端口（仅监听 127.0.0.1，用于自动化脚本与高并发测试，严禁与 mixed-port / DNS 端口冲突）
+const automationConfig = { port: automationDefaultPort };
+
+// 无歧义自动化测试与命令行工具进程名（严禁列入 node / python / 主力浏览器 / IDE，以免破坏个人订阅登录态）
+const automationProcessNames = [
+  'curl',
+  'curl.exe',
+  'wget',
+  'wget.exe',
+  'http',
+  'http.exe',
+  'xh',
+  'xh.exe',
+  'aria2c',
+  'aria2c.exe',
+  'k6',
+  'k6.exe',
+  'wrk',
+  'hey',
+  'hey.exe',
+  'vegeta',
+  'vegeta.exe',
+  'ab',
+  'ab.exe',
+  'oha',
+  'oha.exe',
+  'bombardier',
+  'bombardier.exe',
+  'locust',
+  'locust.exe',
+  'chrome-headless-shell',
+  'chrome-headless-shell.exe',
+  'chromedriver',
+  'chromedriver.exe',
+  'geckodriver',
+  'geckodriver.exe',
+  'msedgedriver',
+  'msedgedriver.exe',
+  'safaridriver',
+];
+const automationProcessPathRegex =
+  '(?i)(?:^|[\\\\/])(?:ms-playwright|puppeteer|selenium|chrome-for-testing)(?:[\\\\/]|$)';
+
+function validateAutomationPort(port, mixedPort = 7890) {
+  if (!Number.isInteger(port) || port < 1 || port > 65535) {
+    throw new Error(`无效自动化隔离端口：${port}（须为 1 至 65535 整数）`);
+  }
+  if (port === 1053) {
+    throw new Error('自动化隔离端口不能与内置 DNS 端口 1053 冲突');
+  }
+  if (mixedPort != null && mixedPort !== 0 && port === mixedPort) {
+    throw new Error(`自动化隔离端口不能与 mixed-port（${mixedPort}）冲突`);
+  }
+  return port;
+}
 
 // 识别公告、面板和网址。该过滤优先于地区识别，避免带国家名的公告行进入地区组。
 // 保持为 Mihomo Go regexp 兼容语法（不使用 lookaround 或非捕获组）。
@@ -810,7 +870,18 @@ const appleSpecs = [
   },
 ];
 
-const groupSpecs = [...baseGroupSpecs, ...bulkServiceSpecs, ...serviceSpecs, ...appleSpecs];
+const automationSpec = {
+  name: automationGroup,
+  option: 'Automation Isolation',
+  members: 'automation',
+  first: usGroup,
+  domains: {
+    ai_api_automation: repoRuleProvider('ai_api_automation'),
+  },
+  icon: `${iconBaseUrl}common/Bot.svg`,
+};
+
+const groupSpecs = [...baseGroupSpecs, ...bulkServiceSpecs, automationSpec, ...serviceSpecs, ...appleSpecs];
 const bulkSpecs = [...appleSpecs, ...bulkServiceSpecs].filter(({ bulkProvider }) => bulkProvider);
 const optionKey = ({ name, option }) => option ?? name;
 const reservedProxyNames = new Set([
@@ -825,6 +896,7 @@ const reservedProxyNames = new Set([
   'Direct',
   'Custom Nodes',
   'Chain Exit',
+  automationGroup,
   dialerProxyName,
   proxyAutoGroup,
   warpGroup,
@@ -845,6 +917,7 @@ const displayOrder = [
         (spec.name === 'Game Services' && name === gamesBulkGroup) ||
         (spec.name === 'PikPak' && name === pikpakBulkGroup),
     );
+    if (spec.name === 'AI') return [spec, automationSpec];
     return bulk ? [spec, bulk] : [spec];
   }),
 ];
@@ -1465,6 +1538,13 @@ function validateGroupDefaults(defaults, options, normalizedProfiles = [], custo
     let allowed;
     if (name === siriGroup) {
       allowed = [...serviceRegionNames, ...chainOptionNames];
+    } else if (spec.members === 'automation') {
+      allowed = [
+        ...serviceRegionNames,
+        ...(chainOptionNames.length ? [proxyAutoGroup] : []),
+        ...strictWarpNames,
+        'Proxy',
+      ];
     } else if (warpStrictGroups.has(name)) {
       allowed = [
         ...serviceRegionNames,
@@ -1669,6 +1749,9 @@ function buildPolicyGroups(
         ];
         candidates = combined.length ? combined : ['REJECT'];
       }
+    } else if (members === 'automation') {
+      const baseRegions = regions.filter((member) => !rejectTargets.has(member));
+      candidates = [...baseRegions, ...(chainActive ? [proxyAutoGroup] : []), ...strictWarpNames, 'Proxy'];
     } else if (members === 'block') {
       candidates = ['REJECT', 'REJECT-DROP', 'PASS'];
     } else {
@@ -2029,10 +2112,24 @@ function main(subscription) {
   const mappedProxies = rewriteSubscriptionServers(subscription, filteredProxies);
 
   const routes = collectServiceRules(active);
+  const automationEnabled = Boolean(options['Automation Isolation']);
   const newConfig = {
     dns,
     hosts,
     'mixed-port': 7890,
+    ...(automationEnabled
+      ? {
+          listeners: [
+            {
+              name: automationInboundName,
+              type: 'mixed',
+              port: automationConfig.port,
+              listen: '127.0.0.1',
+              udp: true,
+            },
+          ],
+        }
+      : {}),
     'allow-lan': true,
     ipv6: true,
     mode: 'rule',
@@ -2073,6 +2170,9 @@ function main(subscription) {
     ],
     'rule-providers': routes.providers,
   };
+  if (automationEnabled) {
+    validateAutomationPort(automationConfig.port, newConfig['mixed-port'] ?? null);
+  }
 
   // DNS policy 从最终生效的路由和策略组读取出口。
   newConfig.rules = buildRoutes(newConfig, options, routes, active);
@@ -2168,9 +2268,28 @@ function buildRoutes(config, options, plan, active) {
   while (usedNames.has(dnsOutbound)) dnsOutbound = `my-${dnsOutbound}`;
   config.proxies.push({ name: dnsOutbound, type: 'dns' });
   const safety = [`DST-PORT,53,${dnsOutbound}`, 'DST-PORT,853,REJECT'];
+  const automationSourceCondition = `OR,((IN-NAME,${automationInboundName}),${automationProcessNames
+    .map((name) => `(PROCESS-NAME,${name})`)
+    .join(',')},(PROCESS-PATH-REGEX,${automationProcessPathRegex}))`;
+  const automationRules = options['Automation Isolation']
+    ? [
+        `AND,((${automationSourceCondition}),(RULE-SET,private)),Direct`,
+        ...(options.AdBlock ? [`AND,((${automationSourceCondition}),(RULE-SET,httpdns)),AdBlock`] : []),
+        ...(domestic
+          ? [
+              `AND,((${automationSourceCondition}),(RULE-SET,geolocation-cn)),Direct`,
+              `AND,((${automationSourceCondition}),(RULE-SET,cn),(NOT,((RULE-SET,category-cn-expat))),(NOT,((RULE-SET,geolocation-!cn)))),Direct`,
+            ]
+          : []),
+        `AND,((${automationSourceCondition}),(RULE-SET,private_ip,no-resolve)),Direct`,
+        ...(domestic ? [`AND,((${automationSourceCondition}),(RULE-SET,cn_ip,no-resolve)),Direct`] : []),
+        `${automationSourceCondition},${automationGroup}`,
+      ]
+    : [];
 
   const routes = addUdp443Fallbacks(config, [
     ...safety,
+    ...automationRules,
     ...apple.early,
     ...blockRules,
     'RULE-SET,private,Direct',
@@ -2249,7 +2368,7 @@ function buildQuicBlockCondition(groups, routes, active) {
     'RULE-SET,cn',
     ...bulkExceptions,
     ...routes
-      .filter((rule) => directTarget.test(rule) && rule !== 'RULE-SET,domestic_cn,Direct')
+      .filter((rule) => directTarget.test(rule) && rule !== 'RULE-SET,domestic_cn,Direct' && !rule.includes('IN-NAME,'))
       .map((rule) => rule.replace(directTarget, '')),
   ];
   const exceptions = [...new Set(rawExceptions)];

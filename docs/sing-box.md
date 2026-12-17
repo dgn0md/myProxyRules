@@ -41,7 +41,7 @@
 ## 添加订阅并生成
 
 1. 在“订阅”页面添加一个或多个来源，填写容易辨认的名称，再输入 HTTPS 订阅地址，或选择已下载的 Clash/Mihomo YAML 文件。可逐个启用或停用来源。
-2. 在分类工作台中调整服务组开关、各组默认出口、DNS、网络与节点处理选项；需要桌面代理端口时填写 mixed 端口。填写后，关闭 `Allow LAN` 会监听 `127.0.0.1`，开启时会监听 `::`。国内加密 DNS 默认同时启用阿里 + 腾讯 DoH 并行竞速，海外加密 DNS 默认同时启用 Cloudflare + Google DoH 并行竞速，均支持多选且至少保留 1 项。
+2. 在分类工作台中调整服务组开关、各组默认出口、DNS、网络与节点处理选项；需要桌面代理端口时填写 mixed 端口。填写后，关闭 `Allow LAN` 会监听 `127.0.0.1`，开启时会监听 `::`。若开启 `Automation Isolation` 并配置自动化隔离端口（默认 `7891`），Mihomo / Concord / sing-box 会同时启用无歧义测试进程识别、纯 API Key 端点（`ai_api_automation`）分流及仅监听 `127.0.0.1` 的 `automation-in` 入站（Stash `.stoverride` 保留 `ai_api_automation` 域名隔离，并自动省略多端口入站与进程路径正则）。国内加密 DNS 默认同时启用阿里 + 腾讯 DoH 并行竞速，海外加密 DNS 默认同时启用 Cloudflare + Google DoH 并行竞速，均支持多选且至少保留 1 项。
 3. 点击生成，检查结果与提示，然后下载 JSON。所有启用来源必须成功拉取且节点可转换，才会生成新配置。同名节点都保留并标明来源，链式引用与受限的 hosts 地址改写只在各自来源内生效。
 4. **SFM**：在配置管理中选择本地文件导入下载的 JSON 并启用。**SFI**：通过 AirDrop 或“文件”将 JSON 传到 iPhone/iPad，在 SFI 中新建本地配置并导入文件。具体按钮名称可能随客户端版本变化。
 5. 更新时回到同一浏览器，手动重新生成、下载并再次导入；没有后台定时更新，也不提供公网或局域网配置链接。
@@ -56,5 +56,24 @@
 - 路由将 `53` 端口 DNS 劫持与 `853` 端口拦截前置，其余流量使用限定 `http`/`tls`/`quic`/`dns` 的 `100ms` 嗅探；`tun` 默认使用 `mtu: 1500` 与 `udp_timeout: 2m`，`prefer_ipv4`/`prefer_ipv6` 出口配置 `150ms` `fallback_delay`；`cache_file` 保留规则集与手选组持久化并关闭 `store_fakeip`；远程 `rule_set` 按约 `24h` 错峰更新，单节点地区省略冗余 `*-Auto` 测速组且 `urltest` `idle_timeout` 为 `15m`；当 `Block Proxy QUIC` 关闭且生成结果中的代理出口完全不支持 UDP（如 `udp: false` 或 `http` 节点）时，自动补充对应代理 UDP/443 的 `reject` 快速降级规则。
 - DNS 对国内、大流量直连与代理域名统一启用 Fake-IP（仅豁免 `private`、`fakeip_filter`、`apple_siri_*` 与拦截集），并在本地对 `HTTPS`/`SVCB` 查询短路返回空 `NOERROR`：TUN 捕获流量后将 Fake-IP 还原为原始域名交由 `Direct`（内部按 `dns_cn` 与所选 IP 策略拨号）或代理出口远端解析，使同一份开启 `IPv6` 的配置在无公网 IPv6 的 macOS（SFM）与 Windows 环境下也可正常直连国内双栈站点，并激活 `Direct` 下的全部 5 种 IP 策略选择。
 - sing-box 官方客户端没有隐藏手动地区组的对应能力，因此该选项在页面中显示但不能启用。配置生成后仍应在自己的设备和网络中验证，特别是实际节点可用性与 DNS 分流。
+
+## 自动化隔离三层边界与脚本调用示例
+
+开启 `Automation Isolation` 后，90% 常见自动化场景无需改代码即可自动隔离：
+
+1. **主通道（TUN / `7890`）· 主账号高敏业务**：浏览器 Web 端 AI 与绑定个人订阅账号（OAuth）的 IDE/CLI 编程助手（包括走 `api.anthropic.com` 的 Claude Code）继续走默认通道，使登录态与 `AI` 组所选独享落地 IP（如 `Chain Exit`）保持一致。
+2. **零配置自动隔离（第 1 层进程 + 第 2 层纯 API Key 端点）**：
+   - 无头浏览器（Playwright / Puppeteer / Selenium / `chrome-headless-shell` / `*driver`）及 `curl`/`wget`/`k6`/`wrk` 等命令行工具自动进入 `Automation` 组（私网与国内照常直连）；
+   - `api.openai.com`、`generativelanguage.googleapis.com`、`openrouter.ai` 等纯 API Key 推理端点（`Rules/ai_api_automation.list`）直接走 `Automation` 组，无需配任何代理环境变量。
+3. **兜底隔离端口（`127.0.0.1:7891`）· 通用 `python`/`node` 脚本**：仅当你用通用 `python3`/`node` 脚本高频请求 `api.anthropic.com` 或抓普通网页时，才需要显式指向 `127.0.0.1:7891`：
+
+```sh
+# 仅对单条脚本临时注入隔离端口，不污染全局环境
+HTTP_PROXY=http://127.0.0.1:7891 \
+HTTPS_PROXY=http://127.0.0.1:7891 \
+ALL_PROXY=socks5h://127.0.0.1:7891 \
+NO_PROXY=localhost,127.0.0.1,::1 \
+python3 batch_eval.py
+```
 
 开发者可参考 [开发与验证](validation.md) 执行构建与原生校验。模板文件位于 `Config/singboxTemplate*.json`，规则集位于 `Rules/sing-box/`。

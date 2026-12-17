@@ -3040,7 +3040,7 @@ test('Chain Proxy exposes Chain Exit and Proxy-Auto to every policy group, inclu
   });
   const groupMap = new Map(config['proxy-groups'].map((group) => [group.name, group]));
   const serviceGroups = api.displayOrder
-    .filter((spec) => spec.members !== 'nodes' && spec.members !== 'block')
+    .filter((spec) => spec.members !== 'nodes' && spec.members !== 'block' && spec.members !== 'automation')
     .map((spec) => spec.name);
   for (const name of [...serviceGroups, 'Proxy', 'Final']) {
     const group = groupMap.get(name);
@@ -3220,4 +3220,165 @@ test('WARP names reserve against subscription and custom node collisions, Chain+
   const quicPayload = customConfig['rule-providers'].block_foreign_quic.payload[0];
   assert.ok(quicPayload.includes('(RULE-SET,cn)'));
   assert.ok(!quicPayload.includes('RULE-SET,domestic_cn'), 'block_foreign_quic must omit redundant domestic_cn');
+});
+
+test('Automation Isolation creates 127.0.0.1 listener, excludes Chain Exit / Custom Nodes, enforces port guardrails, and orders IN-NAME rules before AI', () => {
+  const customProxies = [
+    {
+      name: '🇺🇸 ISP Landing',
+      type: 'socks5',
+      server: '192.0.2.80',
+      port: 1080,
+      username: 'u',
+      password: 'p',
+      udp: true,
+    },
+  ];
+  const isolated = build({
+    automationPort: 17891,
+    settings: {
+      options: {
+        'Automation Isolation': true,
+        'Chain Proxy': true,
+        'Cloudflare WARP': true,
+        'Block Proxy QUIC': true,
+      },
+      customProxies,
+      warpProfiles: warpSampleProfiles,
+      groupDefaults: {
+        AI: 'Chain Exit',
+        Automation: 'Proxy-Auto',
+      },
+    },
+    subscription: clean(),
+  }).config;
+  assertPolicyGraph(isolated);
+  assert.deepEqual(isolated.listeners, [
+    { name: 'automation-in', type: 'mixed', port: 17891, listen: '127.0.0.1', udp: true },
+  ]);
+
+  const autoGroupObj = isolated['proxy-groups'].find((g) => g.name === 'Automation');
+  assert.ok(autoGroupObj, 'Automation group must be created');
+  assert.equal(autoGroupObj.proxies[0], 'Proxy-Auto');
+  assert.ok(autoGroupObj.proxies.includes('🇺🇸 United States'));
+  assert.ok(autoGroupObj.proxies.includes('🇺🇸 United States WARP'));
+  assert.ok(autoGroupObj.proxies.includes('Proxy'));
+  assert.ok(!autoGroupObj.proxies.includes('Chain Exit'), 'Automation must exclude Chain Exit');
+  assert.ok(!autoGroupObj.proxies.includes('Custom Nodes'), 'Automation must exclude Custom Nodes');
+  assert.ok(!autoGroupObj.proxies.includes('Cloudflare WARP'), 'Automation must not expose unrestricted WARP pool');
+  assert.ok(!isolated['proxy-groups'].find((g) => g.name === 'Proxy').proxies.includes('Automation'));
+
+  const idxInName = isolated.rules.findIndex((r) => r.includes('(IN-NAME,automation-in)') && r.endsWith(',Automation'));
+  const idxApiAuto = isolated.rules.indexOf('RULE-SET,ai_api_automation,Automation');
+  const idxAiRule = isolated.rules.findIndex((r) => r.endsWith(',AI'));
+  const idxGoogleRule = isolated.rules.findIndex((r) => r.endsWith(',Google'));
+  assert.ok(idxInName !== -1 && idxAiRule !== -1 && idxInName < idxAiRule, 'IN-NAME/process must precede AI rules');
+  assert.ok(
+    idxApiAuto !== -1 && idxApiAuto < idxAiRule && idxApiAuto < idxGoogleRule,
+    'ai_api_automation must precede AI and Google rules',
+  );
+  const autoCatchAll = isolated.rules[idxInName];
+  assert.ok(autoCatchAll.includes('(PROCESS-NAME,curl)'));
+  assert.ok(autoCatchAll.includes('(PROCESS-NAME,chrome-headless-shell)'));
+  assert.ok(autoCatchAll.includes('(PROCESS-PATH-REGEX,'));
+  assert.ok(autoCatchAll.includes('ms-playwright'));
+  for (const neverIsolate of ['node', 'node.exe', 'python', 'python3', 'python.exe', 'Google Chrome', 'chrome.exe']) {
+    assert.ok(!autoCatchAll.includes(`(PROCESS-NAME,${neverIsolate})`), `must not isolate ${neverIsolate}`);
+  }
+  assert.ok(
+    isolated.rules.some(
+      (r) => r.includes('(IN-NAME,automation-in)') && r.includes('(RULE-SET,private))') && r.endsWith(',Direct'),
+    ),
+  );
+  assert.ok(
+    isolated.rules.some(
+      (r) =>
+        r.includes('(IN-NAME,automation-in)') &&
+        r.includes('(RULE-SET,private_ip,no-resolve))') &&
+        r.endsWith(',Direct'),
+    ),
+  );
+  assert.ok(
+    isolated.rules.some(
+      (r) => r.includes('(IN-NAME,automation-in)') && r.includes('(RULE-SET,httpdns))') && r.endsWith(',AdBlock'),
+    ),
+  );
+  assert.ok(
+    isolated.rules.some(
+      (r) =>
+        r.includes('(IN-NAME,automation-in)') &&
+        r.includes('(RULE-SET,cn),(NOT,((RULE-SET,category-cn-expat))),(NOT,((RULE-SET,geolocation-!cn)))') &&
+        r.endsWith(',Direct'),
+    ),
+  );
+  assert.ok(
+    isolated.rules.some(
+      (r) => r.startsWith('AND,((NETWORK,UDP),(DST-PORT,443),(OR,((IN-NAME,automation-in),') && r.endsWith(',REJECT'),
+    ),
+  );
+  assert.deepEqual(policyForRuleSet(isolated, 'ai_api_automation'), [
+    'https://cloudflare-dns.com/dns-query#Automation',
+    'https://dns.google/dns-query#Automation',
+  ]);
+  const apiListText = fs.readFileSync('Rules/ai_api_automation.list', 'utf8');
+  assert.ok(apiListText.includes('DOMAIN,api.openai.com'));
+  assert.ok(apiListText.includes('DOMAIN,generativelanguage.googleapis.com'));
+  assert.ok(
+    !apiListText.split(/\r?\n/).some((line) => !line.startsWith('#') && line.includes('api.anthropic.com')),
+    'ai_api_automation must exclude api.anthropic.com to keep Claude Code OAuth on AI group',
+  );
+  const quicPayload = isolated['rule-providers'].block_foreign_quic.payload[0];
+  assert.ok(!quicPayload.includes('IN-NAME,'), 'block_foreign_quic must not wrap IN-NAME rules');
+
+  // Direct Domestic Services off & AdBlock off skips those sub-rules while preserving private + Automation catch-all.
+  const minimalIso = build({
+    settings: {
+      options: { 'Automation Isolation': true, 'Direct Domestic Services': false, AdBlock: false },
+    },
+  }).config;
+  assertPolicyGraph(minimalIso);
+  assert.ok(!minimalIso.rules.some((r) => r.includes('IN-NAME,automation-in') && r.includes('geolocation-cn')));
+  assert.ok(!minimalIso.rules.some((r) => r.includes('IN-NAME,automation-in') && r.includes('httpdns')));
+  assert.ok(minimalIso.rules.some((r) => r.includes('(IN-NAME,automation-in)') && r.endsWith(',Automation')));
+
+  // Reject Chain Exit / Custom Nodes in groupDefaults.Automation and invalid/conflicting ports.
+  assert.throws(
+    () =>
+      build({
+        settings: {
+          options: { 'Automation Isolation': true, 'Chain Proxy': true },
+          customProxies,
+          groupDefaults: { Automation: 'Chain Exit' },
+        },
+      }),
+    /不允许默认出口/,
+  );
+  assert.throws(
+    () =>
+      build({
+        settings: {
+          options: { 'Automation Isolation': true },
+          customProxies,
+          groupDefaults: { Automation: 'Custom Nodes' },
+        },
+      }),
+    /不允许默认出口/,
+  );
+  for (const badPort of [0, 65536, 1053, 7890, '7891']) {
+    assert.throws(
+      () =>
+        build({
+          settings: { options: { 'Automation Isolation': true }, automationPort: badPort },
+        }),
+      /自动化隔离端口/,
+    );
+  }
+  assert.throws(
+    () =>
+      build({
+        mixedPort: 7891,
+        settings: { options: { 'Automation Isolation': true } },
+      }),
+    /mixed-port/,
+  );
 });

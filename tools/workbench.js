@@ -553,22 +553,30 @@ function schema() {
         name: spec.name,
         option: spec.option || spec.name,
         first: spec.first || 'Proxy',
-        strictWarp: api.warpStrictGroups.has(spec.name),
+        strictWarp: api.warpStrictGroups.has(spec.name) || spec.members === 'automation',
         siriOnly: spec.name === api.siriGroup,
+        automationOnly: spec.members === 'automation',
         restricted: spec.members === 'regions',
         allowDirect: Boolean(spec.allowDirect),
         choices:
-          spec.members === 'regions'
-            ? [...api.serviceRegionNames]
-            : [
-                'Proxy',
-                'Manual',
-                api.autoGroup,
-                ...api.regionDefinitions.map((region) => region.name),
-                ...(spec.allowDirect ? ['Direct'] : []),
-              ],
+          spec.members === 'automation'
+            ? [...api.serviceRegionNames, 'Proxy']
+            : spec.members === 'regions'
+              ? [...api.serviceRegionNames]
+              : [
+                  'Proxy',
+                  'Manual',
+                  api.autoGroup,
+                  ...api.regionDefinitions.map((region) => region.name),
+                  ...(spec.allowDirect ? ['Direct'] : []),
+                ],
       })),
     targets: EXPORT_TARGETS,
+    automationDefaults: {
+      port: api.automationConfig.port,
+      groupName: api.automationGroup,
+      inboundName: api.automationInboundName,
+    },
     warpDefaults: {
       server: api.warpDefaultServer,
       port: api.warpDefaultPort,
@@ -984,6 +992,11 @@ function createWorkbenchHandler({ fetcher = fetchSubscription, warpRootDir = DEF
       };
       const cdn = Boolean(body.cdn);
       const mixedPort = body.mixedPort == null || body.mixedPort === '' ? null : Number(body.mixedPort);
+      const automationPort =
+        body.automationPort == null || body.automationPort === '' ? null : Number(body.automationPort);
+      if (automationPort != null) {
+        settings.automationPort = automationPort;
+      }
       const dnsCn = body.dnsCn ?? DEFAULT_DNS_CN;
       const dnsForeign = body.dnsForeign ?? DEFAULT_DNS_FOREIGN;
 
@@ -994,6 +1007,7 @@ function createWorkbenchHandler({ fetcher = fetchSubscription, warpRootDir = DEF
           sources,
           cdn,
           mixedPort,
+          automationPort,
           dnsCn,
           dnsForeign,
           skipUnsupportedNodes: Boolean(body.skipUnsupportedNodes),
@@ -1016,6 +1030,7 @@ function createWorkbenchHandler({ fetcher = fetchSubscription, warpRootDir = DEF
           settings,
           cdn,
           mixedPort,
+          automationPort,
           dnsCn,
           dnsForeign,
         });
@@ -1039,6 +1054,7 @@ function createWorkbenchHandler({ fetcher = fetchSubscription, warpRootDir = DEF
           subscription,
           cdn,
           mixedPort,
+          automationPort,
           dnsCn,
           dnsForeign,
         });
@@ -1071,6 +1087,7 @@ function createWorkbenchHandler({ fetcher = fetchSubscription, warpRootDir = DEF
           settings: providerSettings,
           cdn,
           mixedPort,
+          automationPort,
           dnsCn,
           dnsForeign,
         });
@@ -1092,12 +1109,22 @@ function createWorkbenchHandler({ fetcher = fetchSubscription, warpRootDir = DEF
           dnsCn,
           dnsForeign,
         });
+        const warnings = settings.options?.['Automation Isolation']
+          ? [
+              {
+                group: 'Automation',
+                requested: '127.0.0.1 隔离端口与进程识别',
+                selected:
+                  'Stash .stoverride 不支持独立回环端口与进程路径正则，仅保留纯 API Key 域名隔离（ai_api_automation）',
+              },
+            ]
+          : [];
         sendJson(response, 200, {
           target: targetSpec.id,
           filename: targetSpec.filename,
           mimeType: targetSpec.mimeType,
           text: result.text,
-          warnings: [],
+          warnings,
           skipped: [],
         });
       }
