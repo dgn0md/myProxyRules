@@ -3327,6 +3327,10 @@ test('Automation Isolation creates 127.0.0.1 listener, excludes Chain Exit / Cus
     !apiListText.split(/\r?\n/).some((line) => !line.startsWith('#') && line.includes('api.anthropic.com')),
     'ai_api_automation must exclude api.anthropic.com to keep Claude Code OAuth on AI group',
   );
+  assert.ok(
+    !apiListText.split(/\r?\n/).some((line) => !line.startsWith('#') && line.includes('openrouter.ai')),
+    'ai_api_automation must exclude openrouter.ai due to strict IP checks',
+  );
   const quicPayload = isolated['rule-providers'].block_foreign_quic.payload[0];
   assert.ok(!quicPayload.includes('IN-NAME,'), 'block_foreign_quic must not wrap IN-NAME rules');
 

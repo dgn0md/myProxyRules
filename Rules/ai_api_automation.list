@@ -1,5 +1,5 @@
 # myProxyRules 自动化隔离纯 API Key 推理端点（仅在开启 Automation Isolation 时启用）
-# 刻意排除 api.anthropic.com（Claude Code 个人订阅 OAuth 复用该域，保留在 AI 组与独享落地 IP 一致）
+# 刻意排除 api.anthropic.com（Claude Code 个人订阅 OAuth 复用该域）与 openrouter.ai / api.openrouter.ai（风控查验严格），保留在 AI 组走独享落地 IP
 DOMAIN,api.openai.com
 DOMAIN,generativelanguage.googleapis.com
 DOMAIN,api.x.ai
@@ -7,8 +7,6 @@ DOMAIN,api.groq.com
 DOMAIN,api.mistral.ai
 DOMAIN,api.cohere.com
 DOMAIN,api.perplexity.ai
-DOMAIN,openrouter.ai
-DOMAIN,api.openrouter.ai
 DOMAIN,api.together.xyz
 DOMAIN,api.together.ai
 DOMAIN,api.fireworks.ai

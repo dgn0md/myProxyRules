@@ -61,10 +61,10 @@
 
 开启 `Automation Isolation` 后，90% 常见自动化场景无需改代码即可自动隔离：
 
-1. **主通道（TUN / `7890`）· 主账号高敏业务**：浏览器 Web 端 AI 与绑定个人订阅账号（OAuth）的 IDE/CLI 编程助手（包括走 `api.anthropic.com` 的 Claude Code）继续走默认通道，使登录态与 `AI` 组所选独享落地 IP（如 `Chain Exit`）保持一致。
+1. **主通道（TUN / `7890`）· 主账号高敏业务**：浏览器 Web 端 AI、绑定个人订阅账号（OAuth）的 IDE/CLI 编程助手（包括走 `api.anthropic.com` 的 Claude Code）以及风控查验严格的平台（如 `openrouter.ai` / `api.openrouter.ai`）继续走默认通道，使登录态与 `AI` 组所选独享落地 IP（如 `Chain Exit`）保持一致。
 2. **零配置自动隔离（第 1 层进程 + 第 2 层纯 API Key 端点）**：
    - 无头浏览器（Playwright / Puppeteer / Selenium / `chrome-headless-shell` / `*driver`）及 `curl`/`wget`/`k6`/`wrk` 等命令行工具自动进入 `Automation` 组（私网与国内照常直连）；
-   - `api.openai.com`、`generativelanguage.googleapis.com`、`openrouter.ai` 等纯 API Key 推理端点（`Rules/ai_api_automation.list`）直接走 `Automation` 组，无需配任何代理环境变量。
+   - `api.openai.com`、`generativelanguage.googleapis.com`、`api.groq.com` 等纯 API Key 推理端点（`Rules/ai_api_automation.list`）直接走 `Automation` 组，无需配任何代理环境变量。
 3. **兜底隔离端口（`127.0.0.1:7891`）· 通用 `python`/`node` 脚本**：仅当你用通用 `python3`/`node` 脚本高频请求 `api.anthropic.com` 或抓普通网页时，才需要显式指向 `127.0.0.1:7891`：
 
 ```sh
