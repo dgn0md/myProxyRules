@@ -4,15 +4,13 @@
  * 来源：最初基于 AIsouler/MyClash（commit 4861619be366c7bacabfed6d581bb8c450de1ca1），现由本项目独立维护。
  * 许可：MIT License；Copyright (c) 2026 dgn0md、AIsouler。
  *
- * 最新 Raw SHA-256：2ce4bc2aa89d0d03f60a8d9e40747c40ed94f75ea8f4b5ea396e4c2bba499639
+ * 最新 Raw SHA-256：536ee83f0448ed200ffa186228a5f1a79cfe1c2bf216d7a21fa20a77d907098f
  * Raw 脚本：https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Script/mihomoScript.js
  * CDN 脚本：https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Script/mihomoScript.cdn.js
  */
 
 // --- 客户端选项和节点设置 ---
 
-// 适配 Bettbox 自定义配置参数
-const Compatible_With_Bettbox = { ruleOptionsEnable: true };
 const siriGroup = 'Siri AI';
 const appleProxyGroup = 'Apple Services';
 const appleBulkGroup = 'Apple Bulk';
@@ -31,7 +29,7 @@ const warpDefaultMtu = 1280;
 const warpStrictGroups = new Set(['AI', 'Google', 'Meta']);
 
 /**
- * 自定义布尔开关。键名供 Bettbox 和静态 YAML 使用，行尾说明随 YAML 一起生成。
+ * 自定义布尔开关。键名供静态 YAML 与构建工具使用，行尾说明随 YAML 一起生成。
  */
 const ruleOptionsEnable = {
   // 基础策略组
@@ -103,6 +101,7 @@ const domesticPrefixRules = [
   'RULE-SET,nvidia_cn,Direct',
   'RULE-SET,microsoft_cn,Direct',
   'RULE-SET,domestic_custom_domains,Direct',
+  'RULE-SET,domestic_media_custom,Direct',
 ];
 const cnDomainRule = 'RULE-SET,geolocation-cn,Direct';
 
@@ -454,6 +453,7 @@ const baseRuleProviders = {
   nvidia_cn: geositeProvider('nvidia@cn'),
   microsoft_cn: geositeProvider('microsoft@cn'),
   domestic_custom_domains: repoRuleProvider('domestic_custom_domains'),
+  domestic_media_custom: repoRuleProvider('domestic_media_custom'),
   'geolocation-cn': geositeProvider('geolocation-cn'),
   cn_ip: geoipProvider('cn'),
 
@@ -851,8 +851,7 @@ const displayOrder = [
   }),
 ];
 
-// 策略组开关顺序同时用于 Bettbox 列表。Siri 的开关键与组名不同。
-Compatible_With_Bettbox.policyGroupOptions = displayOrder.map(optionKey);
+const displayOrderByName = new Map(displayOrder.map((spec) => [spec.name, spec]));
 
 // --- 订阅节点分类、过滤与命名 ---
 
@@ -904,7 +903,7 @@ function classifyNode(proxyName, cache = new Map(), matchName) {
 function normalizeNode(proxy, cache = new Map(), matchName) {
   const originalName = proxy.name;
 
-  const flag = originalName.match(flagRegex)?.[0];
+  const flag = (matchName ?? originalName).match(flagRegex)?.[0];
 
   const nameWithoutFlag = (flag ? originalName.replace(flag, '') : originalName).replace(/\s+/g, ' ').trim();
 
@@ -963,7 +962,7 @@ function nodeIpPreference(options) {
 /**
  * 按订阅原顺序保留首个同名节点。节点名全部确定后，再修复 dialer-proxy 引用。
  */
-function prepareNodes(subscription, classificationCache = new Map()) {
+function prepareNodes(subscription, classificationCache = new Map(), extraReservedNames = []) {
   const filterLowRateProxiesEnabled = ruleOptionsEnable['Filter Low Rate'];
   const filterHighRateProxiesEnabled = ruleOptionsEnable['Filter High Rate'];
   const filterNonRegionProxiesEnabled = ruleOptionsEnable['Filter Info Nodes'];
@@ -975,6 +974,9 @@ function prepareNodes(subscription, classificationCache = new Map()) {
     ? rateRegionDefinitions.find((r) => r.name === highRateRegionName)?.regex
     : null;
 
+  const reserved = extraReservedNames.length
+    ? new Set([...reservedProxyNames, ...extraReservedNames])
+    : reservedProxyNames;
   const originalProxies = Array.isArray(subscription?.proxies) ? subscription.proxies : [];
   const renameMap = new Map();
   const canonicalNames = new Map();
@@ -1004,7 +1006,7 @@ function prepareNodes(subscription, classificationCache = new Map()) {
     let name = canonicalNames.get(normalized.name);
     if (name === undefined) {
       name = normalized.name;
-      while (reservedProxyNames.has(name) || uniqueNames.has(name)) name += ' Node';
+      while (reserved.has(name) || uniqueNames.has(name)) name += ' Node';
       canonicalNames.set(normalized.name, name);
       uniqueNames.add(name);
       if (name !== normalized.name) classificationCache.set(name, classifyNode(normalized.name, classificationCache));
@@ -1130,7 +1132,12 @@ function buildRegionGroups(filteredProxies, customProxies, classificationCache =
  * 用 Custom- 前缀消解自定义节点与订阅节点或其他自定义节点的重名。
  * 仅订阅节点会执行过滤和 hosts 改写；开启链式代理时，自定义节点固定作为落地。
  */
-function buildCustomGroup(filteredProxies, nodes = customNodes, classificationCache = new Map()) {
+function buildCustomGroup(
+  filteredProxies,
+  nodes = customNodes,
+  classificationCache = new Map(),
+  extraReservedNames = [],
+) {
   const chainEnabled = ruleOptionsEnable['Chain Proxy'];
 
   if (!nodes.length) {
@@ -1140,7 +1147,7 @@ function buildCustomGroup(filteredProxies, nodes = customNodes, classificationCa
     return { customProxies: [], customGroup: null };
   }
 
-  const usedNames = new Set([...reservedProxyNames, ...filteredProxies.map(({ name }) => name)]);
+  const usedNames = new Set([...reservedProxyNames, ...extraReservedNames, ...filteredProxies.map(({ name }) => name)]);
   const customPrefix = 'Custom-';
   const customProxies = [];
 
@@ -1262,7 +1269,6 @@ function normalizeWarpProfiles(profiles = warpProfiles, options = ruleOptionsEna
   if (!Array.isArray(profiles) || !profiles.length) {
     throw new Error('启用 Cloudflare WARP 时必须在 warpProfiles 中配置至少一个地区独立凭证');
   }
-  const validRegions = new Set(regionDefinitions.map((r) => r.name));
   const seenPrivateKeys = new Set();
   const seenRelays = new Set();
   const seenNames = new Set();
@@ -1273,7 +1279,7 @@ function normalizeWarpProfiles(profiles = warpProfiles, options = ruleOptionsEna
       throw new Error('warpProfiles 中的每个条目必须是对象');
     }
     const relay = typeof raw.relay === 'string' ? raw.relay.trim() : '';
-    if (!validRegions.has(relay)) {
+    if (!countryRegionNameSet.has(relay)) {
       throw new Error(`WARP 前置地区无效：${raw.relay || '（空）'}`);
     }
     if (seenRelays.has(relay)) {
@@ -1351,6 +1357,27 @@ function normalizeWarpProfiles(profiles = warpProfiles, options = ruleOptionsEna
   return normalized;
 }
 
+function proxySupportsUdp(proxy, proxyByName, visiting = new Set(), memo = new Map()) {
+  if (!proxy) return false;
+  if (memo.has(proxy.name)) return memo.get(proxy.name);
+  if (visiting.has(proxy.name)) return false;
+  if (proxy.udp === false || String(proxy.type || '').toLowerCase() === 'http') {
+    memo.set(proxy.name, false);
+    return false;
+  }
+  const dialer = proxy['dialer-proxy'];
+  if (!dialer) {
+    memo.set(proxy.name, true);
+    return true;
+  }
+  visiting.add(proxy.name);
+  const upstream = proxyByName.get(dialer);
+  const supported = upstream ? proxySupportsUdp(upstream, proxyByName, visiting, memo) : true;
+  visiting.delete(proxy.name);
+  memo.set(proxy.name, supported);
+  return supported;
+}
+
 function buildWarpPool(
   filteredProxies,
   customProxies,
@@ -1358,6 +1385,7 @@ function buildWarpPool(
   options,
   profiles = warpProfiles,
   classificationCache = new Map(),
+  preNormalizedProfiles = null,
 ) {
   if (!options['Cloudflare WARP']) {
     return {
@@ -1369,11 +1397,14 @@ function buildWarpPool(
     };
   }
 
-  const normalizedProfiles = normalizeWarpProfiles(profiles, options);
+  const normalizedProfiles = preNormalizedProfiles || normalizeWarpProfiles(profiles, options);
   const selectRegionNames = new Set(regionGroups.filter((g) => g.type === 'select').map((g) => g.name));
+  const regionProxies = options['Chain Proxy'] ? filteredProxies : [...filteredProxies, ...customProxies];
+  const proxyByName = new Map(regionProxies.map((proxy) => [proxy.name, proxy]));
+  const udpMemo = new Map();
   const udpCapableRegions = new Set();
-  for (const proxy of [...filteredProxies, ...customProxies]) {
-    if (proxy.udp === false || String(proxy.type || '').toLowerCase() === 'http') continue;
+  for (const proxy of regionProxies) {
+    if (!proxySupportsUdp(proxy, proxyByName, new Set(), udpMemo)) continue;
     for (const region of classifyNode(proxy.name, classificationCache)) {
       if (selectRegionNames.has(region.name)) udpCapableRegions.add(region.name);
     }
@@ -1429,7 +1460,7 @@ function validateGroupDefaults(defaults, options, normalizedProfiles = [], custo
   const regions = regionDefinitions.map((r) => r.name);
 
   for (const [name, selected] of Object.entries(defaults)) {
-    const spec = displayOrder.find((item) => item.name === name);
+    const spec = displayOrderByName.get(name);
     if (!spec || spec.members === 'nodes' || spec.members === 'block') {
       throw new Error(`不支持设置默认出口的策略组：${name}`);
     }
@@ -1609,8 +1640,9 @@ function buildPolicyGroups(
     policyGroups.push(chainGroup, customGroup, proxyAutoEntry);
   };
 
+  const activeSet = new Set(active);
   for (const { name, members, base = selectBaseOption, allowDirect, exclude, first, icon } of displayOrder.filter(
-    (spec) => active.includes(spec),
+    (spec) => activeSet.has(spec),
   )) {
     if (members !== 'nodes') placeChainGroups();
     let candidates;
@@ -1846,10 +1878,32 @@ function rewriteNodeHosts(proxies, hosts) {
     return resolved === null ? server : resolved;
   };
 
+  const tlsAlwaysTypes = new Set(['trojan', 'hysteria2', 'hysteria', 'tuic', 'anytls']);
+  const servernameTypes = new Set(['vmess', 'vless']);
   return proxies.map((proxy) => {
     if (typeof proxy?.server !== 'string') return proxy;
-    const server = resolve(proxy.server);
-    return server === proxy.server ? proxy : { ...proxy, server };
+    const originalServer = proxy.server;
+    const server = resolve(originalServer);
+    if (server === originalServer) return proxy;
+    const updated = { ...proxy, server };
+    if (
+      !isValidIpv4(originalServer) &&
+      !isValidIpv6(originalServer) &&
+      (isValidIpv4(server) || isValidIpv6(server)) &&
+      !proxy.sni &&
+      !proxy.servername
+    ) {
+      const type = String(proxy.type || '').toLowerCase();
+      const usesTls =
+        tlsAlwaysTypes.has(type) ||
+        ((servernameTypes.has(type) || type === 'http') &&
+          (proxy.tls === true || Boolean(proxy['reality-opts']?.['public-key'])));
+      if (usesTls) {
+        if (servernameTypes.has(type)) updated.servername = originalServer;
+        else updated.sni = originalServer;
+      }
+    }
+    return updated;
   });
 }
 
@@ -1924,21 +1978,29 @@ function buildDnsAndHosts(defaultNameserverGroup) {
  * 主入口：覆写机场订阅配置，生成完整 mihomo 配置
  */
 function main(subscription) {
-  const classificationCache = new Map();
-  const filteredProxies = prepareNodes(subscription, classificationCache);
-
-  const { customProxies, customGroup } = buildCustomGroup(filteredProxies, customNodes, classificationCache);
-
-  const regionGroups = buildRegionGroups(
-    filteredProxies,
-    ruleOptionsEnable['Chain Proxy'] ? [] : customProxies, // 链式落地节点不进入地区组，避免 Chain Relay 回环
-    classificationCache,
-  );
-
   const options = ruleOptionsEnable;
   for (const [key, value] of Object.entries(options)) {
     if (typeof value !== 'boolean') throw new Error(`配置项 ${key} 必须为 true 或 false（不是 ture 或字符串）`);
   }
+  const normalizedWarpProfiles = normalizeWarpProfiles(warpProfiles, options);
+  const warpReservedNames = normalizedWarpProfiles.map((profile) => profile.name);
+
+  const classificationCache = new Map();
+  const filteredProxies = prepareNodes(subscription, classificationCache, warpReservedNames);
+
+  const { customProxies, customGroup } = buildCustomGroup(
+    filteredProxies,
+    customNodes,
+    classificationCache,
+    warpReservedNames,
+  );
+
+  const regionGroups = buildRegionGroups(
+    filteredProxies,
+    options['Chain Proxy'] ? [] : customProxies, // 链式落地节点不进入地区组，避免 Chain Relay 回环
+    classificationCache,
+  );
+
   const warpPool = buildWarpPool(
     filteredProxies,
     customProxies,
@@ -1946,6 +2008,7 @@ function main(subscription) {
     options,
     warpProfiles,
     classificationCache,
+    normalizedWarpProfiles,
   );
   validateGroupDefaults(groupDefaults, options, warpPool.normalizedProfiles, customGroup?.name || null);
   const hasAutoNodes =
@@ -2179,21 +2242,29 @@ function addUdp443Fallbacks(config, routes) {
   return withUdp443Fallback;
 }
 
-/** 提前拒绝代理 UDP/443，同时豁免国内集合、显式直连和首项为 Direct 的大流量组。 */
-function buildQuicBlock(groups, routes, active) {
+/** 生成提前拒绝代理 UDP/443 的条件表达式，同时豁免国内集合、显式直连和首项为 Direct 的大流量组。 */
+function buildQuicBlockCondition(groups, routes, active) {
   const directTarget = /,Direct(?=,no-resolve$|$)/;
   const directGroups = new Set(groups.filter(({ proxies }) => proxies?.[0] === 'Direct').map(({ name }) => name));
   const enabled = new Set(active);
   const bulkExceptions = bulkSpecs
     .filter((spec) => enabled.has(spec) && directGroups.has(spec.name))
     .map(({ bulkProvider }) => `RULE-SET,${bulkProvider}`);
-  const exceptions = [
+  const rawExceptions = [
     'RULE-SET,cn',
     ...bulkExceptions,
-    ...routes.filter((rule) => directTarget.test(rule)).map((rule) => rule.replace(directTarget, '')),
+    ...routes
+      .filter((rule) => directTarget.test(rule) && rule !== 'RULE-SET,domestic_cn,Direct')
+      .map((rule) => rule.replace(directTarget, '')),
   ];
+  const exceptions = [...new Set(rawExceptions)];
   const directMatches = exceptions.map((rule) => `(${rule})`).join(',');
-  return inlineClassicalProvider([`AND,((NETWORK,UDP),(DST-PORT,443),(NOT,((OR,(${directMatches})))))`]);
+  return `AND,((NETWORK,UDP),(DST-PORT,443),(NOT,((OR,(${directMatches})))))`;
+}
+
+/** 提前拒绝代理 UDP/443，同时豁免国内集合、显式直连和首项为 Direct 的大流量组。 */
+function buildQuicBlock(groups, routes, active) {
+  return inlineClassicalProvider([buildQuicBlockCondition(groups, routes, active)]);
 }
 
 // --- DNS policy 与依赖检查 ---
@@ -2385,9 +2456,7 @@ function validateDns(config, options) {
         encrypted(proxy.dns, `proxies[${proxy.name}].dns`);
       }
     }
-    // 没有 fallback / system / 明文启动 DNS；直连解析遵守 Apple/AI 的专属 policy。
-    delete config.dns.fallback;
-    delete config.dns['fallback-filter'];
+    // 严格模式下无 fallback / system / 明文启动 DNS；直连解析遵守 Apple/AI 的专属 policy。
   }
 }
 

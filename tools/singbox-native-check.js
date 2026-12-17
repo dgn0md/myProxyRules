@@ -171,10 +171,10 @@ async function runNativeSingboxCheck(explicitBin = null) {
           mixedPort: 7890,
         }).config,
       ],
-      ['substore-multi-region', injectSingboxNodes(baseTemplate, multiRegion)],
-      ['substore-hk-only-degraded', injectSingboxNodes(baseTemplate, [ss('HK 01', '192.0.2.21')])],
+      ['inject-multi-region', injectSingboxNodes(baseTemplate, multiRegion)],
+      ['inject-hk-only-degraded', injectSingboxNodes(baseTemplate, [ss('HK 01', '192.0.2.21')])],
       [
-        'substore-desktop-overrides',
+        'inject-desktop-overrides',
         injectSingboxNodes(baseTemplate, multiRegion, {
           mixedPort: '7890',
           allowLan: 'true',
@@ -187,7 +187,7 @@ async function runNativeSingboxCheck(explicitBin = null) {
         }),
       ],
       [
-        'substore-chain-proxy',
+        'inject-chain-proxy',
         buildSingbox({
           settings: {
             options: { 'Chain Proxy': true },
@@ -348,7 +348,7 @@ async function runNativeSingboxCheck(explicitBin = null) {
         }).config,
       ],
       [
-        'substore-hostile-airport-isolation',
+        'inject-hostile-airport-isolation',
         buildSingbox({
           subscription: {
             dns: { servers: [{ tag: 'airport-dns', type: 'udp', server: '114.114.114.114' }] },

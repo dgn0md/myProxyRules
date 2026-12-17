@@ -26,9 +26,9 @@
 
 | 命令           | 检查范围                                                                                |
 | -------------- | --------------------------------------------------------------------------------------- |
-| `test`         | 脚本语法、QuickJS、节点处理、配置图、Apple / DNS / 路由、Stash 覆写结构契约、多地区 WARP 出口池与严格防错位策略、sing-box 规则转换、本地工作台 5 端导出与本地节点注入、MCC 规则与跟踪文件隐私扫描。 |
-| `check`        | 图标、脚本摘要、CDN 副本、静态 YAML / Stash `.stoverride` 可复现性、`.srs` 编译产物、sing-box 模板一致性与代码格式。 |
-| `native:check` | 锁定版 Mihomo 语法/快照/回环路由 DNS 嗅探健康检查，以及锁定版 sing-box `.srs` 反编译和全量配置校验（闭源 Stash 需在真机实测）。 |
+| `test`         | 脚本语法、QuickJS、节点处理、配置图、Apple / DNS / 路由、Concord 覆写契约与同构回归、Stash 覆写结构契约、多地区 WARP 出口池与严格防错位策略、sing-box 规则转换、本地工作台 6 端导出与本地节点注入、MCC 规则与跟踪文件隐私扫描。 |
+| `check`        | 图标、脚本摘要、CDN 副本、Concord Raw/CDN 覆写脚本、静态 YAML / Stash `.stoverride` 可复现性、`.srs` 编译产物、sing-box 模板一致性与代码格式。 |
+| `native:check` | 锁定版最新稳定内核 Mihomo 语法/快照/回环路由 DNS 嗅探健康检查，以及锁定版 sing-box `.srs` 反编译和全量配置校验（Concord 结构/同构校验已在 `test` 覆盖；闭源 Stash 需在真机实测）。 |
 
 Windows PowerShell 的合成采集测试由 Windows CI 运行；套件和样本要求见[测试说明](../Test/README.md)。每次验证后清理测试临时文件，保留已校验的工具链和规则快照。
 

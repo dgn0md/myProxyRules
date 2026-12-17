@@ -6,6 +6,13 @@
 
 const { load } = require('./build');
 const { rewriteDnsProviders } = require('./singbox-dns');
+const {
+  collectReferencedDnsServers,
+  collectReferencedRuleSets,
+  domesticPrefixProviderNames,
+  groupDnsTag,
+  preferFirst,
+} = require('./shared-utils');
 const sourceApi = load();
 const TEMPLATE_PLACEHOLDER = '__TEMPLATE_PLACEHOLDER__';
 const AUTO_GROUP = sourceApi.autoGroup;
@@ -128,18 +135,6 @@ function repairDetour(outbound, renameMap, liveTags) {
   const copy = { ...outbound };
   delete copy.detour;
   return copy;
-}
-
-function preferFirst(members, first) {
-  return first && members.includes(first) ? [first, ...members.filter((item) => item !== first)] : [...members];
-}
-
-function groupDnsTag(groupName) {
-  const slug = groupName
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '_')
-    .replace(/^_+|_+$/g, '');
-  return `dns_${slug || 'group'}`;
 }
 
 const UNTRUSTED_NODE_FIELDS = [
@@ -349,7 +344,7 @@ function applyOverrides(config, opts) {
   }
 
   if (opts.directDomestic === false) {
-    const domesticPrefixSets = new Set(['synology', 'nvidia_cn', 'microsoft_cn', 'domestic_custom_domains']);
+    const domesticPrefixSets = new Set(domesticPrefixProviderNames(sourceApi));
     const isDomesticPrefixRule = (rule) =>
       (Array.isArray(rule.rule_set) && rule.rule_set.every((s) => domesticPrefixSets.has(s))) ||
       (rule.type === 'logical' &&
@@ -611,41 +606,6 @@ function rewriteDegradedGroup(config, groupTag) {
   config.dns.servers = config.dns.servers.filter((s) => !degradedServerTags.has(s.tag));
 }
 
-function collectReferencedSets(value, used = new Set()) {
-  if (!value || typeof value !== 'object') return used;
-  if (Array.isArray(value)) {
-    for (const item of value) collectReferencedSets(item, used);
-    return used;
-  }
-  if (Array.isArray(value.rule_set)) {
-    for (const tag of value.rule_set) used.add(tag);
-  }
-  for (const entry of Object.values(value)) {
-    if (entry && typeof entry === 'object') collectReferencedSets(entry, used);
-  }
-  return used;
-}
-
-function collectReferencedDns(dns, endpoints = []) {
-  const used = new Set(['dns_cn']);
-  if (dns.final) used.add(dns.final);
-  const walk = (node) => {
-    if (!node || typeof node !== 'object') return;
-    if (Array.isArray(node)) {
-      for (const item of node) walk(item);
-      return;
-    }
-    if (typeof node.server === 'string') used.add(node.server);
-    if (Array.isArray(node.rules)) walk(node.rules);
-  };
-  walk(dns.rules);
-  for (const ep of endpoints || []) {
-    const resolver = typeof ep?.domain_resolver === 'string' ? ep.domain_resolver : ep?.domain_resolver?.server;
-    if (resolver) used.add(resolver);
-  }
-  return used;
-}
-
 function injectSingboxNodes(template, rawOutbounds, rawArgs = {}) {
   const config = JSON.parse(JSON.stringify(template));
   const opts = parseArgs(rawArgs);
@@ -699,8 +659,10 @@ function injectSingboxNodes(template, rawOutbounds, rawArgs = {}) {
     if (!rawEp || typeof rawEp !== 'object') continue;
     const cleanEp = { ...rawEp };
     delete cleanEp.name;
-    let tag = String(cleanEp.tag || '').trim();
-    if (!tag) continue;
+    const rawTag = String(cleanEp.tag || '').trim();
+    if (!rawTag) continue;
+    const normalized = normalizeNode({ ...cleanEp, tag: rawTag }, cache);
+    let tag = normalized.tag;
     if (usedTags.has(tag)) {
       const flag = tag.match(FLAG_REGEX)?.[0];
       let body = (flag ? tag.replace(flag, '') : tag).trim();
@@ -708,10 +670,11 @@ function injectSingboxNodes(template, rawOutbounds, rawArgs = {}) {
         body = `Custom-${body}`;
         tag = flag ? `${flag} ${body}` : body;
       }
+      cache.set(tag, classifyNode(normalized.tag, cache));
     }
     usedTags.add(tag);
     customEndpoints.push({
-      ...cleanEp,
+      ...normalized,
       tag,
       ...(hasChain ? { detour: 'Chain Relay' } : {}),
     });
@@ -721,16 +684,38 @@ function injectSingboxNodes(template, rawOutbounds, rawArgs = {}) {
   const allNodeTags = [...subscriptionTags, ...customTags];
   const { regionGroups, selectRegionNames } = buildRegionGroups(
     subscriptionNodes,
-    hasChain ? [] : customNodes,
+    hasChain ? [] : [...customNodes, ...customEndpoints],
     opts,
     cache,
   );
   const eligibleServiceRegions = selectRegionNames.filter((name) => SERVICE_REGION_NAMES.has(name));
 
+  const allByTag = new Map([...subscriptionNodes, ...customNodes, ...customEndpoints].map((node) => [node.tag, node]));
+  const udpMemo = new Map();
+  const outboundSupportsUdp = (node, visiting = new Set()) => {
+    if (!node) return false;
+    if (udpMemo.has(node.tag)) return udpMemo.get(node.tag);
+    if (visiting.has(node.tag)) return false;
+    if (node.type === 'http' || node.network === 'tcp') {
+      udpMemo.set(node.tag, false);
+      return false;
+    }
+    if (!node.detour) {
+      udpMemo.set(node.tag, true);
+      return true;
+    }
+    visiting.add(node.tag);
+    const upstream = allByTag.get(node.detour);
+    const supported = upstream ? outboundSupportsUdp(upstream, visiting) : true;
+    visiting.delete(node.tag);
+    udpMemo.set(node.tag, supported);
+    return supported;
+  };
+  const regionNodes = hasChain ? subscriptionNodes : [...subscriptionNodes, ...customNodes, ...customEndpoints];
   const selectRegionSet = new Set(selectRegionNames);
   const udpCapableRegions = new Set();
-  for (const node of [...subscriptionNodes, ...customNodes]) {
-    if (node.type === 'http' || node.network === 'tcp') continue;
+  for (const node of regionNodes) {
+    if (!outboundSupportsUdp(node)) continue;
     const matchName = opts.matchNames.get(node.tag) || stripInvisible(node.tag);
     for (const region of classifyNode(node.tag, cache, matchName)) {
       if (selectRegionSet.has(region.name)) udpCapableRegions.add(region.name);
@@ -908,10 +893,10 @@ function injectSingboxNodes(template, rawOutbounds, rawArgs = {}) {
   applyOverrides(config, opts);
   syncQuicBlockRule(config, opts);
 
-  const usedDns = collectReferencedDns(config.dns, config.endpoints);
+  const usedDns = collectReferencedDnsServers(config.dns, config.endpoints, ['dns_cn']);
   config.dns.servers = config.dns.servers.filter((s) => usedDns.has(s.tag));
 
-  const usedSets = collectReferencedSets([config.route.rules, config.dns.rules]);
+  const usedSets = collectReferencedRuleSets([config.route.rules, config.dns.rules]);
   config.route.rule_set = config.route.rule_set.filter((rs) => usedSets.has(rs.tag));
 
   return config;

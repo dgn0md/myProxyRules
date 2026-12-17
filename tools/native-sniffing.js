@@ -125,14 +125,13 @@ async function verifySniffing({ binary, rulesDir, temp }) {
     for (const group of config['proxy-groups']) {
       group.proxies = ['loopback-sink'];
       // A black-hole exit cannot pass health probes; this fixture tests sniffing, not selection.
-      if (['url-test', 'load-balance'].includes(group.type)) group.type = 'select';
+      if (group.type === 'url-test') group.type = 'select';
       delete group.url;
       delete group.interval;
       delete group.timeout;
       delete group['expected-status'];
       delete group.use;
       delete group['include-all-providers'];
-      delete group['default-selected'];
     }
     for (const [name, spec] of Object.entries(config['rule-providers'])) {
       if (spec.type === 'inline') continue;

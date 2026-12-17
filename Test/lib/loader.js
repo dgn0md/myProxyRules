@@ -23,7 +23,6 @@ const EXPORT_SUFFIX = `
   providerReferences,
   regionDefinitions,
   displayOrder,
-  Compatible_With_Bettbox,
   ruleOptionsEnable
 };`;
 

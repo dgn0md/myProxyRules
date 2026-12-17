@@ -80,6 +80,7 @@ test('ignored local and private artifacts never enter tracked files', () => {
   const exported = new Set([
     'sing-box-config.json',
     'mihomoScript.custom.js',
+    'concordScript.custom.js',
     'mihomo-config.yaml',
     'mihomo-provider.yaml',
     'myProxyRules.custom.stoverride',

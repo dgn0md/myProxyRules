@@ -7,6 +7,13 @@ const net = require('node:net');
 const { load: loadMihomoApi, applySettings, readYaml } = require('./build');
 const { convertClashProxy, isClashProxy, buildSingboxWarpEndpoint } = require('./clash-to-singbox');
 const {
+  collectReferencedDnsServers,
+  collectReferencedRuleSets,
+  domesticPrefixProviderNames,
+  groupDnsTag,
+  preferFirst,
+} = require('./shared-utils');
+const {
   DEFAULT_DNS_CN,
   DEFAULT_DNS_FOREIGN,
   DNS_CN_SERVERS,
@@ -60,68 +67,22 @@ function staggerRuleSetIntervals(ruleSets) {
 
 const PCDN_BLOCKED_SUFFIXES = ['mcdn.bilivideo.com', 'mcdn.bilivideo.cn', 'edge.mountaintoys.cn', 'h2.smtcdns.net'];
 
-function groupDnsTag(groupName) {
-  const slug = groupName
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '_')
-    .replace(/^_+|_+$/g, '');
-  return `dns_${slug || 'group'}`;
-}
-
-function preferFirst(members, first) {
-  return first && members.includes(first) ? [first, ...members.filter((name) => name !== first)] : [...members];
-}
-
 function applyGroupDefaults(api, groupDefaults = {}) {
   const mergedDefaults = { ...api.groupDefaults, ...(groupDefaults || {}) };
   if (!mergedDefaults || typeof mergedDefaults !== 'object' || Array.isArray(mergedDefaults)) {
     throw new Error('groupDefaults 必须为策略组到默认出口的对象');
   }
   const warpEnabled = Boolean(api.ruleOptionsEnable['Cloudflare WARP']);
-  const chainEnabled = Boolean(api.ruleOptionsEnable['Chain Proxy']);
   const normalizedWarp = warpEnabled ? api.normalizeWarpProfiles(api.warpProfiles, api.ruleOptionsEnable) : [];
-  const allWarpNames = normalizedWarp.map((p) => p.name);
-  const strictWarpNames = normalizedWarp.filter((p) => p.strictEligible).map((p) => p.name);
   const customGroupName = api.customNodes.length
     ? api.ruleOptionsEnable['Chain Proxy']
       ? 'Chain Exit'
       : 'Custom Nodes'
     : null;
-  const chainOptionNames = chainEnabled && customGroupName ? [customGroupName, 'Proxy-Auto'] : [];
-  const regions = api.regionDefinitions.map((region) => region.name);
+  api.validateGroupDefaults(mergedDefaults, api.ruleOptionsEnable, normalizedWarp, customGroupName);
+  const displayByName = new Map(api.displayOrder.map((item) => [item.name, item]));
   for (const [name, selected] of Object.entries(mergedDefaults)) {
-    const spec = api.displayOrder.find((item) => item.name === name);
-    if (!spec || spec.members === 'nodes' || spec.members === 'block') {
-      throw new Error(`不支持设置默认出口的策略组：${name}`);
-    }
-    let allowed;
-    if (name === api.siriGroup) {
-      allowed = [...api.serviceRegionNames, ...chainOptionNames];
-    } else if (api.warpStrictGroups.has(name)) {
-      allowed = [...api.serviceRegionNames, ...chainOptionNames, ...strictWarpNames];
-    } else if (spec.members === 'regions') {
-      allowed = [
-        ...api.serviceRegionNames,
-        ...(customGroupName ? [customGroupName] : []),
-        ...(chainOptionNames.length ? ['Proxy-Auto'] : []),
-        ...(warpEnabled && allWarpNames.length ? [api.warpGroup, ...allWarpNames] : []),
-      ];
-    } else {
-      allowed = [
-        'Proxy',
-        'Manual',
-        api.autoGroup,
-        ...(customGroupName ? [customGroupName] : []),
-        ...(chainOptionNames.length ? ['Proxy-Auto'] : []),
-        ...regions,
-        ...(warpEnabled && allWarpNames.length ? [api.warpGroup, ...allWarpNames] : []),
-        ...(spec.allowDirect ? ['Direct'] : []),
-      ];
-    }
-    if (typeof selected !== 'string' || !allowed.includes(selected)) {
-      throw new Error(`策略组 ${name} 不允许默认出口 ${selected}`);
-    }
-    spec.first = selected;
+    displayByName.get(name).first = selected;
   }
 }
 
@@ -293,7 +254,7 @@ function buildTemplateOutbounds(api, options, active, { dnsForeign = DEFAULT_DNS
           {
             tag: api.dialerProxyName,
             type: 'selector',
-            outbounds: ['Proxy-Auto', ...(hasAuto ? [api.autoGroup] : [])],
+            outbounds: ['Proxy-Auto', ...(hasAuto ? [api.autoGroup] : []), ...eligibleServiceRegions],
             default: 'Proxy-Auto',
           },
           {
@@ -550,7 +511,7 @@ function collectSingboxRoutes(api, options, active) {
     }
   }
 
-  const domesticPrefixSetNames = ['synology', 'nvidia_cn', 'microsoft_cn', 'domestic_custom_domains'];
+  const domesticPrefixSetNames = domesticPrefixProviderNames(api);
   const appleGeneralTarget = enabled.has(api.appleSpecs[2]) ? api.appleProxyGroup : 'Proxy';
   const appleGeneralSets = Object.keys(api.appleGeneralProviders);
 
@@ -732,7 +693,7 @@ function buildIsomorphicHybridDns(
     if (enabled.has(spec)) addBulkRule(spec);
   }
   if (domestic) {
-    addHybridRule(['synology', 'nvidia_cn', 'microsoft_cn', 'domestic_custom_domains'], cnGroup.tags);
+    addHybridRule(domesticPrefixProviderNames(api), cnGroup.tags);
   }
   let pendingPhaseBBatch = [];
   const flushPhaseBBatch = () => {
@@ -803,42 +764,6 @@ function buildIsomorphicHybridDns(
     optimistic: { enabled: true, timeout: '10m' },
     ...(ipv6 ? {} : { strategy: 'ipv4_only' }),
   };
-}
-
-function collectReferencedRuleSets(value, used = new Set()) {
-  if (!value || typeof value !== 'object') return used;
-  if (Array.isArray(value)) {
-    for (const item of value) collectReferencedRuleSets(item, used);
-    return used;
-  }
-  if (Array.isArray(value.rule_set)) {
-    for (const tag of value.rule_set) used.add(tag);
-  }
-  for (const entry of Object.values(value)) {
-    if (entry && typeof entry === 'object') collectReferencedRuleSets(entry, used);
-  }
-  return used;
-}
-
-function collectReferencedDnsServers(dns, endpoints = []) {
-  const used = new Set();
-  if (dns.final) used.add(dns.final);
-  const walk = (node) => {
-    if (!node || typeof node !== 'object') return;
-    if (Array.isArray(node)) {
-      for (const item of node) walk(item);
-      return;
-    }
-    if (typeof node.server === 'string') used.add(node.server);
-    if (Array.isArray(node.rules)) walk(node.rules);
-  };
-  walk(dns.rules);
-  for (const endpoint of endpoints || []) {
-    const resolver =
-      typeof endpoint?.domain_resolver === 'string' ? endpoint.domain_resolver : endpoint?.domain_resolver?.server;
-    if (resolver) used.add(resolver);
-  }
-  return used;
 }
 
 function validateSingboxConfig(config, { strictDns = true } = {}) {
@@ -1077,8 +1002,7 @@ function buildSingboxTemplate({
   const routes = collectSingboxRoutes(api, options, active);
   const dns = buildIsomorphicHybridDns(api, options, active, { dnsCn, dnsForeign, extraServers: warpDnsServers });
 
-  const usedDnsServers = collectReferencedDnsServers(dns, endpoints);
-  usedDnsServers.add('dns_cn'); // Referenced by route.default_domain_resolver and direct outbounds.
+  const usedDnsServers = collectReferencedDnsServers(dns, endpoints, ['dns_cn']);
   dns.servers = dns.servers.filter((server) => usedDnsServers.has(server.tag));
 
   const ruleSetMap = collectRuleSetMap(api, active, { cdn });
@@ -1262,9 +1186,6 @@ function parseArgs(args) {
 function cli(args) {
   const flags = parseArgs(args);
   const input = flags.settings ? readYaml(flags.settings) : {};
-  if (Object.hasOwn(input, 'x-myClashRules')) {
-    throw new Error('不再支持 x-myClashRules，请迁移为 x-myProxyRules');
-  }
   const settings = input['x-myProxyRules'] || input;
   const subscription = flags.subscription ? readYaml(flags.subscription) : null;
   if (flags.subscription && !subscription) throw new Error('订阅内容为空或格式无效');

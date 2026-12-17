@@ -13,7 +13,12 @@ const YAML = require('yaml');
 const { load, build, optionDescriptions } = require('./build');
 const { buildSingbox } = require('./build-singbox');
 const { buildStashOverride } = require('./build-stash');
-const { buildCustomMihomoScript, parseWgcfProfile, WgcfParseError } = require('./warp-parser');
+const {
+  buildCustomConcordScript,
+  buildCustomMihomoScript,
+  parseWgcfProfile,
+  WgcfParseError,
+} = require('./warp-parser');
 const { DEFAULT_DNS_CN, DEFAULT_DNS_FOREIGN } = require('./singbox-dns');
 
 const PORT = 18847;
@@ -76,6 +81,17 @@ const EXPORT_TARGETS = [
     client: 'Mihomo',
     label: 'Mihomo 覆写脚本 (JS)',
     filename: 'mihomoScript.custom.js',
+    mimeType: 'text/javascript',
+    requiresSources: false,
+    allowsUrlSources: false,
+    supportsCustomNodes: true,
+    supportsMixedPort: true,
+  },
+  {
+    id: 'concord-script',
+    client: 'Concord',
+    label: 'Concord 覆写脚本 (JS)',
+    filename: 'concordScript.custom.js',
     mimeType: 'text/javascript',
     requiresSources: false,
     allowsUrlSources: false,
@@ -994,8 +1010,9 @@ function createWorkbenchHandler({ fetcher = fetchSubscription, warpRootDir = DEF
         return;
       }
 
-      if (targetId === 'mihomo-script') {
-        const text = buildCustomMihomoScript({
+      if (targetId === 'mihomo-script' || targetId === 'concord-script') {
+        const builder = targetId === 'concord-script' ? buildCustomConcordScript : buildCustomMihomoScript;
+        const text = builder({
           settings,
           cdn,
           mixedPort,

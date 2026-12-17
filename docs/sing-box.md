@@ -1,13 +1,14 @@
-# 本地配置工作台（Mihomo / sing-box / Stash）
+# 本地配置工作台（Mihomo / Concord / sing-box / Stash）
 
 [文档首页](../README.md) / 本地配置工作台
 
-在 Mac 或 Windows 上运行本地工作台，合并一个或多个 Clash / Mihomo YAML 订阅，按需配置多地区 `Cloudflare WARP` 出口池、功能开关与服务组默认出口，并在浏览器中导出 5 种客户端格式：
+在 Mac 或 Windows 上运行本地工作台，合并一个或多个 Clash / Mihomo YAML 订阅，按需配置多地区 `Cloudflare WARP` 出口池、功能开关与服务组默认出口，并在浏览器中导出 6 种客户端格式：
 
 | 导出格式 | 适用客户端 | 说明 |
 | --- | --- | --- |
 | `sing-box-config.json` | sing-box `1.14+`（SFI / SFM / SFA） | 全量本地节点 + 原生 `.srs` 规则集；WARP 通过 `endpoints`（WireGuard）接入。 |
-| `mihomoScript.custom.js` | Clash Verge Rev / Party / FlClash | 含定制开关、`warpProfiles` 与 `groupDefaults` 的覆写脚本。 |
+| `mihomoScript.custom.js` | Mihomo（Clash Verge Rev / Party 等） | 含定制开关、`warpProfiles` 与 `groupDefaults` 的 Mihomo 覆写脚本。 |
+| `concordScript.custom.js` | Concord（FlClash v0.9.6+） | 同源定制覆写脚本；自动选优组使用原生 `smart`，移除不兼容字段并展开 QUIC 逻辑规则。 |
 | `mihomo-config.yaml` | Mihomo 命令行 / GUI 全量导入 | 已将当前订阅节点与 WARP WireGuard 节点展开的完整 YAML（含订阅内节点）。 |
 | `mihomo-provider.yaml` | Mihomo `proxy-providers` 托管模式 | 保留 HTTPS `proxy-providers` 链接与自定义策略/WARP 配置的 YAML。 |
 | `myProxyRules.custom.stoverride` | Stash（iOS / macOS） | 自定义规则与策略组覆写，启用 WARP 时通过 `proxies: #!append` 注入节点。 |
@@ -34,7 +35,7 @@
 2. **`AI`、`Google`、`Meta` 严格防错位模式**：这 3 个服务组默认及 WARP 候选仅使用合规地区组及对应的合规地区 WARP 出口，不暴露无地区过滤的 `Cloudflare WARP` 总入口，也不包含 HK/MO/CN/RU/BY/CU/IR/KP/Crimea/Donetsk/Luhansk 等非合规中继与 WARP 出口；开启 `Chain Proxy` 时额外提供 `Chain Exit` / `Proxy-Auto` 覆盖入口。
 3. **`Siri AI` 保持纯净**：`Siri AI` 的 WARP 候选仅限合规地区，不混入非合规 WARP 出口，以保障 PCC、Private Relay 与 Apple DNS 稳定性；开启 `Chain Proxy` 时额外提供 `Chain Exit` / `Proxy-Auto`。
 4. **其他服务组与大流量直连组**：`TikTok` 及其他常规服务组与 4 个大流量直连组在开启 `Cloudflare WARP` 时同时获得 `Cloudflare WARP` 总入口与全部启用地区 WARP 出口，可在出口池与各服务组默认项之间自由切换。
-5. **sing-box `1.14+` 原生映射**：WARP 通过 WireGuard `endpoints`（经机场地区组 `detour`）实现；当 `peer` 为 IP 字面量（如 `162.159.192.1`）时使用独立无 `detour` 的 `dns_warp_<id>` HTTPS 解析，当 `peer` 为域名时使用 `dns_cn` 引导解析，且当开启全局 IPv6 开关为关闭时省略 `ipv6` 地址前缀。
+5. **sing-box `1.14+` 原生映射**：WARP 通过 WireGuard `endpoints`（经机场地区组 `detour`）实现；当 `peer` 为 IP 字面量（如 `162.159.192.1`）时使用绑定对应 WARP 端点 `detour` 的 `dns_warp_<id>` 加密 HTTPS 解析，当 `peer` 为域名时使用 `dns_cn` 引导解析，且当开启全局 IPv6 开关为关闭时省略 `ipv6` 地址前缀。
 4. 在同一台电脑的浏览器打开 **http://127.0.0.1:18847/**。该地址只在本机有效；终端或命令窗口保持打开，按 `Ctrl+C` 停止。
 
 ## 添加订阅并生成
@@ -55,6 +56,5 @@
 - 路由将 `53` 端口 DNS 劫持与 `853` 端口拦截前置，其余流量使用限定 `http`/`tls`/`quic`/`dns` 的 `100ms` 嗅探；`tun` 默认使用 `mtu: 1500` 与 `udp_timeout: 2m`，`prefer_ipv4`/`prefer_ipv6` 出口配置 `150ms` `fallback_delay`；`cache_file` 保留规则集与手选组持久化并关闭 `store_fakeip`；远程 `rule_set` 按约 `24h` 错峰更新，单节点地区省略冗余 `*-Auto` 测速组且 `urltest` `idle_timeout` 为 `15m`；当 `Block Proxy QUIC` 关闭且生成结果中的代理出口完全不支持 UDP（如 `udp: false` 或 `http` 节点）时，自动补充对应代理 UDP/443 的 `reject` 快速降级规则。
 - DNS 对国内、大流量直连与代理域名统一启用 Fake-IP（仅豁免 `private`、`fakeip_filter`、`apple_siri_*` 与拦截集），并在本地对 `HTTPS`/`SVCB` 查询短路返回空 `NOERROR`：TUN 捕获流量后将 Fake-IP 还原为原始域名交由 `Direct`（内部按 `dns_cn` 与所选 IP 策略拨号）或代理出口远端解析，使同一份开启 `IPv6` 的配置在无公网 IPv6 的 macOS（SFM）与 Windows 环境下也可正常直连国内双栈站点，并激活 `Direct` 下的全部 5 种 IP 策略选择。
 - sing-box 官方客户端没有隐藏手动地区组的对应能力，因此该选项在页面中显示但不能启用。配置生成后仍应在自己的设备和网络中验证，特别是实际节点可用性与 DNS 分流。
-- 旧的 Sub-Store 脚本入口已移除，改用本工作台手动生成和导入。
 
 开发者可参考 [开发与验证](validation.md) 执行构建与原生校验。模板文件位于 `Config/singboxTemplate*.json`，规则集位于 `Rules/sing-box/`。

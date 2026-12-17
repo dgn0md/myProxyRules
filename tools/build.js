@@ -7,6 +7,7 @@ const vm = require('node:vm');
 const YAML = require('yaml');
 const { EMPTY_SHA256 } = require('./artifact-sha');
 const { updateConfigSha256 } = require('./config-sha');
+const { compileSeedConfig, includeZeroWidthAbbreviations, regionFilterSource } = require('./shared-utils');
 const ROOT = path.resolve(__dirname, '..');
 const SCRIPT = path.join(ROOT, 'Script/mihomoScript.js');
 // Mihomo loads a standalone script. Select the bindings the static compiler also needs.
@@ -20,7 +21,8 @@ const EXPORT_SUFFIX = `
   serviceRegionNames, directProxies, dialerProxyName, displayOrder, baseGroupSpecs,
   excludedServiceRegionNames, invisibleCharsRegex, flagRegex, rewriteSubscriptionServers,
   warpProfiles, groupDefaults, warpGroup, warpStrictGroups, normalizeWarpProfiles,
-  validateGroupDefaults, warpDefaultServer, warpDefaultPort, warpDefaultPublicKey, warpDefaultMtu
+  validateGroupDefaults, warpDefaultServer, warpDefaultPort, warpDefaultPublicKey, warpDefaultMtu,
+  buildQuicBlockCondition
 };`;
 let compiled = null;
 
@@ -53,93 +55,19 @@ function readYaml(file) {
   if (doc.errors.length) throw new Error(doc.errors[0].message);
   return doc.toJS();
 }
-// Index legacy keys by their canonical switch. Only listed strings can be treated as aliases.
-const OPTION_ALIASES = new Map(
-  [
-    ['Google FCM', ['FCM']],
-    ['Game Services', ['Games']],
-    ['X (Twitter)', ['Twitter']],
-    ['Manual', ['手动选择']],
-    ['Game Services', ['海外游戏', 'Steam']],
-    [
-      'Apple Intelligence',
-      ['Siri Ai/Apple Intelligence', 'Apple智能分流', 'Siri AI', 'Apple智能', 'Siri', 'Apple地区检测'],
-    ],
-    ['Apple Bulk', ['Apple Bulk Direct', '苹果大流量直连', '苹果上传下载直连', 'Apple下载直连', 'Apple模型下载直连']],
-    ['Microsoft Bulk', ['Microsoft Bulk Direct', '微软大流量直连']],
-    ['Games Bulk', ['Games Bulk Direct', '海外游戏大流量直连']],
-    ['PikPak Bulk', ['PikPak Bulk Direct', 'PikPak大流量直连']],
-    ['Strict DNS Check', ['严格DNS校验', '严格加密DNS']],
-    ['Direct Domestic Services', ['国内服务优先直连']],
-    ['Domain Sniffing', ['域名嗅探']],
-    ['Allow LAN', ['局域网访问']],
-    ['Block PCDN', ['PCDN拦截']],
-    ['Region Auto Groups', ['地区测速组', '生成地区自动选择组']],
-    ['Hide Manual Region Groups', ['隐藏地区手选组', '隐藏地区手动选择组']],
-    ['Rate Node Groups', ['倍率节点组', '生成高低倍率组']],
-    ['Residential Node Group', ['家宽节点组', '生成家宽节点组']],
-    ['All Nodes in Service Groups', ['服务组含全节点', '分流组添加所有节点']],
-    ['Filter Low Rate', ['过滤低倍率', '过滤低倍率节点']],
-    ['Filter High Rate', ['过滤高倍率', '过滤高倍率节点']],
-    ['Filter Info Nodes', ['过滤公告信息项', '过滤非地区节点']],
-    ['Block Proxy QUIC', ['拦截代理QUIC', '屏蔽代理QUIC流量']],
-    ['Prefer IPv4 Nodes', ['节点IPv4优先', '代理IPV4优先']],
-    ['Prefer IPv6 Nodes', ['节点IPv6优先', '代理IPV6优先']],
-    ['Chain Proxy', ['链式代理']],
-    ['Cloudflare WARP', ['WARP', 'Cloudflare WARP 出口池']],
-    [
-      'Apple Services',
-      ['AppleProxy', 'Apple Product地区', 'AppleNews', 'AppleTV', 'AppleFitness', 'AppleSports', 'AppleBooks'],
-    ],
-  ].flatMap(([option, aliases]) => aliases.map((alias) => [alias, option])),
-);
-
-// These retired settings are accepted for migration and omitted from generated metadata.
-const REMOVED_OPTIONS = new Set([
-  'AppleRelay',
-  '负载均衡',
-  '微软默认直连',
-  '微软服务默认直连',
-  '接管DNS53',
-  '拦截外部明文DNS',
-  '国内CDN解析',
-  '国内CDNDNS',
-  '微软下载解析',
-  '微软下载DNS',
-  'Steam下载解析',
-  'Steam下载DNS',
-  '拦截SiriQUIC',
-  '极简分流',
-  '极简国内外分流模式',
-  'Apple其他默认直连',
-  'Apple服务默认直连',
-  'Apple其他服务',
-  'Other Apple Service',
-  'Apple',
-  'Apple媒体代理',
-  'Apple海外媒体',
-]);
-
-function migrateOptions(options, defaults) {
+function validateOptions(options, defaults) {
   const values = new Map();
   for (const [key, value] of Object.entries(options)) {
     if (typeof value !== 'boolean') throw new Error(`${key} 必须填写 true 或 false`);
-    if (REMOVED_OPTIONS.has(key)) continue;
-    const target = OPTION_ALIASES.get(key);
-    if (target) {
-      // An explicit canonical value wins. Otherwise any enabled legacy alias enables the option.
-      if (!Object.hasOwn(options, target)) values.set(target, value || values.get(target) === true);
-    } else {
-      if (!Object.hasOwn(defaults, key)) throw new Error(`未知配置项：${key}`);
-      values.set(key, value);
-    }
+    if (!Object.hasOwn(defaults, key)) throw new Error(`未知配置项：${key}`);
+    values.set(key, value);
   }
   return values;
 }
 
 function applySettings(api, settings) {
   const options = api.ruleOptionsEnable;
-  for (const [key, value] of migrateOptions(settings.options || {}, options)) options[key] = value;
+  for (const [key, value] of validateOptions(settings.options || {}, options)) options[key] = value;
   if (settings.customProxies) {
     if (!Array.isArray(settings.customProxies)) throw new Error('customProxies 必须为节点数组');
     api.customNodes.push(...settings.customProxies);
@@ -158,21 +86,7 @@ function applySettings(api, settings) {
 function buildProviderConfig(api, settings) {
   // Compile all possible region/rate/home groups, then replace seed members with runtime provider filters.
   // Seeds are never serialized or dialed. Expanded-subscription mode instead uses actual node names.
-  const names = api.regionDefinitions
-    .flatMap((r) => [`${r.name} 1x`, `${r.name} 0.5x 家宽`, `${r.name} 3x`])
-    .concat(['🇩🇪 Germany 家宽', 'Unclassified fixture', 'Unclassified fixture 2']);
-  const seedMarker = Symbol();
-  const seeds = names.map((name, i) => ({
-    name,
-    type: 'ss',
-    server: `192.0.2.${i + 1}`,
-    port: 443,
-    cipher: 'aes-128-gcm',
-    password: 'template',
-    [seedMarker]: true,
-  }));
-  const out = api.main({ proxies: seeds });
-  const seedNames = new Set(out.proxies.filter((p) => p[seedMarker]).map((p) => p.name));
+  const { config: out, seedNames } = compileSeedConfig(api, 'mihomo-seed');
   out.proxies = out.proxies.filter((p) => !seedNames.has(p.name));
   const definitions = new Map(
     [...api.regionDefinitions, ...api.rateRegionDefinitions, ...api.homeRegionDefinitions].map((region) => [
@@ -180,15 +94,6 @@ function buildProviderConfig(api, settings) {
       region,
     ]),
   );
-  // Match U+200B between letters of existing region abbreviations without renaming
-  // provider nodes or changing their dialer-proxy references.
-  const includeZeroWidthAbbreviations = (source) =>
-    source.replace(/\\b\(([A-Z]+(?:\|[A-Z]+)*)\)\\b/g, (_match, aliases) => {
-      const variants = aliases.split('|').map((alias) => [...alias].join('\u200b*'));
-      return `\\b(${variants.join('|')})\\b`;
-    });
-  const regionFilterSource = (def) =>
-    def.exactCodeRegex ? `${def.regex.source}|(?-i:${def.exactCodeRegex.source})` : def.regex.source;
   const filterNonRegion = api.ruleOptionsEnable['Filter Info Nodes'];
   const announcements = filterNonRegion ? [api.announcementFilter.source] : [];
   const softInfo = filterNonRegion ? [api.excludeFilter.source] : [];
@@ -329,9 +234,14 @@ function applyMihomoDnsAndOverrides(
   if (cdn && config['rule-providers']) {
     const rawPrefix = 'https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Rules/';
     const cdnPrefix = 'https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Rules/';
+    const bm7RawPrefix = 'https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/';
+    const bm7CdnPrefix = 'https://cdn.jsdelivr.net/gh/blackmatrix7/ios_rule_script@master/';
     for (const provider of Object.values(config['rule-providers'])) {
-      if (provider?.type === 'http' && typeof provider.url === 'string' && provider.url.startsWith(rawPrefix)) {
+      if (provider?.type !== 'http' || typeof provider.url !== 'string') continue;
+      if (provider.url.startsWith(rawPrefix)) {
         provider.url = cdnPrefix + provider.url.slice(rawPrefix.length);
+      } else if (provider.url.startsWith(bm7RawPrefix)) {
+        provider.url = bm7CdnPrefix + provider.url.slice(bm7RawPrefix.length);
       }
     }
   }
@@ -375,8 +285,10 @@ function applyMihomoDnsAndOverrides(
       return selectedForeign.map((k) => `${foreignHostMap[k]}${fragment}`);
     };
     config.dns.nameserver = rewriteForeignList(config.dns.nameserver);
-    for (const [key, val] of Object.entries(config.dns['nameserver-policy'] || {})) {
-      if (Array.isArray(val)) config.dns['nameserver-policy'][key] = rewriteForeignList(val);
+    for (const policyField of ['nameserver-policy', 'proxy-server-nameserver-policy']) {
+      for (const [key, val] of Object.entries(config.dns[policyField] || {})) {
+        if (Array.isArray(val)) config.dns[policyField][key] = rewriteForeignList(val);
+      }
     }
     if (selectedForeign.length) {
       for (const proxy of config.proxies || []) {
@@ -414,11 +326,8 @@ function parseArgs(args) {
 function cli(args) {
   const flags = parseArgs(args);
   const input = flags.settings ? readYaml(flags.settings) : {};
-  if (Object.hasOwn(input, 'x-myClashRules')) {
-    throw new Error('不再支持 x-myClashRules，请迁移为 x-myProxyRules');
-  }
   const settings = input['x-myProxyRules'] || input;
-  const subscriptionUrl = input['proxy-providers']?.Subscription?.url || input['proxy-providers']?.订阅?.url;
+  const subscriptionUrl = input['proxy-providers']?.Subscription?.url;
   if (subscriptionUrl) settings.subscription = { url: subscriptionUrl };
   const subscription = flags.subscription ? readYaml(flags.subscription) : undefined;
   if (flags.subscription && !subscription) throw new Error('订阅内容为空或格式无效');

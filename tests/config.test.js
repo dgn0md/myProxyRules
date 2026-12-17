@@ -66,7 +66,6 @@ function assertPolicyGraph(config) {
   const exists = (name) => groups.has(name) || nodes.has(name) || builtins.has(name);
   for (const g of groups.values()) {
     for (const p of g.proxies || []) assert.ok(exists(p), `dangling ${g.name} → ${p}`);
-    if (g['default-selected']) assert.ok(g.proxies.includes(g['default-selected']));
   }
   const visited = new Set();
   function visit(name, visiting = new Set()) {
@@ -541,14 +540,7 @@ test('regional selectors default to their own auto-select groups only when those
         assert.equal(group.proxies.length, 1, `${region} single-node region should omit *-Auto`);
         assert.ok(!group.proxies.includes(`${region}-Auto`));
       }
-      assert.equal(group['default-selected'], undefined);
     }
-    for (const name of ['Low Rate', 'High Rate', 'Residential', 'Other'])
-      assert.equal(
-        groups.get(name)?.['default-selected'],
-        undefined,
-        `${name} should keep its existing selection behavior`,
-      );
   }
   const noAutoSelect = build({
     subscription: fixtures.typicalSubscription(),
@@ -1244,8 +1236,11 @@ test('global QUIC rejection covers Siri and preserves direct exceptions and DNS'
     ])
       assert.ok(payload.includes(`(RULE-SET,${provider})`), `missing QUIC exemption for ${provider}`);
     assert.ok(!payload.includes('apple_download_direct_cdn_regex'));
-    for (const rule of config.rules.filter((rule) => /,Direct(?:,no-resolve)?$/.test(rule)))
+    for (const rule of config.rules.filter(
+      (rule) => /,Direct(?:,no-resolve)?$/.test(rule) && rule !== 'RULE-SET,domestic_cn,Direct',
+    ))
       assert.ok(payload.includes(`(${rule.replace(/,Direct(?=,no-resolve$|$)/, '')})`), rule);
+    assert.ok(!payload.includes('RULE-SET,domestic_cn'));
     assert.equal(config['rule-providers'].apple_other_domains, undefined);
     assert.equal(policyForRuleSet(config, 'block_foreign_quic'), undefined);
     for (const provider of providers) {
@@ -1293,9 +1288,10 @@ test('global QUIC rejection covers Siri and preserves direct exceptions and DNS'
     }).config;
     assert.ok(siriOff.rules.includes(rejectRule));
   }
-  const legacy = build({ settings: { options: { 'Block Proxy QUIC': true, 拦截SiriQUIC: false } } });
-  assert.ok(legacy.config.rules.includes(rejectRule));
-  assert.ok(!Object.hasOwn(YAML.parse(legacy.text)['x-myProxyRules'].options, '拦截SiriQUIC'));
+  assert.throws(
+    () => build({ settings: { options: { 'Block Proxy QUIC': true, 拦截SiriQUIC: false } } }),
+    /未知配置项/,
+  );
 });
 test('shared iCloud endpoints use Siri AI and matching DNS', () => {
   const hosts = ['setup.icloud.com', 'gateway.icloud.com'];
@@ -1569,7 +1565,6 @@ test('combined group switches and custom chain stay acyclic', () => {
       'Chain Proxy': true,
       Manual: false,
       'Auto (ex CN,HK)': false,
-      负载均衡: false,
       'Region Auto Groups': false,
       'Rate Node Groups': false,
       'Residential Node Group': false,
@@ -1714,9 +1709,8 @@ test('AppleProxy and Apple product endpoints share one regional group; overseas 
   assert.ok(!off['rule-providers'].apple_tv);
   assert.ok(!off['rule-providers'].apple_media_regex);
   assert.ok(!off.rules.some((rule) => rule.endsWith(`,${appleProxyGroup}`)));
-  const removedMedia = build({ settings: { options: { Apple媒体代理: true, Apple海外媒体: true } } });
-  assert.ok(!Object.hasOwn(YAML.parse(removedMedia.text)['x-myProxyRules'].options, 'Apple媒体代理'));
-  assert.ok(!Object.hasOwn(YAML.parse(removedMedia.text)['x-myProxyRules'].options, 'Apple海外媒体'));
+  assert.throws(() => build({ settings: { options: { Apple媒体代理: true } } }), /未知配置项/);
+  assert.throws(() => build({ settings: { options: { Apple海外媒体: true } } }), /未知配置项/);
 });
 test('modular and inline domain rule-sets honor mainland DNS and service-specific egress policies', () => {
   for (const subscription of [undefined, clean()]) {
@@ -1821,141 +1815,15 @@ test('strict DNS validates every generated upstream field', () => {
   );
   assert.throws(() => unsafe.main(clean()), /严格DNS校验.*default-nameserver/);
 });
-test('legacy Apple group switches migrate to consolidated names and removed switches are ignored safely', () => {
-  const legacy = {
-    Apple: false,
-    Apple智能: true,
-    Siri: false,
-    AppleNews: false,
-    AppleTV: true,
-    AppleFitness: false,
-    AppleSports: false,
-    AppleBooks: false,
-    AppleRelay: false,
-    Apple地区检测: false,
-    'Other Apple Service': false,
-    Apple其他服务: false,
-    Apple其他默认直连: false,
-    Apple服务默认直连: false,
-    Apple媒体代理: true,
-    Apple海外媒体: true,
-    极简分流: true,
-    极简国内外分流模式: true,
-  };
-  const migrated = build({ settings: { options: legacy } }).config;
-  assert.ok(migrated['proxy-groups'].some((group) => group.name === siriAiGroup));
-  assert.ok(migrated['proxy-groups'].some((group) => group.name === appleProxyGroup));
-  assert.ok(migrated['proxy-groups'].some((group) => group.name === appleBulkDirectGroup));
-  assert.ok(!migrated['proxy-groups'].some((group) => group.name === 'Other Apple Service'));
-  assert.ok(migrated['proxy-groups'].some((group) => group.name === 'YouTube'));
-  const oldProductName = build({ settings: { options: { 'Apple Product地区': false } } }).config;
-  assert.ok(!oldProductName['proxy-groups'].some((group) => group.name === appleProxyGroup));
-  const legacyRegionDetectionOff = build({ settings: { options: { Apple地区检测: false } } }).config;
-  assert.ok(legacyRegionDetectionOff['proxy-groups'].some((group) => group.name === siriAiGroup));
-  assert.ok(!legacyRegionDetectionOff.rules.some((rule) => rule.endsWith(`,${siriAiGroup}`)));
-  assert.ok(policyForRuleSet(legacyRegionDetectionOff, 'apple').every((dns) => dnsRouteFor(dns) === siriAiGroup));
-  assert.ok(legacyRegionDetectionOff['proxy-groups'].some((group) => group.name === appleProxyGroup));
 
-  const explicit = build({
-    settings: {
-      options: {
-        ...legacy,
-        [siriAiOption]: false,
-        [appleProxyGroup]: false,
-        [appleBulkDirectOption]: false,
-      },
-    },
-  }).config;
-  assert.ok(explicit['proxy-groups'].some((group) => group.name === siriAiGroup));
-  assert.ok(!explicit.rules.some((rule) => rule.endsWith(`,${siriAiGroup}`)));
-  assert.ok(!explicit['proxy-groups'].some((group) => group.name === appleProxyGroup));
-  assert.ok(!explicit['proxy-groups'].some((group) => group.name === appleBulkDirectGroup));
-});
-
-test('renamed option keys migrate to their English names and explicit English names win', () => {
-  const aliases = {
-    手动选择: 'Manual',
-    海外游戏: 'Game Services',
-    Steam: 'Game Services',
-    Apple智能分流: 'Apple Intelligence',
-    'Siri AI': 'Apple Intelligence',
-    苹果大流量直连: 'Apple Bulk',
-    苹果上传下载直连: 'Apple Bulk',
-    Apple下载直连: 'Apple Bulk',
-    Apple模型下载直连: 'Apple Bulk',
-    微软大流量直连: 'Microsoft Bulk',
-    海外游戏大流量直连: 'Games Bulk',
-    PikPak大流量直连: 'PikPak Bulk',
-    严格DNS校验: 'Strict DNS Check',
-    严格加密DNS: 'Strict DNS Check',
-    国内服务优先直连: 'Direct Domestic Services',
-    域名嗅探: 'Domain Sniffing',
-    局域网访问: 'Allow LAN',
-    PCDN拦截: 'Block PCDN',
-    地区测速组: 'Region Auto Groups',
-    生成地区自动选择组: 'Region Auto Groups',
-    隐藏地区手选组: 'Hide Manual Region Groups',
-    隐藏地区手动选择组: 'Hide Manual Region Groups',
-    倍率节点组: 'Rate Node Groups',
-    生成高低倍率组: 'Rate Node Groups',
-    家宽节点组: 'Residential Node Group',
-    生成家宽节点组: 'Residential Node Group',
-    服务组含全节点: 'All Nodes in Service Groups',
-    分流组添加所有节点: 'All Nodes in Service Groups',
-    过滤低倍率: 'Filter Low Rate',
-    过滤低倍率节点: 'Filter Low Rate',
-    过滤高倍率: 'Filter High Rate',
-    过滤高倍率节点: 'Filter High Rate',
-    过滤公告信息项: 'Filter Info Nodes',
-    过滤非地区节点: 'Filter Info Nodes',
-    拦截代理QUIC: 'Block Proxy QUIC',
-    屏蔽代理QUIC流量: 'Block Proxy QUIC',
-    节点IPv4优先: 'Prefer IPv4 Nodes',
-    代理IPV4优先: 'Prefer IPv4 Nodes',
-    节点IPv6优先: 'Prefer IPv6 Nodes',
-    代理IPV6优先: 'Prefer IPv6 Nodes',
-    链式代理: 'Chain Proxy',
-    WARP: 'Cloudflare WARP',
-    'Cloudflare WARP 出口池': 'Cloudflare WARP',
-  };
-  const defaults = YAML.parse(build().text)['x-myProxyRules'].options;
-
-  for (const [oldName, newName] of Object.entries(aliases)) {
-    const migratedValue = !defaults[newName];
-    const customProxies = newName === 'Chain Proxy' ? [{ ...clean().proxies[0], name: 'Custom JP' }] : undefined;
-    const warpProfiles = newName === 'Cloudflare WARP' ? warpSampleProfiles : undefined;
-    const migrated = build({
-      settings: {
-        options: { [oldName]: migratedValue },
-        ...(customProxies ? { customProxies } : {}),
-        ...(warpProfiles ? { warpProfiles } : {}),
-      },
-    });
-    const migratedOptions = YAML.parse(migrated.text)['x-myProxyRules'].options;
-    assert.equal(migratedOptions[newName], migratedValue, `${oldName} should migrate to ${newName}`);
-
-    const explicit = build({
-      settings: { options: { [oldName]: migratedValue, [newName]: defaults[newName] } },
-    });
-    const explicitOptions = YAML.parse(explicit.text)['x-myProxyRules'].options;
-    assert.equal(explicitOptions[newName], defaults[newName], `${newName} should take precedence`);
+test('unknown and retired legacy option keys are strictly rejected', () => {
+  for (const badKey of ['Auto (ex CN&HK)', 'AppleProxy', 'Games', 'FCM', '负载均衡', '极简分流', '手动选择']) {
+    assert.throws(
+      () => build({ settings: { options: { [badKey]: true } } }),
+      /未知配置项/,
+      `${badKey} must be rejected without legacy migration`,
+    );
   }
-});
-
-test('old Auto switch names are rejected without migration', () => {
-  for (const oldName of ['Auto (ex CN&HK)', '排除大陆香港自动选', '自动选择', '自动选择ex(大陆&香港)']) {
-    assert.throws(() => build({ settings: { options: { [oldName]: true } } }), /未知配置项/, `${oldName} 不应再被接受`);
-  }
-});
-
-test('contradictory legacy aliases combine independently of input order', () => {
-  const configFor = (options) => build({ settings: { options }, subscription: clean() }).config;
-  const enabled = configFor({ Games: true });
-  const disabled = configFor({ Games: false });
-  assert.deepEqual(configFor({ 海外游戏: true, Steam: false }), enabled);
-  assert.deepEqual(configFor({ Steam: false, 海外游戏: true }), enabled);
-  assert.deepEqual(configFor({ Steam: false, 海外游戏: false }), disabled);
-  assert.deepEqual(configFor({ Steam: true, 'Game Services': false, 海外游戏: true }), disabled);
 });
 
 test('AppleFlow PCC and Siri endpoints use the eligible selector with US default after global QUIC rejection', () => {
@@ -2067,7 +1935,7 @@ test('domestic DNS policy covers explicit direct routes, geolocation-cn and defa
     const config = build({
       subscription,
       settings: {
-        options: { Microsoft: false, Games: false, 'Direct Domestic Services': false },
+        options: { Microsoft: false, 'Game Services': false, 'Direct Domestic Services': false },
       },
     }).config;
     assertPolicyGraph(config);
@@ -2133,6 +2001,7 @@ test('domestic DNS policy covers explicit direct routes, geolocation-cn and defa
     'geolocation-cn',
     'domestic_cn',
     'domestic_custom_domains',
+    'domestic_media_custom',
   ])
     assert.deepEqual(policyForRuleSet(config, provider), domesticResolvers, `rule-set:${provider}`);
   const directDomainProviders = new Set();
@@ -2245,7 +2114,7 @@ test('Apple real-IP DNS exceptions preserve encrypted route-specific resolvers a
   ]) {
     assert.ok(!filters.includes(`rule-set:${provider}`), `unexpected Fake-IP filter rule-set:${provider}`);
   }
-  const proxyDisabled = build({ settings: { options: { AppleProxy: false } } }).config;
+  const proxyDisabled = build({ settings: { options: { 'Apple Services': false } } }).config;
   for (const provider of ['apple_proxy_custom', 'apple_tv', 'apple_media_regex', 'apple_proxy']) {
     assert.ok(!proxyDisabled.dns['fake-ip-filter'].includes(`rule-set:${provider}`));
     assert.equal(proxyDisabled['rule-providers'][provider], undefined);
@@ -2669,7 +2538,7 @@ test('public service endpoints and supplemental Tracker provider preserve scoped
     assert.ok(!providerPayload(config, 'microsoft_365').some((entry) => /azure-apim|globalsign/.test(entry)));
     assert.ok(!providerPayload(config, 'crypto_custom').some((entry) => entry.startsWith('+.')));
   }
-  for (const options of [{ FCM: false, Microsoft: false, Crypto: false, 'BT/PT': false }]) {
+  for (const options of [{ 'Google FCM': false, Microsoft: false, Crypto: false, 'BT/PT': false }]) {
     const { config } = build({ settings: { options } });
     for (const [provider] of additions) {
       assert.equal(config['rule-providers'][provider], undefined);
@@ -2764,28 +2633,6 @@ test('CLI applies edited booleans and preserves the subscription URL from a sett
     fs.rmSync(dir, { recursive: true, force: true });
   }
 });
-test('CLI rejects removed x-myClashRules metadata with a migration message', () => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'myproxylegacy-'));
-  try {
-    const settings = YAML.parse(build().text);
-    const legacyMetadata = settings['x-myProxyRules'];
-    delete settings['x-myProxyRules'];
-    legacyMetadata.options[siriAiOption] = false;
-    settings['x-myClashRules'] = legacyMetadata;
-    const input = path.join(dir, 'legacy-settings.yaml');
-    const output = path.join(dir, 'output.yaml');
-    fs.writeFileSync(input, YAML.stringify(settings));
-    const result = spawnSync(process.execPath, ['tools/build.js', '--settings', input, '--output', output], {
-      encoding: 'utf8',
-    });
-    assert.notEqual(result.status, 0);
-    assert.match(result.stderr, /不再支持 x-myClashRules.*x-myProxyRules/);
-    assert.ok(!fs.existsSync(output));
-  } finally {
-    fs.rmSync(dir, { recursive: true, force: true });
-  }
-});
-
 test('CLI refuses private subscription output inside tracked repository paths', () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'myproxy-private-'));
   try {
@@ -2861,18 +2708,6 @@ test('private CLI exports replace an existing file without modifying its other h
   }
 });
 
-test('Bettbox lists group switches once in the same order as their generated policy groups', () => {
-  const api = loadScript('Script/mihomoScript.js');
-  const { policyGroupOptions } = api.Compatible_With_Bettbox;
-  for (const option of policyGroupOptions) {
-    assert.ok(Object.hasOwn(api.ruleOptionsEnable, option), `unknown policyGroupOption ${option}`);
-  }
-  const expected = Array.from(policyGroupOptions, (key) => (key === siriAiOption ? siriAiGroup : key));
-  const groups = api.main(clean())['proxy-groups'].map(({ name }) => name);
-  assert.equal(new Set(expected).size, expected.length);
-  assert.deepEqual(Array.from(groups.slice(groups.indexOf('Proxy') + 1, groups.indexOf('Final'))), expected);
-});
-
 test('service presentation pairs each bulk group after its service', () => {
   for (const subscription of [undefined, clean()]) {
     const names = build({ subscription }).config['proxy-groups'].map(({ name }) => name);
@@ -2886,24 +2721,6 @@ test('service presentation pairs each bulk group after its service', () => {
     ]) {
       assert.equal(names.indexOf(bulk), names.indexOf(service) + 1);
     }
-  }
-});
-
-test('renamed service switches accept previous English names', () => {
-  for (const [oldName, newName] of [
-    ['FCM', 'Google FCM'],
-    ['Games', 'Game Services'],
-    ['Twitter', 'X (Twitter)'],
-    ['AppleProxy', 'Apple Services'],
-    ['Apple Bulk Direct', 'Apple Bulk'],
-    ['Microsoft Bulk Direct', 'Microsoft Bulk'],
-    ['Games Bulk Direct', 'Games Bulk'],
-    ['PikPak Bulk Direct', 'PikPak Bulk'],
-    ['Siri Ai/Apple Intelligence', 'Apple Intelligence'],
-  ]) {
-    const oldConfig = build({ settings: { options: { [oldName]: false } } }).config;
-    const newConfig = build({ settings: { options: { [newName]: false } } }).config;
-    assert.deepEqual(oldConfig, newConfig, oldName);
   }
 });
 
@@ -3251,4 +3068,156 @@ test('Chain Relay resolves landing node domains through the relay group', () => 
   const policy = config.dns['proxy-server-nameserver-policy'];
   assert.deepEqual(Object.keys(policy), ['landing.example.com']);
   assert.ok(policy['landing.example.com'].every((dns) => dns.endsWith('#Chain Relay')));
+});
+
+test('domestic_media_custom routes listed anime/video domains directly and avoids false positives', () => {
+  const { config } = build();
+  const routeRule = 'RULE-SET,domestic_media_custom,Direct';
+  assert.ok(config.rules.includes(routeRule));
+  assert.ok(
+    config.rules.indexOf(routeRule) < config.rules.indexOf('RULE-SET,geolocation-!cn,Proxy'),
+    'domestic_media_custom must precede geolocation-!cn',
+  );
+  const provider = config['rule-providers'].domestic_media_custom;
+  assert.equal(provider.type, 'http');
+  assert.equal(provider.behavior, 'classical');
+  assert.equal(provider.format, 'text');
+  assert.equal(provider.url, `${REPO_RULES_PREFIX}domestic_media_custom.list`);
+  assert.deepEqual(policyForRuleSet(config, 'domestic_media_custom'), domesticDnsResolvers);
+
+  const disabled = build({ settings: { options: { 'Direct Domestic Services': false } } }).config;
+  assert.ok(!disabled.rules.includes(routeRule));
+  assert.equal(disabled['rule-providers'].domestic_media_custom, undefined);
+  assert.equal(policyForRuleSet(disabled, 'domestic_media_custom'), undefined);
+
+  const rawLines = fs
+    .readFileSync(path.join(__dirname, '..', 'Rules/domestic_media_custom.list'), 'utf8')
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter((line) => line && !line.startsWith('#'));
+  const matchHost = (host) => {
+    const lower = host.toLowerCase();
+    return rawLines.some((line) => {
+      if (line.startsWith('DOMAIN-SUFFIX,')) {
+        const suffix = line.slice('DOMAIN-SUFFIX,'.length).toLowerCase();
+        return lower === suffix || lower.endsWith(`.${suffix}`);
+      }
+      if (line.startsWith('DOMAIN-KEYWORD,')) {
+        return lower.includes(line.slice('DOMAIN-KEYWORD,'.length).toLowerCase());
+      }
+      if (line.startsWith('DOMAIN-REGEX,')) {
+        return new RegExp(line.slice('DOMAIN-REGEX,'.length)).test(lower);
+      }
+      return false;
+    });
+  };
+
+  for (const hit of [
+    'agedm.io',
+    'www.agedm.io',
+    'age.tv',
+    'www.age.tv',
+    'agedm.com',
+    'api.agedm.com',
+    'agefans.com',
+    'www.agefans.cc',
+    'cycani.org',
+    'cdn.cycani.org',
+    'sdm03.com',
+    'www.sdm03.com',
+    'sdm12.cc',
+    'libvio.host',
+    'www.libvio.host',
+    'libvio.to',
+    'libviobd.com',
+  ]) {
+    assert.ok(matchHost(hit), `expected domestic_media_custom to match ${hit}`);
+  }
+  for (const miss of [
+    'age.com',
+    'theage.com.au',
+    'managedmail.com',
+    'pagedmedia.org',
+    'agedm.github.io',
+    'sdm.com',
+    'sdmedia.com',
+    'awsdm.com',
+  ]) {
+    assert.ok(!matchHost(miss), `expected domestic_media_custom not to match ${miss}`);
+  }
+});
+
+test('WARP names reserve against subscription and custom node collisions, Chain+WARP checks UDP chains, and dnsForeign rewrites chain policy', () => {
+  const customConfig = build({
+    dnsForeign: ['google'],
+    settings: {
+      options: { 'Cloudflare WARP': true, 'Chain Proxy': true, 'Block Proxy QUIC': true },
+      warpProfiles: [
+        warpSampleProfiles[0],
+        {
+          relay: '🇯🇵 Japan',
+          ip: '172.16.0.3',
+          ipv6: '2606:4700:110:8a36:df92:102a:9602:fa19',
+          'private-key': 'AgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgI=',
+          reserved: [4, 5, 6],
+        },
+      ],
+      customProxies: [
+        {
+          name: '🇺🇸 United States WARP',
+          type: 'ss',
+          server: 'landing.example.com',
+          port: 443,
+          cipher: 'aes-128-gcm',
+          password: 'pw',
+        },
+      ],
+    },
+    subscription: {
+      proxies: [
+        {
+          name: '🇺🇸 United States WARP',
+          type: 'ss',
+          server: '192.0.2.10',
+          port: 443,
+          cipher: 'aes-128-gcm',
+          password: 'pw',
+        },
+        { name: '🇺🇸 US UDP', type: 'ss', server: '192.0.2.11', port: 443, cipher: 'aes-128-gcm', password: 'pw' },
+        {
+          name: '🇯🇵 JP NoUDP',
+          type: 'ss',
+          server: '192.0.2.12',
+          port: 443,
+          cipher: 'aes-128-gcm',
+          password: 'pw',
+          udp: false,
+        },
+        {
+          name: '🇯🇵 JP Relay NoUDP',
+          type: 'ss',
+          server: '192.0.2.13',
+          port: 443,
+          cipher: 'aes-128-gcm',
+          password: 'pw',
+          'dialer-proxy': '🇯🇵 JP NoUDP',
+        },
+      ],
+    },
+  }).config;
+  assertPolicyGraph(customConfig);
+  const proxyNames = customConfig.proxies.map((p) => p.name);
+  assert.equal(
+    new Set(proxyNames).size,
+    proxyNames.length,
+    'WARP exit must not collide with subscription/custom names',
+  );
+  assert.ok(customConfig.proxies.some((p) => p.type === 'wireguard' && p.name === '🇺🇸 United States WARP'));
+  assert.ok(!customConfig.proxies.some((p) => p.type === 'wireguard' && p.name === '🇯🇵 Japan WARP'));
+  const relayPolicy = customConfig.dns['proxy-server-nameserver-policy']['landing.example.com'];
+  assert.deepEqual(relayPolicy, ['https://dns.google/dns-query#Chain Relay']);
+
+  const quicPayload = customConfig['rule-providers'].block_foreign_quic.payload[0];
+  assert.ok(quicPayload.includes('(RULE-SET,cn)'));
+  assert.ok(!quicPayload.includes('RULE-SET,domestic_cn'), 'block_foreign_quic must omit redundant domestic_cn');
 });

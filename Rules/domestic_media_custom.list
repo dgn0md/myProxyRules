@@ -1,0 +1,6 @@
+# myProxyRules 自维护国内直连影视动漫规则集（AGE动漫 / 次元城动画 / 番薯动漫 / LIBVIO影视）
+DOMAIN-SUFFIX,age.tv
+DOMAIN-KEYWORD,cycani
+DOMAIN-KEYWORD,libvio
+DOMAIN-REGEX,(^|\.)(agedm|agefans)[a-z0-9-]*\.[a-z][a-z]+$
+DOMAIN-REGEX,(^|\.)sdm[0-9]+\.[a-z][a-z]+$

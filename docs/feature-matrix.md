@@ -2,7 +2,7 @@
 
 [文档首页](../README.md) / 功能与默认值
 
-本页说明策略组的默认选择、主要开关和配置生成方式。分流功能以 [`Script/mihomoScript.js`](../Script/mihomoScript.js) 为准；Mihomo 静态 YAML 与 [sing-box 全平台模板](sing-box.md)均由同一功能定义生成。
+本页说明策略组的默认选择、主要开关和配置生成方式。分流功能以 [`Script/mihomoScript.js`](../Script/mihomoScript.js) 为准；Concord 覆写脚本、Mihomo 静态 YAML、Stash `.stoverride` 与 [sing-box 全平台模板](sing-box.md)均由同一功能定义生成。
 
 ## 默认策略
 
@@ -40,9 +40,7 @@
 | ---------- | -------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | 分流       | 服务组、四个大流量组、`Direct Domestic Services`                                                                     | `Block Proxy QUIC`                                                                                                                                                 |
 | 网络       | `Strict DNS Check`、`TUN`、`Domain Sniffing`、`IPv6`、`Block PCDN`                                                   | `Allow LAN`、`Chain Proxy`、`Cloudflare WARP`                                                                                                                      |
-| 节点与分组 | `Manual`、`Auto (ex CN,HK)`、`Region Auto Groups`、`Rate Node Groups`、`Residential Node Group`、`Filter Info Nodes` | `Hide Manual Region Groups`（Mihomo / Stash 生效）、`All Nodes in Service Groups`、`Filter Low Rate`、`Filter High Rate`、`Prefer IPv4 Nodes`、`Prefer IPv6 Nodes` |
-
-> 旧的 `Auto (ex CN&HK)` 组名和开关名不再兼容；请统一使用 `Auto (ex CN,HK)`。静态配置中的旧开关键会被生成器视为未知配置项。
+| 节点与分组 | `Manual`、`Auto (ex CN,HK)`、`Region Auto Groups`、`Rate Node Groups`、`Residential Node Group`、`Filter Info Nodes` | `Hide Manual Region Groups`（Mihomo / Concord / Stash 生效）、`All Nodes in Service Groups`、`Filter Low Rate`、`Filter High Rate`、`Prefer IPv4 Nodes`、`Prefer IPv6 Nodes` |
 
 `Direct Domestic Services` 控制 `geolocation-cn`、`domestic_cn`（含 `.cn`、国内通用及已排除出海企业的国内集合）及相关国内直连路由；它不控制 Apple 分流、四个大流量组或常驻的 `dns_domestic_cdn`。关闭后，`geolocation-cn` 路由与 `domestic_cn` 路由及对应 `domestic_cn` DNS policy 移除，但 `geolocation-cn` 的 DNS policy 保留。
 
@@ -52,7 +50,7 @@
 
 策略组开关控制该组的专用路由。必须代理的服务 IP 在关闭对应组时继续使用 `Proxy`。关闭 `Apple Intelligence` 会移除 Siri 专用路由，通用 Apple 域名仍可通过 Siri 选择组解析。
 
-构建器接受已有的开关别名（已移除的 `Auto (ex CN&HK)` 旧名除外）。显式填写标准键时，以它的布尔值为准。若只有多个旧别名，其中任一为 `true` 即启用该开关。生成的 YAML 使用标准键。Bettbox 中 `Apple Intelligence` 开关对应 `Siri AI` 策略组。
+构建器与工作台仅接受标准开关名与布尔值，静态配置出现未知开关名或非布尔值时直接报错。其中 `Apple Intelligence` 开关对应 `Siri AI` 策略组。
 
 默认构建的公共产物保持 `Cloudflare WARP: false`、`warpProfiles: []` 与 `groupDefaults: {}`，不写入私钥或私人参数。开启 `Cloudflare WARP` 并配置 `warpProfiles` 后，`AI`、`Google`、`Meta` 启用严格防错位模式（默认与 WARP 候选仅接入合规地区组与合规地区 WARP 出口，不暴露 `Cloudflare WARP` 汇总组与非合规地区 WARP 出口；开启 `Chain Proxy` 时额外提供 `Chain Exit` / `Proxy-Auto` 覆盖入口）；`Siri AI` 的 WARP 候选始终仅使用合规地区组；`TikTok` 及其他服务组与四个大流量组接入完整多地区 `Cloudflare WARP` 出口池。可通过 `groupDefaults` 覆盖非默认服务组首项。
 
@@ -70,7 +68,7 @@
 
 | 模式       | 输入                                                                            | 节点处理与更新                                                                                                                                                                      |
 | ---------- | ------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 脚本覆写   | 含 `proxies` 的订阅与 `mihomoScript.js`                                         | 客户端执行 `main(config)`，处理实际节点与符合条件的 hosts。                                                                                                                         |
+| 脚本覆写   | 含 `proxies` 的订阅与 `mihomoScript.js` / `concordScript.js`                    | 客户端执行 `main(config)`，处理实际节点与符合条件的 hosts。Concord 脚本将自动选优组改为原生 `smart`（不含 LightGBM 参数）、移除 `path-in-bundle` / `tun.stack` / `tun.auto-redirect`，并将 `Block Proxy QUIC` 展开为顶层 `AND,...,REJECT` 规则。 |
 | 静态 YAML  | `proxy-providers.Subscription.url`                                              | 内核直接拉取订阅；生成时看不到远端节点名或机场 hosts。                                                                                                                              |
 | Stash 覆写 | 已有订阅 + `Config/myProxyRules[.cdn].stoverride`（或工作台定制 `.stoverride`） | 直接叠加在已有订阅上，以 `#!replace` 隔离原 DNS/策略组/规则，通过 `include-all` 汇聚订阅节点；公共产物不含私钥/节点，工作台定制导出支持 WARP `proxies: #!append` 与自定义开关/DoH。 |
 | 本地展开   | 选项 YAML 与已解析的订阅 YAML                                                   | 处理实际节点与符合条件的 hosts；订阅变化后需要重新展开。                                                                                                                            |
@@ -95,7 +93,7 @@
 ./tools/nodew tools/build.js --settings Config/mihomoConfig.yaml --subscription .local/subscription.yaml --output .local/expanded.yaml
 ```
 
-生成文件包含实际节点，只能保存在 `.local/` 或显式指定的仓库外临时目录，不要提交或分享。静态配置中的旧键 `x-myClashRules` 需要迁移为 `x-myProxyRules`。
+生成文件包含实际节点，只能保存在 `.local/` 或显式指定的仓库外临时目录，不要提交或分享。
 
 若要直接将同一份 Clash/Mihomo YAML 订阅展开为 **sing-box 1.14+** 完整配置（支持 `--cdn`、`--mixed-port` 与 `--settings`），可执行：
 

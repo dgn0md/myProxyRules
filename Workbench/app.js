@@ -61,13 +61,9 @@
   try {
     const rawLast = localStorage.getItem(LAST);
     if (rawLast) {
-      try {
-        const parsed = JSON.parse(rawLast);
-        if (parsed && typeof parsed.text === 'string' && parsed.filename) {
-          lastExport = parsed;
-        }
-      } catch {
-        lastExport = { filename: 'sing-box-config.json', mimeType: 'application/json', text: rawLast };
+      const parsed = JSON.parse(rawLast);
+      if (parsed && typeof parsed.text === 'string' && parsed.filename) {
+        lastExport = parsed;
       }
     }
   } catch {
@@ -719,7 +715,7 @@
       text.append(node('strong', '', option.name));
       const desc =
         option.name === 'Hide Manual Region Groups'
-          ? `${option.description}（仅 Mihomo 与 Stash 生效；sing-box 客户端暂无对应隐藏组能力）`
+          ? `${option.description}（仅 Mihomo、Concord 与 Stash 生效；sing-box 客户端暂无对应隐藏组能力）`
           : option.description;
       text.append(node('p', '', desc));
       row.append(

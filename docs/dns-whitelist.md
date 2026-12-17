@@ -14,14 +14,14 @@ Mihomo 的路由规则决定连接走向，`nameserver-policy` 决定匹配域�
 | 显式直连、国内集合、默认直连的大流量组         | 阿里/腾讯 DoH。                                                                                                                                                                                       |
 | `Microsoft` / `Google FCM` 指定集合            | 阿里/腾讯 DoH；代理时 Fake-IP 可由远端继续解析。                                                                                                                                                      |
 | 其他代理服务组                                 | Cloudflare / Google HTTPS DoH，经对应策略组。                                                                                                                                                         |
-| Cloudflare WARP 内层 DNS                       | Mihomo 启用 `remote-dns-resolve: true` 配合加密 DoH (`1.1.1.1`)；sing-box 若端点 `peer` 为 IP 字面量则使用无 `detour` 的 `dns_warp_<id>` 加密 HTTPS DoH，若为域名则通过 `dns_cn` 解析并校验无依赖环。 |
+| Cloudflare WARP 内层 DNS                       | Mihomo 启用 `remote-dns-resolve: true` 配合加密 DoH (`1.1.1.1`)；sing-box 若端点 `peer` 为 IP 字面量则使用经对应 WARP 端点 `detour` 拨号的 `dns_warp_<id>` 加密 HTTPS DoH，若为域名则通过 `dns_cn` 解析并校验无依赖环。 |
 | 非下载、上传传输类 Apple 域名                  | 经 Siri 组；没有合格候选时返回 `name_error`。                                                                                                                                                         |
 | 其他查询                                       | Cloudflare / Google HTTPS DoH，经 `Auto (ex CN,HK)`；该组关闭时经 `Proxy`。                                                                                                                           |
 | 私网 / 拦截集合                                | 私网返回 `rcode://success`；广告、HTTPDNS 和浏览器 DoH 探测域按配置返回 `name_error`。                                                                                                                |
 
 sing-box 按服务路由的先后次序处理重叠集合。例如 Microsoft Bulk 在 Microsoft 国内集合之前选择解析方式，Apple 精确产品域在广告集合之前选择解析方式。受限组缺少合格节点时，匹配该组的地址查询返回 NXDOMAIN。
 
-Stash `.stoverride` 覆写直接叠加在已有订阅上使用 `dns: #!replace` 隔离原配置：由于 Stash 不支持 Mihomo `#GroupName` 语法，覆写默认启用 `follow-rule: true`，并在 `rules` 顶部前置国内 DoH 域名/启动 IP 直连规则与海外 DoH 路由规则（`proxy-server-nameserver` 仍保持独立直连阿里/腾讯 DoH）；`nameserver-policy` 与 `fake-ip-filter` 仅引用 `behavior: domain` 规则集（仓库自维护 `Rules/*.list` 中的静态域名条目会自动内联抽取为 `*_dns` domain 集，纯正则集与外部 `classical` 集不进入 Stash DNS/Fake-IP 策略），同时按顺序将 `category-cn-expat` 与 `geolocation-!cn` 排在 `cn` 之前以等价表达 `domestic_cn` 差集。
+Stash `.stoverride` 覆写直接叠加在已有订阅上使用 `dns: #!replace` 隔离原配置：由于 Stash 不支持 Mihomo `#GroupName` 语法，覆写默认启用 `follow-rule: true`，并在 `rules` 顶部前置国内 DoH 域名/启动 IP 直连规则与海外 DoH 域名及 IPv4 路由规则（`proxy-server-nameserver` 仍保持独立直连阿里/腾讯 DoH）；`nameserver-policy` 与 `fake-ip-filter` 仅引用 `behavior: domain` 规则集（仓库自维护 `Rules/*.list` 中的静态域名条目会自动内联抽取为 `*_dns` domain 集，纯正则集与外部 `classical` 集不进入 Stash DNS/Fake-IP 策略），同时按顺序将 `category-cn-expat` 与 `geolocation-!cn` 排在 `cn` 之前以等价表达 `domestic_cn` 差集。
 
 ### 大流量组的 DNS
 

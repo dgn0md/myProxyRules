@@ -44,7 +44,7 @@
       <main class="main">
         <header class="topbar">
           <div class="breadcrumb">myProxyRules <span>/</span> <strong id="breadcrumb">订阅来源</strong></div>
-          <span class="local-pill"><span></span>本地多端工作台 · Mihomo / sing-box / Stash</span>
+          <span class="local-pill"><span></span>本地多端工作台 · Mihomo / Concord / sing-box / Stash</span>
         </header>
         <div class="content">
           <section class="page active" id="page-subscriptions">
@@ -60,7 +60,8 @@
               <strong>你的订阅由你掌控</strong>
               <p>
                 订阅地址只保存在当前浏览器。导出「sing-box JSON」或「Mihomo 展开
-                YAML」需要至少一个启用订阅；导出「Mihomo 覆写脚本」「Mihomo 静态 Provider」或「Stash 覆写」可直接生成。
+                YAML」需要至少一个启用订阅；导出「Mihomo 覆写脚本」「Concord 覆写脚本」「Mihomo 静态 Provider」或「Stash
+                覆写」可直接生成。
               </p>
             </div>
             <div id="source-list" class="stack"></div>
@@ -195,7 +196,7 @@
                 <strong>格式注释与示例（严格 JSON 数组，可填 Clash/Mihomo 格式或 sing-box 格式）</strong>
                 <ul>
                   <li>
-                    <strong>Clash / Mihomo 节点对象（三端通用，推荐）</strong>：含
+                    <strong>Clash / Mihomo 节点对象（多端通用，推荐）</strong>：含
                     <code>name</code>（节点名）、<code>type</code>（如 <code>socks5</code> / <code>http</code> /
                     <code>ss</code> / <code>vless</code> / <code>trojan</code> /
                     <code>wireguard</code>）、<code>server</code>、<code>port</code> 及对应鉴权字段。
@@ -301,7 +302,10 @@
             <div class="panel export-panel">
               <div class="export-icon">↓</div>
               <h2>选择目标格式并生成</h2>
-              <p>支持 Mihomo（JS 脚本 / 展开 YAML / 静态 Provider）、sing-box（1.14+ JSON）与 Stash（.stoverride）。</p>
+              <p>
+                支持 Mihomo（JS 脚本 / 展开 YAML / 静态 Provider）、Concord（原生 smart JS 脚本）、sing-box（1.14+
+                JSON）与 Stash（.stoverride）。
+              </p>
               <div class="export-target-box">
                 <label
                   >导出目标格式
@@ -313,6 +317,9 @@
                       <option value="mihomo-script">Mihomo 覆写脚本 (JS)</option>
                       <option value="mihomo-yaml">Mihomo 展开完整配置 (YAML)</option>
                       <option value="mihomo-provider">Mihomo 静态 Provider 配置 (YAML)</option>
+                    </optgroup>
+                    <optgroup label="Concord (FlClash)">
+                      <option value="concord-script">Concord 覆写脚本 (JS)</option>
                     </optgroup>
                     <optgroup label="Stash">
                       <option value="stash-stoverride">Stash 覆写配置 (.stoverride)</option>

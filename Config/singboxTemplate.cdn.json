@@ -1188,7 +1188,8 @@
               "synology",
               "nvidia_cn",
               "microsoft_cn",
-              "domestic_custom_domains"
+              "domestic_custom_domains",
+              "domestic_media_custom"
             ]
           },
           {
@@ -1215,7 +1216,8 @@
               "synology",
               "nvidia_cn",
               "microsoft_cn",
-              "domestic_custom_domains"
+              "domestic_custom_domains",
+              "domestic_media_custom"
             ]
           },
           {
@@ -1233,7 +1235,8 @@
           "synology",
           "nvidia_cn",
           "microsoft_cn",
-          "domestic_custom_domains"
+          "domestic_custom_domains",
+          "domestic_media_custom"
         ],
         "action": "evaluate",
         "server": "dns_cn",
@@ -1244,7 +1247,8 @@
           "synology",
           "nvidia_cn",
           "microsoft_cn",
-          "domestic_custom_domains"
+          "domestic_custom_domains",
+          "domestic_media_custom"
         ],
         "action": "evaluate",
         "server": "dns_cn_tencent",
@@ -1275,7 +1279,8 @@
           "synology",
           "nvidia_cn",
           "microsoft_cn",
-          "domestic_custom_domains"
+          "domestic_custom_domains",
+          "domestic_media_custom"
         ],
         "action": "predefined",
         "rcode": "SERVFAIL"
@@ -4986,7 +4991,8 @@
           "synology",
           "nvidia_cn",
           "microsoft_cn",
-          "domestic_custom_domains"
+          "domestic_custom_domains",
+          "domestic_media_custom"
         ],
         "outbound": "Direct"
       },
@@ -5326,6 +5332,13 @@
         "update_interval": "24h5m"
       },
       {
+        "tag": "domestic_media_custom",
+        "type": "remote",
+        "format": "binary",
+        "url": "https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Rules/sing-box/domestic_media_custom.srs",
+        "update_interval": "24h6m"
+      },
+      {
         "tag": "geolocation-cn",
         "type": "remote",
         "format": "binary",
@@ -5344,7 +5357,7 @@
         "type": "remote",
         "format": "binary",
         "url": "https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@sing/geo/geosite/category-stun.srs",
-        "update_interval": "24h6m"
+        "update_interval": "24h7m"
       },
       {
         "tag": "geolocation-!cn",
@@ -5358,14 +5371,14 @@
         "type": "remote",
         "format": "binary",
         "url": "https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@sing/geo/geosite/fakeip-filter.srs",
-        "update_interval": "24h7m"
+        "update_interval": "24h8m"
       },
       {
         "tag": "apple_siri_domains",
         "type": "remote",
         "format": "binary",
         "url": "https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Rules/sing-box/apple_siri_domains.srs",
-        "update_interval": "24h8m"
+        "update_interval": "24h9m"
       },
       {
         "tag": "cn",
@@ -5379,14 +5392,14 @@
         "type": "remote",
         "format": "binary",
         "url": "https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@sing/geo/geosite/category-cn-expat.srs",
-        "update_interval": "24h9m"
+        "update_interval": "24h11m"
       },
       {
         "tag": "dns_domestic_cdn",
         "type": "remote",
         "format": "source",
         "url": "https://ruleset.skk.moe/sing-box/non_ip/domestic_cdn.json",
-        "update_interval": "24h11m"
+        "update_interval": "24h12m"
       },
       {
         "tag": "apple",
@@ -5400,427 +5413,427 @@
         "type": "remote",
         "format": "binary",
         "url": "https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Rules/sing-box/apple_cdn_regex.srs",
-        "update_interval": "24h12m"
+        "update_interval": "24h13m"
       },
       {
         "tag": "apple_icloud_content",
         "type": "remote",
         "format": "binary",
         "url": "https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Rules/sing-box/apple_icloud_content.srs",
-        "update_interval": "24h13m"
+        "update_interval": "24h14m"
       },
       {
         "tag": "apple_siri_regex",
         "type": "remote",
         "format": "binary",
         "url": "https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Rules/sing-box/apple_siri_regex.srs",
-        "update_interval": "24h14m"
+        "update_interval": "24h15m"
       },
       {
         "tag": "apple_proxy_custom",
         "type": "remote",
         "format": "binary",
         "url": "https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Rules/sing-box/apple_proxy_custom.srs",
-        "update_interval": "24h15m"
+        "update_interval": "24h16m"
       },
       {
         "tag": "apple_tv",
         "type": "remote",
         "format": "binary",
         "url": "https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@sing/geo/geosite/apple-tvplus.srs",
-        "update_interval": "24h16m"
+        "update_interval": "24h17m"
       },
       {
         "tag": "apple_media_regex",
         "type": "remote",
         "format": "binary",
         "url": "https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Rules/sing-box/apple_media_regex.srs",
-        "update_interval": "24h17m"
+        "update_interval": "24h18m"
       },
       {
         "tag": "apple_ip",
         "type": "remote",
         "format": "binary",
         "url": "https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@sing/geo/geoip/apple.srs",
-        "update_interval": "24h18m"
+        "update_interval": "24h19m"
       },
       {
         "tag": "apple_bulk_direct",
         "type": "remote",
         "format": "binary",
         "url": "https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Rules/sing-box/apple_bulk_direct.srs",
-        "update_interval": "24h19m"
+        "update_interval": "24h21m"
       },
       {
         "tag": "googlefcm",
         "type": "remote",
         "format": "binary",
         "url": "https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@sing/geo/geosite/googlefcm.srs",
-        "update_interval": "24h21m"
+        "update_interval": "24h22m"
       },
       {
         "tag": "googlefcm_device",
         "type": "remote",
         "format": "binary",
         "url": "https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Rules/sing-box/googlefcm_device.srs",
-        "update_interval": "24h22m"
+        "update_interval": "24h23m"
       },
       {
         "tag": "youtube",
         "type": "remote",
         "format": "binary",
         "url": "https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@sing/geo/geosite/youtube.srs",
-        "update_interval": "24h23m"
+        "update_interval": "24h24m"
       },
       {
         "tag": "ai",
         "type": "remote",
         "format": "binary",
         "url": "https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@sing/geo/geosite/category-ai-!cn.srs",
-        "update_interval": "24h24m"
+        "update_interval": "24h25m"
       },
       {
         "tag": "ai_custom",
         "type": "remote",
         "format": "binary",
         "url": "https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Rules/sing-box/ai_custom.srs",
-        "update_interval": "24h25m"
+        "update_interval": "24h26m"
       },
       {
         "tag": "openai_ip",
         "type": "remote",
         "format": "binary",
         "url": "https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@sing/geo/geoip/openai.srs",
-        "update_interval": "24h26m"
+        "update_interval": "24h27m"
       },
       {
         "tag": "google",
         "type": "remote",
         "format": "binary",
         "url": "https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@sing/geo/geosite/google.srs",
-        "update_interval": "24h27m"
+        "update_interval": "24h28m"
       },
       {
         "tag": "google_ip",
         "type": "remote",
         "format": "binary",
         "url": "https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@sing/geo/geoip/google.srs",
-        "update_interval": "24h28m"
+        "update_interval": "24h29m"
       },
       {
         "tag": "github",
         "type": "remote",
         "format": "binary",
         "url": "https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@sing/geo/geosite/github.srs",
-        "update_interval": "24h29m"
+        "update_interval": "24h31m"
       },
       {
         "tag": "github_cdn_regex",
         "type": "remote",
         "format": "binary",
         "url": "https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Rules/sing-box/github_cdn_regex.srs",
-        "update_interval": "24h31m"
+        "update_interval": "24h32m"
       },
       {
         "tag": "microsoft",
         "type": "remote",
         "format": "binary",
         "url": "https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@sing/geo/geosite/microsoft.srs",
-        "update_interval": "24h32m"
+        "update_interval": "24h33m"
       },
       {
         "tag": "microsoft_365",
         "type": "remote",
         "format": "binary",
         "url": "https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Rules/sing-box/microsoft_365.srs",
-        "update_interval": "24h33m"
+        "update_interval": "24h34m"
       },
       {
         "tag": "microsoft_ip",
         "type": "remote",
         "format": "binary",
         "url": "https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@sing/geo/geoip/microsoft.srs",
-        "update_interval": "24h34m"
+        "update_interval": "24h35m"
       },
       {
         "tag": "microsoft_bulk_direct",
         "type": "remote",
         "format": "binary",
         "url": "https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Rules/sing-box/microsoft_bulk_direct.srs",
-        "update_interval": "24h35m"
+        "update_interval": "24h36m"
       },
       {
         "tag": "mcc_ip",
         "type": "remote",
         "format": "binary",
         "url": "https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Rules/sing-box/mcc_ip.srs",
-        "update_interval": "24h36m"
+        "update_interval": "24h37m"
       },
       {
         "tag": "telegram",
         "type": "remote",
         "format": "binary",
         "url": "https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@sing/geo/geosite/telegram.srs",
-        "update_interval": "24h37m"
+        "update_interval": "24h38m"
       },
       {
         "tag": "telegram_cdn_regex",
         "type": "remote",
         "format": "binary",
         "url": "https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Rules/sing-box/telegram_cdn_regex.srs",
-        "update_interval": "24h38m"
+        "update_interval": "24h39m"
       },
       {
         "tag": "telegram_ip",
         "type": "remote",
         "format": "binary",
         "url": "https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@sing/geo/geoip/telegram.srs",
-        "update_interval": "24h39m"
+        "update_interval": "24h41m"
       },
       {
         "tag": "overseas_games",
         "type": "remote",
         "format": "binary",
         "url": "https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@sing/geo/geosite/category-games-!cn.srs",
-        "update_interval": "24h41m"
+        "update_interval": "24h42m"
       },
       {
         "tag": "overseas_games_cdn_regex",
         "type": "remote",
         "format": "binary",
         "url": "https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Rules/sing-box/overseas_games_cdn_regex.srs",
-        "update_interval": "24h42m"
+        "update_interval": "24h43m"
       },
       {
         "tag": "overseas_games_bulk_direct",
         "type": "remote",
         "format": "binary",
         "url": "https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Rules/sing-box/overseas_games_bulk_direct.srs",
-        "update_interval": "24h43m"
+        "update_interval": "24h44m"
       },
       {
         "tag": "tiktok",
         "type": "remote",
         "format": "binary",
         "url": "https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@sing/geo/geosite/tiktok.srs",
-        "update_interval": "24h44m"
+        "update_interval": "24h45m"
       },
       {
         "tag": "tiktok_custom",
         "type": "remote",
         "format": "binary",
         "url": "https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Rules/sing-box/tiktok_custom.srs",
-        "update_interval": "24h45m"
+        "update_interval": "24h46m"
       },
       {
         "tag": "tiktok_ip",
         "type": "remote",
         "format": "binary",
         "url": "https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@sing/geo/geoip/tiktok.srs",
-        "update_interval": "24h46m"
+        "update_interval": "24h47m"
       },
       {
         "tag": "twitter",
         "type": "remote",
         "format": "binary",
         "url": "https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@sing/geo/geosite/twitter.srs",
-        "update_interval": "24h47m"
+        "update_interval": "24h48m"
       },
       {
         "tag": "twitter_cdn_regex",
         "type": "remote",
         "format": "binary",
         "url": "https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Rules/sing-box/twitter_cdn_regex.srs",
-        "update_interval": "24h48m"
+        "update_interval": "24h49m"
       },
       {
         "tag": "twitter_ip",
         "type": "remote",
         "format": "binary",
         "url": "https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@sing/geo/geoip/twitter.srs",
-        "update_interval": "24h49m"
+        "update_interval": "24h51m"
       },
       {
         "tag": "meta",
         "type": "remote",
         "format": "binary",
         "url": "https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@sing/geo/geosite/meta.srs",
-        "update_interval": "24h51m"
+        "update_interval": "24h52m"
       },
       {
         "tag": "meta_cdn_regex",
         "type": "remote",
         "format": "binary",
         "url": "https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Rules/sing-box/meta_cdn_regex.srs",
-        "update_interval": "24h52m"
+        "update_interval": "24h53m"
       },
       {
         "tag": "facebook_ip",
         "type": "remote",
         "format": "binary",
         "url": "https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@sing/geo/geoip/facebook.srs",
-        "update_interval": "24h53m"
+        "update_interval": "24h54m"
       },
       {
         "tag": "line",
         "type": "remote",
         "format": "binary",
         "url": "https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@sing/geo/geosite/line.srs",
-        "update_interval": "24h54m"
+        "update_interval": "24h55m"
       },
       {
         "tag": "line_cdn_regex",
         "type": "remote",
         "format": "binary",
         "url": "https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Rules/sing-box/line_cdn_regex.srs",
-        "update_interval": "24h55m"
+        "update_interval": "24h56m"
       },
       {
         "tag": "netflix",
         "type": "remote",
         "format": "binary",
         "url": "https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@sing/geo/geosite/netflix.srs",
-        "update_interval": "24h56m"
+        "update_interval": "24h57m"
       },
       {
         "tag": "netflix_cdn_regex",
         "type": "remote",
         "format": "binary",
         "url": "https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Rules/sing-box/netflix_cdn_regex.srs",
-        "update_interval": "24h57m"
+        "update_interval": "24h58m"
       },
       {
         "tag": "netflix_ip",
         "type": "remote",
         "format": "binary",
         "url": "https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@sing/geo/geoip/netflix.srs",
-        "update_interval": "24h58m"
+        "update_interval": "24h59m"
       },
       {
         "tag": "emby",
         "type": "remote",
         "format": "binary",
         "url": "https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@sing/geo/geosite/category-emby.srs",
-        "update_interval": "24h59m"
+        "update_interval": "25h1m"
       },
       {
         "tag": "emby_custom",
         "type": "remote",
         "format": "binary",
         "url": "https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Rules/sing-box/emby_custom.srs",
-        "update_interval": "25h1m"
+        "update_interval": "25h2m"
       },
       {
         "tag": "pikpak",
         "type": "remote",
         "format": "binary",
         "url": "https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@sing/geo/geosite/pikpak.srs",
-        "update_interval": "25h2m"
+        "update_interval": "25h3m"
       },
       {
         "tag": "pikpak_cdn_regex",
         "type": "remote",
         "format": "binary",
         "url": "https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Rules/sing-box/pikpak_cdn_regex.srs",
-        "update_interval": "25h3m"
+        "update_interval": "25h4m"
       },
       {
         "tag": "pikpak_bulk_direct",
         "type": "remote",
         "format": "binary",
         "url": "https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Rules/sing-box/pikpak_bulk_direct.srs",
-        "update_interval": "25h4m"
+        "update_interval": "25h5m"
       },
       {
         "tag": "tracker",
         "type": "remote",
         "format": "binary",
         "url": "https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@sing/geo/geosite/tracker.srs",
-        "update_interval": "25h5m"
+        "update_interval": "25h6m"
       },
       {
         "tag": "public_tracker",
         "type": "remote",
         "format": "binary",
         "url": "https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@sing/geo/geosite/category-public-tracker.srs",
-        "update_interval": "25h6m"
+        "update_interval": "25h7m"
       },
       {
         "tag": "spotify",
         "type": "remote",
         "format": "binary",
         "url": "https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@sing/geo/geosite/spotify.srs",
-        "update_interval": "25h7m"
+        "update_interval": "25h8m"
       },
       {
         "tag": "spotify_cdn_regex",
         "type": "remote",
         "format": "binary",
         "url": "https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Rules/sing-box/spotify_cdn_regex.srs",
-        "update_interval": "25h8m"
+        "update_interval": "25h9m"
       },
       {
         "tag": "spotify_ip",
         "type": "remote",
         "format": "binary",
         "url": "https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@sing/geo/geoip/spotify.srs",
-        "update_interval": "25h9m"
+        "update_interval": "25h10m"
       },
       {
         "tag": "cryptocurrency",
         "type": "remote",
         "format": "binary",
         "url": "https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@sing/geo/geosite/category-cryptocurrency.srs",
-        "update_interval": "25h10m"
+        "update_interval": "25h11m"
       },
       {
         "tag": "crypto_custom",
         "type": "remote",
         "format": "binary",
         "url": "https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Rules/sing-box/crypto_custom.srs",
-        "update_interval": "25h11m"
+        "update_interval": "25h12m"
       },
       {
         "tag": "paypal",
         "type": "remote",
         "format": "binary",
         "url": "https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@sing/geo/geosite/paypal.srs",
-        "update_interval": "25h12m"
+        "update_interval": "25h13m"
       },
       {
         "tag": "paypal_cdn_regex",
         "type": "remote",
         "format": "binary",
         "url": "https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Rules/sing-box/paypal_cdn_regex.srs",
-        "update_interval": "25h13m"
+        "update_interval": "25h14m"
       },
       {
         "tag": "patreon",
         "type": "remote",
         "format": "binary",
         "url": "https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@sing/geo/geosite/patreon.srs",
-        "update_interval": "25h14m"
+        "update_interval": "25h15m"
       },
       {
         "tag": "patreon_cdn_regex",
         "type": "remote",
         "format": "binary",
         "url": "https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Rules/sing-box/patreon_cdn_regex.srs",
-        "update_interval": "25h15m"
+        "update_interval": "25h16m"
       },
       {
         "tag": "ehentai",
         "type": "remote",
         "format": "binary",
         "url": "https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@sing/geo/geosite/ehentai.srs",
-        "update_interval": "25h16m"
+        "update_interval": "25h17m"
       },
       {
         "tag": "ehentai_cdn_regex",
         "type": "remote",
         "format": "binary",
         "url": "https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Rules/sing-box/ehentai_cdn_regex.srs",
-        "update_interval": "25h17m"
+        "update_interval": "25h18m"
       },
       {
         "tag": "category-ads-all",
@@ -5834,7 +5847,7 @@
         "type": "remote",
         "format": "binary",
         "url": "https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@sing/geo/geosite/httpdns.srs",
-        "update_interval": "25h18m"
+        "update_interval": "25h19m"
       }
     ],
     "final": "Final"

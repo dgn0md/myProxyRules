@@ -643,9 +643,9 @@ test('parseSubscription handles YAML anchors/aliases, multi-doc YAML, malformed 
   assert.throws(() => parseSubscription('a'.repeat(10 * 1024 * 1024 + 1)), /10 MB/);
 });
 
-test('unified workbench schema, wgcf-profile.conf parsing, and all 5 export targets with multi-region WARP pool', async () => {
+test('unified workbench schema, wgcf-profile.conf parsing, and all 6 export targets with multi-region WARP pool', async () => {
   const s = schema();
-  assert.equal(s.targets.length, 5);
+  assert.equal(s.targets.length, 6);
   assert.ok(s.regions.some((r) => r.name === '🇺🇸 United States' && r.strictEligible));
   assert.ok(s.regions.some((r) => r.name === '🇭🇰 Hong Kong' && !r.strictEligible));
   assert.deepEqual(s.warpDefaults.strictGroups, ['AI', 'Google', 'Meta']);
@@ -726,11 +726,12 @@ test('unified workbench schema, wgcf-profile.conf parsing, and all 5 export targ
     cdn: true,
   };
 
-  // 1. mihomo-script (no sources required)
+  // 1. mihomo-script & concord-script (no sources required)
   const scriptRes = await requestWorkbench({ target: 'mihomo-script', ...basePayload });
   assert.equal(scriptRes.status, 200);
   assert.equal(scriptRes.body.filename, 'mihomoScript.custom.js');
   assert.match(scriptRes.body.text, /cdn\.jsdelivr\.net\/gh\/dgn0md\/myProxyRules@main\/Rules\//);
+  assert.match(scriptRes.body.text, /cdn\.jsdelivr\.net\/gh\/blackmatrix7\/ios_rule_script@master\//);
   const sandbox = {};
   vm.createContext(sandbox);
   vm.runInContext(`${scriptRes.body.text}; globalThis.__main = main;`, sandbox);
@@ -742,6 +743,38 @@ test('unified workbench schema, wgcf-profile.conf parsing, and all 5 export targ
   });
   assert.equal(executed['mixed-port'], 7895);
   assert.equal(executed['proxy-groups'].find((g) => g.name === 'AI').proxies[0], '🇺🇸 United States WARP');
+
+  const concordRes = await requestWorkbench({
+    target: 'concord-script',
+    ...basePayload,
+    options: { ...basePayload.options, 'Block Proxy QUIC': true },
+    customProxies: [
+      {
+        name: 'JP Custom',
+        type: 'ss',
+        server: '192.0.2.90',
+        port: 443,
+        cipher: 'aes-128-gcm',
+        password: "p$&w$'123",
+      },
+    ],
+  });
+  assert.equal(concordRes.status, 200);
+  assert.equal(concordRes.body.filename, 'concordScript.custom.js');
+  const concordSandbox = {};
+  vm.createContext(concordSandbox);
+  vm.runInContext(`${concordRes.body.text}; globalThis.__main = main;`, concordSandbox);
+  const concordExecuted = concordSandbox.__main({
+    proxies: [
+      { name: 'US 01', type: 'ss', server: '192.0.2.10', port: 443, cipher: 'aes-128-gcm', password: 'pw' },
+      { name: 'HK 01', type: 'ss', server: '192.0.2.11', port: 443, cipher: 'aes-128-gcm', password: 'pw' },
+    ],
+  });
+  assert.equal(concordExecuted['proxy-groups'].find((g) => g.name === 'Auto (ex CN,HK)').type, 'smart');
+  assert.equal(concordExecuted.proxies.find((p) => p.name === '🇯🇵 JP Custom').password, "p$&w$'123");
+  assert.ok(
+    concordExecuted.rules.some((r) => r.startsWith('AND,((NETWORK,UDP),(DST-PORT,443),') && r.endsWith(',REJECT')),
+  );
 
   // 2. mihomo-yaml (multi-source with scoped hosts + source-name isolation)
   const yamlRes = await requestWorkbench({

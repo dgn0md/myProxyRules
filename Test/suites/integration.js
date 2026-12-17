@@ -299,18 +299,47 @@ function runIntegrationTests(h, api, fx, loadScript, scriptFile) {
 
   // ---------------- 配置选项切换 ----------------
   h.section('集成测试 · 配置选项切换');
-  h.test('default-selected 只指向组内成员：无对应地区组时不下发', () => {
-    // hostsMapped 订阅只有香港/美国节点，日本地区组不会生成
-    for (const factory of [fx.typicalSubscription, fx.hostsMappedSubscription]) {
-      const out = api.main(factory());
-      for (const group of out['proxy-groups']) {
-        if (group['default-selected'] === undefined) continue;
-        h.assert(
-          group.proxies.includes(group['default-selected']),
-          `${group.name} 的 default-selected「${group['default-selected']}」应存在于本组`,
-        );
-      }
-    }
+  h.test('多来源前缀含国旗时不污染未分类节点，TLS 节点 hosts 改写为 IP 时保留 SNI', () => {
+    const out = api.main({
+      dns: { listen: '198.18.0.1:53', 'proxy-server-nameserver': ['198.18.0.1:53'] },
+      hosts: { 'tls-node.example.com': '192.0.2.99' },
+      proxies: [
+        {
+          name: 'Unclassified · 🇭🇰 Source',
+          __classificationName: 'Unclassified',
+          type: 'ss',
+          server: '192.0.2.10',
+          port: 443,
+          cipher: 'aes-128-gcm',
+          password: 'x',
+        },
+        {
+          name: '🇺🇸 TLS Node',
+          type: 'trojan',
+          server: 'tls-node.example.com',
+          port: 443,
+          password: 'x',
+        },
+        {
+          name: '🇺🇸 VLESS Node',
+          type: 'vless',
+          server: 'tls-node.example.com',
+          port: 443,
+          uuid: '11111111-1111-1111-1111-111111111111',
+          tls: true,
+        },
+      ],
+    });
+    h.assert(
+      out.proxies.some((p) => p.name === 'Unclassified · 🇭🇰 Source'),
+      '多来源名中的国旗不应污染未分类节点前缀',
+    );
+    const trojan = out.proxies.find((p) => p.name === '🇺🇸 TLS Node');
+    h.assertEqual(trojan.server, '192.0.2.99');
+    h.assertEqual(trojan.sni, 'tls-node.example.com');
+    const vless = out.proxies.find((p) => p.name === '🇺🇸 VLESS Node');
+    h.assertEqual(vless.server, '192.0.2.99');
+    h.assertEqual(vless.servername, 'tls-node.example.com');
   });
   h.test('Filter High Rate=true → 移除高倍率节点及组', () =>
     withOptions(api, { 'Filter High Rate': true }, () => {
@@ -624,10 +653,11 @@ function runIntegrationTests(h, api, fx, loadScript, scriptFile) {
       h.assert(!groupByName(out['proxy-groups'], 'Custom Nodes'), '链式代理启用时不应存在“Custom Nodes”组');
       h.assert(customGroup.proxies.includes('🇭🇰 Custom-香港 01 | 中转'), 'Chain Exit 组应含自定义节点');
 
-      // Proxy-Auto 组存在且为 url-test，仅包含订阅节点（不含自定义节点与直连节点）
+      // Proxy-Auto 组存在且为 url-test/smart，仅包含订阅节点（不含自定义节点与直连节点）
       const proxyAuto = groupByName(out['proxy-groups'], 'Proxy-Auto');
       h.assert(proxyAuto, '应生成 Proxy-Auto 组');
-      h.assertEqual(proxyAuto.type, 'url-test');
+      const expectedAutoType = scriptFile.includes('concord') ? 'smart' : 'url-test';
+      h.assertEqual(proxyAuto.type, expectedAutoType);
       h.assertEqual(proxyAuto.hidden, true);
       const customNodeNames = new Set(customGroup.proxies);
       const subscriptionNodes = out.proxies

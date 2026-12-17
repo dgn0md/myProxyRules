@@ -16,7 +16,7 @@ const {
   TEMPLATE_PLACEHOLDER,
 } = require('../tools/build-singbox');
 const { buildSingboxWarpEndpoint } = require('../tools/clash-to-singbox');
-const substore = require('../tools/singbox-nodes');
+const singboxNodes = require('../tools/singbox-nodes');
 
 const ROOT = path.resolve(__dirname, '..');
 
@@ -28,9 +28,9 @@ function findRouteRuleIndex(rules, predicate) {
   return rules.findIndex(predicate);
 }
 
-test('listToRuleSetJson converts all 30 Rules/*.list files including AND/NOT logical regexes and mcc_ip', () => {
+test('listToRuleSetJson converts all 31 Rules/*.list files including AND/NOT logical regexes and mcc_ip', () => {
   const entries = listRuleFiles();
-  assert.equal(entries.length, 30);
+  assert.equal(entries.length, 31);
 
   for (const entry of entries) {
     const content = fs.readFileSync(entry.srcPath, 'utf8');
@@ -62,39 +62,48 @@ test('listToRuleSetJson converts all 30 Rules/*.list files including AND/NOT log
 
   const emptyMcc = listToRuleSetJson('mcc_ip', '# comments only\n');
   assert.deepEqual(emptyMcc, { version: 3, rules: [] });
+
+  const mediaJson = listToRuleSetJson(
+    'domestic_media_custom',
+    fs.readFileSync(path.join(ROOT, 'Rules/domestic_media_custom.list'), 'utf8'),
+  );
+  assert.equal(mediaJson.rules.length, 1);
+  assert.deepEqual(mediaJson.rules[0].domain_suffix, ['age.tv']);
+  assert.deepEqual(mediaJson.rules[0].domain_keyword, ['cycani', 'libvio']);
+  assert.equal(mediaJson.rules[0].domain_regex.length, 2);
 });
 
 test('singbox-nodes stays in 1:1 parity with Script/mihomoScript.js node definitions', () => {
   const api = loadMihomoApi();
 
-  assert.equal(substore.INVISIBLE_CHARS_REGEX.source, api.invisibleCharsRegex.source);
-  assert.equal(substore.ANNOUNCEMENT_FILTER.source, api.announcementFilter.source);
-  assert.equal(substore.EXCLUDE_FILTER.source, api.excludeFilter.source);
-  assert.equal(substore.AUTO_EXCLUDE_REGEX.source, api.autoExcludeRegex.source);
-  assert.deepEqual([...substore.EXCLUDED_SERVICE_REGIONS], [...api.excludedServiceRegionNames]);
-  assert.deepEqual([...substore.SERVICE_REGION_NAMES], [...api.serviceRegionNames]);
-  assert.deepEqual([...substore.WARP_STRICT_GROUPS], [...api.warpStrictGroups]);
+  assert.equal(singboxNodes.INVISIBLE_CHARS_REGEX.source, api.invisibleCharsRegex.source);
+  assert.equal(singboxNodes.ANNOUNCEMENT_FILTER.source, api.announcementFilter.source);
+  assert.equal(singboxNodes.EXCLUDE_FILTER.source, api.excludeFilter.source);
+  assert.equal(singboxNodes.AUTO_EXCLUDE_REGEX.source, api.autoExcludeRegex.source);
+  assert.deepEqual([...singboxNodes.EXCLUDED_SERVICE_REGIONS], [...api.excludedServiceRegionNames]);
+  assert.deepEqual([...singboxNodes.SERVICE_REGION_NAMES], [...api.serviceRegionNames]);
+  assert.deepEqual([...singboxNodes.WARP_STRICT_GROUPS], [...api.warpStrictGroups]);
 
-  assert.equal(substore.REGION_DEFINITIONS.length, api.regionDefinitions.length);
+  assert.equal(singboxNodes.REGION_DEFINITIONS.length, api.regionDefinitions.length);
   for (let i = 0; i < api.regionDefinitions.length; i++) {
     const m = api.regionDefinitions[i];
-    const s = substore.REGION_DEFINITIONS[i];
+    const s = singboxNodes.REGION_DEFINITIONS[i];
     assert.equal(s.name, m.name);
     assert.equal(s.flag, m.flag);
     assert.equal(s.nameRegex.source, m.nameRegex.source);
     assert.equal(s.exactCodeRegex?.source ?? null, m.exactCodeRegex?.source ?? null);
   }
 
-  assert.equal(substore.RATE_DEFINITIONS.length, api.rateRegionDefinitions.length);
+  assert.equal(singboxNodes.RATE_DEFINITIONS.length, api.rateRegionDefinitions.length);
   for (let i = 0; i < api.rateRegionDefinitions.length; i++) {
-    assert.equal(substore.RATE_DEFINITIONS[i].name, api.rateRegionDefinitions[i].name);
-    assert.equal(substore.RATE_DEFINITIONS[i].regex.source, api.rateRegionDefinitions[i].regex.source);
+    assert.equal(singboxNodes.RATE_DEFINITIONS[i].name, api.rateRegionDefinitions[i].name);
+    assert.equal(singboxNodes.RATE_DEFINITIONS[i].regex.source, api.rateRegionDefinitions[i].regex.source);
   }
 
-  assert.equal(substore.HOME_DEFINITIONS.length, api.homeRegionDefinitions.length);
+  assert.equal(singboxNodes.HOME_DEFINITIONS.length, api.homeRegionDefinitions.length);
   for (let i = 0; i < api.homeRegionDefinitions.length; i++) {
-    assert.equal(substore.HOME_DEFINITIONS[i].name, api.homeRegionDefinitions[i].name);
-    assert.equal(substore.HOME_DEFINITIONS[i].regex.source, api.homeRegionDefinitions[i].regex.source);
+    assert.equal(singboxNodes.HOME_DEFINITIONS[i].name, api.homeRegionDefinitions[i].name);
+    assert.equal(singboxNodes.HOME_DEFINITIONS[i].regex.source, api.homeRegionDefinitions[i].regex.source);
   }
 });
 
@@ -424,7 +433,7 @@ test('injectSingboxNodes classifies nodes, strips announcements/invisible chars,
     { tag: '神秘专线', type: 'shadowsocks', server: '192.0.2.8', server_port: 443, detour: '剩余流量: 99GB' },
   ];
 
-  const config = substore.injectSingboxNodes(template, sampleNodes);
+  const config = singboxNodes.injectSingboxNodes(template, sampleNodes);
   validateSingboxConfig(config, { strictDns: true });
 
   const tags = new Set(config.outbounds.map((o) => o.tag));
@@ -473,7 +482,7 @@ test('injectSingboxNodes omits *-Auto for single-node regions and keeps it with 
     { tag: 'US 02', type: 'shadowsocks', server: '192.0.2.2', server_port: 443 },
     { tag: 'JP 01', type: 'shadowsocks', server: '192.0.2.3', server_port: 443 },
   ];
-  const config = substore.injectSingboxNodes(buildSingboxTemplate(), nodes);
+  const config = singboxNodes.injectSingboxNodes(buildSingboxTemplate(), nodes);
   validateSingboxConfig(config, { strictDns: true });
 
   const usGroup = config.outbounds.find((o) => o.tag === '🇺🇸 United States');
@@ -496,7 +505,7 @@ test('traffic announcements with region codes do not displace a real UK node', (
     server: '192.0.2.10',
     server_port: 443,
   }));
-  const config = substore.injectSingboxNodes(buildSingboxTemplate(), nodes);
+  const config = singboxNodes.injectSingboxNodes(buildSingboxTemplate(), nodes);
   const uk = config.outbounds.find((outbound) => outbound.tag === '🇬🇧 United Kingdom');
   assert.ok(config.outbounds.some((outbound) => outbound.tag === '🇬🇧 GB London 01'));
   assert.ok(uk.outbounds.includes('🇬🇧 GB London 01'));
@@ -507,7 +516,7 @@ test('traffic announcements with region codes do not displace a real UK node', (
 test('injectSingboxNodes degrades restricted groups and Auto cleanly on HK-only subscription', () => {
   const template = buildSingboxTemplate();
   const hkOnly = [{ tag: 'HK 01', type: 'shadowsocks', server: '192.0.2.10', server_port: 443 }];
-  const config = substore.injectSingboxNodes(template, hkOnly);
+  const config = singboxNodes.injectSingboxNodes(template, hkOnly);
   validateSingboxConfig(config, { strictDns: true });
 
   const tags = new Set(config.outbounds.map((o) => o.tag));
@@ -592,7 +601,7 @@ test('injectSingboxNodes applies cross-platform CLI/GUI overrides and Chain Prox
 
   // Override dual-DoH provider order on single-provider template (1 -> 2 direction)
   const singleTemplate = buildSingboxTemplate({ dnsCn: ['ali'], dnsForeign: ['cloudflare'] });
-  const dualFromSingle = substore.injectSingboxNodes(
+  const dualFromSingle = singboxNodes.injectSingboxNodes(
     singleTemplate,
     [{ tag: 'US 01', type: 'shadowsocks', server: '192.0.2.20', server_port: 443 }],
     { dnsCn: ['tencent', 'ali'], dnsForeign: ['google', 'cloudflare'] },
@@ -604,7 +613,7 @@ test('injectSingboxNodes applies cross-platform CLI/GUI overrides and Chain Prox
   assert.equal(dualFromSingle.dns.servers.find((s) => s.tag === 'dns_default_cloudflare').server, '1.1.1.1');
 
   // Override ipv6=false, blockProxyQuic=true, directDomestic=false, preferIpv4Nodes=true
-  const overridden = substore.injectSingboxNodes(
+  const overridden = singboxNodes.injectSingboxNodes(
     buildSingboxTemplate(),
     [{ tag: 'US 01', type: 'shadowsocks', server: '192.0.2.20', server_port: 443 }],
     {
@@ -634,13 +643,21 @@ test('injectSingboxNodes applies cross-platform CLI/GUI overrides and Chain Prox
   assert.ok(!quicRule.rules.some((sub) => sub.mode === 'or'));
   assert.ok(!overridden.route.rules.some((r) => r.rule_set?.includes('geolocation-cn')));
   assert.ok(overridden.dns.rules.some((r) => r.rule_set?.includes('geolocation-cn')));
-  const droppedDomesticPrefix = new Set(['synology', 'nvidia_cn', 'microsoft_cn', 'domestic_custom_domains']);
+  const droppedDomesticPrefix = new Set([
+    'synology',
+    'nvidia_cn',
+    'microsoft_cn',
+    'domestic_custom_domains',
+    'domestic_media_custom',
+  ]);
   const ruleReferencesSet = (rule, setNames) =>
     (Array.isArray(rule.rule_set) && rule.rule_set.some((s) => setNames.has(s))) ||
     (Array.isArray(rule.rules) && rule.rules.some((sub) => ruleReferencesSet(sub, setNames)));
   assert.ok(!overridden.dns.rules.some((r) => ruleReferencesSet(r, droppedDomesticPrefix)));
   assert.ok(
-    !overridden.route.rule_set.some((rs) => ['synology', 'nvidia_cn', 'domestic_custom_domains'].includes(rs.tag)),
+    !overridden.route.rule_set.some((rs) =>
+      ['synology', 'nvidia_cn', 'domestic_custom_domains', 'domestic_media_custom'].includes(rs.tag),
+    ),
   );
 });
 
@@ -1232,7 +1249,7 @@ test('sing-box multi-region WARP endpoints enforce strict anti-misalignment, enc
   assert.ok(!siri.outbounds.includes('Cloudflare WARP') && !siri.outbounds.includes('🇺🇸 United States WARP'));
 
   // IPv6=false strips IPv6 CIDRs & ::/0 from endpoints
-  const ipv4Only = substore.injectSingboxNodes(
+  const ipv4Only = singboxNodes.injectSingboxNodes(
     buildSingboxTemplate({ settings: { options: { 'Cloudflare WARP': true }, warpProfiles: multiProfiles } }),
     [
       {
@@ -1287,7 +1304,7 @@ test('sing-box multi-region WARP endpoints enforce strict anti-misalignment, enc
     'Apple Bulk': 'Chain Exit',
     'Microsoft Bulk': 'Proxy-Auto',
   };
-  const chainConfig = substore.injectSingboxNodes(
+  const chainConfig = singboxNodes.injectSingboxNodes(
     chainTemplate,
     [
       {
@@ -1376,4 +1393,128 @@ test('sing-box multi-region WARP endpoints enforce strict anti-misalignment, enc
   ];
   cyclicTpl.outbounds.find((o) => o.tag === 'Proxy').outbounds.push('Loop WARP');
   assert.throws(() => validateSingboxConfig(cyclicTpl, { strictDns: true }), /循环/);
+});
+
+test('buildSingboxTemplate and injectSingboxNodes handle Chain Relay regions, customEndpoints, and UDP chains', () => {
+  const keyUs = 'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=';
+  const customAiTemplate = buildSingboxTemplate({
+    settings: {
+      customProxies: [
+        {
+          name: 'Custom US 01',
+          type: 'ss',
+          server: '192.0.2.50',
+          port: 443,
+          cipher: 'aes-128-gcm',
+          password: 'pw',
+        },
+      ],
+      groupDefaults: { AI: 'Custom Nodes' },
+    },
+  });
+  const aiGroup = customAiTemplate.outbounds.find((o) => o.tag === 'AI');
+  assert.equal(aiGroup.default, 'Custom Nodes');
+
+  const chainTemplate = buildSingboxTemplate({
+    settings: {
+      options: { 'Chain Proxy': true },
+      customProxies: [
+        {
+          name: 'Chain Landing 01',
+          type: 'ss',
+          server: '192.0.2.50',
+          port: 443,
+          cipher: 'aes-128-gcm',
+          password: 'pw',
+        },
+      ],
+    },
+  });
+  const templateChainRelay = chainTemplate.outbounds.find((o) => o.tag === 'Chain Relay');
+  assert.ok(templateChainRelay.outbounds.includes('🇺🇸 United States'));
+
+  const customEp = {
+    type: 'wireguard',
+    tag: 'US WG 01',
+    address: ['172.16.0.9/32'],
+    private_key: keyUs,
+    peers: [{ address: '198.51.100.10', port: 2408, public_key: 'bmXOC+F1FxEMF9dyiK2H5/1SUtzH0JuVo51h2wPfgyo=' }],
+    mtu: 1280,
+  };
+  const directEpConfig = singboxNodes.injectSingboxNodes(
+    buildSingboxTemplate({
+      settings: {
+        customProxies: [customEp],
+      },
+    }),
+    [
+      {
+        tag: 'SG 01',
+        type: 'shadowsocks',
+        server: '192.0.2.11',
+        server_port: 443,
+        method: 'aes-128-gcm',
+        password: 'pw',
+      },
+    ],
+    { customEndpoints: [customEp] },
+  );
+  const injectedEp = directEpConfig.endpoints.find((e) => e.tag.includes('US WG 01'));
+  assert.ok(injectedEp, 'custom WireGuard endpoint should be preserved');
+  assert.ok(injectedEp.tag.startsWith('🇺🇸 '), 'custom WireGuard endpoint should be flag-normalized');
+  const usGroup = directEpConfig.outbounds.find((o) => o.tag === '🇺🇸 United States');
+  assert.ok(usGroup?.outbounds.includes(injectedEp.tag), 'non-chain custom WireGuard endpoint should join US group');
+
+  const noUdpChainConfig = buildSingbox({
+    settings: {
+      options: { 'Chain Proxy': true },
+      warpProfiles: [
+        {
+          name: 'WARP HK',
+          relay: '🇭🇰 Hong Kong',
+          ip: '172.16.0.2',
+          'private-key': keyUs,
+          'public-key': 'bmXOC+F1FxEMF9dyiK2H5/1SUtzH0JuVo51h2wPfgyo=',
+          server: '162.159.192.1',
+          port: 2408,
+          mtu: 1280,
+        },
+      ],
+      customProxies: [
+        {
+          name: 'Custom HK UDP',
+          type: 'ss',
+          server: '192.0.2.51',
+          port: 443,
+          cipher: 'aes-128-gcm',
+          password: 'pw',
+        },
+      ],
+    },
+    subscription: [
+      {
+        tag: 'US Relay',
+        type: 'shadowsocks',
+        server: '192.0.2.12',
+        server_port: 443,
+        method: 'aes-128-gcm',
+        password: 'pw',
+        network: 'tcp',
+      },
+      {
+        tag: 'HK Leaf',
+        type: 'shadowsocks',
+        server: '192.0.2.13',
+        server_port: 443,
+        method: 'aes-128-gcm',
+        password: 'pw',
+        detour: 'US Relay',
+      },
+    ],
+  }).config;
+  assert.equal(
+    (noUdpChainConfig.endpoints || []).some((ep) => ep.tag === 'WARP HK'),
+    false,
+    'WARP HK should be dropped when only HK node detours over TCP-only US Relay and custom nodes are chained',
+  );
 });

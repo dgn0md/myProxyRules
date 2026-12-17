@@ -6,9 +6,10 @@
 
 | 约束项 | 约定 |
 | --- | --- |
-| **独立维护与署名** | `myProxyRules` 独立演进，不与 MyClash 同步。最初基于 AIsouler/MyClash（`4861619be366c7bacabfed6d581bb8c450de1ca1`），保留来源与版权声明。`docs/upstream/icon-guidelines.md` 仅为历史资料。 |
-| **唯一功能源** | `Script/mihomoScript.js` 是 Mihomo 唯一功能源，也是策略开关、分组目录、正则与路由顺序的单一定义源；全仓采用单一全量精细分流架构。YAML 中的 `x-myProxyRules` 仅供构建工具读取，Mihomo 内核不执行。 |
-| **自动化构建** | Mihomo Raw/CDN YAML、`Rules/sing-box/*.srs` 二进制规则集与 `sing-box 1.14+` Raw/CDN 模板与本地节点注入均由校验门禁通过后生成；Mihomo 产物保留各自 Raw/CDN SHA-256。 |
+| **独立维护与署名** | `myProxyRules` 独立演进，不与 MyClash 同步。仅依 MIT 许可保留最初来源（AIsouler/MyClash，`4861619be366c7bacabfed6d581bb8c450de1ca1`）与版权声明，不保留任何旧项目（如 MyClash / Bettbox / Sub-Store）的兼容逻辑、配置键、别名或历史资料。 |
+| **唯一功能源** | `Script/mihomoScript.js` 是全仓唯一功能源，也是策略开关、分组目录、正则与路由顺序的单一定义源，同源同构驱动 Mihomo、Concord、sing-box `1.14+` 与 Stash 四端配置。YAML 中的 `x-myProxyRules` 仅供构建工具读取，Mihomo 内核不执行；构建器与工作台仅接受标准开关名与布尔值，遇未知或旧键名直接报错，不做别名迁移。 |
+| **最新稳定版唯一适配（零旧兼容）** | 始终以 Mihomo、Concord（`concord-net/concord`）、sing-box `1.14+`、Stash 的最新稳定版内核与当前架构需求为唯一完美适配标准；禁止为旧内核版本、已移除旧功能、旧项目/第三方定制客户端或已更名开关/组名新增、保留或恢复任何兼容层、别名映射、迁移分支或静默降级回退。 |
+| **自动化构建** | Concord Raw/CDN 覆写脚本、Mihomo Raw/CDN YAML、Stash Raw/CDN `.stoverride`、`Rules/sing-box/*.srs` 二进制规则集与 `sing-box 1.14+` Raw/CDN 模板与本地节点注入均由校验门禁通过后生成；脚本、Mihomo 与 Stash 产物保留各自 Raw/CDN SHA-256。 |
 | **图标规范** | 策略组与地区图标引用 `Icons/svg` 中 Qure-Style-SVG 原始 SVG，不修改素材；同步时保留版权声明、不删除被引用的图标，不补回 CDN 域名直连规则。 |
 
 ## 2. 模块化与规则集边界
@@ -17,9 +18,9 @@
 | --- | --- |
 | **动态集合优先** | 优先核查并复用 Bett Rules / Sukka / Blackmatrix7 等现有上游；不为漏匹配业务域名或测试页逐个打补丁。所有仓库独立维护的自定义域名、关键字与 CDN/CNAME 正则均模块化存放在 `Rules/*.list` 并通过 `rule-providers` 引用（不再引用第三方 `apple_cn`），sing-box 版统一由 `Rules/*.list` 自动编译为 `Rules/sing-box/*.srs`；仅运行时动态聚合规则（`domestic_cn`、`block_foreign_quic`）保留内联（sing-box 版用原生 `logical` 规则表达）。 |
 | **完善现有规则** | 根据实测域名调整分流时，优先完善现有分流脚本、规则集或正则，在明确且安全的边界内覆盖相关域名；除非确有必要，不为单个域名单独新增脚本或正则。新增或扩大例外仍须满足范围、优先级和回归要求。 |
-| **统一开关** | `geolocation-cn` 与 `domestic_cn`（`cn AND NOT category-cn-expat AND NOT geolocation-!cn`，已含 `+.cn`）统一受 `Direct Domestic Services`（兼容旧别名 `国内服务优先直连`）控制（与 Apple 分流完全解绑），不增加单厂商开关；`dns_domestic_cdn` 默认启用并保持自身边界；`Apple Bulk`、`Microsoft Bulk`、`Games Bulk`、`PikPak Bulk` 四组纯数据面大流量直连组各自受同名独立开关控制，默认启用且首项为 `Direct`。 |
+| **统一开关** | `geolocation-cn` 与 `domestic_cn`（`cn AND NOT category-cn-expat AND NOT geolocation-!cn`，已含 `+.cn`）统一受 `Direct Domestic Services` 控制（与 Apple 分流完全解绑），不增加单厂商开关；`dns_domestic_cdn` 默认启用并保持自身边界；`Apple Bulk`、`Microsoft Bulk`、`Games Bulk`、`PikPak Bulk` 四组纯数据面大流量直连组各自受同名独立开关控制，默认启用且首项为 `Direct`。 |
 | **客户端直连更新** | 客户端通过 HTTP provider 每 `86400s` 直接更新上游；仓库不筛选、合并或重发布上游成员清单。`mcc_ip` 是经用户逐批确认的自维护公网 IPv4 例外；原生校验快照仅留在忽略目录，不进入发布产物。 |
-| **精简无用接口** | 移除无用的专用接口、导出、占位包装和引用；不为假设的未来需求保留接口。 |
+| **精简无用接口** | 移除无用的专用接口、导出、占位包装和引用；严禁为旧内核回退、已下线功能、历史项目或假设的未来需求保留兼容别名、迁移垫片或冗余包装。跨目标共用逻辑应抽取为清晰注释的共享模块。 |
 | **精确例外门槛** | 保留有明确功能依据的 Apple/协议精确例外；新增例外须说明集合无法表达的原因、范围、优先级与回归依据。 |
 
 ## 3. 必须保留的核心行为
@@ -48,11 +49,11 @@
 
 ### 防泄漏与内核栈
 
-接管 TCP/UDP 53、`DST-PORT,853,REJECT`、`use-application-dns.net` 返回 `rcode://name_error`；每条代理路由后按相同匹配条件拒绝不受支持的 UDP/443，避免降级到后续直连规则；`Block Proxy QUIC` 开启时拒绝代理目标的 UDP/443 并豁免国内集合、显式直连与默认首项为 `Direct` 的大流量直连组；`sniffer.override-destination: true`、`dns.cache-algorithm: lru`、`cache-max-size: 1`、`disable-keep-alive: true`。
+接管 TCP/UDP 53、`DST-PORT,853,REJECT`、`use-application-dns.net` 返回 `rcode://name_error`；每条代理路由后按相同匹配条件拒绝不受支持的 UDP/443，避免降级到后续直连规则；`Block Proxy QUIC` 开启时拒绝代理目标的 UDP/443 并豁免国内集合、显式直连与默认首项为 `Direct` 的大流量直连组；`sniffer.override-destination: true`、`dns.cache-algorithm: lru`、`cache-max-size: 1`、`disable-keep-alive: true`。严格校验四端不存在逻辑/路由/DNS/节点链路环路及多余 RTT（包含多跳 `dialer-proxy`/`detour` 成环与 UDP 链路校验、节点 `hosts` 改写为 IP 时保留 TLS SNI、Concord/Stash 避免 `classical` 规则集嵌套引用而在顶层展开逻辑规则、Stash 清理冗余 `0.0.0.0` `hosts` 探测、按各最新稳定内核契约剔除废弃或不支持字段）。
 
 ### Apple 分流边界
 
-保留组名：`Apple Bulk`（兼容旧别名 `苹果大流量直连`、`苹果上传下载直连`、`Apple下载直连`、`Apple模型下载直连`；默认 `Direct`，可选 `Proxy` 与可用地区）、`Siri AI`（开关 `Apple Intelligence`，默认 `🇺🇸 United States`，无合格候选时 `REJECT`）、`Apple Services`（默认 `🇺🇸 United States`，可选 `Direct`；兼容旧别名 `Apple Product地区`）。取消 `Other Apple Service`、第三方 `apple_cn` 与内联 `apple_cn_regex`，不再维持规则级国区 Apple 业务直连（切换国区 Apple ID 或云上贵州时请直接将客户端切换为直连模式）。`Rules/apple_bulk_direct.list`（`apple_bulk_direct`）仅覆盖 OS/资源更新、App Store 安装包、Apple TV/iTunes/Apple Music 音视频分发、`is[0-9]*(-ssl)?.mzstatic.com`/`a[0-9]+`/`s[0-9]*` 静态资产、保守范围 iCloud 照片/Drive/备份纯数据面（`blobstore.apple.com`、`p*-content`、`p*-uploadphotosws`、`p*-backupws`、`icloud-content.com` 区域分片存储机房节点 `<cc><city><num>`/`edge-*` 及 `cvws.icloud-content.com`/`cvws.apple-dns.net`）及全球与中国大陆（Akamai/`aaplimg.com`/`akadns.net`/`fe*.apple-dns.net`/昆仑/网宿/蓝汛/腾讯 CDN/金山云及 `-cn`/`-china` 下载节点）CDN CNAME，严格剔除其余 `icloud-content.com` 子域（保留在 Siri 组）、`gcs-*.content-storage-*.googleapis.com`（保留在 `Google` 组）、`sharedstreams`、控制面元数据（`gateway`/`setup`/`ckdatabasews`/`drivews`/`docws`/`btserver`/`acsegateway`）、定位（`ls`/`gs-loc`/`cl*`）、搜索（`smoot`）、认证（`gsa`/`gsas`）、校验（`ocsp2`）、遥测（`cstat`）及非传输 `.cn` 域，并置于 Siri/Apple Services 规则之前；默认首项为 `Direct` 时走国内 DoH。`gateway.icloud.com`、`setup.icloud.com`、`gateway.fe.apple-dns.net`、`gateway.fe2.apple-dns.net`、`api-siri-prod.apple.com`、`tis.gateway.icloud.com`、`configuration.ls.apple.com`、`configuration.apple.com`、`gs-loc.apple.com` 与 `mask*.apple-dns.net` / `apple-relay*.apple-dns.net` 归入 Siri 组；`rule-set:apple` 与 `apple_cdn_regex` 并入 `Apple Services`（置于 `AdBlock` 之后、`dns_domestic_cdn`/`geolocation-cn`/`domestic_cn` 之前，关闭 `Apple Services` 时回退 `Proxy`）。所有非下载/上传传输类 Apple 域名规则集统一使用 Siri 组的 DoH 出口，无合格 Siri 候选时全部返回 `rcode://name_error`。`Block Proxy QUIC` 默认关闭（放行代理 UDP/443；开启时拒绝代理目标的 UDP/443，含 Siri，并豁免国内集合、显式直连规则及默认首项为 `Direct` 的 `Apple Bulk`）；不以整个 Apple/Cloudflare/`17/8` 代替精细分流。
+保留组名：`Apple Bulk`（默认 `Direct`，可选 `Proxy` 与可用地区）、`Siri AI`（开关 `Apple Intelligence`，默认 `🇺🇸 United States`，无合格候选时 `REJECT`）、`Apple Services`（默认 `🇺🇸 United States`，可选 `Direct`）。取消 `Other Apple Service`、第三方 `apple_cn` 与内联 `apple_cn_regex`，不再维持规则级国区 Apple 业务直连（切换国区 Apple ID 或云上贵州时请直接将客户端切换为直连模式）。`Rules/apple_bulk_direct.list`（`apple_bulk_direct`）仅覆盖 OS/资源更新、App Store 安装包、Apple TV/iTunes/Apple Music 音视频分发、`is[0-9]*(-ssl)?.mzstatic.com`/`a[0-9]+`/`s[0-9]*` 静态资产、保守范围 iCloud 照片/Drive/备份纯数据面（`blobstore.apple.com`、`p*-content`、`p*-uploadphotosws`、`p*-backupws`、`icloud-content.com` 区域分片存储机房节点 `<cc><city><num>`/`edge-*` 及 `cvws.icloud-content.com`/`cvws.apple-dns.net`）及全球与中国大陆（Akamai/`aaplimg.com`/`akadns.net`/`fe*.apple-dns.net`/昆仑/网宿/蓝汛/腾讯 CDN/金山云及 `-cn`/`-china` 下载节点）CDN CNAME，严格剔除其余 `icloud-content.com` 子域（保留在 Siri 组）、`gcs-*.content-storage-*.googleapis.com`（保留在 `Google` 组）、`sharedstreams`、控制面元数据（`gateway`/`setup`/`ckdatabasews`/`drivews`/`docws`/`btserver`/`acsegateway`）、定位（`ls`/`gs-loc`/`cl*`）、搜索（`smoot`）、认证（`gsa`/`gsas`）、校验（`ocsp2`）、遥测（`cstat`）及非传输 `.cn` 域，并置于 Siri/Apple Services 规则之前；默认首项为 `Direct` 时走国内 DoH。`gateway.icloud.com`、`setup.icloud.com`、`gateway.fe.apple-dns.net`、`gateway.fe2.apple-dns.net`、`api-siri-prod.apple.com`、`tis.gateway.icloud.com`、`configuration.ls.apple.com`、`configuration.apple.com`、`gs-loc.apple.com` 与 `mask*.apple-dns.net` / `apple-relay*.apple-dns.net` 归入 Siri 组；`rule-set:apple` 与 `apple_cdn_regex` 并入 `Apple Services`（置于 `AdBlock` 之后、`dns_domestic_cdn`/`geolocation-cn`/`domestic_cn` 之前，关闭 `Apple Services` 时回退 `Proxy`）。所有非下载/上传传输类 Apple 域名规则集统一使用 Siri 组的 DoH 出口，无合格 Siri 候选时全部返回 `rcode://name_error`。`Block Proxy QUIC` 默认关闭（放行代理 UDP/443；开启时拒绝代理目标的 UDP/443，含 Siri，并豁免国内集合、显式直连规则及默认首项为 `Direct` 的 `Apple Bulk`）；不以整个 Apple/Cloudflare/`17/8` 代替精细分流。
 
 ### 国内集合与 STUN
 

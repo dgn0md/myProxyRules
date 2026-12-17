@@ -5,6 +5,12 @@ const path = require('node:path');
 const YAML = require('yaml');
 const { load: loadMihomoApi, applySettings } = require('./build');
 const {
+  compileSeedConfig,
+  domesticPrefixProviderNames,
+  includeZeroWidthAbbreviations,
+  regionFilterSource,
+} = require('./shared-utils');
+const {
   DNS_CN_SERVERS,
   DNS_FOREIGN_SERVERS,
   DEFAULT_DNS_CN,
@@ -78,36 +84,6 @@ function extractDomainPayloadFromList(content) {
   return payload;
 }
 
-function compileMihomoSeedConfig(api) {
-  const names = api.regionDefinitions
-    .flatMap((r) => [`${r.name} 1x`, `${r.name} 0.5x 家宽`, `${r.name} 3x`])
-    .concat(['🇩🇪 Germany 家宽', 'Unclassified fixture', 'Unclassified fixture 2']);
-  const seedMarker = Symbol('stash-seed');
-  const seeds = names.map((name, i) => ({
-    name,
-    type: 'ss',
-    server: `192.0.2.${i + 1}`,
-    port: 443,
-    cipher: 'aes-128-gcm',
-    password: 'template',
-    [seedMarker]: true,
-  }));
-  const mihomo = api.main({ proxies: seeds });
-  const seedNames = new Set(mihomo.proxies.filter((p) => p[seedMarker]).map((p) => p.name));
-  return { mihomo, seedNames };
-}
-
-function includeZeroWidthAbbreviations(source) {
-  return source.replace(/\\b\(([A-Z]+(?:\|[A-Z]+)*)\)\\b/g, (_match, aliases) => {
-    const variants = aliases.split('|').map((alias) => [...alias].join('\u200b*'));
-    return `\\b(${variants.join('|')})\\b`;
-  });
-}
-
-function regionFilterSource(def) {
-  return def.exactCodeRegex ? `${def.regex.source}|(?-i:${def.exactCodeRegex.source})` : def.regex.source;
-}
-
 function escapeRegex(value) {
   return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
@@ -126,8 +102,8 @@ function transformProxyGroups(api, mihomo, seedNames, chainedNames = []) {
   if (api.ruleOptionsEnable['Filter Low Rate']) excludedRates.push(api.rateRegionDefinitions[0].regex.source);
   if (api.ruleOptionsEnable['Filter High Rate']) excludedRates.push(api.rateRegionDefinitions[1].regex.source);
 
-  // include-all 会把注入的带 dialer-proxy 节点也纳入，经中转组形成循环依赖，须排除。
-  const chainedExclude = chainedNames.map(escapeRegex);
+  // include-all 会把注入的带 dialer-proxy 节点也纳入，经中转组形成循环依赖，须精确锚定排除。
+  const chainedExclude = chainedNames.map((name) => `^${escapeRegex(name)}$`);
   const groups = [];
   for (const rawGroup of mihomo['proxy-groups']) {
     if (rawGroup.name === 'GLOBAL') continue;
@@ -159,20 +135,19 @@ function transformProxyGroups(api, mihomo, seedNames, chainedNames = []) {
       const configuredExclude = group['exclude-filter']
         ?.replace(/^\(\?i\)\(([\s\S]*)\)$/, '$1')
         .replace(/^\(\?i\)/, '');
+      const regexExcludes = [...(configuredExclude ? [configuredExclude] : []), ...announcements, ...excludedRates];
+      if (baseName === 'Other') {
+        regexExcludes.push(...api.regionDefinitions.map(regionFilterSource));
+        regexExcludes.push(...softInfo);
+      } else if (baseName === 'Low Rate' || baseName === 'High Rate' || baseName === 'Residential') {
+        regexExcludes.push(...softInfo);
+      }
       const excludes = [
-        ...(configuredExclude ? [configuredExclude] : []),
-        ...announcements,
-        ...excludedRates,
+        ...(regexExcludes.length ? [includeZeroWidthAbbreviations(regexExcludes.join('|'))] : []),
         ...chainedExclude,
       ];
-      if (baseName === 'Other') {
-        excludes.push(...api.regionDefinitions.map(regionFilterSource));
-        excludes.push(...softInfo);
-      } else if (baseName === 'Low Rate' || baseName === 'High Rate' || baseName === 'Residential') {
-        excludes.push(...softInfo);
-      }
       if (excludes.length) {
-        group['exclude-filter'] = `(?i)(${includeZeroWidthAbbreviations(excludes.join('|'))})`;
+        group['exclude-filter'] = `(?i)(${excludes.join('|')})`;
       } else {
         delete group['exclude-filter'];
       }
@@ -221,6 +196,10 @@ function resolveStashDnsConfig(dnsCn, dnsForeign) {
     cloudflare: 'cloudflare-dns.com',
     google: 'dns.google',
   };
+  const foreignCidrsMap = {
+    cloudflare: ['1.1.1.1/32', '1.0.0.1/32'],
+    google: ['8.8.8.8/32', '8.8.4.4/32'],
+  };
 
   // Preserve exact historical ordering when both defaults are selected.
   const defaultCnSelected = cnList.length === 2 && cnList[0] === 'ali' && cnList[1] === 'tencent';
@@ -235,6 +214,7 @@ function resolveStashDnsConfig(dnsCn, dnsForeign) {
       ? [...DOH_DIRECT_RULES]
       : [...cnList.map((k) => cnDirectRulesMap[k][0]), ...cnList.flatMap((k) => cnDirectRulesMap[k].slice(1))],
     foreignHosts: foreignList.map((k) => foreignHostMap[k]),
+    foreignCidrs: foreignList.flatMap((k) => foreignCidrsMap[k]),
   };
 }
 
@@ -259,9 +239,14 @@ function transformRules(api, mihomo, defaultDnsEgress, dnsConfig = resolveStashD
     'DST-PORT,853,REJECT,pre-matching',
     ...dnsConfig.dohDirectRules,
     ...dnsConfig.foreignHosts.map((host) => `DOMAIN,${host},${defaultDnsEgress}`),
+    ...dnsConfig.foreignCidrs.map((cidr) => `IP-CIDR,${cidr},${defaultDnsEgress},no-resolve`),
   ];
   if (blockQuic) {
-    rules.push('RULE-SET,block_foreign_quic,REJECT,pre-matching');
+    const quicCondition = mihomo['rule-providers']?.block_foreign_quic?.payload?.[0];
+    if (!quicCondition) {
+      throw new Error('Block Proxy QUIC 已启用但缺少 block_foreign_quic 条件');
+    }
+    rules.push(`${quicCondition},REJECT,pre-matching`);
   }
   rules.push(...cleanedBody);
   return rules;
@@ -340,7 +325,7 @@ function buildStashDns(api, mihomo, dnsConfig = resolveStashDnsConfig()) {
 
   const domestic = options['Direct Domestic Services'];
   if (domestic) {
-    for (const name of ['synology', 'nvidia_cn', 'microsoft_cn', 'domestic_custom_domains']) {
+    for (const name of domesticPrefixProviderNames(api)) {
       setRuleSetPolicy(name, domesticDns);
     }
   }
@@ -515,16 +500,15 @@ function renderStoverride(config, { cdn = false } = {}) {
 function buildStashOverride({ cdn = false, settings = {}, dnsCn = null, dnsForeign = null } = {}) {
   const api = loadMihomoApi();
   applySettings(api, settings);
-  const { mihomo, seedNames } = compileMihomoSeedConfig(api);
+  const { config: mihomo, seedNames } = compileSeedConfig(api, 'stash-seed');
   const options = api.ruleOptionsEnable;
   const defaultDnsEgress = options[api.autoGroup] ? api.autoGroup : 'Proxy';
   const dnsConfig = resolveStashDnsConfig(dnsCn, dnsForeign);
 
+  // Stash 已通过 dns.nameserver-policy 返回 NXDOMAIN 拦截 PCDN，移除 0.0.0.0 hosts 黑洞以免产生冗余本地连接尝试。
   const hosts = JSON.parse(JSON.stringify(mihomo.hosts));
-  if (!options['Block PCDN']) {
-    for (const [name, address] of Object.entries(hosts)) {
-      if (Array.isArray(address) && address[0] === '0.0.0.0') delete hosts[name];
-    }
+  for (const [name, address] of Object.entries(hosts)) {
+    if (Array.isArray(address) && address[0] === '0.0.0.0') delete hosts[name];
   }
   const injectedProxies = mihomo.proxies
     .filter((proxy) => !seedNames.has(proxy.name) && proxy.type !== 'direct' && proxy.type !== 'dns')

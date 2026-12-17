@@ -154,7 +154,14 @@ test('Stash routing pins DoH endpoints before body rules and strips Mihomo-speci
     assert.ok(idx > 0 && idx < firstBodyRuleIdx, `expected ${directRule} before body rules`);
   }
 
-  for (const foreignDoHRule of ['DOMAIN,cloudflare-dns.com,Auto (ex CN,HK)', 'DOMAIN,dns.google,Auto (ex CN,HK)']) {
+  for (const foreignDoHRule of [
+    'DOMAIN,cloudflare-dns.com,Auto (ex CN,HK)',
+    'DOMAIN,dns.google,Auto (ex CN,HK)',
+    'IP-CIDR,1.1.1.1/32,Auto (ex CN,HK),no-resolve',
+    'IP-CIDR,1.0.0.1/32,Auto (ex CN,HK),no-resolve',
+    'IP-CIDR,8.8.8.8/32,Auto (ex CN,HK),no-resolve',
+    'IP-CIDR,8.8.4.4/32,Auto (ex CN,HK),no-resolve',
+  ]) {
     const idx = rules.indexOf(foreignDoHRule);
     assert.ok(idx > 0 && idx < firstBodyRuleIdx, `expected ${foreignDoHRule} before body rules`);
   }
@@ -351,4 +358,30 @@ test('Stash custom override supports multi-region WARP pool, #!append proxies, s
   assert.deepEqual(parsed.dns.nameserver, ['https://dns.google/dns-query']);
   assert.deepEqual(parsed.dns['proxy-server-nameserver'], ['https://doh.pub/dns-query']);
   assert.equal(Object.hasOwn(parsed.hosts, '+.mcdn.bilivideo.com'), false);
+});
+
+test('Stash Block Proxy QUIC emits top-level AND rule without classical nesting and anchors chainedExclude safely', () => {
+  const built = buildStashOverride({
+    settings: {
+      options: { 'Block Proxy QUIC': true, 'Chain Proxy': true, 'Block PCDN': true },
+      customProxies: [
+        { name: 'US', type: 'ss', server: 'landing.example.com', port: 443, cipher: 'aes-128-gcm', password: 'pw' },
+      ],
+    },
+  });
+  const parsed = YAML.parse(built.text);
+  assert.equal(Object.hasOwn(parsed['rule-providers'], 'block_foreign_quic'), false);
+  const quicRule = parsed.rules.find((r) => r.startsWith('AND,((NETWORK,UDP),(DST-PORT,443),(NOT,'));
+  assert.ok(quicRule && quicRule.endsWith(',REJECT,pre-matching'));
+  assert.equal(
+    Object.hasOwn(parsed.hosts, '+.mcdn.bilivideo.com'),
+    false,
+    'PCDN uses rcode NXDOMAIN, not 0.0.0.0 hosts',
+  );
+  assert.equal(parsed.dns['nameserver-policy']['+.mcdn.bilivideo.com'], 'rcode://name_error');
+
+  const usGroup = parsed['proxy-groups'].find((g) => g.name === '🇺🇸 United States');
+  const usExclude = compilePcreForTest(usGroup['exclude-filter']);
+  assert.equal(usExclude.test('🇺🇸 US'), true, 'exact chained node name must be excluded');
+  assert.equal(usExclude.test('🇺🇸 US 01'), false, 'anchored chainedExclude must not drop US 01');
 });

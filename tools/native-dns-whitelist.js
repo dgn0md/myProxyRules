@@ -234,7 +234,7 @@ async function verifyDnsWhitelist({ binary, rulesDir, temp, snapshotReader }) {
   const modes = [
     { name: 'provider', options: {} },
     { name: 'expanded', options: {}, expanded: true },
-    { name: 'overseas-games-off', options: { Games: false } },
+    { name: 'overseas-games-off', options: { 'Game Services': false } },
     {
       name: 'bulk-direct-off',
       options: { 'Microsoft Bulk': false, 'Games Bulk': false, 'PikPak Bulk': false },

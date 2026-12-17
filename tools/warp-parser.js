@@ -14,7 +14,8 @@ const {
 } = require('./singbox-dns');
 
 const ROOT = path.resolve(__dirname, '..');
-const SCRIPT_PATH = path.join(ROOT, 'Script/mihomoScript.js');
+const MIHOMO_SCRIPT_PATH = path.join(ROOT, 'Script/mihomoScript.js');
+const CONCORD_SCRIPT_PATH = path.join(ROOT, 'Script/concordScript.js');
 const DEFAULT_WARP_SERVER = '162.159.192.1';
 const DEFAULT_WARP_PORT = 2408;
 const DEFAULT_WARP_MTU = 1280;
@@ -154,16 +155,14 @@ function replaceBoolOptionInSource(source, key, value) {
   if (!quotedPattern.test(source)) {
     throw new Error(`无法在脚本中定位配置开关：${key}`);
   }
-  return source.replace(quotedPattern, `$1${value}$2`);
+  return source.replace(quotedPattern, (_match, prefix, suffix) => `${prefix}${value}${suffix}`);
 }
 
-function buildCustomMihomoScript({
-  settings = {},
-  cdn = false,
-  mixedPort = null,
-  dnsCn = null,
-  dnsForeign = null,
-} = {}) {
+function buildCustomOverrideScript(
+  scriptPath,
+  filename,
+  { settings = {}, cdn = false, mixedPort = null, dnsCn = null, dnsForeign = null } = {},
+) {
   const api = load();
   applySettings(api, settings);
   const options = api.ruleOptionsEnable;
@@ -185,8 +184,8 @@ function buildCustomMihomoScript({
       ? normalizeDnsProviders(dnsForeign, DNS_FOREIGN_SERVERS, DEFAULT_DNS_FOREIGN, '海外 DoH')
       : null;
 
-  let source = fs.readFileSync(SCRIPT_PATH, 'utf8');
-  source = source.replace(/^ \* 最新 Raw SHA-256：.*\n/m, ' * 导出模式：myProxyRules 本地工作台自定义脚本\n');
+  let source = fs.readFileSync(scriptPath, 'utf8');
+  source = source.replace(/^ \* 最新 Raw SHA-256：.*\n/m, () => ' * 导出模式：myProxyRules 本地工作台自定义脚本\n');
 
   const startMarker = 'const ruleOptionsEnable = {\n';
   const endMarker = '\n};\n';
@@ -203,21 +202,26 @@ function buildCustomMihomoScript({
 
   source = source.replace(
     /^const customNodes = \[\];$/m,
-    `const customNodes = ${JSON.stringify(api.customNodes, null, 2)};`,
+    () => `const customNodes = ${JSON.stringify(api.customNodes, null, 2)};`,
   );
   source = source.replace(
     /^const warpProfiles = \[\];$/m,
-    `const warpProfiles = ${JSON.stringify(api.warpProfiles, null, 2)};`,
+    () => `const warpProfiles = ${JSON.stringify(api.warpProfiles, null, 2)};`,
   );
   source = source.replace(
     /^const groupDefaults = \{\};$/m,
-    `const groupDefaults = ${JSON.stringify(api.groupDefaults, null, 2)};`,
+    () => `const groupDefaults = ${JSON.stringify(api.groupDefaults, null, 2)};`,
   );
 
   if (cdn) {
     source = source.replace(
       "const repoRuleSetBaseUrl = 'https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Rules/';",
-      "const repoRuleSetBaseUrl = 'https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Rules/';",
+      () => "const repoRuleSetBaseUrl = 'https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Rules/';",
+    );
+    source = source.replace(
+      "url: 'https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Clash/AppleProxy/AppleProxy.yaml',",
+      () =>
+        "url: 'https://cdn.jsdelivr.net/gh/blackmatrix7/ios_rule_script@master/rule/Clash/AppleProxy/AppleProxy.yaml',",
     );
   }
 
@@ -230,10 +234,13 @@ function buildCustomMihomoScript({
         ? 'https://223.5.5.5/dns-query#DIRECT&name-cert-verify=dns.alidns.com'
         : 'https://1.12.12.12/dns-query#DIRECT&name-cert-verify=doh.pub',
     );
-    source = source.replace(/^const domesticDns = \[[^\]]+\];$/m, `const domesticDns = ${JSON.stringify(cnUrls)};`);
+    source = source.replace(
+      /^const domesticDns = \[[^\]]+\];$/m,
+      () => `const domesticDns = ${JSON.stringify(cnUrls)};`,
+    );
     source = source.replace(
       /^const bootstrapDns = \[\n[\s\S]*?\n\];$/m,
-      `const bootstrapDns = ${JSON.stringify(bootUrls, null, 2)};`,
+      () => `const bootstrapDns = ${JSON.stringify(bootUrls, null, 2)};`,
     );
   }
 
@@ -241,9 +248,12 @@ function buildCustomMihomoScript({
     const foreignUrls = selectedForeign.map((k) =>
       k === 'cloudflare' ? 'https://cloudflare-dns.com/dns-query#Proxy' : 'https://dns.google/dns-query#Proxy',
     );
-    source = source.replace(/^const foreignDns = \[[^\]]+\];$/m, `const foreignDns = ${JSON.stringify(foreignUrls)};`);
+    source = source.replace(
+      /^const foreignDns = \[[^\]]+\];$/m,
+      () => `const foreignDns = ${JSON.stringify(foreignUrls)};`,
+    );
     const warpDns = selectedForeign[0] === 'google' ? 'https://8.8.8.8/dns-query' : 'https://1.1.1.1/dns-query';
-    source = source.replace("dns: ['https://1.1.1.1/dns-query'],", `dns: ['${warpDns}'],`);
+    source = source.replace("dns: ['https://1.1.1.1/dns-query'],", () => `dns: ['${warpDns}'],`);
   }
 
   if (mixedPort === 0) {
@@ -252,15 +262,12 @@ function buildCustomMihomoScript({
     if (!Number.isInteger(mixedPort) || mixedPort < 1 || mixedPort > 65535) {
       throw new Error(`无效混合端口：${mixedPort}`);
     }
-    source = source.replace("'mixed-port': 7890,", `'mixed-port': ${mixedPort},`);
+    source = source.replace("'mixed-port': 7890,", () => `'mixed-port': ${mixedPort},`);
   }
 
   const sandbox = {};
   vm.createContext(sandbox);
-  new vm.Script(`${source}\n;globalThis.__verifyMain = main;`, { filename: 'mihomoScript.custom.js' }).runInContext(
-    sandbox,
-    { timeout: 5000 },
-  );
+  new vm.Script(`${source}\n;globalThis.__verifyMain = main;`, { filename }).runInContext(sandbox, { timeout: 5000 });
   if (typeof sandbox.__verifyMain !== 'function') {
     throw new Error('生成的自定义脚本缺少 main 入口');
   }
@@ -268,8 +275,17 @@ function buildCustomMihomoScript({
   return source;
 }
 
+function buildCustomMihomoScript(opts = {}) {
+  return buildCustomOverrideScript(MIHOMO_SCRIPT_PATH, 'mihomoScript.custom.js', opts);
+}
+
+function buildCustomConcordScript(opts = {}) {
+  return buildCustomOverrideScript(CONCORD_SCRIPT_PATH, 'concordScript.custom.js', opts);
+}
+
 module.exports = {
   WgcfParseError,
+  buildCustomConcordScript,
   buildCustomMihomoScript,
   parseWgcfProfile,
   parseReservedInput,
