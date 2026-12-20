@@ -328,13 +328,6 @@ function buildTemplateOutbounds(api, options, active, { dnsForeign = DEFAULT_DNS
     let members;
     if (spec.members === 'nodes') {
       members = [TEMPLATE_PLACEHOLDER];
-    } else if (spec.members === 'automation') {
-      members = [
-        ...eligibleServiceRegions,
-        ...(chainOptionNames.length ? ['Proxy-Auto'] : []),
-        ...strictWarpNames,
-        'Proxy',
-      ];
     } else if (spec.members === 'regions') {
       if (spec.name === api.siriGroup) {
         members = [...eligibleServiceRegions, ...chainOptionNames];
@@ -460,6 +453,7 @@ function collectSingboxRoutes(api, options, active) {
 
   const appleEarly = [];
   const blockRules = [];
+  const earlyBulkRules = [];
   const bulkRules = [];
   const serviceRules = [];
   const appleIp = [];
@@ -485,10 +479,6 @@ function collectSingboxRoutes(api, options, active) {
     pushDomainSets(appleEarly, spec.domains, spec.name);
   }
 
-  if (enabled.has(api.automationSpec)) {
-    pushDomainSets(serviceRules, api.automationSpec.domains, api.automationSpec.name);
-  }
-
   for (const spec of api.serviceSpecs) {
     if (!enabled.has(spec)) continue;
     const target = spec.members === 'block' ? 'REJECT' : spec.name;
@@ -498,7 +488,7 @@ function collectSingboxRoutes(api, options, active) {
 
   for (const spec of api.bulkServiceSpecs) {
     if (!enabled.has(spec)) continue;
-    pushDomainSets(bulkRules, spec.domains, spec.name);
+    pushDomainSets(spec.earlyDirectBulk ? earlyBulkRules : bulkRules, spec.domains, spec.name);
     if (spec.mcc) {
       mccIp.push({
         type: 'logical',
@@ -522,8 +512,10 @@ function collectSingboxRoutes(api, options, active) {
     }
   }
 
+  const siriSpec = api.appleSpecs.find((s) => s.name === api.siriGroup);
+  const appleProxySpec = api.appleSpecs.find((s) => s.name === api.appleProxyGroup);
   const domesticPrefixSetNames = domesticPrefixProviderNames(api);
-  const appleGeneralTarget = enabled.has(api.appleSpecs[2]) ? api.appleProxyGroup : 'Proxy';
+  const appleGeneralTarget = enabled.has(appleProxySpec) ? api.appleProxyGroup : 'Proxy';
   const appleGeneralSets = Object.keys(api.appleGeneralProviders);
 
   const rules = [];
@@ -538,45 +530,8 @@ function collectSingboxRoutes(api, options, active) {
   }
   rules.push({ protocol: 'dns', action: 'hijack-dns' });
 
-  const automationIsolation = Boolean(options['Automation Isolation']);
-  const automationSourceRule = {
-    type: 'logical',
-    mode: 'or',
-    rules: [
-      { inbound: [api.automationInboundName] },
-      { process_name: [...api.automationProcessNames] },
-      { process_path_regex: [api.automationProcessPathRegex] },
-    ],
-  };
-  const andAutomation = (subRules, extra = {}) => ({
-    type: 'logical',
-    mode: 'and',
-    rules: [automationSourceRule, ...subRules],
-    ...extra,
-  });
-  const automationRules = automationIsolation
-    ? [
-        andAutomation([{ rule_set: ['private'] }], { outbound: 'Direct' }),
-        ...(enabled.has(api.serviceSpecs.find((s) => s.name === 'AdBlock'))
-          ? [andAutomation([{ rule_set: ['httpdns'] }], { action: 'reject' })]
-          : []),
-        ...(domestic
-          ? [
-              andAutomation([{ rule_set: ['geolocation-cn'] }], { outbound: 'Direct' }),
-              andAutomation(
-                [{ rule_set: ['cn'] }, { rule_set: ['category-cn-expat', 'geolocation-!cn'], invert: true }],
-                { outbound: 'Direct' },
-              ),
-            ]
-          : []),
-        andAutomation([{ rule_set: ['private_ip'] }], { outbound: 'Direct' }),
-        ...(domestic ? [andAutomation([{ rule_set: ['cn_ip'] }], { outbound: 'Direct' })] : []),
-        { ...automationSourceRule, outbound: api.automationGroup },
-      ]
-    : [];
-
   const bodyRules = [
-    ...automationRules,
+    ...earlyBulkRules,
     ...appleEarly,
     ...blockRules,
     { rule_set: ['private'], outbound: 'Direct' },
@@ -606,7 +561,7 @@ function collectSingboxRoutes(api, options, active) {
   ];
 
   if (blockQuic) {
-    const bulkExceptions = [api.appleSpecs[0], ...api.bulkServiceSpecs]
+    const bulkExceptions = api.bulkServiceSpecs
       .filter((spec) => enabled.has(spec) && groupFirst.get(spec.name) === 'Direct')
       .map((spec) => spec.bulkProvider);
     const directRuleSets = new Set(['cn', ...bulkExceptions]);
@@ -641,9 +596,9 @@ function buildIsomorphicHybridDns(
   const domestic = options['Direct Domestic Services'];
   const blockPcdn = options['Block PCDN'];
   const adBlockEnabled = enabled.has(api.serviceSpecs.find((s) => s.name === 'AdBlock'));
-  const siriEnabled = enabled.has(api.appleSpecs[1]);
-  const appleBulkSpec = api.appleSpecs[0];
-  const appleBulkEnabled = enabled.has(appleBulkSpec);
+  const siriSpec = api.appleSpecs.find((s) => s.name === api.siriGroup);
+  const appleProxySpec = api.appleSpecs.find((s) => s.name === api.appleProxyGroup);
+  const siriEnabled = enabled.has(siriSpec);
   const defaultDnsDetour = options[api.autoGroup] ? api.autoGroup : 'Proxy';
 
   const cnGroup = buildDnsServerGroup('dns_cn', cnProviders, DNS_CN_SERVERS);
@@ -726,29 +681,25 @@ function buildIsomorphicHybridDns(
     addHybridRule([spec.bulkProvider], targetTags);
   };
 
-  if (appleBulkEnabled) addBulkRule(appleBulkSpec);
+  for (const spec of api.bulkServiceSpecs.filter((s) => s.earlyDirectBulk)) {
+    if (enabled.has(spec)) addBulkRule(spec);
+  }
   if (siriEnabled) {
     emitDnsServerRules(rules, { rule_set: ['apple_siri_domains', 'apple_siri_regex'] }, siriGroup.tags, nextEvalId);
     activeFakeIpExclusionRule = postSiriFakeIpExclusionRule;
     addHybridRule(['apple_icloud_content'], siriGroup.tags);
   }
-  if (enabled.has(api.appleSpecs[2])) {
-    addHybridRule(Object.keys(api.appleSpecs[2].earlyDomains), siriGroup.tags);
+  if (enabled.has(appleProxySpec)) {
+    addHybridRule(Object.keys(appleProxySpec.earlyDomains), siriGroup.tags);
   }
   if (adBlockEnabled) {
     rules.push({ rule_set: ['category-ads-all', 'httpdns'], action: 'predefined', rcode: 'NXDOMAIN' });
   }
-  for (const spec of api.bulkServiceSpecs) {
+  for (const spec of api.bulkServiceSpecs.filter((s) => !s.earlyDirectBulk)) {
     if (enabled.has(spec)) addBulkRule(spec);
   }
   if (domestic) {
     addHybridRule(domesticPrefixProviderNames(api), cnGroup.tags);
-  }
-  if (enabled.has(api.automationSpec)) {
-    const automationSets = Object.keys(api.automationSpec.domains || {});
-    if (automationSets.length) {
-      addHybridRule(automationSets, addGroupServers(api.automationSpec.name));
-    }
   }
   let pendingPhaseBBatch = [];
   const flushPhaseBBatch = () => {
@@ -1011,7 +962,6 @@ function buildSingboxTemplate({
   settings = {},
   cdn = false,
   mixedPort = null,
-  automationPort = null,
   dnsCn = DEFAULT_DNS_CN,
   dnsForeign = DEFAULT_DNS_FOREIGN,
 } = {}) {
@@ -1028,11 +978,6 @@ function buildSingboxTemplate({
   const active = api.displayOrder.filter((spec) => options[spec.option ?? spec.name]);
   const ipv6 = options.IPv6;
   const allowLan = options['Allow LAN'];
-  const requestedAutomationPort = automationPort ?? settings.automationPort ?? null;
-  if (requestedAutomationPort != null) {
-    api.automationConfig.port = api.validateAutomationPort(requestedAutomationPort, mixedPort);
-  }
-  const effectiveAutomationPort = api.automationConfig.port;
 
   const inbounds = options.TUN
     ? [
@@ -1056,15 +1001,6 @@ function buildSingboxTemplate({
       type: 'mixed',
       listen: allowLan ? '::' : '127.0.0.1',
       listen_port: mixedPort,
-    });
-  }
-  if (options['Automation Isolation']) {
-    api.validateAutomationPort(effectiveAutomationPort, mixedPort);
-    inbounds.push({
-      tag: api.automationInboundName,
-      type: 'mixed',
-      listen: '127.0.0.1',
-      listen_port: effectiveAutomationPort,
     });
   }
 
@@ -1113,13 +1049,12 @@ function buildSingbox({
   subscription = null,
   cdn = false,
   mixedPort = null,
-  automationPort = null,
   dnsCn = DEFAULT_DNS_CN,
   dnsForeign = DEFAULT_DNS_FOREIGN,
   sources = null,
   skipUnsupportedNodes = false,
 } = {}) {
-  const template = buildSingboxTemplate({ settings, cdn, mixedPort, automationPort, dnsCn, dnsForeign });
+  const template = buildSingboxTemplate({ settings, cdn, mixedPort, dnsCn, dnsForeign });
   if (!subscription && !sources) {
     return { config: template, text: JSON.stringify(template, null, 2) + '\n', skipped: [] };
   }
@@ -1223,18 +1158,12 @@ function buildSingbox({
       if (selected) actualDefaults[group] = selected;
     }
   }
-  if (
-    warnings.some(
-      ({ group, selected }) =>
-        selected && ['Apple Bulk', 'Microsoft Bulk', 'Games Bulk', 'PikPak Bulk'].includes(group),
-    )
-  ) {
+  if (warnings.some(({ group, selected }) => selected && group === 'Direct Bulk')) {
     const correctedSettings = { ...settings, groupDefaults: actualDefaults };
     const corrected = buildSingboxTemplate({
       settings: correctedSettings,
       cdn,
       mixedPort,
-      automationPort,
       dnsCn,
       dnsForeign,
     });
@@ -1252,7 +1181,6 @@ function parseArgs(args) {
     else if (arg === '--cdn') flags.cdn = true;
     else if (arg === '--skip-unsupported') flags.skipUnsupported = true;
     else if (arg === '--mixed-port' && args[i + 1]) flags.mixedPort = Number(args[++i]);
-    else if (arg === '--automation-port' && args[i + 1]) flags.automationPort = Number(args[++i]);
     else if (['--settings', '--subscription', '--output', '--dns-cn', '--dns-foreign'].includes(arg) && args[i + 1]) {
       flags[arg.slice(2).replace(/-([a-z])/g, (_, ch) => ch.toUpperCase())] = args[++i];
     } else {
@@ -1284,7 +1212,6 @@ function cli(args) {
     subscription,
     cdn: Boolean(flags.cdn),
     mixedPort: flags.mixedPort ?? null,
-    automationPort: flags.automationPort ?? null,
     dnsCn: flags.dnsCn || DEFAULT_DNS_CN,
     dnsForeign: flags.dnsForeign || DEFAULT_DNS_FOREIGN,
     skipUnsupportedNodes: Boolean(flags.skipUnsupported),

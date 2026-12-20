@@ -225,7 +225,6 @@ function transformRules(api, mihomo, defaultDnsEgress, dnsConfig = resolveStashD
     if (rule === 'DST-PORT,853,REJECT') continue;
     if (/^DST-PORT,53,/.test(rule)) continue;
     if (rule === 'RULE-SET,block_foreign_quic,REJECT') continue;
-    if (rule.includes('IN-NAME,') || rule.includes('PROCESS-PATH-REGEX,')) continue;
     if (/^AND,\(\(NETWORK,UDP\),\(DST-PORT,443\)/.test(rule)) continue;
     if (rule === 'RULE-SET,domestic_cn,Direct') {
       cleanedBody.push(
@@ -303,13 +302,18 @@ function buildStashDns(api, mihomo, dnsConfig = resolveStashDnsConfig()) {
     }
   }
 
+  for (const spec of api.bulkServiceSpecs.filter((s) => s.earlyDirectBulk)) {
+    if (!options[spec.name]) continue;
+    const bulkGroup = mihomo['proxy-groups']?.find((group) => group.name === spec.name);
+    const resolvers = bulkGroup?.proxies?.[0] === 'Direct' ? domesticDns : foreignDns;
+    for (const name of Object.keys(spec.domains || {})) setRuleSetPolicy(name, resolvers);
+  }
+
   for (const spec of api.appleSpecs) {
     const key = spec.option ?? spec.name;
     if (!options[key]) continue;
-    const appleGroup = mihomo['proxy-groups']?.find((group) => group.name === spec.name);
-    const resolvers = spec.bulkProvider && appleGroup?.proxies?.[0] === 'Direct' ? domesticDns : foreignDns;
-    for (const name of Object.keys(spec.earlyDomains || {})) setRuleSetPolicy(name, resolvers);
-    for (const name of Object.keys(spec.domains || {})) setRuleSetPolicy(name, resolvers);
+    for (const name of Object.keys(spec.earlyDomains || {})) setRuleSetPolicy(name, foreignDns);
+    for (const name of Object.keys(spec.domains || {})) setRuleSetPolicy(name, foreignDns);
   }
 
   if (options.AdBlock) {
@@ -317,7 +321,7 @@ function buildStashDns(api, mihomo, dnsConfig = resolveStashDnsConfig()) {
     policy['rule-set:httpdns'] = 'rcode://name_error';
   }
 
-  for (const spec of api.bulkServiceSpecs) {
+  for (const spec of api.bulkServiceSpecs.filter((s) => !s.earlyDirectBulk)) {
     if (!options[spec.name]) continue;
     const bulkGroup = mihomo['proxy-groups']?.find((group) => group.name === spec.name);
     const resolvers = bulkGroup?.proxies?.[0] === 'Direct' ? domesticDns : foreignDns;
@@ -331,12 +335,8 @@ function buildStashDns(api, mihomo, dnsConfig = resolveStashDnsConfig()) {
     }
   }
 
-  if (options[api.automationSpec.option ?? api.automationSpec.name]) {
-    for (const name of Object.keys(api.automationSpec.domains || {})) setRuleSetPolicy(name, foreignDns);
-  }
-
   for (const spec of api.serviceSpecs) {
-    if (!options[spec.name] || spec.members === 'block' || spec.members === 'automation') continue;
+    if (!options[spec.name] || spec.members === 'block') continue;
     const resolvers = spec.localDns ? domesticDns : foreignDns;
     for (const name of Object.keys(spec.domains || {})) setRuleSetPolicy(name, resolvers);
   }

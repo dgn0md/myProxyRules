@@ -8,7 +8,7 @@ Apple 流量按传输用途、Siri 与产品服务分别处理。路由配置不
 
 | 策略组                       | 默认选择       | 范围                                                                                              |
 | ---------------------------- | -------------- | ------------------------------------------------------------------------------------------------- |
-| `Apple Bulk`          | `Direct`       | 系统更新、App Store、Apple 媒体传输，以及限定的 iCloud 照片、Drive 和备份数据面；可手动选择代理。 |
+| `Direct Bulk`          | `Direct`       | 统一大流量直连组；Apple 部分覆盖系统更新、App Store、Apple 媒体传输，以及限定的 iCloud 照片、Drive 和备份数据面；可手动选择代理。 |
 | `Siri AI` | 优先美国地区组 | Siri、Apple Intelligence、PCC、中继、国际 iCloud 和部分配置端点；WARP 候选仅限合规地区，不混入非合规 WARP 出口；开启 `Chain Proxy` 时另加 `Chain Exit` / `Proxy-Auto`；没有合格地区候选时默认拒绝。         |
 | `Apple Services`                 | 优先美国地区组 | Apple 产品入口、通用 Apple 域名及 `apple_ip` 兜底；可选 `Direct`，无美国候选时回退 `Proxy`。      |
 
@@ -16,7 +16,7 @@ Apple 流量按传输用途、Siri 与产品服务分别处理。路由配置不
 
 ## 大流量传输边界
 
-[`apple_bulk_direct.list`](../Rules/apple_bulk_direct.list) 收录指定的系统与资源更新、App Store 安装包、Apple TV / iTunes / Apple Music 音视频传输，以及相关 CDN CNAME。iCloud 部分仅覆盖 `blobstore.apple.com`、`p*-content`、`p*-uploadphotosws`、`p*-backupws`、限定区域存储分片和 `cvws` 等数据面。
+[`direct_bulk.list`](../Rules/direct_bulk.list) 的 Apple 分段收录指定的系统与资源更新、App Store 安装包、Apple TV / iTunes / Apple Music 音视频传输，以及相关 CDN CNAME。iCloud 部分仅覆盖 `blobstore.apple.com`、`p*-content`、`p*-uploadphotosws`、`p*-backupws`、限定区域存储分片和 `cvws` 等数据面。
 
 以下范围不纳入大流量直连：
 

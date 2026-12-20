@@ -161,7 +161,7 @@ function replaceBoolOptionInSource(source, key, value) {
 function buildCustomOverrideScript(
   scriptPath,
   filename,
-  { settings = {}, cdn = false, mixedPort = null, automationPort = null, dnsCn = null, dnsForeign = null } = {},
+  { settings = {}, cdn = false, mixedPort = null, dnsCn = null, dnsForeign = null } = {},
 ) {
   const api = load();
   applySettings(api, settings);
@@ -174,13 +174,6 @@ function buildCustomOverrideScript(
   const normalizedWarp = api.normalizeWarpProfiles(api.warpProfiles, options);
   const customGroupName = api.customNodes.length ? (options['Chain Proxy'] ? 'Chain Exit' : 'Custom Nodes') : null;
   api.validateGroupDefaults(api.groupDefaults, options, normalizedWarp, customGroupName);
-  const effectiveMixedPort = mixedPort === 0 ? null : mixedPort != null ? mixedPort : 7890;
-  const requestedAutomationPort = automationPort ?? settings.automationPort ?? null;
-  if (requestedAutomationPort != null) {
-    api.automationConfig.port = api.validateAutomationPort(requestedAutomationPort, effectiveMixedPort);
-  } else if (options['Automation Isolation']) {
-    api.validateAutomationPort(api.automationConfig.port, effectiveMixedPort);
-  }
 
   const selectedCn =
     dnsCn !== null && dnsCn !== undefined
@@ -218,10 +211,6 @@ function buildCustomOverrideScript(
   source = source.replace(
     /^const groupDefaults = \{\};$/m,
     () => `const groupDefaults = ${JSON.stringify(api.groupDefaults, null, 2)};`,
-  );
-  source = source.replace(
-    /^const automationConfig = \{ port: automationDefaultPort \};$/m,
-    () => `const automationConfig = { port: ${api.automationConfig.port} };`,
   );
 
   if (cdn) {

@@ -139,7 +139,7 @@ test('Stash routing pins DoH endpoints before body rules and strips Mihomo-speci
   assert.equal(rules[0], 'DST-PORT,853,REJECT,pre-matching');
   assert.equal(rules.at(-1), 'MATCH,Final');
 
-  const firstBodyRuleIdx = rules.indexOf('RULE-SET,apple_bulk_direct,Apple Bulk');
+  const firstBodyRuleIdx = rules.indexOf('RULE-SET,direct_bulk,Direct Bulk');
   assert.ok(firstBodyRuleIdx > 0);
 
   for (const directRule of [
@@ -178,7 +178,7 @@ test('Stash routing pins DoH endpoints before body rules and strips Mihomo-speci
   );
   assert.ok(
     rules.includes(
-      'AND,((NETWORK,TCP),(DST-PORT,80),(RULE-SET,mcc_ip,no-resolve),(NOT,((DOMAIN-REGEX,.+)))),Microsoft Bulk',
+      'AND,((NETWORK,TCP),(DST-PORT,80),(RULE-SET,mcc_ip,no-resolve),(NOT,((DOMAIN-REGEX,.+)))),Direct Bulk',
     ),
     'must keep mcc_ip logical rule',
   );
@@ -280,11 +280,11 @@ test('Stash rule-providers are pruned, clean, and rewrite URLs in CDN mode', () 
   }
 
   assert.match(
-    raw['rule-providers'].apple_bulk_direct.url,
+    raw['rule-providers'].direct_bulk.url,
     /^https:\/\/raw\.githubusercontent\.com\/dgn0md\/myProxyRules\/main\/Rules\//,
   );
   assert.match(
-    cdn['rule-providers'].apple_bulk_direct.url,
+    cdn['rule-providers'].direct_bulk.url,
     /^https:\/\/cdn\.jsdelivr\.net\/gh\/dgn0md\/myProxyRules@main\/Rules\//,
   );
   assert.match(
@@ -384,26 +384,4 @@ test('Stash Block Proxy QUIC emits top-level AND rule without classical nesting 
   const usExclude = compilePcreForTest(usGroup['exclude-filter']);
   assert.equal(usExclude.test('🇺🇸 US'), true, 'exact chained node name must be excluded');
   assert.equal(usExclude.test('🇺🇸 US 01'), false, 'anchored chainedExclude must not drop US 01');
-});
-
-test('Stash override retains Automation group and ai_api_automation while stripping listeners, IN-NAME, and PROCESS-PATH-REGEX', () => {
-  const built = buildStashOverride({
-    settings: {
-      options: { 'Automation Isolation': true, 'Chain Proxy': true },
-      customProxies: [
-        { name: 'US Landing', type: 'ss', server: '192.0.2.81', port: 443, cipher: 'aes-128-gcm', password: 'pw' },
-      ],
-    },
-  });
-  const parsed = YAML.parse(built.text);
-  assert.equal(Object.hasOwn(parsed, 'listeners'), false);
-  const autoGroup = parsed['proxy-groups'].find((g) => g.name === 'Automation');
-  assert.ok(autoGroup, 'Stash must retain Automation group when Automation Isolation is enabled');
-  assert.ok(!autoGroup.proxies.includes('Chain Exit'));
-  assert.ok(parsed.rules.includes('RULE-SET,ai_api_automation,Automation'));
-  assert.ok(parsed.dns['nameserver-policy']['rule-set:ai_api_automation_dns']);
-  assert.equal(
-    parsed.rules.some((r) => r.includes('IN-NAME,') || r.includes('PROCESS-PATH-REGEX,')),
-    false,
-  );
 });

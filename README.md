@@ -8,12 +8,11 @@
 
 ## 核心特性
 
-- **单一功能源，四端同构（仅适配最新稳定版）**：由 [`Script/mihomoScript.js`](Script/mihomoScript.js) 统一派生 Mihomo Raw/CDN 覆写脚本与静态 YAML、Concord Raw/CDN 覆写脚本（自动选优组采用原生 `smart`，顶层展开 QUIC 逻辑规则并剔除不支持字段）、Stash Raw/CDN `.stoverride`、32 份 [`Rules/sing-box/*.srs`](Rules/sing-box/) 二进制规则集与 sing-box `1.14+` 模板（CI 锁定校验内核：`Mihomo v1.19.35`、`sing-box v1.14.9`）。构建器与工作台严格校验标准开关名与布尔值，遇未知键名直接报错。
+- **单一功能源，四端同构（仅适配最新稳定版）**：由 [`Script/mihomoScript.js`](Script/mihomoScript.js) 统一派生 Mihomo Raw/CDN 覆写脚本与静态 YAML、Concord Raw/CDN 覆写脚本（自动选优组采用原生 `smart`，顶层展开 QUIC 逻辑规则并剔除不支持字段）、Stash Raw/CDN `.stoverride`、29 份 [`Rules/sing-box/*.srs`](Rules/sing-box/) 二进制规则集与 sing-box `1.14+` 模板（CI 锁定校验内核：`Mihomo v1.19.35`、`sing-box v1.14.9`）。构建器与工作台严格校验标准开关名与布尔值，遇未知键名直接报错。
 - **机场配置隔离、节点整理与防回环**：覆写或展开订阅时**仅读取节点信息**（以及满足受限条件用于改写节点 `server` 的 `hosts`），彻底隔离订阅自带 DNS、规则、策略组与控制面；自动过滤公告、补齐国旗、折叠空格、去重、归类地区/倍率/家宽、修复 `dialer-proxy`；节点域名改写为 IP 时保留 TLS SNI，并在多跳代理链路、策略组与 DNS 引导中严格校验无环路、无冗余 RTT 与真实 UDP 支持。
 - **多地区 Cloudflare WARP 出口池与链式代理**：支持按地区配置多套 WireGuard WARP（工作台内置 `wgcf-profile.conf` 离线解析及本机 `.local/warp/` 自动发现），仅在存在支持 UDP 节点的地区激活对应出口；`AI`、`Google`、`Meta`、`Siri AI` 强制执行严格防错位策略；开启 `Chain Proxy` 时可在 `Chain Relay` 选择地区中转，并将自建落地节点隔离出地区组以防成环。
-- **三层自动化隔离（`Automation Isolation`）**：可选开启，开箱自动完成两层零配置分流与一层兜底隔离：① 自动识别无头测试浏览器（`chrome-headless-shell`、`*driver` 及 Playwright / Puppeteer / Selenium 路径）与 `curl`/`wget`/`k6`/`wrk` 等命令行工具直达 `Automation` 组（私网/国内直连，不误伤 `node`/`python3`/主力浏览器/IDE）；② 自动将 `api.openai.com`、`generativelanguage.googleapis.com` 等纯 API Key 推理端点（[`ai_api_automation.list`](Rules/ai_api_automation.list)，刻意保留 `api.anthropic.com` 与查验严格的 `openrouter.ai` 在 `AI` 组）路由至 `Automation` 组；③ 额外提供仅监听 `127.0.0.1:7891` 的回环入口供通用 `python`/`node` 脚本显式指定（Mihomo / Concord / sing-box 全支持；Stash `.stoverride` 保留纯 API Key 域名隔离并省略多端口与路径正则）。
-- **纯数据面大流量直连与 MCC 向导**：将 `Apple Bulk`、`Microsoft Bulk`、`Games Bulk`、`PikPak Bulk` 与各自控制域组解耦，默认首项为 `Direct` 并可手动切换出口；Windows 传递优化的公网 MCC 缓存 IP 可通过[独立向导](docs/mcc-ip.md)逐批确认后进入 `Microsoft Bulk`（仅限无域名 TCP/80）。
-- **精细 Apple 三层分流**：划分 `Apple Bulk`（系统更新、App Store、媒体及限定 iCloud 数据面）、`Siri AI`（Siri / Apple Intelligence / PCC / 中继与核心控制面，无合格地区候选时 `REJECT`）与 `Apple Services`（产品入口与通用服务，可选 `Direct`）；不再维护规则级国区 Apple 直连。
+- **双组大流量分流与 MCC 向导**：统一将 Apple、Microsoft、海外游戏与 PikPak 的纯数据面下载/上传域合并为 **`Direct Bulk`**（[`direct_bulk.list`](Rules/direct_bulk.list)，默认开启、首项为 `Direct`，并承接无域名 TCP/80 的公网 MCC 缓存 IP，详见[MCC 向导](docs/mcc-ip.md)）；海外必须代理的非控制面视频/图片/下载 CDN 统一归入 **`Proxy Bulk`**（[`proxy_bulk_cdn.list`](Rules/proxy_bulk_cdn.list)，默认开启、不含 `Direct`、优先 `Proxy-Auto` / `Proxy`），覆盖 X `video.twimg.com`/`pbs.twimg.com`、Meta 媒体、TikTok 视频/直播、GitHub 大文件/容器、Google `gcs-*.content-storage-*.googleapis.com` 与 `gvt1`/`gvt2`，便于在保护限量落地 IP 与提升利用率之间一键切换。
+- **精细 Apple 分流**：大流量数据面归入 `Direct Bulk`，其余保留 `Siri AI`（Siri / Apple Intelligence / PCC / 中继与核心控制面，无合格地区候选时 `REJECT`）与 `Apple Services`（产品入口与通用服务，可选 `Direct`）；不再维护规则级国区 Apple 直连。
 - **严格加密 DNS 与防泄漏边界**：默认拒绝 `system`/`dhcp`、明文 UDP/TCP 与 `skip-cert-verify`，不配置通用 `direct-nameserver`；国内默认阿里 + 腾讯 DoH 并行，海外默认 Cloudflare + Google HTTPS DoH 并行；接管 53 端口、拒绝 853、拦截浏览器 DoH 探测与 PCDN，并在代理路由后按同条件拒绝不支持 UDP 出口的 UDP/443 回退；开启 `Block Proxy QUIC` 时拒绝代理 QUIC 并豁免直连集合与默认直连的大流量组；sing-box 采用统一 Fake-IP 与本地 `HTTPS`/`SVCB` 短路以兼容无公网 IPv6 的桌面与移动端环境。
 - **本地可视化工作台（6 种客户端格式导出）**：[`Workbench/`](Workbench/) 仅监听 `127.0.0.1:18847`，支持 macOS / Windows 一键启动、多 Clash/Mihomo 订阅合并、安全跳过无法转换节点、可视化调整开关/DoH/多地区 WARP/自建落地节点与默认出口，并一键导出 `sing-box-config.json`、`mihomoScript.custom.js`、`concordScript.custom.js`、`mihomo-config.yaml`、`mihomo-provider.yaml` 与 `myProxyRules.custom.stoverride`。
 
@@ -77,10 +76,10 @@
 | 分类 | 策略组 | 默认选择 | 说明 |
 | --- | --- | --- | --- |
 | **核心出口** | `Proxy` | `Auto (ex CN,HK)` | 自动测速排除大陆与香港节点，保留台湾节点（Concord 版使用原生 `smart`） |
-| **大流量直连** | `Apple Bulk`、`Microsoft Bulk`、`Games Bulk`、`PikPak Bulk` | `Direct` | 仅覆盖限定的纯数据面下载/上传域及已确认的 MCC IP |
+| **大流量直连** | `Direct Bulk` | `Direct` | 统一覆盖 Apple/Microsoft/Games/PikPak 纯数据面下载/上传域及已确认的 MCC IP |
+| **大流量代理** | `Proxy Bulk` | `Proxy-Auto` / `Proxy` | 统一覆盖必须走代理的非控制面媒体/下载 CDN，不含 `Direct` |
 | **Apple 服务** | `Siri AI` / `Apple Services` | 优先 `🇺🇸 United States` | `Siri AI` 无合格地区候选时为 `REJECT`；`Apple Services` 可选 `Direct` |
 | **受限服务组** | `Google`、`AI`、`TikTok`、`Meta` | 优先 `🇺🇸 United States` | 仅使用合格地区候选；开启 `Cloudflare WARP` 时严格过滤合规出口，无候选时拒绝 |
-| **自动化隔离** | `Automation`（开启 `Automation Isolation` 时） | 优先 `🇺🇸 United States` | 自动承接无歧义测试/压测进程、纯 API Key 推理端点与 `127.0.0.1:7891` 回环入站；严格排除 `Chain Exit` 与 `Custom Nodes` |
 | **常规服务组** | `Microsoft`、`Google FCM`、`YouTube`、`GitHub`、`Telegram` 等 | `Proxy` 或对应地区 | `microsoft_cn` 与国内媒体/域名补充默认前置直连；完整列表见[功能与默认值](docs/feature-matrix.md) |
 | **广告拦截** | `AdBlock` | `REJECT` | 拦截上游广告与 HTTPDNS 集合 |
 
@@ -100,7 +99,7 @@
 
 - **仅适配最新稳定版内核**：仓库产物围绕 Mihomo、Concord、sing-box `1.14+` 与 Stash 最新稳定版设计，不兼容旧版内核特性或已废弃配置键。
 - **国区 Apple 场景**：不再维持规则级国区 Apple 业务直连；使用国区 Apple ID 或云上贵州时，请直接在客户端切换为**直连模式**。
-- **生成期静态策略**：四个大流量组的 DNS policy 与 `Block Proxy QUIC` 豁免集合均在**配置生成时**依据组首项确定，运行期在客户端内手动切换大流量组出口不会动态重写 DNS 策略或 QUIC 豁免。
+- **生成期静态策略**：`Direct Bulk` 的 DNS policy 与 `Block Proxy QUIC` 豁免集合均在**配置生成时**依据组首项确定，运行期在客户端内手动切换组出口不会动态重写 DNS 策略或 QUIC 豁免。
 - **地区与安全说明**：地区分组仅依据节点名称关键字识别，不代表实际出口位置；单测与本地离线回环检查不能替代真机网络实测或证明 Apple 等服务可用性，DoH / Fake-IP / `no-resolve` 本身亦不能单独证明全系统环境下的“零泄漏”。
 
 ---
@@ -111,7 +110,7 @@
 | --- | --- |
 | [`Script/`](Script/) | 唯一功能源 [`mihomoScript.js`](Script/mihomoScript.js)、同源生成的 [`concordScript.js`](Script/concordScript.js) 及各自 CDN 副本（共 4 份脚本） |
 | [`Config/`](Config/) | 自动生成的 Mihomo 静态 YAML（Raw / CDN）、Stash `.stoverride`（Raw / CDN）与 sing-box 模板（Raw / CDN） |
-| [`Rules/`](Rules/) | 32 份仓库自维护分流与 CDN 正则清单（`*.list`）及编译产物 [`Rules/sing-box/*.srs`](Rules/sing-box/) |
+| [`Rules/`](Rules/) | 29 份仓库自维护分流与 CDN 正则清单（`*.list`）及编译产物 [`Rules/sing-box/*.srs`](Rules/sing-box/) |
 | [`Workbench/`](Workbench/) | Mihomo / Concord / sing-box / Stash 本地可视化配置工作台前端与本机服务 |
 | [`tools/`](tools/) | 共享模块、四端构建/校验工具、原生回环验证、工作台启动器与 Windows MCC 缓存 IP 向导 |
 | [`Icons/`](Icons/) | 自动同步的 Qure-Style-SVG 策略组与地区图标及上游许可记录 |
@@ -126,7 +125,7 @@
 
 - [本地配置工作台](docs/sing-box.md)：Mac / Windows 一键启动、6 种客户端格式导出、多地区 Cloudflare WARP 出口池与 `.srs` 规则集说明
 - [功能与默认值](docs/feature-matrix.md)：策略组、标准开关全表与四端配置模式
-- [Apple 路由](docs/apple-routing.md)：`Apple Bulk`、`Siri AI` 与 `Apple Services` 的分流与 DNS 边界
+- [Apple 路由](docs/apple-routing.md)：`Direct Bulk`（Apple 数据面部分）、`Siri AI` 与 `Apple Services` 的分流与 DNS 边界
 - [DNS 分工与白名单](docs/dns-whitelist.md)：解析器分工、`nameserver-policy` 优先级与安全边界
 - [Windows MCC 缓存 IP](docs/mcc-ip.md)：Windows 传递优化缓存地址观察、逐批确认、同步与故障代码
 

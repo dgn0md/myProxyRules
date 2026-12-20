@@ -51,7 +51,6 @@
     dnsCn: restoreDnsSelection(stored.dnsCn, VALID_DNS_CN, DNS_CN_DEFAULT),
     dnsForeign: restoreDnsSelection(stored.dnsForeign, VALID_DNS_FOREIGN, DNS_FOREIGN_DEFAULT),
     mixedPort: stored.mixedPort || '',
-    automationPort: stored.automationPort || '',
     cdn: stored.cdn || 'raw',
     customNodes: stored.customNodes || '',
     skipUnsupportedNodes: stored.skipUnsupportedNodes !== undefined ? Boolean(stored.skipUnsupportedNodes) : true,
@@ -649,11 +648,6 @@
   });
 
   function dynamicGroupChoices(group, warpSummary) {
-    if (group.automationOnly) {
-      const relayChoices = state.options['Chain Proxy'] ? ['Proxy-Auto'] : [];
-      const warpChoices = warpSummary.enabled ? warpSummary.strictWarpNames : [];
-      return [...group.choices, ...relayChoices, ...warpChoices];
-    }
     const chainChoices = state.options['Chain Proxy'] ? ['Chain Exit', 'Proxy-Auto'] : [];
     if (group.siriOnly) return [...group.choices, ...chainChoices];
     if (!warpSummary.enabled) return [...group.choices, ...chainChoices];
@@ -662,14 +656,6 @@
     }
     const poolChoices = warpSummary.allWarpNames.length ? ['Cloudflare WARP', ...warpSummary.allWarpNames] : [];
     return [...group.choices, ...chainChoices, ...poolChoices];
-  }
-
-  function syncAutomationPortInput() {
-    const input = $('#automation-port');
-    if (!input || !schema) return;
-    const opt = schema.options.find((item) => item.name === 'Automation Isolation');
-    const enabled = opt ? optionValue(opt) : Boolean(state.options['Automation Isolation']);
-    input.disabled = !enabled;
   }
 
   function syncCustomNodesPanel() {
@@ -712,7 +698,6 @@
             state.options[option.name] = value;
             select.disabled = !value;
             save();
-            if (option.name === 'Automation Isolation') syncAutomationPortInput();
           }),
         );
         card.append(top, node('p', '', option.description));
@@ -747,7 +732,6 @@
       (networkNames.has(option.name) ? networkList : nodeList).append(row);
     }
     syncCustomNodesPanel();
-    syncAutomationPortInput();
   }
   document.querySelector('[data-reset-defaults]').addEventListener('click', () => {
     if (!schema) return;
@@ -800,7 +784,6 @@
   });
   for (const [id, key] of [
     ['mixed-port', 'mixedPort'],
-    ['automation-port', 'automationPort'],
     ['cdn', 'cdn'],
     ['custom-nodes', 'customNodes'],
   ]) {
@@ -955,22 +938,6 @@
         mixedPort = portNum;
       }
 
-      const rawAutomation = String(state.automationPort ?? '').trim();
-      let automationPort = null;
-      if (rawAutomation !== '') {
-        const portNum = Number(rawAutomation);
-        if (!Number.isInteger(portNum) || portNum < 1 || portNum > 65535) {
-          throw new Error('自动化隔离端口必须是 1 至 65535 的整数');
-        }
-        if (portNum === 1053) {
-          throw new Error('自动化隔离端口不能与内置 DNS 端口 1053 冲突');
-        }
-        if (mixedPort != null && portNum === mixedPort) {
-          throw new Error(`自动化隔离端口不能与本地混合端口（${mixedPort}）冲突`);
-        }
-        automationPort = portNum;
-      }
-
       const enabledGroupDefaults = {};
       if (schema) {
         for (const group of schema.groups) {
@@ -992,7 +959,6 @@
           dnsCn: state.dnsCn,
           dnsForeign: state.dnsForeign,
           mixedPort,
-          automationPort,
           cdn: state.cdn === 'cdn',
           customProxies,
           warpProfiles,

@@ -169,172 +169,6 @@ async function verifySyntax(binary, temp) {
   console.log(`Mihomo syntax checks: ${cases.length} cases passed`);
 }
 
-async function verifyAutomationIsolation({ binary, copiedRulesDir, temp, domesticWitness }) {
-  const isoDir = path.join(temp, 'automation-isolation');
-  fs.mkdirSync(isoDir, { recursive: true });
-  const local = await createLoopbackFixtures();
-  const relaySockets = new Set();
-  const relayServer = net.createServer((socket) => {
-    relaySockets.add(socket);
-    socket.on('close', () => relaySockets.delete(socket));
-    socket.on('error', () => {});
-    let buffer = Buffer.alloc(0);
-    let stage = 0;
-    socket.on('data', function parse(chunk) {
-      buffer = Buffer.concat([buffer, chunk]);
-      if (stage === 0) {
-        if (buffer.length < 2 || buffer.length < 2 + buffer[1]) return;
-        buffer = buffer.subarray(2 + buffer[1]);
-        socket.write(Buffer.from([5, 0]));
-        stage = 1;
-      }
-      if (stage === 1) {
-        if (buffer.length < 5) return;
-        const end = buffer[3] === 1 ? 10 : buffer[3] === 4 ? 22 : 7 + buffer[4];
-        if (buffer.length < end) return;
-        const rest = buffer.subarray(end);
-        buffer = Buffer.alloc(0);
-        stage = 2;
-        socket.removeListener('data', parse);
-        const target = net.connect(local.socksPort, '127.0.0.1', () => {
-          socket.write(Buffer.from([5, 0, 0, 1, 127, 0, 0, 1, 0, 0]));
-          if (rest.length) target.write(rest);
-          socket.pipe(target);
-          target.pipe(socket);
-        });
-        relaySockets.add(target);
-        target.on('close', () => {
-          relaySockets.delete(target);
-          socket.destroy();
-        });
-        target.on('error', () => {});
-        socket.once('close', () => target.destroy());
-      }
-    });
-  });
-  await new Promise((resolve) => relayServer.listen(0, '127.0.0.1', resolve));
-  const relayPort = relayServer.address().port;
-  const ctrlPort = await freePort();
-  const mainPort = await freePort();
-  const isoPort = await freePort();
-
-  const cfg = build({
-    mixedPort: mainPort,
-    automationPort: isoPort,
-    settings: {
-      options: { 'Automation Isolation': true, 'Chain Proxy': true },
-      customProxies: [
-        { name: '🇺🇸 ISP-Landing', type: 'socks5', server: '127.0.0.1', port: local.socksPort, udp: true },
-      ],
-      groupDefaults: { AI: 'Chain Exit' },
-    },
-  }).config;
-  cfg.tun.enable = false;
-  cfg.dns.enable = true;
-  cfg.dns.listen = '';
-  cfg.dns['use-hosts'] = false;
-  for (const key of ['nameserver', 'direct-nameserver', 'proxy-server-nameserver']) cfg.dns[key] = ['rcode://success'];
-  for (const key of Object.keys(cfg.dns['nameserver-policy'] || {}))
-    cfg.dns['nameserver-policy'][key] = ['rcode://success'];
-  cfg.ntp.enable = false;
-  cfg['external-controller'] = `127.0.0.1:${ctrlPort}`;
-  delete cfg['external-ui'];
-  delete cfg['external-ui-url'];
-  cfg.profile = { 'store-selected': false, 'store-fake-ip': false };
-
-  const subPath = path.join(isoDir, 'subscription.yaml');
-  fs.writeFileSync(
-    subPath,
-    YAML.stringify({
-      proxies: [
-        { name: '🇺🇸 美国 1x', type: 'socks5', server: '127.0.0.1', port: relayPort },
-        { name: '🇯🇵 日本 1x', type: 'socks5', server: '127.0.0.1', port: relayPort },
-      ],
-    }),
-  );
-  cfg['proxy-providers'] = {
-    Subscription: { type: 'file', path: subPath, 'health-check': { enable: false } },
-  };
-  for (const [name, spec] of ruleInventory()) {
-    if (spec.type === 'inline') continue;
-    const localFile = path.join(copiedRulesDir, `${name}${path.extname(spec.path)}`);
-    if (Object.hasOwn(cfg['rule-providers'], name)) cfg['rule-providers'][name] = offlineRuleProvider(spec, localFile);
-  }
-  cfg.hosts.localhost = '127.0.0.1';
-  cfg.hosts[domesticWitness] = '127.0.0.1';
-
-  const cfgPath = path.join(isoDir, 'runtime.yaml');
-  fs.writeFileSync(cfgPath, YAML.stringify(cfg));
-  const child = spawn(binary, ['-d', temp, '-f', cfgPath], { stdio: ['ignore', 'pipe', 'pipe'] });
-  let logs = '';
-  child.stdout.on('data', (x) => {
-    logs += x;
-  });
-  child.stderr.on('data', (x) => {
-    logs += x;
-  });
-  const api = async (route) =>
-    (await fetch(`http://127.0.0.1:${ctrlPort}${route}`, { signal: AbortSignal.timeout(2000) })).json();
-  const expectedProviders = Object.keys(cfg['rule-providers']).length;
-
-  try {
-    let providers;
-    for (let i = 0; i < 50; i++) {
-      if (child.exitCode !== null) throw new Error(`Automation isolation Mihomo exited: ${logs}`);
-      try {
-        providers = (await api('/providers/rules')).providers;
-        const entries = Object.values(providers || {});
-        if (entries.length >= expectedProviders && entries.every((p) => p.ruleCount > 0)) break;
-      } catch {}
-      await new Promise((resolve) => setTimeout(resolve, 100));
-    }
-    assert.ok(providers, logs);
-    for (const [group, member] of [
-      ['🇺🇸 United States', '🇺🇸 美国 1x'],
-      ['Chain Relay', '🇺🇸 United States'],
-      ['Automation', '🇺🇸 United States'],
-    ]) {
-      const res = await fetch(`http://127.0.0.1:${ctrlPort}/proxies/${encodeURIComponent(group)}`, {
-        method: 'PUT',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ name: member }),
-      });
-      assert.equal(res.status, 204, `cannot select ${member} on ${group}`);
-    }
-    const mainRoutes = await verifyRouting({
-      port: mainPort,
-      sinkPort: local.sinkPort,
-      track: local.track,
-      api,
-      cases: [
-        ['openai-api.arkoselabs.com', 'Chain Exit', 'ai_custom', 'Automation'],
-        ['api.anthropic.com', 'Chain Exit', 'ai', 'Automation'],
-        ['api.openai.com', 'Automation', 'ai_api_automation', 'Chain Exit'],
-        ['generativelanguage.googleapis.com', 'Automation', 'ai_api_automation', 'Chain Exit'],
-      ],
-    });
-    const isoRoutes = await verifyRouting({
-      port: isoPort,
-      sinkPort: local.sinkPort,
-      track: local.track,
-      api,
-      cases: [
-        ['openai-api.arkoselabs.com', 'Automation', undefined, 'Chain Exit'],
-        ['api.anthropic.com', 'Automation', undefined, 'Chain Exit'],
-        ['localhost', 'Direct', undefined, 'Automation'],
-        [domesticWitness, 'Direct', undefined, 'Automation'],
-      ],
-    });
-    return [...mainRoutes, ...isoRoutes];
-  } finally {
-    fs.writeFileSync(path.join(isoDir, 'runtime.log'), logs);
-    await terminateChild(child);
-    for (const s of relaySockets) s.destroy();
-    await new Promise((resolve) => relayServer.close(resolve));
-    await local.close();
-  }
-}
-
 async function run() {
   const { binary, rulesDir, probe, selections } = parseArgs(process.argv.slice(2));
   const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'myproxy-native-'));
@@ -431,18 +265,18 @@ async function run() {
     config['mixed-port'] = proxyPort;
     config['external-controller'] = `127.0.0.1:${port}`;
     const appleTrialCases = [
-      ['swcdn.apple.com', '🇺🇸 United States', 'apple_bulk_direct'],
-      ['updates.cdn-apple.com', '🇺🇸 United States', 'apple_bulk_direct'],
+      ['swcdn.apple.com', '🇺🇸 United States', 'direct_bulk'],
+      ['updates.cdn-apple.com', '🇺🇸 United States', 'direct_bulk'],
     ];
     const serviceBulkTrialCases = [
-      ['officecdn.microsoft.com', '🇺🇸 United States', 'microsoft_bulk_direct'],
-      ['download.windowsupdate.com', '🇺🇸 United States', 'microsoft_bulk_direct'],
-      ['assets1.xboxlive.cn', '🇺🇸 United States', 'overseas_games_bulk_direct'],
-      ['xvcf1.xboxlive.com', '🇺🇸 United States', 'overseas_games_bulk_direct'],
-      ['cloudflare.epicgamescdn.com', '🇺🇸 United States', 'overseas_games_bulk_direct'],
-      ['gog-cdn-fastly-cp77.gog.com', '🇺🇸 United States', 'overseas_games_bulk_direct'],
-      ['download.cdp.bethesda.net', '🇺🇸 United States', 'overseas_games_bulk_direct'],
-      ['dl-a10b-probe.mypikpak.com', '🇺🇸 United States', 'pikpak_bulk_direct'],
+      ['officecdn.microsoft.com', '🇺🇸 United States', 'direct_bulk'],
+      ['download.windowsupdate.com', '🇺🇸 United States', 'direct_bulk'],
+      ['assets1.xboxlive.cn', '🇺🇸 United States', 'direct_bulk'],
+      ['xvcf1.xboxlive.com', '🇺🇸 United States', 'direct_bulk'],
+      ['cloudflare.epicgamescdn.com', '🇺🇸 United States', 'direct_bulk'],
+      ['gog-cdn-fastly-cp77.gog.com', '🇺🇸 United States', 'direct_bulk'],
+      ['download.cdp.bethesda.net', '🇺🇸 United States', 'direct_bulk'],
+      ['dl-a10b-probe.mypikpak.com', '🇺🇸 United States', 'direct_bulk'],
     ];
     for (const [host] of [...CASES, ...appleTrialCases, ...serviceBulkTrialCases]) config.hosts[host] = '127.0.0.1';
     config.hosts[appleTvSample] = '127.0.0.1';
@@ -549,7 +383,7 @@ async function run() {
         return;
       }
       const proxies = (await api('/proxies')).proxies;
-      const mccSelection = await fetch(`http://127.0.0.1:${port}/proxies/${encodeURIComponent('Microsoft Bulk')}`, {
+      const mccSelection = await fetch(`http://127.0.0.1:${port}/proxies/${encodeURIComponent('Direct Bulk')}`, {
         method: 'PUT',
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({ name: '🇺🇸 United States' }),
@@ -561,21 +395,18 @@ async function run() {
         track: local.track,
         api,
         cases: [
-          ['8.8.8.8', 'Microsoft Bulk', undefined, undefined, 80],
+          ['8.8.8.8', 'Direct Bulk', undefined, undefined, 80],
           ['8.8.8.8', 'Google', undefined, undefined, 81],
         ],
       });
       assert.equal(mccRoute.rule.toUpperCase(), 'AND', 'MCC IP must match the TCP-scoped rule');
-      assert.ok(!otherPortRoute.chains.includes('Microsoft Bulk'), 'other TCP ports must not match MCC');
-      const resetMccSelection = await fetch(
-        `http://127.0.0.1:${port}/proxies/${encodeURIComponent('Microsoft Bulk')}`,
-        {
-          method: 'PUT',
-          headers: { 'content-type': 'application/json' },
-          body: JSON.stringify({ name: 'Direct' }),
-        },
-      );
-      assert.equal(resetMccSelection.status, 204, 'cannot restore Microsoft Bulk policy');
+      assert.ok(!otherPortRoute.chains.includes('Direct Bulk'), 'other TCP ports must not match MCC');
+      const resetMccSelection = await fetch(`http://127.0.0.1:${port}/proxies/${encodeURIComponent('Direct Bulk')}`, {
+        method: 'PUT',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ name: 'Direct' }),
+      });
+      assert.equal(resetMccSelection.status, 204, 'cannot restore Direct Bulk policy');
       console.log('MCC routing: hostless TCP/80 IP rule, other-port exclusion, and overlap precedence verified');
       for (const name of [
         '🇭🇰 Hong Kong',
@@ -598,10 +429,9 @@ async function run() {
       );
       assert.equal(proxies['Apple Services'].now, '🇺🇸 United States');
       assert.equal(proxies['Siri AI'].now, '🇺🇸 United States');
-      assert.equal(proxies['Apple Bulk'].now, 'Direct');
-      assert.equal(proxies['Microsoft Bulk'].now, 'Direct');
-      assert.equal(proxies['Games Bulk'].now, 'Direct');
-      assert.equal(proxies['PikPak Bulk'].now, 'Direct');
+      assert.equal(proxies['Direct Bulk'].now, 'Direct');
+      assert.equal(proxies['Proxy Bulk'].now, 'Proxy');
+      assert.ok(!proxies['Proxy Bulk'].all.includes('Direct'), 'Proxy Bulk must not include Direct');
       assert.equal(proxies.Microsoft.now, 'Proxy');
       assert.equal(proxies['Google FCM'].now, 'Proxy');
       assert.equal(proxies.Google.now, '🇺🇸 United States');
@@ -643,7 +473,7 @@ async function run() {
         }
       }
       assert.ok(appleProxyRoute, 'no AppleProxy snapshot member reached its dynamic provider');
-      const downloadsProxied = build({ settings: { options: { 'Apple Bulk': false } } }).config;
+      const downloadsProxied = build({ settings: { options: { 'Direct Bulk': false } } }).config;
       await reloadRules(downloadsProxied.rules, 'Apple download proxy routing');
       const downloadFallbackRoutes = await verifyRouting({
         port: proxyPort,
@@ -658,7 +488,7 @@ async function run() {
       assert.equal(downloadFallbackRoutes.length, 2);
       const serviceBulkOff = build({
         settings: {
-          options: { 'Microsoft Bulk': false, 'Games Bulk': false, 'PikPak Bulk': false },
+          options: { 'Direct Bulk': false },
         },
       }).config;
       await reloadRules(serviceBulkOff.rules, 'service bulk direct disabled fallback');
@@ -720,12 +550,12 @@ async function run() {
             }),
         );
       }
-      const selected = await fetch(`http://127.0.0.1:${port}/proxies/${encodeURIComponent('Apple Bulk')}`, {
+      const selected = await fetch(`http://127.0.0.1:${port}/proxies/${encodeURIComponent('Direct Bulk')}`, {
         method: 'PUT',
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({ name: '🇺🇸 United States' }),
       });
-      assert.equal(selected.status, 204, 'cannot select Apple download proxy for trial');
+      assert.equal(selected.status, 204, 'cannot select Direct Bulk proxy for trial');
       const appleTrial = await verifyRouting({
         port: proxyPort,
         sinkPort: local.sinkPort,
@@ -733,14 +563,6 @@ async function run() {
         api,
         cases: appleTrialCases,
       });
-      for (const bulkGroup of ['Microsoft Bulk', 'Games Bulk', 'PikPak Bulk']) {
-        const res = await fetch(`http://127.0.0.1:${port}/proxies/${encodeURIComponent(bulkGroup)}`, {
-          method: 'PUT',
-          headers: { 'content-type': 'application/json' },
-          body: JSON.stringify({ name: '🇺🇸 United States' }),
-        });
-        assert.equal(res.status, 204, `cannot select ${bulkGroup} proxy for trial`);
-      }
       const serviceBulkTrial = await verifyRouting({
         port: proxyPort,
         sinkPort: local.sinkPort,
@@ -838,14 +660,6 @@ async function run() {
       await terminateChild(child);
       await local.close();
     }
-    const automationEvidence = await verifyAutomationIsolation({
-      binary,
-      copiedRulesDir,
-      temp,
-      domesticWitness: domesticSamples.includedCandidates[0],
-    });
-    fs.writeFileSync(path.join(temp, 'automation-isolation.json'), JSON.stringify(automationEvidence, null, 2));
-    console.log(`Automation isolation: ${automationEvidence.length} dual-port loopback CONNECT decisions verified`);
     const sniffing = await verifySniffing({ binary, rulesDir: copiedRulesDir, temp });
     fs.writeFileSync(path.join(temp, 'sniffing.json'), JSON.stringify(sniffing, null, 2));
     console.log(`Offline sniffing: ${sniffing.length} pure-IP HTTP/TLS/QUIC routing decisions verified`);

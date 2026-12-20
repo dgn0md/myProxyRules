@@ -17,7 +17,6 @@ Mihomo 的路由规则决定连接走向，`nameserver-policy` 决定匹配域�
 | Cloudflare WARP 内层 DNS                       | Mihomo 启用 `remote-dns-resolve: true` 配合加密 DoH (`1.1.1.1`)；sing-box 若端点 `peer` 为 IP 字面量则使用经对应 WARP 端点 `detour` 拨号的 `dns_warp_<id>` 加密 HTTPS DoH，若为域名则通过 `dns_cn` 解析并校验无依赖环。 |
 | 非下载、上传传输类 Apple 域名                  | 经 Siri 组；没有合格候选时返回 `name_error`。                                                                                                                                                         |
 | 其他查询                                       | Cloudflare / Google HTTPS DoH，经 `Auto (ex CN,HK)`；该组关闭时经 `Proxy`。                                                                                                                           |
-| 自动化隔离（`Automation Isolation` 开启）      | 纯 API Key 端点 `ai_api_automation` 先于 `AI`/`Google` 经 `Automation` 组远端 DoH 解析；`127.0.0.1:7891` 入站的代理请求直接交由 `Automation` 组远端解析（私网/国内集合直连），均不触碰 `Chain Exit` 的 DoH。 |
 | 私网 / 拦截集合                                | 私网返回 `rcode://success`；广告、HTTPDNS 和浏览器 DoH 探测域按配置返回 `name_error`。                                                                                                                |
 
 sing-box 按服务路由的先后次序处理重叠集合。例如 Microsoft Bulk 在 Microsoft 国内集合之前选择解析方式，Apple 精确产品域在广告集合之前选择解析方式。受限组缺少合格节点时，匹配该组的地址查询返回 NXDOMAIN。
@@ -26,7 +25,9 @@ Stash `.stoverride` 覆写直接叠加在已有订阅上使用 `dns: #!replace` 
 
 ### 大流量组的 DNS
 
-生成配置时，四个大流量组的 DNS policy 根据组的首项确定。默认首项为 `Direct`，因此对应集合使用阿里/腾讯 DoH；如果生成时首项不是 `Direct`，则使用目标组的解析路径。
+生成配置时，统一大流量直连组 `Direct Bulk`（`direct_bulk`）的 DNS policy 根据组的首项确定。默认首项为 `Direct`，因此使用阿里/腾讯 DoH；如果生成时首项不是 `Direct`，则使用目标组的解析路径。
+
+统一的代理大流量组 `Proxy Bulk`（`proxy_bulk_cdn`）不提供 `Direct`，默认首项为 `Proxy-Auto`（未开启 `Chain Proxy` 时回退 `Proxy`），固定使用 Cloudflare / Google HTTPS DoH 并经 `#Proxy Bulk` 出口解析，且不会被 `Block Proxy QUIC` 豁免。
 
 在客户端将组内选择从 `Direct` 切换为代理后，sing-box 在 Fake-IP 下会将连接还原为原始域名并交由目标代理出口远端解析；但 `fakeip_filter` 与非 `A`/`AAAA` 查询仍按生成时的 DNS policy 执行，不会动态重写已有 DNS 规则。排查解析问题时，应同时检查当前配置中的 `nameserver-policy` / `dns.rules`、客户端选择和 Fake-IP 行为。
 
@@ -37,12 +38,12 @@ Stash `.stoverride` 覆写直接叠加在已有订阅上使用 `dns: #!replace` 
 | 顺序 | 主要范围                                                                                                          |
 | ---- | ----------------------------------------------------------------------------------------------------------------- |
 | 1    | 私网与 `use-application-dns.net`。                                                                                |
-| 2    | Apple 大流量 → Siri → Apple 精确产品域、Apple TV 和 Apple proxy → 广告 / HTTPDNS。                                |
-| 3    | Microsoft、游戏和 PikPak 大流量 → 前置直连与服务组 → 通用 Apple 兜底。                                            |
+| 2    | `Direct Bulk` → Siri → Apple 精确产品域、Apple TV 和 Apple proxy → 广告 / HTTPDNS。                                |
+| 3    | `Proxy Bulk` → 前置直连与服务组 → 通用 Apple 兜底。                                                               |
 | 4    | `dns_domestic_cdn` → `geolocation-cn` → `domestic_cn`（`cn AND NOT category-cn-expat AND NOT geolocation-!cn`）。 |
 | 5    | `category-stun` → `geolocation-!cn` → 默认解析器。                                                                |
 
-`Direct Domestic Services` 控制 `geolocation-cn` 路由以及 `domestic_cn` 路由和对应 DNS policy；关闭时 `geolocation-cn` 的 DNS policy 仍保留。`dns_domestic_cdn` 和四个大流量组不受该开关控制。上游排除集只反映已标注的成员，不证明剩余域名全部位于大陆。
+`Direct Domestic Services` 控制 `geolocation-cn` 路由以及 `domestic_cn` 路由和对应 DNS policy；关闭时 `geolocation-cn` 的 DNS policy 仍保留。`dns_domestic_cdn`、`Direct Bulk` 和 `Proxy Bulk` 不受该开关控制。上游排除集只反映已标注的成员，不证明剩余域名全部位于大陆。
 
 ## 安全与维护边界
 

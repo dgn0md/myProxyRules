@@ -56,7 +56,7 @@ dns: #!replace
     '+.mcdn.bilivideo.cn': rcode://name_error
     '+.edge.mountaintoys.cn': rcode://name_error
     '+.h2.smtcdns.net': rcode://name_error
-    'rule-set:apple_bulk_direct_dns':
+    'rule-set:direct_bulk_dns':
       - https://dns.alidns.com/dns-query
       - https://doh.pub/dns-query
     'rule-set:apple_siri_domains_dns':
@@ -73,12 +73,9 @@ dns: #!replace
       - https://dns.google/dns-query
     'rule-set:category-ads-all': rcode://name_error
     'rule-set:httpdns': rcode://name_error
-    'rule-set:microsoft_bulk_direct_dns':
-      - https://dns.alidns.com/dns-query
-      - https://doh.pub/dns-query
-    'rule-set:overseas_games_bulk_direct_dns':
-      - https://dns.alidns.com/dns-query
-      - https://doh.pub/dns-query
+    'rule-set:proxy_bulk_cdn_dns':
+      - https://cloudflare-dns.com/dns-query
+      - https://dns.google/dns-query
     'rule-set:synology':
       - https://dns.alidns.com/dns-query
       - https://doh.pub/dns-query
@@ -246,6 +243,79 @@ proxy-groups: #!replace
     exclude-filter: '(?i)(🇭🇰|香港|\b(H​*K|H​*K​*G)\b|hong\s*kong|🇨🇳|大陆|内地|\b(C​*N|C​*H​*N|P​*R​*C)\b|\bChina\b|\bMainland\b|(官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z]+(\/\S*)?))'
     include-all: true
   - type: select
+    name: Direct Bulk
+    proxies:
+      - Direct
+      - Proxy
+      - Manual
+      - Auto (ex CN,HK)
+      - 🇭🇰 Hong Kong
+      - 🇯🇵 Japan
+      - 🇺🇸 United States
+      - 🇸🇬 Singapore
+      - 🇹🇼 Taiwan
+      - 🇰🇷 South Korea
+      - 🇦🇺 Australia
+      - 🇮🇩 Indonesia
+      - 🇮🇳 India
+      - 🇨🇦 Canada
+      - 🇩🇪 Germany
+      - 🇬🇧 United Kingdom
+      - 🇫🇷 France
+      - 🇳🇱 Netherlands
+      - 🇪🇸 Spain
+      - 🇷🇺 Russia
+      - 🇺🇦 Ukraine
+      - 🇹🇷 Turkey
+      - 🇳🇴 Norway
+      - 🇨🇭 Switzerland
+      - 🇸🇪 Sweden
+      - 🇮🇪 Ireland
+      - 🇵🇭 Philippines
+      - 🇻🇳 Vietnam
+      - 🇹🇭 Thailand
+      - 🇲🇾 Malaysia
+      - Low Rate
+      - High Rate
+      - Residential
+      - Other
+  - type: select
+    name: Proxy Bulk
+    proxies:
+      - Proxy
+      - Manual
+      - Auto (ex CN,HK)
+      - 🇭🇰 Hong Kong
+      - 🇯🇵 Japan
+      - 🇺🇸 United States
+      - 🇸🇬 Singapore
+      - 🇹🇼 Taiwan
+      - 🇰🇷 South Korea
+      - 🇦🇺 Australia
+      - 🇮🇩 Indonesia
+      - 🇮🇳 India
+      - 🇨🇦 Canada
+      - 🇩🇪 Germany
+      - 🇬🇧 United Kingdom
+      - 🇫🇷 France
+      - 🇳🇱 Netherlands
+      - 🇪🇸 Spain
+      - 🇷🇺 Russia
+      - 🇺🇦 Ukraine
+      - 🇹🇷 Turkey
+      - 🇳🇴 Norway
+      - 🇨🇭 Switzerland
+      - 🇸🇪 Sweden
+      - 🇮🇪 Ireland
+      - 🇵🇭 Philippines
+      - 🇻🇳 Vietnam
+      - 🇹🇭 Thailand
+      - 🇲🇾 Malaysia
+      - Low Rate
+      - High Rate
+      - Residential
+      - Other
+  - type: select
     name: Siri AI
     proxies:
       - 🇺🇸 United States
@@ -309,43 +379,6 @@ proxy-groups: #!replace
       - Residential
       - Other
       - Direct
-  - type: select
-    name: Apple Bulk
-    proxies:
-      - Direct
-      - Proxy
-      - Manual
-      - Auto (ex CN,HK)
-      - 🇭🇰 Hong Kong
-      - 🇯🇵 Japan
-      - 🇺🇸 United States
-      - 🇸🇬 Singapore
-      - 🇹🇼 Taiwan
-      - 🇰🇷 South Korea
-      - 🇦🇺 Australia
-      - 🇮🇩 Indonesia
-      - 🇮🇳 India
-      - 🇨🇦 Canada
-      - 🇩🇪 Germany
-      - 🇬🇧 United Kingdom
-      - 🇫🇷 France
-      - 🇳🇱 Netherlands
-      - 🇪🇸 Spain
-      - 🇷🇺 Russia
-      - 🇺🇦 Ukraine
-      - 🇹🇷 Turkey
-      - 🇳🇴 Norway
-      - 🇨🇭 Switzerland
-      - 🇸🇪 Sweden
-      - 🇮🇪 Ireland
-      - 🇵🇭 Philippines
-      - 🇻🇳 Vietnam
-      - 🇹🇭 Thailand
-      - 🇲🇾 Malaysia
-      - Low Rate
-      - High Rate
-      - Residential
-      - Other
   - type: select
     name: Google FCM
     proxies:
@@ -547,43 +580,6 @@ proxy-groups: #!replace
       - Other
       - Direct
   - type: select
-    name: Microsoft Bulk
-    proxies:
-      - Direct
-      - Proxy
-      - Manual
-      - Auto (ex CN,HK)
-      - 🇭🇰 Hong Kong
-      - 🇯🇵 Japan
-      - 🇺🇸 United States
-      - 🇸🇬 Singapore
-      - 🇹🇼 Taiwan
-      - 🇰🇷 South Korea
-      - 🇦🇺 Australia
-      - 🇮🇩 Indonesia
-      - 🇮🇳 India
-      - 🇨🇦 Canada
-      - 🇩🇪 Germany
-      - 🇬🇧 United Kingdom
-      - 🇫🇷 France
-      - 🇳🇱 Netherlands
-      - 🇪🇸 Spain
-      - 🇷🇺 Russia
-      - 🇺🇦 Ukraine
-      - 🇹🇷 Turkey
-      - 🇳🇴 Norway
-      - 🇨🇭 Switzerland
-      - 🇸🇪 Sweden
-      - 🇮🇪 Ireland
-      - 🇵🇭 Philippines
-      - 🇻🇳 Vietnam
-      - 🇹🇭 Thailand
-      - 🇲🇾 Malaysia
-      - Low Rate
-      - High Rate
-      - Residential
-      - Other
-  - type: select
     name: Telegram
     proxies:
       - Proxy
@@ -656,43 +652,6 @@ proxy-groups: #!replace
       - Residential
       - Other
       - Direct
-  - type: select
-    name: Games Bulk
-    proxies:
-      - Direct
-      - Proxy
-      - Manual
-      - Auto (ex CN,HK)
-      - 🇭🇰 Hong Kong
-      - 🇯🇵 Japan
-      - 🇺🇸 United States
-      - 🇸🇬 Singapore
-      - 🇹🇼 Taiwan
-      - 🇰🇷 South Korea
-      - 🇦🇺 Australia
-      - 🇮🇩 Indonesia
-      - 🇮🇳 India
-      - 🇨🇦 Canada
-      - 🇩🇪 Germany
-      - 🇬🇧 United Kingdom
-      - 🇫🇷 France
-      - 🇳🇱 Netherlands
-      - 🇪🇸 Spain
-      - 🇷🇺 Russia
-      - 🇺🇦 Ukraine
-      - 🇹🇷 Turkey
-      - 🇳🇴 Norway
-      - 🇨🇭 Switzerland
-      - 🇸🇪 Sweden
-      - 🇮🇪 Ireland
-      - 🇵🇭 Philippines
-      - 🇻🇳 Vietnam
-      - 🇹🇭 Thailand
-      - 🇲🇾 Malaysia
-      - Low Rate
-      - High Rate
-      - Residential
-      - Other
   - type: select
     name: TikTok
     proxies:
@@ -929,43 +888,6 @@ proxy-groups: #!replace
       - Residential
       - Other
       - Direct
-  - type: select
-    name: PikPak Bulk
-    proxies:
-      - Direct
-      - Proxy
-      - Manual
-      - Auto (ex CN,HK)
-      - 🇭🇰 Hong Kong
-      - 🇯🇵 Japan
-      - 🇺🇸 United States
-      - 🇸🇬 Singapore
-      - 🇹🇼 Taiwan
-      - 🇰🇷 South Korea
-      - 🇦🇺 Australia
-      - 🇮🇩 Indonesia
-      - 🇮🇳 India
-      - 🇨🇦 Canada
-      - 🇩🇪 Germany
-      - 🇬🇧 United Kingdom
-      - 🇫🇷 France
-      - 🇳🇱 Netherlands
-      - 🇪🇸 Spain
-      - 🇷🇺 Russia
-      - 🇺🇦 Ukraine
-      - 🇹🇷 Turkey
-      - 🇳🇴 Norway
-      - 🇨🇭 Switzerland
-      - 🇸🇪 Sweden
-      - 🇮🇪 Ireland
-      - 🇵🇭 Philippines
-      - 🇻🇳 Vietnam
-      - 🇹🇭 Thailand
-      - 🇲🇾 Malaysia
-      - Low Rate
-      - High Rate
-      - Residential
-      - Other
   - type: select
     name: BT/PT
     proxies:
@@ -1854,11 +1776,11 @@ rule-providers: #!replace
     format: mrs
     url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geosite/cn.mrs
     interval: 87000
-  microsoft_bulk_direct:
+  direct_bulk:
     type: http
     behavior: classical
     format: text
-    url: https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Rules/microsoft_bulk_direct.list
+    url: https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Rules/direct_bulk.list
     interval: 87060
   mcc_ip:
     type: http
@@ -1866,312 +1788,306 @@ rule-providers: #!replace
     format: text
     url: https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Rules/mcc_ip.list
     interval: 87120
-  overseas_games_bulk_direct:
+  proxy_bulk_cdn:
     type: http
     behavior: classical
     format: text
-    url: https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Rules/overseas_games_bulk_direct.list
+    url: https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Rules/proxy_bulk_cdn.list
     interval: 87180
-  pikpak_bulk_direct:
-    type: http
-    behavior: classical
-    format: text
-    url: https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Rules/pikpak_bulk_direct.list
-    interval: 87240
   googlefcm:
     type: http
     behavior: domain
     format: mrs
     url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geosite/googlefcm.mrs
-    interval: 87300
+    interval: 87240
   googlefcm_device:
     type: http
     behavior: classical
     format: text
     url: https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Rules/googlefcm_device.list
-    interval: 87360
+    interval: 87300
   youtube:
     type: http
     behavior: domain
     format: mrs
     url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geosite/youtube.mrs
-    interval: 87420
+    interval: 87360
   ai:
     type: http
     behavior: domain
     format: mrs
     url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geosite/category-ai-!cn.mrs
-    interval: 87480
+    interval: 87420
   ai_custom:
     type: http
     behavior: classical
     format: text
     url: https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Rules/ai_custom.list
-    interval: 87540
+    interval: 87480
   openai_ip:
     type: http
     behavior: ipcidr
     format: mrs
     url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geoip/openai.mrs
-    interval: 87660
+    interval: 87540
   google:
     type: http
     behavior: domain
     format: mrs
     url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geosite/google.mrs
-    interval: 87720
+    interval: 87660
   google_ip:
     type: http
     behavior: ipcidr
     format: mrs
     url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geoip/google.mrs
-    interval: 87780
+    interval: 87720
   github:
     type: http
     behavior: domain
     format: mrs
     url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geosite/github.mrs
-    interval: 87840
+    interval: 87780
   github_cdn_regex:
     type: http
     behavior: classical
     format: text
     url: https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Rules/github_cdn_regex.list
-    interval: 87900
+    interval: 87840
   microsoft:
     type: http
     behavior: domain
     format: mrs
     url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geosite/microsoft.mrs
-    interval: 87960
+    interval: 87900
   microsoft_365:
     type: http
     behavior: classical
     format: text
     url: https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Rules/microsoft_365.list
-    interval: 88020
+    interval: 87960
   microsoft_ip:
     type: http
     behavior: ipcidr
     format: mrs
     url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geoip/microsoft.mrs
-    interval: 88080
+    interval: 88020
   telegram:
     type: http
     behavior: domain
     format: mrs
     url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geosite/telegram.mrs
-    interval: 88140
+    interval: 88080
   telegram_cdn_regex:
     type: http
     behavior: classical
     format: text
     url: https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Rules/telegram_cdn_regex.list
-    interval: 88260
+    interval: 88140
   telegram_ip:
     type: http
     behavior: ipcidr
     format: mrs
     url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geoip/telegram.mrs
-    interval: 88320
+    interval: 88260
   overseas_games:
     type: http
     behavior: domain
     format: mrs
     url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geosite/category-games-!cn.mrs
-    interval: 88380
+    interval: 88320
   overseas_games_cdn_regex:
     type: http
     behavior: classical
     format: text
     url: https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Rules/overseas_games_cdn_regex.list
-    interval: 88440
+    interval: 88380
   tiktok:
     type: http
     behavior: domain
     format: mrs
     url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geosite/tiktok.mrs
-    interval: 88500
+    interval: 88440
   tiktok_custom:
     type: http
     behavior: classical
     format: text
     url: https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Rules/tiktok_custom.list
-    interval: 88560
+    interval: 88500
   tiktok_ip:
     type: http
     behavior: ipcidr
     format: mrs
     url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geoip/tiktok.mrs
-    interval: 88620
+    interval: 88560
   twitter:
     type: http
     behavior: domain
     format: mrs
     url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geosite/twitter.mrs
-    interval: 88680
+    interval: 88620
   twitter_cdn_regex:
     type: http
     behavior: classical
     format: text
     url: https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Rules/twitter_cdn_regex.list
-    interval: 88740
+    interval: 88680
   twitter_ip:
     type: http
     behavior: ipcidr
     format: mrs
     url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geoip/twitter.mrs
-    interval: 88860
+    interval: 88740
   meta:
     type: http
     behavior: domain
     format: mrs
     url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geosite/meta.mrs
-    interval: 88920
+    interval: 88860
   meta_cdn_regex:
     type: http
     behavior: classical
     format: text
     url: https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Rules/meta_cdn_regex.list
-    interval: 88980
+    interval: 88920
   facebook_ip:
     type: http
     behavior: ipcidr
     format: mrs
     url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geoip/facebook.mrs
-    interval: 89040
+    interval: 88980
   line:
     type: http
     behavior: domain
     format: mrs
     url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geosite/line.mrs
-    interval: 89100
+    interval: 89040
   line_cdn_regex:
     type: http
     behavior: classical
     format: text
     url: https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Rules/line_cdn_regex.list
-    interval: 89160
+    interval: 89100
   netflix:
     type: http
     behavior: domain
     format: mrs
     url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geosite/netflix.mrs
-    interval: 89220
+    interval: 89160
   netflix_cdn_regex:
     type: http
     behavior: classical
     format: text
     url: https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Rules/netflix_cdn_regex.list
-    interval: 89280
+    interval: 89220
   netflix_ip:
     type: http
     behavior: ipcidr
     format: mrs
     url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geoip/netflix.mrs
-    interval: 89340
+    interval: 89280
   emby:
     type: http
     behavior: domain
     format: mrs
     url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geosite/category-emby.mrs
-    interval: 89460
+    interval: 89340
   emby_custom:
     type: http
     behavior: classical
     format: text
     url: https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Rules/emby_custom.list
-    interval: 89520
+    interval: 89460
   pikpak:
     type: http
     behavior: domain
     format: mrs
     url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geosite/pikpak.mrs
-    interval: 89580
+    interval: 89520
   pikpak_cdn_regex:
     type: http
     behavior: classical
     format: text
     url: https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Rules/pikpak_cdn_regex.list
-    interval: 89640
+    interval: 89580
   tracker:
     type: http
     behavior: domain
     format: mrs
     url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geosite/tracker.mrs
-    interval: 89700
+    interval: 89640
   public_tracker:
     type: http
     behavior: domain
     format: mrs
     url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geosite/category-public-tracker.mrs
-    interval: 89760
+    interval: 89700
   spotify:
     type: http
     behavior: domain
     format: mrs
     url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geosite/spotify.mrs
-    interval: 89820
+    interval: 89760
   spotify_cdn_regex:
     type: http
     behavior: classical
     format: text
     url: https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Rules/spotify_cdn_regex.list
-    interval: 89880
+    interval: 89820
   spotify_ip:
     type: http
     behavior: ipcidr
     format: mrs
     url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geoip/spotify.mrs
-    interval: 89940
+    interval: 89880
   cryptocurrency:
     type: http
     behavior: domain
     format: mrs
     url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geosite/category-cryptocurrency.mrs
-    interval: 90060
+    interval: 89940
   crypto_custom:
     type: http
     behavior: classical
     format: text
     url: https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Rules/crypto_custom.list
-    interval: 90120
+    interval: 90060
   paypal:
     type: http
     behavior: domain
     format: mrs
     url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geosite/paypal.mrs
-    interval: 90180
+    interval: 90120
   paypal_cdn_regex:
     type: http
     behavior: classical
     format: text
     url: https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Rules/paypal_cdn_regex.list
-    interval: 90240
+    interval: 90180
   patreon:
     type: http
     behavior: domain
     format: mrs
     url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geosite/patreon.mrs
-    interval: 90300
+    interval: 90240
   patreon_cdn_regex:
     type: http
     behavior: classical
     format: text
     url: https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Rules/patreon_cdn_regex.list
-    interval: 90360
+    interval: 90300
   ehentai:
     type: http
     behavior: domain
     format: mrs
     url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geosite/ehentai.mrs
-    interval: 90420
+    interval: 90360
   ehentai_cdn_regex:
     type: http
     behavior: classical
     format: text
     url: https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Rules/ehentai_cdn_regex.list
-    interval: 90480
+    interval: 90420
   category-ads-all:
     type: http
     behavior: domain
@@ -2183,61 +2099,55 @@ rule-providers: #!replace
     behavior: domain
     format: mrs
     url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geosite/httpdns.mrs
-    interval: 90540
+    interval: 90480
   apple_proxy:
     type: http
     behavior: classical
     format: yaml
     url: https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Clash/AppleProxy/AppleProxy.yaml
-    interval: 90600
+    interval: 90540
   apple_ip:
     type: http
     behavior: ipcidr
     format: mrs
     url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geoip/apple.mrs
-    interval: 90660
+    interval: 90600
   category-cn-expat:
     type: http
     behavior: domain
     format: mrs
     url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geosite/category-cn-expat.mrs
-    interval: 90720
-  apple_bulk_direct:
-    type: http
-    behavior: classical
-    format: text
-    url: https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Rules/apple_bulk_direct.list
-    interval: 90780
+    interval: 90660
   apple_icloud_content:
     type: http
     behavior: classical
     format: text
     url: https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Rules/apple_icloud_content.list
-    interval: 90840
+    interval: 90720
   apple_siri_regex:
     type: http
     behavior: classical
     format: text
     url: https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Rules/apple_siri_regex.list
-    interval: 90900
+    interval: 90780
   apple_proxy_custom:
     type: http
     behavior: classical
     format: text
     url: https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Rules/apple_proxy_custom.list
-    interval: 90960
+    interval: 90840
   apple_tv:
     type: http
     behavior: domain
     format: mrs
     url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geosite/apple-tvplus.mrs
-    interval: 91020
+    interval: 90900
   apple_media_regex:
     type: http
     behavior: classical
     format: text
     url: https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Rules/apple_media_regex.list
-    interval: 91080
+    interval: 90960
   apple:
     type: http
     behavior: domain
@@ -2249,14 +2159,14 @@ rule-providers: #!replace
     behavior: classical
     format: text
     url: https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Rules/apple_cdn_regex.list
-    interval: 91140
+    interval: 91020
   dns_domestic_cdn:
     type: http
     behavior: classical
     format: text
     url: https://ruleset.skk.moe/Clash/non_ip/domestic_cdn.txt
-    interval: 91200
-  apple_bulk_direct_dns:
+    interval: 91080
+  direct_bulk_dns:
     type: inline
     behavior: domain
     payload:
@@ -2304,6 +2214,99 @@ rule-providers: #!replace
       - '+.blobstore.apple.com'
       - cvws.icloud-content.com
       - cvws.apple-dns.net
+      - '+.download.windowsupdate.com'
+      - '+.ctldl.windowsupdate.com'
+      - '+.dl.delivery.mp.microsoft.com'
+      - download.microsoft.com
+      - msdl.microsoft.com
+      - '+.storeedge.microsoft.com'
+      - storeedgefd.dsx.mp.microsoft.com
+      - '+.sdx.microsoft.com'
+      - '+.download.prss.microsoft.com'
+      - '+.downloads.prss.microsoft.com'
+      - '+.download.visualstudio.microsoft.com'
+      - '+.officecdn.microsoft.com'
+      - officecdn-microsoft-com.akamaized.net
+      - '+.b.c2r.ts.cdn.office.net'
+      - '+.f.c2r.ts.cdn.office.net'
+      - res.cdn.office.net
+      - res-1.cdn.office.net
+      - res-2.cdn.office.net
+      - res-h3.public.cdn.office.net
+      - shell.cdn.office.net
+      - statics.teams.cdn.office.net
+      - '+.steamcontent.com'
+      - '+.content.steamchina.com'
+      - dl.steam.clngaa.com
+      - st.dl.bscstorage.net
+      - st.dl.eccdnx.com
+      - st.dl.pinyuncloud.com
+      - lv.queniujq.cn
+      - st-bak.viv.wanwang.space
+      - trts.baishancdnx.cn
+      - xz.pphimalayanrt.com
+      - steam.apac.qtlglb.com
+      - steam.naeu.qtlglb.com
+      - steam.eca.qtlglb.com
+      - steam.ru.qtlglb.com
+      - steampipe.akamaized.net
+      - steampipe-kr.akamaized.net
+      - steampipe-partner.akamaized.net
+      - assets1.xboxlive.cn
+      - assets2.xboxlive.cn
+      - assets1.xboxlive.com
+      - assets2.xboxlive.com
+      - xvcf1.xboxlive.com
+      - xvcf2.xboxlive.com
+      - dlassets.xboxlive.com
+      - dlassets2.xboxlive.com
+      - d1.xboxlive.com
+      - d2.xboxlive.com
+      - packagespc.xboxlive.com
+      - epicgames-download1-1251447533.file.myqcloud.com
+      - download.epicgames.com
+      - download2.epicgames.com
+      - download3.epicgames.com
+      - download4.epicgames.com
+      - fastly-download.epicgames.com
+      - cloudflare.epicgamescdn.com
+      - egdownload.fastly-edge.com
+      - '+.dl.playstation.net'
+      - blzdist-d3.necdn.leihuo.netease.com
+      - blzdist-di.necdn.leihuo.netease.com
+      - blzdist-hs.necdn.leihuo.netease.com
+      - blzdist-ow.necdn.leihuo.netease.com
+      - blzdist-phx.necdn.leihuo.netease.com
+      - blzdist-wow.necdn.leihuo.netease.com
+      - blzddist1-a.akamaihd.net
+      - blzddistkr1-a.akamaihd.net
+      - us.cdn.blizzard.com
+      - eu.cdn.blizzard.com
+      - kr.cdn.blizzard.com
+      - level3.blizzard.com
+      - level3.ssl.blizzard.com
+      - origin-a.akamaihd.net
+      - ssl-lvlt.cdn.ea.com
+      - akamai.cdn.ea.com
+      - eaassets-a.akamaihd.net
+      - uplaypc-s-ubisoft.cdn.ubionline.com.cn
+      - ubisoftconnect.eo-edgefunctions7.com
+      - cdn.ubi.com
+      - uplaypc-s-ubisoft.cdn.ubi.com
+      - uplaypc-s-ubisoft-ww.cdn.ubi.com
+      - ubisoftconnect.cdn.ubi.com
+      - gamedownloads-rockstargames-com.akamaized.net
+      - patches.rockstargames.com
+      - gog-cdn.akamaized.net
+      - gog-cdn-fastly.gog.com
+      - gog-cdn-fastly-cp77.gog.com
+      - gog-cdn-lumen.secure2.footprint.net
+      - gog.qtlglb.com
+      - riotgamespatcher-a.akamaihd.net
+      - l3cdn.riotgames.com
+      - '+.dyn.riotcdn.net'
+      - download.cdp.bethesda.net
+      - content.cdp.bethesda.net
   apple_siri_domains_dns:
     type: inline
     behavior: domain
@@ -2381,107 +2384,24 @@ rule-providers: #!replace
       - amp-api.music.apple.com
       - amp-api-edge.music.apple.com
       - amp-api.podcasts.apple.com
-  microsoft_bulk_direct_dns:
+  proxy_bulk_cdn_dns:
     type: inline
     behavior: domain
     payload:
-      - '+.download.windowsupdate.com'
-      - '+.ctldl.windowsupdate.com'
-      - '+.dl.delivery.mp.microsoft.com'
-      - download.microsoft.com
-      - msdl.microsoft.com
-      - '+.storeedge.microsoft.com'
-      - storeedgefd.dsx.mp.microsoft.com
-      - '+.sdx.microsoft.com'
-      - '+.download.prss.microsoft.com'
-      - '+.downloads.prss.microsoft.com'
-      - '+.download.visualstudio.microsoft.com'
-      - '+.officecdn.microsoft.com'
-      - officecdn-microsoft-com.akamaized.net
-      - '+.b.c2r.ts.cdn.office.net'
-      - '+.f.c2r.ts.cdn.office.net'
-      - res.cdn.office.net
-      - res-1.cdn.office.net
-      - res-2.cdn.office.net
-      - res-h3.public.cdn.office.net
-      - shell.cdn.office.net
-      - statics.teams.cdn.office.net
-  overseas_games_bulk_direct_dns:
-    type: inline
-    behavior: domain
-    payload:
-      - '+.steamcontent.com'
-      - '+.content.steamchina.com'
-      - dl.steam.clngaa.com
-      - st.dl.bscstorage.net
-      - st.dl.eccdnx.com
-      - st.dl.pinyuncloud.com
-      - lv.queniujq.cn
-      - st-bak.viv.wanwang.space
-      - trts.baishancdnx.cn
-      - xz.pphimalayanrt.com
-      - steam.apac.qtlglb.com
-      - steam.naeu.qtlglb.com
-      - steam.eca.qtlglb.com
-      - steam.ru.qtlglb.com
-      - steampipe.akamaized.net
-      - steampipe-kr.akamaized.net
-      - steampipe-partner.akamaized.net
-      - assets1.xboxlive.cn
-      - assets2.xboxlive.cn
-      - assets1.xboxlive.com
-      - assets2.xboxlive.com
-      - xvcf1.xboxlive.com
-      - xvcf2.xboxlive.com
-      - dlassets.xboxlive.com
-      - dlassets2.xboxlive.com
-      - d1.xboxlive.com
-      - d2.xboxlive.com
-      - packagespc.xboxlive.com
-      - epicgames-download1-1251447533.file.myqcloud.com
-      - download.epicgames.com
-      - download2.epicgames.com
-      - download3.epicgames.com
-      - download4.epicgames.com
-      - fastly-download.epicgames.com
-      - cloudflare.epicgamescdn.com
-      - egdownload.fastly-edge.com
-      - '+.dl.playstation.net'
-      - blzdist-d3.necdn.leihuo.netease.com
-      - blzdist-di.necdn.leihuo.netease.com
-      - blzdist-hs.necdn.leihuo.netease.com
-      - blzdist-ow.necdn.leihuo.netease.com
-      - blzdist-phx.necdn.leihuo.netease.com
-      - blzdist-wow.necdn.leihuo.netease.com
-      - blzddist1-a.akamaihd.net
-      - blzddistkr1-a.akamaihd.net
-      - us.cdn.blizzard.com
-      - eu.cdn.blizzard.com
-      - kr.cdn.blizzard.com
-      - level3.blizzard.com
-      - level3.ssl.blizzard.com
-      - origin-a.akamaihd.net
-      - ssl-lvlt.cdn.ea.com
-      - akamai.cdn.ea.com
-      - eaassets-a.akamaihd.net
-      - uplaypc-s-ubisoft.cdn.ubionline.com.cn
-      - ubisoftconnect.eo-edgefunctions7.com
-      - cdn.ubi.com
-      - uplaypc-s-ubisoft.cdn.ubi.com
-      - uplaypc-s-ubisoft-ww.cdn.ubi.com
-      - ubisoftconnect.cdn.ubi.com
-      - gamedownloads-rockstargames-com.akamaized.net
-      - patches.rockstargames.com
-      - gog-cdn.akamaized.net
-      - gog-cdn-fastly.gog.com
-      - gog-cdn-fastly-cp77.gog.com
-      - gog-cdn-lumen.secure2.footprint.net
-      - gog.qtlglb.com
-      - riotgamespatcher-a.akamaihd.net
-      - l3cdn.riotgames.com
-      - '+.dyn.riotcdn.net'
-      - download.cdp.bethesda.net
-      - content.cdp.bethesda.net
+      - video.twimg.com
+      - pbs.twimg.com
+      - '+.cdninstagram.com'
+      - '+.tiktokcdn.com'
+      - '+.tiktokcdn-us.com'
+      - '+.tiktokcdn-eu.com'
+      - '+.ttlivecdn.com'
+      - objects.githubusercontent.com
+      - release-assets.githubusercontent.com
+      - codeload.github.com
+      - ghcr.io
+      - pkg-containers.githubusercontent.com
+      - '+.gvt1.com'
+      - '+.gvt2.com'
   domestic_custom_domains_dns:
     type: inline
     behavior: domain
@@ -2591,7 +2511,7 @@ rules: #!replace
   - IP-CIDR,1.0.0.1/32,Auto (ex CN,HK),no-resolve
   - IP-CIDR,8.8.8.8/32,Auto (ex CN,HK),no-resolve
   - IP-CIDR,8.8.4.4/32,Auto (ex CN,HK),no-resolve
-  - RULE-SET,apple_bulk_direct,Apple Bulk
+  - RULE-SET,direct_bulk,Direct Bulk
   - RULE-SET,apple_siri_domains,Siri AI
   - RULE-SET,apple_icloud_content,Siri AI
   - RULE-SET,apple_siri_regex,Siri AI
@@ -2602,9 +2522,7 @@ rules: #!replace
   - RULE-SET,category-ads-all,AdBlock
   - RULE-SET,httpdns,AdBlock
   - RULE-SET,private,Direct
-  - RULE-SET,microsoft_bulk_direct,Microsoft Bulk
-  - RULE-SET,overseas_games_bulk_direct,Games Bulk
-  - RULE-SET,pikpak_bulk_direct,PikPak Bulk
+  - RULE-SET,proxy_bulk_cdn,Proxy Bulk
   - RULE-SET,synology,Direct
   - RULE-SET,nvidia_cn,Direct
   - RULE-SET,microsoft_cn,Direct
@@ -2659,7 +2577,7 @@ rules: #!replace
   - RULE-SET,geolocation-!cn,Proxy
   - RULE-SET,apple_ip,Apple Services,no-resolve
   - RULE-SET,private_ip,Direct,no-resolve
-  - AND,((NETWORK,TCP),(DST-PORT,80),(RULE-SET,mcc_ip,no-resolve),(NOT,((DOMAIN-REGEX,.+)))),Microsoft Bulk
+  - AND,((NETWORK,TCP),(DST-PORT,80),(RULE-SET,mcc_ip,no-resolve),(NOT,((DOMAIN-REGEX,.+)))),Direct Bulk
   - RULE-SET,openai_ip,AI,no-resolve
   - RULE-SET,google_ip,Google,no-resolve
   - RULE-SET,microsoft_ip,Microsoft,no-resolve

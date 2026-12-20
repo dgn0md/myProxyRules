@@ -18,7 +18,7 @@
 | --- | --- |
 | **动态集合优先** | 优先核查并复用 Bett Rules / Sukka / Blackmatrix7 等现有上游；不为漏匹配业务域名或测试页逐个打补丁。所有仓库独立维护的自定义域名、关键字与 CDN/CNAME 正则均模块化存放在 `Rules/*.list` 并通过 `rule-providers` 引用（不再引用第三方 `apple_cn`），sing-box 版统一由 `Rules/*.list` 自动编译为 `Rules/sing-box/*.srs`；仅运行时动态聚合规则（`domestic_cn`、`block_foreign_quic`）保留内联（sing-box 版用原生 `logical` 规则表达）。 |
 | **完善现有规则** | 根据实测域名调整分流时，优先完善现有分流脚本、规则集或正则，在明确且安全的边界内覆盖相关域名；除非确有必要，不为单个域名单独新增脚本或正则。新增或扩大例外仍须满足范围、优先级和回归要求。 |
-| **统一开关** | `geolocation-cn` 与 `domestic_cn`（`cn AND NOT category-cn-expat AND NOT geolocation-!cn`，已含 `+.cn`）统一受 `Direct Domestic Services` 控制（与 Apple 分流完全解绑），不增加单厂商开关；`dns_domestic_cdn` 默认启用并保持自身边界；`Apple Bulk`、`Microsoft Bulk`、`Games Bulk`、`PikPak Bulk` 四组纯数据面大流量直连组各自受同名独立开关控制，默认启用且首项为 `Direct`。 |
+| **统一开关** | `geolocation-cn` 与 `domestic_cn`（`cn AND NOT category-cn-expat AND NOT geolocation-!cn`，已含 `+.cn`）统一受 `Direct Domestic Services` 控制（与 Apple 分流完全解绑），不增加单厂商开关；`dns_domestic_cdn` 默认启用并保持自身边界；`Direct Bulk` 为统一的纯数据面大流量直连组（`Rules/direct_bulk.list`，合并原 Apple/Microsoft/Games/PikPak 四组及 `mcc_ip`），默认启用且首项为 `Direct`；`Proxy Bulk` 为统一的海外非控制面大流量媒体/下载 CDN 代理组（`Rules/proxy_bulk_cdn.list`），默认启用、不含 `Direct`、优先 `Proxy-Auto`/`Proxy` 并走海外 DoH（不豁免 `Block Proxy QUIC`）。 |
 | **客户端直连更新** | 客户端通过 HTTP provider 每 `86400s` 直接更新上游；仓库不筛选、合并或重发布上游成员清单。`mcc_ip` 是经用户逐批确认的自维护公网 IPv4 例外；原生校验快照仅留在忽略目录，不进入发布产物。 |
 | **精简无用接口** | 移除无用的专用接口、导出、占位包装和引用；严禁为旧内核回退、已下线功能、历史项目或假设的未来需求保留兼容别名、迁移垫片或冗余包装。跨目标共用逻辑应抽取为清晰注释的共享模块。 |
 | **精确例外门槛** | 保留有明确功能依据的 Apple/协议精确例外；新增例外须说明集合无法表达的原因、范围、优先级与回归依据。 |
@@ -45,7 +45,7 @@
 
 ### DNS 解析分工
 
-① 显式直连域名/后缀、各大流量直连组（`Apple Bulk`、`Microsoft Bulk`、`Games Bulk`、`PikPak Bulk`，当各自首项为 `Direct` 时）、`dns_domestic_cdn`、`geolocation-cn`、`domestic_cn`（`cn AND NOT category-cn-expat AND NOT geolocation-!cn`）、`Microsoft`/`Google FCM` 本地解析 → **阿里/腾讯 DoH**；② 代理服务组目标（含非下载/上传传输类 Apple 域名集）→ **跟随对应服务组出口**；③ 普通默认查询 → **Cloudflare DoH + Google DoH（HTTPS/TCP）**，经 `#Auto (ex CN,HK)`（关闭该组时 `#Proxy`）；④ 节点域名引导 → **阿里/腾讯 DoH `#DIRECT`**；⑤ `default-nameserver` → **阿里/腾讯 IP DoH**（仅用于启动解析加密 DNS 端点）；⑥ 仅因 IP 兜底直连的查询不切换国内 DNS，不配置 `direct-nameserver`。
+① 显式直连域名/后缀、`Direct Bulk`（当首项为 `Direct` 时）、`dns_domestic_cdn`、`geolocation-cn`、`domestic_cn`（`cn AND NOT category-cn-expat AND NOT geolocation-!cn`）、`Microsoft`/`Google FCM` 本地解析 → **阿里/腾讯 DoH**；② 代理服务组目标（含 `Proxy Bulk` 与非下载/上传传输类 Apple 域名集）→ **跟随对应服务组出口**；③ 普通默认查询 → **Cloudflare DoH + Google DoH（HTTPS/TCP）**，经 `#Auto (ex CN,HK)`（关闭该组时 `#Proxy`）；④ 节点域名引导 → **阿里/腾讯 DoH `#DIRECT`**；⑤ `default-nameserver` → **阿里/腾讯 IP DoH**（仅用于启动解析加密 DNS 端点）；⑥ 仅因 IP 兜底直连的查询不切换国内 DNS，不配置 `direct-nameserver`。
 
 ### 防泄漏与内核栈
 
@@ -53,7 +53,7 @@
 
 ### Apple 分流边界
 
-保留组名：`Apple Bulk`（默认 `Direct`，可选 `Proxy` 与可用地区）、`Siri AI`（开关 `Apple Intelligence`，默认 `🇺🇸 United States`，无合格候选时 `REJECT`）、`Apple Services`（默认 `🇺🇸 United States`，可选 `Direct`）。取消 `Other Apple Service`、第三方 `apple_cn` 与内联 `apple_cn_regex`，不再维持规则级国区 Apple 业务直连（切换国区 Apple ID 或云上贵州时请直接将客户端切换为直连模式）。`Rules/apple_bulk_direct.list`（`apple_bulk_direct`）仅覆盖 OS/资源更新、App Store 安装包、Apple TV/iTunes/Apple Music 音视频分发、`is[0-9]*(-ssl)?.mzstatic.com`/`a[0-9]+`/`s[0-9]*` 静态资产、保守范围 iCloud 照片/Drive/备份纯数据面（`blobstore.apple.com`、`p*-content`、`p*-uploadphotosws`、`p*-backupws`、`icloud-content.com` 区域分片存储机房节点 `<cc><city><num>`/`edge-*` 及 `cvws.icloud-content.com`/`cvws.apple-dns.net`）及全球与中国大陆（Akamai/`aaplimg.com`/`akadns.net`/`fe*.apple-dns.net`/昆仑/网宿/蓝汛/腾讯 CDN/金山云及 `-cn`/`-china` 下载节点）CDN CNAME，严格剔除其余 `icloud-content.com` 子域（保留在 Siri 组）、`gcs-*.content-storage-*.googleapis.com`（保留在 `Google` 组）、`sharedstreams`、控制面元数据（`gateway`/`setup`/`ckdatabasews`/`drivews`/`docws`/`btserver`/`acsegateway`）、定位（`ls`/`gs-loc`/`cl*`）、搜索（`smoot`）、认证（`gsa`/`gsas`）、校验（`ocsp2`）、遥测（`cstat`）及非传输 `.cn` 域，并置于 Siri/Apple Services 规则之前；默认首项为 `Direct` 时走国内 DoH。`gateway.icloud.com`、`setup.icloud.com`、`gateway.fe.apple-dns.net`、`gateway.fe2.apple-dns.net`、`api-siri-prod.apple.com`、`tis.gateway.icloud.com`、`configuration.ls.apple.com`、`configuration.apple.com`、`gs-loc.apple.com` 与 `mask*.apple-dns.net` / `apple-relay*.apple-dns.net` 归入 Siri 组；`rule-set:apple` 与 `apple_cdn_regex` 并入 `Apple Services`（置于 `AdBlock` 之后、`dns_domestic_cdn`/`geolocation-cn`/`domestic_cn` 之前，关闭 `Apple Services` 时回退 `Proxy`）。所有非下载/上传传输类 Apple 域名规则集统一使用 Siri 组的 DoH 出口，无合格 Siri 候选时全部返回 `rcode://name_error`。`Block Proxy QUIC` 默认关闭（放行代理 UDP/443；开启时拒绝代理目标的 UDP/443，含 Siri，并豁免国内集合、显式直连规则及默认首项为 `Direct` 的 `Apple Bulk`）；不以整个 Apple/Cloudflare/`17/8` 代替精细分流。
+保留组名：`Direct Bulk`（默认 `Direct`，可选 `Proxy` 与可用地区）、`Siri AI`（开关 `Apple Intelligence`，默认 `🇺🇸 United States`，无合格候选时 `REJECT`）、`Apple Services`（默认 `🇺🇸 United States`，可选 `Direct`）。取消 `Other Apple Service`、第三方 `apple_cn` 与内联 `apple_cn_regex`，不再维持规则级国区 Apple 业务直连（切换国区 Apple ID 或云上贵州时请直接将客户端切换为直连模式）。`Rules/direct_bulk.list`（`direct_bulk`）的 Apple 分段仅覆盖 OS/资源更新、App Store 安装包、Apple TV/iTunes/Apple Music 音视频分发、`is[0-9]*(-ssl)?.mzstatic.com`/`a[0-9]+`/`s[0-9]*` 静态资产、保守范围 iCloud 照片/Drive/备份纯数据面（`blobstore.apple.com`、`p*-content`、`p*-uploadphotosws`、`p*-backupws`、`icloud-content.com` 区域分片存储机房节点 `<cc><city><num>`/`edge-*` 及 `cvws.icloud-content.com`/`cvws.apple-dns.net`）及全球与中国大陆（Akamai/`aaplimg.com`/`akadns.net`/`fe*.apple-dns.net`/昆仑/网宿/蓝汛/腾讯 CDN/金山云及 `-cn`/`-china` 下载节点）CDN CNAME，严格剔除其余 `icloud-content.com` 子域（保留在 Siri 组）、`gcs-*.content-storage-*.googleapis.com`（归入 `Proxy Bulk`）、`sharedstreams`、控制面元数据（`gateway`/`setup`/`ckdatabasews`/`drivews`/`docws`/`btserver`/`acsegateway`）、定位（`ls`/`gs-loc`/`cl*`）、搜索（`smoot`）、认证（`gsa`/`gsas`）、校验（`ocsp2`）、遥测（`cstat`）及非传输 `.cn` 域，并置于 Siri/Apple Services 规则之前；默认首项为 `Direct` 时走国内 DoH。`gateway.icloud.com`、`setup.icloud.com`、`gateway.fe.apple-dns.net`、`gateway.fe2.apple-dns.net`、`api-siri-prod.apple.com`、`tis.gateway.icloud.com`、`configuration.ls.apple.com`、`configuration.apple.com`、`gs-loc.apple.com` 与 `mask*.apple-dns.net` / `apple-relay*.apple-dns.net` 归入 Siri 组；`rule-set:apple` 与 `apple_cdn_regex` 并入 `Apple Services`（置于 `AdBlock` 之后、`dns_domestic_cdn`/`geolocation-cn`/`domestic_cn` 之前，关闭 `Apple Services` 时回退 `Proxy`）。所有非下载/上传传输类 Apple 域名规则集统一使用 Siri 组的 DoH 出口，无合格 Siri 候选时全部返回 `rcode://name_error`。`Block Proxy QUIC` 默认关闭（放行代理 UDP/443；开启时拒绝代理目标的 UDP/443，含 Siri，并豁免国内集合、显式直连规则及默认首项为 `Direct` 的 `Direct Bulk`）；不以整个 Apple/Cloudflare/`17/8` 代替精细分流。
 
 ### 国内集合与 STUN
 
@@ -61,7 +61,7 @@
 
 ### 策略组与 IP 顺序
 
-取消 `负载均衡` 与 `微软默认直连`；`Microsoft`/`Google FCM` 首项为 `Proxy`（`microsoft_cn` 直连默认开启）；`Google`/`AI`/`TikTok`/`Meta`/Siri 组首项为 `🇺🇸 United States`。IP 顺序固定：`apple_ip` → `private_ip` → `mcc_ip`（仅无域名 TCP/80，进入 `Microsoft Bulk`）→ 服务 IP → `cn_ip`（均带 `no-resolve`）。
+取消 `负载均衡` 与 `微软默认直连`；`Microsoft`/`Google FCM` 首项为 `Proxy`（`microsoft_cn` 直连默认开启）；`Google`/`AI`/`TikTok`/`Meta`/Siri 组首项为 `🇺🇸 United States`。IP 顺序固定：`apple_ip` → `private_ip` → `mcc_ip`（仅无域名 TCP/80，进入 `Direct Bulk`）→ 服务 IP → `cn_ip`（均带 `no-resolve`）。
 
 ## 4. MCC 地址维护
 

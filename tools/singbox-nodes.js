@@ -19,8 +19,6 @@ const AUTO_GROUP = sourceApi.autoGroup;
 const SIRI_GROUP = sourceApi.siriGroup;
 const US_GROUP = sourceApi.usGroup;
 const WARP_GROUP = sourceApi.warpGroup;
-const AUTOMATION_GROUP = sourceApi.automationGroup;
-const AUTOMATION_INBOUND = sourceApi.automationInboundName;
 const WARP_STRICT_GROUPS = sourceApi.warpStrictGroups;
 const RESTRICTED_SERVICE_GROUPS = new Set(
   sourceApi.displayOrder.filter((spec) => spec.members === 'regions').map((spec) => spec.name),
@@ -393,10 +391,7 @@ function applyOverrides(config, opts) {
 
 function buildProxyQuicBlockRule(config) {
   const bulkMap = {
-    'Apple Bulk': 'apple_bulk_direct',
-    'Microsoft Bulk': 'microsoft_bulk_direct',
-    'Games Bulk': 'overseas_games_bulk_direct',
-    'PikPak Bulk': 'pikpak_bulk_direct',
+    'Direct Bulk': 'direct_bulk',
   };
   const directRuleSets = new Set(['cn']);
   for (const ob of config.outbounds) {
@@ -504,19 +499,6 @@ function applyNoUdpQuicFallback(config) {
           action: 'reject',
         });
       }
-    } else if (
-      rule.outbound === AUTOMATION_GROUP &&
-      rule.type === 'logical' &&
-      rule.mode === 'or' &&
-      Array.isArray(rule.rules) &&
-      !outboundSupportsNonDirectUdp(rule.outbound)
-    ) {
-      nextRules.push({
-        type: 'logical',
-        mode: 'and',
-        rules: [{ network: 'udp' }, { port: 443 }, { type: 'logical', mode: 'or', rules: rule.rules }],
-        action: 'reject',
-      });
     } else if (
       rule.outbound &&
       !isDirectTarget(rule.outbound) &&
@@ -659,7 +641,6 @@ function injectSingboxNodes(template, rawOutbounds, rawArgs = {}) {
     'Chain Exit',
     'Chain Relay',
     'Proxy-Auto',
-    AUTOMATION_GROUP,
     WARP_GROUP,
     TEMPLATE_PLACEHOLDER,
   ]);
@@ -862,17 +843,6 @@ function injectSingboxNodes(template, rawOutbounds, rawArgs = {}) {
     }
     if (ob.tag === 'Final') {
       const members = ['Proxy', 'Direct', ...selectRegionNames, ...activeWarpGroupTags, ...chainOptionNames];
-      preservedOutbounds.push({ ...ob, outbounds: members, default: members[0] });
-      continue;
-    }
-    if (ob.tag === AUTOMATION_GROUP) {
-      const combined = [
-        ...eligibleServiceRegions,
-        ...(chainOptionNames.length ? ['Proxy-Auto'] : []),
-        ...activeStrictWarpTags,
-        'Proxy',
-      ];
-      const members = preferFirst(combined, opts.defaultOutbounds[ob.tag] ?? DEFAULT_PREFERENCES[ob.tag]);
       preservedOutbounds.push({ ...ob, outbounds: members, default: members[0] });
       continue;
     }

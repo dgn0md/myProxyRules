@@ -28,9 +28,9 @@ function findRouteRuleIndex(rules, predicate) {
   return rules.findIndex(predicate);
 }
 
-test('listToRuleSetJson converts all 32 Rules/*.list files including AND/NOT logical regexes and mcc_ip', () => {
+test('listToRuleSetJson converts all 29 Rules/*.list files including AND/NOT logical regexes and mcc_ip', () => {
   const entries = listRuleFiles();
-  assert.equal(entries.length, 32);
+  assert.equal(entries.length, 29);
 
   for (const entry of entries) {
     const content = fs.readFileSync(entry.srcPath, 'utf8');
@@ -205,7 +205,7 @@ test('buildSingboxTemplate enforces strict encrypted DNS, isomorphic hybrid orde
       (r) =>
         r.type === 'logical' &&
         r.server === 'dns_fakeip' &&
-        r.rules.some((sub) => sub.rule_set?.includes('apple_bulk_direct') && !sub.invert) &&
+        r.rules.some((sub) => sub.rule_set?.includes('direct_bulk') && !sub.invert) &&
         r.rules.some(
           (sub) =>
             sub.invert &&
@@ -221,7 +221,7 @@ test('buildSingboxTemplate enforces strict encrypted DNS, isomorphic hybrid orde
         r.action === 'predefined' &&
         r.rcode === 'NOERROR' &&
         r.rules.some((sub) => sub.query_type?.includes('HTTPS') && sub.query_type?.includes('SVCB')) &&
-        r.rules.some((sub) => sub.rule_set?.includes('apple_bulk_direct') && !sub.invert) &&
+        r.rules.some((sub) => sub.rule_set?.includes('direct_bulk') && !sub.invert) &&
         r.rules.some(
           (sub) =>
             sub.invert &&
@@ -232,7 +232,7 @@ test('buildSingboxTemplate enforces strict encrypted DNS, isomorphic hybrid orde
     );
     const idxAppleBulkDoH = findDnsRuleIndex(
       dnsRules,
-      (r) => r.rule_set?.includes('apple_bulk_direct') && r.server === 'dns_cn',
+      (r) => r.rule_set?.includes('direct_bulk') && r.server === 'dns_cn',
     );
     const idxSiri = findDnsRuleIndex(dnsRules, (r) => r.rule_set?.includes('apple_siri_domains'));
     const idxAds = findDnsRuleIndex(dnsRules, (r) => r.rule_set?.includes('category-ads-all'));
@@ -270,7 +270,7 @@ test('buildSingboxTemplate enforces strict encrypted DNS, isomorphic hybrid orde
             !sub.rule_set.includes('apple_siri_regex'),
         ),
     );
-    for (const bulkSet of ['microsoft_bulk_direct', 'overseas_games_bulk_direct', 'pikpak_bulk_direct']) {
+    for (const bulkSet of ['direct_bulk']) {
       const bulkFakeip = findDnsRuleIndex(
         dnsRules,
         (r) =>
@@ -288,9 +288,7 @@ test('buildSingboxTemplate enforces strict encrypted DNS, isomorphic hybrid orde
           r.rules.some((sub) => sub.rule_set?.includes(bulkSet) && !sub.invert),
       );
       const bulkDoH = findDnsRuleIndex(dnsRules, (r) => r.rule_set?.includes(bulkSet) && r.server === 'dns_cn');
-      assert.ok(
-        bulkFakeip > idxAds && bulkFakeip < bulkHttps && bulkHttps < bulkDoH && bulkDoH < idxDomesticPrefixFakeip,
-      );
+      assert.ok(bulkFakeip < bulkHttps && bulkHttps < bulkDoH && bulkDoH < idxAds && bulkDoH < idxDomesticPrefixFakeip);
     }
     assert.ok(
       dnsRules.some(
@@ -371,7 +369,7 @@ test('buildSingboxTemplate enforces strict encrypted DNS, isomorphic hybrid orde
     const rReject853 = findRouteRuleIndex(routeRules, (r) => r.port === 853 && r.action === 'reject');
     const rSniff = findRouteRuleIndex(routeRules, (r) => r.action === 'sniff');
     const rHijackProtoDns = findRouteRuleIndex(routeRules, (r) => r.protocol === 'dns' && r.action === 'hijack-dns');
-    const rAppleBulk = findRouteRuleIndex(routeRules, (r) => r.rule_set?.includes('apple_bulk_direct'));
+    const rAppleBulk = findRouteRuleIndex(routeRules, (r) => r.rule_set?.includes('direct_bulk'));
     const rAdBlock = findRouteRuleIndex(routeRules, (r) => r.rule_set?.includes('category-ads-all'));
     const rAi = findRouteRuleIndex(routeRules, (r) => r.rule_set?.includes('ai'));
     const rAppleGen = findRouteRuleIndex(routeRules, (r) => r.rule_set?.includes('apple'));
@@ -1154,7 +1152,7 @@ test('injectSingboxNodes auto-rejects proxy UDP/443 when outbounds lack UDP supp
   const protoDnsIdx = allTcp.route.rules.findIndex((r) => r.protocol === 'dns' && r.action === 'hijack-dns');
   assert.ok(protoDnsIdx >= 0 && globalRejectIdx === protoDnsIdx + 1);
   const exemptSets = new Set(allTcp.route.rules[globalRejectIdx].rules.find((sub) => sub.invert).rule_set);
-  assert.ok(exemptSets.has('cn') && exemptSets.has('apple_bulk_direct') && exemptSets.has('geolocation-cn'));
+  assert.ok(exemptSets.has('cn') && exemptSets.has('direct_bulk') && exemptSets.has('geolocation-cn'));
 
   // 3. Mixed subscription (HK UDP, US TCP-only): no global reject; targeted reject before restricted US-only groups.
   const mixedUdp = buildSingbox({
@@ -1301,8 +1299,7 @@ test('sing-box multi-region WARP endpoints enforce strict anti-misalignment, enc
     TikTok: 'Proxy-Auto',
     YouTube: 'Chain Exit',
     'Apple Services': 'Proxy-Auto',
-    'Apple Bulk': 'Chain Exit',
-    'Microsoft Bulk': 'Proxy-Auto',
+    'Direct Bulk': 'Chain Exit',
   };
   const chainConfig = singboxNodes.injectSingboxNodes(
     chainTemplate,
@@ -1323,7 +1320,7 @@ test('sing-box multi-region WARP endpoints enforce strict anti-misalignment, enc
   );
   const chainApi = loadMihomoApi();
   const chainServiceTags = chainApi.displayOrder
-    .filter((spec) => spec.members !== 'nodes' && spec.members !== 'block' && spec.members !== 'automation')
+    .filter((spec) => spec.members !== 'nodes' && spec.members !== 'block')
     .map((spec) => spec.name);
   for (const tag of [...chainServiceTags, 'Proxy', 'Final']) {
     const group = chainConfig.outbounds.find((o) => o.tag === tag);
@@ -1345,7 +1342,7 @@ test('sing-box multi-region WARP endpoints enforce strict anti-misalignment, enc
         'Siri AI': 'Chain Exit',
         AI: 'Proxy-Auto',
         YouTube: 'Proxy-Auto',
-        'Apple Bulk': 'Proxy-Auto',
+        'Direct Bulk': 'Proxy-Auto',
       },
     },
     subscription: [
@@ -1363,7 +1360,7 @@ test('sing-box multi-region WARP endpoints enforce strict anti-misalignment, enc
     'Siri AI': 'Chain Exit',
     AI: 'Proxy-Auto',
     YouTube: 'Proxy-Auto',
-    'Apple Bulk': 'Proxy-Auto',
+    'Direct Bulk': 'Proxy-Auto',
   })) {
     const group = chainedDefaults.outbounds.find((o) => o.tag === tag);
     assert.equal(group.default, target, `${tag} 默认出口应为 ${target}`);
@@ -1519,108 +1516,43 @@ test('buildSingboxTemplate and injectSingboxNodes handle Chain Relay regions, cu
   );
 });
 
-test('sing-box Automation Isolation emits 127.0.0.1 mixed inbound, isolates Automation selector from Chain Exit / Custom Nodes, and enforces port validation', () => {
-  const customProxies = [
-    {
-      name: '🇺🇸 ISP Landing',
-      type: 'socks5',
-      server: '192.0.2.80',
-      port: 1080,
-      username: 'u',
-      password: 'p',
-      udp: true,
-    },
-  ];
-  const tpl = buildSingboxTemplate({
-    mixedPort: 7890,
-    automationPort: 17891,
-    settings: {
-      options: { 'Automation Isolation': true, 'Chain Proxy': true, 'Allow LAN': true },
-      customProxies,
-      groupDefaults: { AI: 'Chain Exit', Automation: 'Proxy-Auto' },
-    },
-  });
-  validateSingboxConfig(tpl, { strictDns: true });
-  const autoInbound = tpl.inbounds.find((ib) => ib.tag === 'automation-in');
-  assert.deepEqual(autoInbound, {
-    tag: 'automation-in',
-    type: 'mixed',
-    listen: '127.0.0.1',
-    listen_port: 17891,
-  });
+test('sing-box template includes Proxy Bulk selector, rule-set, foreign DNS, and no QUIC exemption', () => {
+  const tpl = buildSingboxTemplate({ settings: { options: { 'Block Proxy QUIC': true } } });
+  const proxyBulk = tpl.outbounds.find((ob) => ob.tag === 'Proxy Bulk');
+  assert.ok(proxyBulk, 'Proxy Bulk selector must exist');
+  assert.equal(proxyBulk.type, 'selector');
+  assert.ok(!proxyBulk.outbounds.includes('Direct'), 'Proxy Bulk must not include Direct');
+  assert.equal(proxyBulk.default, 'Proxy');
 
-  const expanded = buildSingbox({
-    mixedPort: 7890,
-    automationPort: 17891,
-    settings: {
-      options: { 'Automation Isolation': true, 'Chain Proxy': true, 'Allow LAN': true },
-      customProxies,
-      groupDefaults: { AI: 'Chain Exit', Automation: 'Proxy-Auto' },
-    },
-    subscription: [
-      {
-        tag: 'US Node 01',
-        type: 'shadowsocks',
-        server: '192.0.2.10',
-        server_port: 443,
-        method: 'aes-128-gcm',
-        password: 'pw',
-      },
-    ],
-  }).config;
-  validateSingboxConfig(expanded, { strictDns: true });
-  const autoGroup = expanded.outbounds.find((o) => o.tag === 'Automation');
-  assert.ok(autoGroup, 'Automation selector must exist');
-  assert.equal(autoGroup.default, 'Proxy-Auto');
-  assert.ok(!autoGroup.outbounds.includes('Chain Exit'), 'Automation must exclude Chain Exit');
-  assert.ok(!autoGroup.outbounds.includes('Custom Nodes'), 'Automation must exclude Custom Nodes');
+  const rs = tpl.route.rule_set.find((item) => item.tag === 'proxy_bulk_cdn');
+  assert.ok(rs, 'proxy_bulk_cdn rule_set must exist');
 
-  const idxIn = expanded.route.rules.findIndex(
-    (r) =>
-      r.type === 'logical' &&
-      r.mode === 'or' &&
-      r.outbound === 'Automation' &&
-      r.rules.some((sub) => Array.isArray(sub.inbound) && sub.inbound.includes('automation-in')) &&
-      r.rules.some((sub) => Array.isArray(sub.process_name) && sub.process_name.includes('curl')) &&
-      r.rules.some(
-        (sub) => Array.isArray(sub.process_path_regex) && sub.process_path_regex[0].includes('ms-playwright'),
-      ),
+  const bulkRouteIdx = tpl.route.rules.findIndex(
+    (rule) =>
+      Array.isArray(rule.rule_set) && rule.rule_set.includes('proxy_bulk_cdn') && rule.outbound === 'Proxy Bulk',
   );
-  const idxApiAuto = expanded.route.rules.findIndex(
-    (r) => Array.isArray(r.rule_set) && r.rule_set.includes('ai_api_automation') && r.outbound === 'Automation',
+  const googleIdx = tpl.route.rules.findIndex(
+    (rule) => Array.isArray(rule.rule_set) && rule.rule_set.includes('google') && rule.outbound === 'Google',
   );
-  const idxAi = expanded.route.rules.findIndex((r) => r.outbound === 'AI');
-  const idxGoogle = expanded.route.rules.findIndex((r) => r.outbound === 'Google');
-  assert.ok(idxIn !== -1 && idxAi !== -1 && idxIn < idxAi, 'automation source rule must precede AI rules');
-  assert.ok(
-    idxApiAuto !== -1 && idxApiAuto < idxAi && idxApiAuto < idxGoogle,
-    'ai_api_automation must precede AI and Google rules',
-  );
-  const dnsApiAuto = expanded.dns.rules.find(
-    (r) => Array.isArray(r.rule_set) && r.rule_set.includes('ai_api_automation') && typeof r.server === 'string',
+  assert.ok(bulkRouteIdx !== -1 && googleIdx !== -1 && bulkRouteIdx < googleIdx);
+
+  const dnsRule = tpl.dns.rules.find(
+    (rule) =>
+      Array.isArray(rule.rule_set) && rule.rule_set.includes('proxy_bulk_cdn') && typeof rule.server === 'string',
   );
   assert.ok(
-    dnsApiAuto && dnsApiAuto.server.startsWith('dns_automation'),
-    'ai_api_automation DNS must route via Automation',
+    dnsRule && dnsRule.server.startsWith('dns_proxy_bulk'),
+    `unexpected Proxy Bulk DNS server: ${dnsRule?.server}`,
   );
 
-  assert.throws(
-    () =>
-      buildSingboxTemplate({
-        mixedPort: 7891,
-        settings: { options: { 'Automation Isolation': true } },
-      }),
-    /mixed-port/,
+  const quicRule = tpl.route.rules.find(
+    (rule) =>
+      rule.type === 'logical' &&
+      rule.action === 'reject' &&
+      rule.rules.some((sub) => sub.network === 'udp') &&
+      rule.rules.some((sub) => sub.port === 443),
   );
-  assert.throws(
-    () =>
-      buildSingboxTemplate({
-        settings: {
-          options: { 'Automation Isolation': true, 'Chain Proxy': true },
-          customProxies,
-          groupDefaults: { Automation: 'Chain Exit' },
-        },
-      }),
-    /不允许默认出口/,
-  );
+  assert.ok(quicRule, 'Block Proxy QUIC rule must exist');
+  const invertSetRule = quicRule.rules.find((sub) => Array.isArray(sub.rule_set) && sub.invert === true);
+  assert.ok(invertSetRule && !invertSetRule.rule_set.includes('proxy_bulk_cdn'));
 });

@@ -125,13 +125,13 @@ test('bulk default fallback rebuilds DNS and reports actual choice', () => {
   ];
   const { config, warnings } = buildSingbox({
     sources: [hk],
-    settings: { groupDefaults: { 'Apple Bulk': '🇺🇸 United States' } },
+    settings: { groupDefaults: { 'Direct Bulk': '🇺🇸 United States' } },
   });
-  const bulk = config.outbounds.find((outbound) => outbound.tag === 'Apple Bulk');
+  const bulk = config.outbounds.find((outbound) => outbound.tag === 'Direct Bulk');
   assert.equal(bulk.default, 'Proxy');
-  assert.ok(warnings.some((warning) => warning.group === 'Apple Bulk' && warning.selected === 'Proxy'));
+  assert.ok(warnings.some((warning) => warning.group === 'Direct Bulk' && warning.selected === 'Proxy'));
   assert.ok(
-    config.dns.rules.some((rule) => rule.rule_set?.includes('apple_bulk_direct') && rule.server === 'dns_apple_bulk'),
+    config.dns.rules.some((rule) => rule.rule_set?.includes('direct_bulk') && rule.server === 'dns_direct_bulk'),
   );
 });
 
@@ -217,7 +217,7 @@ test('expanded mixed inbound keeps the requested LAN binding in both input modes
 });
 
 test('overlapping DNS sets follow first route even with a proxied bulk default or an unavailable region', () => {
-  const settings = { groupDefaults: { 'Apple Bulk': 'Proxy', 'Microsoft Bulk': 'Proxy' } };
+  const settings = { groupDefaults: { 'Direct Bulk': 'Proxy' } };
   const input = source('a', 'A', '192.0.2.10');
   input.subscription.proxies = [{ ...input.subscription.proxies[0], name: 'HK Relay' }];
   const { config } = buildSingbox({ sources: [input], settings });
@@ -236,9 +236,9 @@ test('overlapping DNS sets follow first route even with a proxied bulk default o
   for (const type of ['A', 'AAAA', 'HTTPS', 'SVCB', 'TXT']) {
     const expectedBulk = (server) =>
       type === 'A' || type === 'AAAA' ? 'dns_fakeip' : type === 'HTTPS' || type === 'SVCB' ? 'NOERROR' : server;
-    assert.equal(resolve(['apple_bulk_direct', 'apple_icloud_content'], type), expectedBulk('dns_apple_bulk'));
-    assert.equal(resolve(['microsoft_bulk_direct', 'microsoft_cn'], type), expectedBulk('dns_microsoft_bulk'));
-    assert.equal(resolve(['apple_bulk_direct', 'fakeip_filter'], type), 'dns_apple_bulk');
+    assert.equal(resolve(['direct_bulk', 'apple_icloud_content'], type), expectedBulk('dns_direct_bulk'));
+    assert.equal(resolve(['direct_bulk', 'microsoft_cn'], type), expectedBulk('dns_direct_bulk'));
+    assert.equal(resolve(['direct_bulk', 'fakeip_filter'], type), 'dns_direct_bulk');
     assert.equal(resolve(['ai_custom', 'microsoft'], type), 'NXDOMAIN');
     assert.equal(resolve(['apple_proxy_custom', 'httpdns', 'microsoft'], type), 'NXDOMAIN');
   }
@@ -262,8 +262,7 @@ test('overlapping DNS sets follow first route even with a proxied bulk default o
   for (const type of ['A', 'AAAA', 'HTTPS', 'SVCB', 'TXT']) {
     const expectedDirect =
       type === 'A' || type === 'AAAA' ? 'dns_fakeip' : type === 'HTTPS' || type === 'SVCB' ? 'NOERROR' : 'dns_cn';
-    assert.equal(resolveDefault(['apple_bulk_direct'], type), expectedDirect);
-    assert.equal(resolveDefault(['microsoft_bulk_direct'], type), expectedDirect);
+    assert.equal(resolveDefault(['direct_bulk'], type), expectedDirect);
     assert.equal(resolveDefault(['microsoft_cn'], type), expectedDirect);
     assert.equal(resolveDefault(['geolocation-cn'], type), expectedDirect);
     assert.equal(resolveDefault(['cn'], type), expectedDirect);
@@ -932,85 +931,4 @@ test('discoverLocalWarpProfiles and POST /api/local-warp auto-scan device direct
   } finally {
     fs.rmSync(tmpRoot, { recursive: true, force: true });
   }
-});
-
-test('workbench schema and /api/generate support Automation Isolation port, strict group exclusion, and Stash warning', async () => {
-  const meta = schema();
-  assert.equal(meta.automationDefaults.port, 7891);
-  assert.equal(meta.automationDefaults.groupName, 'Automation');
-  const autoMeta = meta.groups.find((g) => g.name === 'Automation');
-  assert.ok(autoMeta && autoMeta.automationOnly);
-  assert.ok(!autoMeta.choices.includes('Chain Exit'));
-  assert.ok(!autoMeta.choices.includes('Custom Nodes'));
-
-  const handler = createWorkbenchHandler();
-  const invoke = async (payload) => {
-    const req = Readable.from([Buffer.from(JSON.stringify(payload))]);
-    req.method = 'POST';
-    req.url = '/api/generate';
-    req.socket = { localPort: 18847 };
-    req.headers = {
-      host: '127.0.0.1:18847',
-      origin: 'http://127.0.0.1:18847',
-      'x-myproxy-request': '1',
-      'content-type': 'application/json',
-    };
-    const res = {
-      status: 0,
-      chunks: [],
-      writeHead(code) {
-        this.status = code;
-      },
-      end(chunk) {
-        this.chunks.push(chunk);
-      },
-    };
-    await handler(req, res);
-    return {
-      status: res.status,
-      body: JSON.parse(Buffer.concat(res.chunks.map((c) => Buffer.from(c))).toString('utf8')),
-    };
-  };
-
-  const mihomoScriptRes = await invoke({
-    target: 'mihomo-script',
-    options: { 'Automation Isolation': true },
-    automationPort: 17891,
-  });
-  assert.equal(mihomoScriptRes.status, 200);
-  assert.match(mihomoScriptRes.body.text, /const automationConfig = \{ port: 17891 \};/);
-
-  const sbRes = await invoke({
-    target: 'singbox-json',
-    options: { 'Automation Isolation': true },
-    automationPort: 17891,
-    sources: [
-      { id: 'a', label: 'A', kind: 'file', content: JSON.stringify(source('a', 'A', '192.0.2.10').subscription) },
-    ],
-  });
-  assert.equal(sbRes.status, 200);
-  assert.equal(sbRes.body.config.inbounds.find((ib) => ib.tag === 'automation-in')?.listen_port, 17891);
-
-  const stashRes = await invoke({
-    target: 'stash-stoverride',
-    options: { 'Automation Isolation': true },
-    automationPort: 17891,
-  });
-  assert.equal(stashRes.status, 200);
-  assert.equal(stashRes.body.warnings.length, 1);
-  assert.equal(stashRes.body.warnings[0].group, 'Automation');
-  assert.ok(stashRes.body.text.includes('RULE-SET,ai_api_automation,Automation'));
-  assert.ok(!stashRes.body.text.includes('IN-NAME,'));
-  assert.ok(!stashRes.body.text.includes('PROCESS-PATH-REGEX,'));
-
-  const badDefaultRes = await invoke({
-    target: 'mihomo-script',
-    options: { 'Automation Isolation': true, 'Chain Proxy': true },
-    customProxies: [
-      { name: 'US Landing', type: 'ss', server: '192.0.2.80', port: 443, cipher: 'aes-128-gcm', password: 'pw' },
-    ],
-    groupDefaults: { Automation: 'Chain Exit' },
-  });
-  assert.equal(badDefaultRes.status, 400);
-  assert.match(badDefaultRes.body.error, /不允许默认出口/);
 });

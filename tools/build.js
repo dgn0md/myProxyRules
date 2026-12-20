@@ -16,14 +16,13 @@ const EXPORT_SUFFIX = `
   main, ruleOptionsEnable, customNodes, regionDefinitions, rateRegionDefinitions,
   homeRegionDefinitions, announcementFilter, excludeFilter, groupBaseOption, healthCheckExpectedStatus, nodeIpPreference,
   bulkServiceSpecs, serviceSpecs, appleSpecs, appleGeneralProviders, baseRuleProviders,
-  domesticPrefixRules, autoGroup, siriGroup, appleProxyGroup, appleBulkGroup,
-  microsoftBulkGroup, gamesBulkGroup, pikpakBulkGroup, usGroup, autoExcludeRegex,
+  domesticPrefixRules, autoGroup, siriGroup, appleProxyGroup, directBulkGroup,
+  proxyBulkGroup, usGroup, autoExcludeRegex,
   serviceRegionNames, directProxies, dialerProxyName, displayOrder, baseGroupSpecs,
   excludedServiceRegionNames, invisibleCharsRegex, flagRegex, rewriteSubscriptionServers,
   warpProfiles, groupDefaults, warpGroup, warpStrictGroups, normalizeWarpProfiles,
   validateGroupDefaults, warpDefaultServer, warpDefaultPort, warpDefaultPublicKey, warpDefaultMtu,
-  buildQuicBlockCondition, automationGroup, automationInboundName, automationConfig, validateAutomationPort,
-  automationSpec, automationProcessNames, automationProcessPathRegex
+  buildQuicBlockCondition
 };`;
 let compiled = null;
 
@@ -82,9 +81,6 @@ function applySettings(api, settings) {
       throw new Error('groupDefaults 必须为对象');
     }
     Object.assign(api.groupDefaults, settings.groupDefaults);
-  }
-  if (settings.automationPort !== undefined && settings.automationPort !== null && settings.automationPort !== '') {
-    api.automationConfig.port = api.validateAutomationPort(settings.automationPort, null);
   }
 }
 function buildProviderConfig(api, settings) {
@@ -198,20 +194,19 @@ function renderYaml(config, api) {
     customProxies: JSON.parse(JSON.stringify(api.customNodes)),
     warpProfiles: JSON.parse(JSON.stringify(api.warpProfiles)),
     groupDefaults: JSON.parse(JSON.stringify(api.groupDefaults)),
-    automationPort: api.automationConfig.port,
   };
   const doc = new YAML.Document({ 'x-myProxyRules': metadata, ...JSON.parse(JSON.stringify(config)) });
   const options = doc.getIn(['x-myProxyRules', 'options'], true);
   for (const pair of options.items) pair.value.comment = ' ' + (descriptions[pair.key.value] || '');
   const comments = {
-    dns: 'DNS：显式直连域名规则、各大流量直连组（Apple/Microsoft/Games/PikPak Bulk，默认 Direct 时）、geolocation-cn、domestic_cn（cn 排除出海域与非大陆域，含 .cn）、白名单和代理节点域名引导使用阿里/腾讯 DoH；非下载/上传传输类 Apple 域名随 Siri 组解析，其他服务组目标经对应组选择出口；普通默认查询使用 Cloudflare 和 Google 的 HTTPS/TCP DoH。domestic_cn 的 DNS policy 随 Direct Domestic Services 开关启停。default-nameserver 使用阿里/腾讯 IP DoH 仅作域名端点启动解析。',
+    dns: 'DNS：显式直连域名规则、统一大流量直连组（Direct Bulk，默认 Direct 时）、geolocation-cn、domestic_cn（cn 排除出海域与非大陆域，含 .cn）、白名单和代理节点域名引导使用阿里/腾讯 DoH；非下载/上传传输类 Apple 域名随 Siri 组解析，Proxy Bulk 及其他服务组目标经对应组选择出口；普通默认查询使用 Cloudflare 和 Google 的 HTTPS/TCP DoH。domestic_cn 的 DNS policy 随 Direct Domestic Services 开关启停。default-nameserver 使用阿里/腾讯 IP DoH 仅作域名端点启动解析。',
     tun: 'TUN 接管 TCP/UDP 53；strict-route 在支持的平台防多网卡旁路。关闭 TUN 需上级 DNS 接管。',
     'proxy-providers': '填入 Clash/Mihomo 订阅 URL；静态 provider 模式不能读取机场的顶层 DNS/hosts。',
     proxies: '自定义节点与五种直连出口；链式落地须在 x-myProxyRules.customProxies 配置并重新生成。',
     'proxy-groups': '全量服务/地区/倍率/家宽组。静态地区无节点时回退 REJECT；脚本只生成有节点的组。',
     'rule-providers': '远程 MRS/文本规则每日更新；DNS 白名单独立于路由；本地 inline 规则随配置更新。',
     rules:
-      '顺序：DNS 接管 → 代理 QUIC 拒绝（豁免国内、显式直连与默认 Direct 的 Bulk 组）→ Apple Bulk/Siri AI/Apple Services 精确入口 → 广告 → 私网 → Microsoft/Games/PikPak Bulk → 国内前置直连/服务域名 → 通用 Apple 兜底（Apple Services）→ 国内 CDN/国内厂商/海外域名 → Apple IP → 私网 IP → MCC 无域名 TCP/80 IP → 其他服务 IP → CN IP → 兜底。',
+      '顺序：DNS 接管 → 代理 QUIC 拒绝（豁免国内、显式直连与默认 Direct 的 Direct Bulk）→ Direct Bulk → Siri AI/Apple Services 精确入口 → 广告 → 私网 → Proxy Bulk → 国内前置直连/服务域名 → 通用 Apple 兜底（Apple Services）→ 国内 CDN/国内厂商/海外域名 → Apple IP → 私网 IP → MCC 无域名 TCP/80 IP → 其他服务 IP → CN IP → 兜底。',
   };
   for (const [key, comment] of Object.entries(comments)) {
     const value = doc.get(key, true);
@@ -222,7 +217,7 @@ function renderYaml(config, api) {
 function applyMihomoDnsAndOverrides(
   config,
   api,
-  { cdn = false, mixedPort = null, automationPort = null, dnsCn = null, dnsForeign = null } = {},
+  { cdn = false, mixedPort = null, dnsCn = null, dnsForeign = null } = {},
 ) {
   const {
     DNS_CN_SERVERS,
@@ -235,17 +230,6 @@ function applyMihomoDnsAndOverrides(
     delete config['mixed-port'];
   } else if (mixedPort != null) {
     config['mixed-port'] = mixedPort;
-  }
-  const effectiveMixedPort = config['mixed-port'] ?? null;
-  if (automationPort != null) {
-    api.validateAutomationPort(automationPort, effectiveMixedPort);
-  }
-  if (Array.isArray(config.listeners)) {
-    const automationListener = config.listeners.find((entry) => entry?.name === api.automationInboundName);
-    if (automationListener) {
-      if (automationPort != null) automationListener.port = automationPort;
-      api.validateAutomationPort(automationListener.port, effectiveMixedPort);
-    }
   }
   if (cdn && config['rule-providers']) {
     const rawPrefix = 'https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Rules/';
@@ -316,22 +300,11 @@ function applyMihomoDnsAndOverrides(
   }
   return config;
 }
-function build({
-  settings = {},
-  subscription,
-  cdn = false,
-  mixedPort = null,
-  automationPort = null,
-  dnsCn = null,
-  dnsForeign = null,
-} = {}) {
+function build({ settings = {}, subscription, cdn = false, mixedPort = null, dnsCn = null, dnsForeign = null } = {}) {
   const api = load();
   applySettings(api, settings);
-  if (automationPort != null) {
-    api.automationConfig.port = api.validateAutomationPort(automationPort, null);
-  }
   const config = subscription ? api.main(subscription) : buildProviderConfig(api, settings);
-  applyMihomoDnsAndOverrides(config, api, { cdn, mixedPort, automationPort, dnsCn, dnsForeign });
+  applyMihomoDnsAndOverrides(config, api, { cdn, mixedPort, dnsCn, dnsForeign });
   return { config: JSON.parse(JSON.stringify(config)), text: renderYaml(config, api) };
 }
 function parseArgs(args) {
@@ -339,7 +312,6 @@ function parseArgs(args) {
   for (let i = 0; i < args.length; i++) {
     const name = args[i];
     if (name === '--check') flags.check = true;
-    else if (name === '--automation-port' && args[i + 1]) flags.automationPort = Number(args[++i]);
     else if (
       ['--settings', '--subscription', '--output'].includes(name) &&
       args[i + 1] &&
@@ -359,7 +331,7 @@ function cli(args) {
   if (subscriptionUrl) settings.subscription = { url: subscriptionUrl };
   const subscription = flags.subscription ? readYaml(flags.subscription) : undefined;
   if (flags.subscription && !subscription) throw new Error('订阅内容为空或格式无效');
-  const result = build({ settings, subscription, automationPort: flags.automationPort ?? null });
+  const result = build({ settings, subscription });
   const requestedOutput = path.resolve(
     flags.output || path.join(ROOT, flags.subscription ? '.local/expanded.yaml' : 'Config/mihomoConfig.yaml'),
   );

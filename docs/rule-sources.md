@@ -20,9 +20,10 @@
 | 规则                                                                        | 用途                                                                           |
 | --------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
 | `apple_*`                                                                   | Apple 大流量、Siri、产品域及 CDN；详见 [Apple 路由](apple-routing.md)。        |
-| `microsoft_bulk_direct`、`overseas_games_bulk_direct`、`pikpak_bulk_direct` | 限定下载数据面，优先于相应控制域组。                                           |
+| `direct_bulk`                                                               | 统一大流量直连数据面（原 Apple / Microsoft / 海外游戏 / PikPak 合并），排在 `Siri AI` 与 `AdBlock` 之前，默认首项为 `Direct`。 |
+| `proxy_bulk_cdn`                                                            | 必须走代理的海外非控制面大流量媒体/下载 CDN（X `video`/`pbs.twimg.com`、Meta 媒体、TikTok 视频/直播、GitHub 下载、Google GCS 存储与 `gvt1`/`gvt2`），优先于相应服务组，走海外 DoH。 |
 | `mcc_ip`                                                                    | 用户逐批确认的公网 IPv4 /32，仅匹配无域名 TCP/80；详见 [MCC 向导](mcc-ip.md)。 |
-| `ai_custom`、`ai_api_automation`、`googlefcm_device`、`microsoft_365` | 服务专用补充（`ai_api_automation` 仅在开启 `Automation Isolation` 时先于 `AI`/`Google` 生效），保留跨组优先级与 DNS 分工。 |
+| `ai_custom`、`googlefcm_device`、`microsoft_365` | 服务专用补充，保留跨组优先级与 DNS 分工。 |
 | `*_cdn_regex`                                                               | 服务自有 CDN / CNAME 补充；不将公共 CDN 或公共云根域作为服务专属代理规则。     |
 | `domestic_custom_domains`、`domestic_media_custom`、`emby_custom`、`tiktok_custom`、`crypto_custom` | 现有动态集合以外的有限补充。 |
 
@@ -30,8 +31,8 @@
 
 匹配按配置中的顺序进行，前面的规则会遮蔽后面的规则。以下是默认配置中的主要层次；具体规则及开关组合以生成配置为准。
 
-1. DNS 接管与安全规则；Apple 大流量、Siri 和精确产品规则。
-2. 广告与私网；Microsoft、游戏、PikPak 大流量及前置直连。
+1. DNS 接管与安全规则；`Direct Bulk`、Siri 和 Apple 精确产品规则。
+2. 广告与私网；代理大流量（`Proxy Bulk`）及前置直连。
 3. 明确的服务组规则，随后是通用 Apple 兜底。
 4. `dns_domestic_cdn`、`geolocation-cn` 与 `domestic_cn`（已排除 `category-cn-expat` 和 `geolocation-!cn`，且包含 `.cn`）。
 5. `category-stun`、`geolocation-!cn`，最后进入 IP 与默认兜底。

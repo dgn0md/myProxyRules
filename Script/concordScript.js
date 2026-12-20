@@ -4,7 +4,7 @@
  * 来源：最初基于 AIsouler/MyClash（commit 4861619be366c7bacabfed6d581bb8c450de1ca1），现由本项目独立维护。
  * 许可：MIT License；Copyright (c) 2026 dgn0md、AIsouler。
  *
- * 最新 Raw SHA-256：e55dcc2858ac277958da4f498406faa3cb44a728a1c872967a923fb420bcdb6f
+ * 最新 Raw SHA-256：02313f69c42d1d1569666b3010c864187f770b0595d03410f9f7a00a70519cd9
  * Raw 脚本：https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Script/concordScript.js
  * CDN 脚本：https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Script/concordScript.cdn.js
  */
@@ -13,15 +13,10 @@
 
 const siriGroup = 'Siri AI';
 const appleProxyGroup = 'Apple Services';
-const appleBulkGroup = 'Apple Bulk';
-const microsoftBulkGroup = 'Microsoft Bulk';
-const gamesBulkGroup = 'Games Bulk';
-const pikpakBulkGroup = 'PikPak Bulk';
+const directBulkGroup = 'Direct Bulk';
+const proxyBulkGroup = 'Proxy Bulk';
 const autoGroup = 'Auto (ex CN,HK)';
 const proxyAutoGroup = 'Proxy-Auto';
-const automationGroup = 'Automation';
-const automationInboundName = 'automation-in';
-const automationDefaultPort = 7891;
 const usGroup = '🇺🇸 United States';
 const warpGroup = 'Cloudflare WARP';
 const warpDefaultServer = '162.159.192.1';
@@ -66,10 +61,8 @@ const ruleOptionsEnable = {
   // Apple 服务与独立大流量组
   'Apple Intelligence': true, // PCC、Apple Intelligence、Siri、地区检测及部分共享端点，默认美国；无允许地区候选时拒绝
   'Apple Services': true, // Apple Services 精确/动态集合、通用 Apple 兜底与 Apple IP，默认美国并可选直连
-  'Apple Bulk': true, // Apple 下载和上传数据面默认直连，范围以 apple_bulk_direct.list 为准
-  'Microsoft Bulk': true, // Windows/Office/Store 下载域名与已确认的 MCC 缓存 IP，共用此策略组
-  'Games Bulk': true, // 列入规则的海外游戏下载数据面默认直连
-  'PikPak Bulk': true, // 限定 dl-* 下载域默认直连
+  'Direct Bulk': true, // 统一大流量直连组（Apple/Microsoft/Games/PikPak 下载数据面与已确认的 MCC IP），默认直连
+  'Proxy Bulk': true, // 海外非控制面大流量媒体/下载 CDN 组，默认优先 Proxy-Auto / Proxy
 
   // DNS、直连与网络行为
   'Strict DNS Check': true, // 校验脚本生成的加密 DNS；不从机场配置继承 DNS
@@ -96,7 +89,6 @@ const ruleOptionsEnable = {
   'Prefer IPv6 Nodes': false, // 是否将订阅节点统一为 IPv6 优先（与“Prefer IPv4 Nodes”同时开启时不生效）
   'Chain Proxy': false, // 是否启用链式代理（自定义节点作为落地节点，经“Chain Relay”策略组中转）
   'Cloudflare WARP': false, // 是否启用多地区独立 Cloudflare WARP 出口池（需在 warpProfiles 配置各地区独立凭证）
-  'Automation Isolation': false, // 是否开启自动化隔离（无歧义自动化进程 + 纯 API Key 端点 + 127.0.0.1 回环端口经 Automation 组出站，隔离独享落地 IP）
 };
 
 // 共用的路由锚点。专用域名在地理兜底之前匹配，IP 规则只在 no-resolve 模式下兜底。
@@ -150,62 +142,6 @@ const warpProfiles = [];
 
 // 可选：指定策略组默认出口覆盖（例如 { AI: '🇺🇸 United States WARP', YouTube: 'Cloudflare WARP' }）
 const groupDefaults = {};
-
-// 本机回环自动化隔离端口（仅监听 127.0.0.1，用于自动化脚本与高并发测试，严禁与 mixed-port / DNS 端口冲突）
-const automationConfig = { port: automationDefaultPort };
-
-// 无歧义自动化测试与命令行工具进程名（严禁列入 node / python / 主力浏览器 / IDE，以免破坏个人订阅登录态）
-const automationProcessNames = [
-  'curl',
-  'curl.exe',
-  'wget',
-  'wget.exe',
-  'http',
-  'http.exe',
-  'xh',
-  'xh.exe',
-  'aria2c',
-  'aria2c.exe',
-  'k6',
-  'k6.exe',
-  'wrk',
-  'hey',
-  'hey.exe',
-  'vegeta',
-  'vegeta.exe',
-  'ab',
-  'ab.exe',
-  'oha',
-  'oha.exe',
-  'bombardier',
-  'bombardier.exe',
-  'locust',
-  'locust.exe',
-  'chrome-headless-shell',
-  'chrome-headless-shell.exe',
-  'chromedriver',
-  'chromedriver.exe',
-  'geckodriver',
-  'geckodriver.exe',
-  'msedgedriver',
-  'msedgedriver.exe',
-  'safaridriver',
-];
-const automationProcessPathRegex =
-  '(?i)(?:^|[\\\\/])(?:ms-playwright|puppeteer|selenium|chrome-for-testing)(?:[\\\\/]|$)';
-
-function validateAutomationPort(port, mixedPort = 7890) {
-  if (!Number.isInteger(port) || port < 1 || port > 65535) {
-    throw new Error(`无效自动化隔离端口：${port}（须为 1 至 65535 整数）`);
-  }
-  if (port === 1053) {
-    throw new Error('自动化隔离端口不能与内置 DNS 端口 1053 冲突');
-  }
-  if (mixedPort != null && mixedPort !== 0 && port === mixedPort) {
-    throw new Error(`自动化隔离端口不能与 mixed-port（${mixedPort}）冲突`);
-  }
-  return port;
-}
 
 // 识别公告、面板和网址。该过滤优先于地区识别，避免带国家名的公告行进入地区组。
 // 保持为 Mihomo Go regexp 兼容语法（不使用 lookaround 或非捕获组）。
@@ -582,25 +518,23 @@ function ipSet(source, fallback) {
 // 大流量规则先于对应服务的控制域。MCC 专用 IP 规则在私网 IP 之后单独匹配。
 const bulkServiceSpecs = [
   {
-    name: microsoftBulkGroup,
-    bulkProvider: 'microsoft_bulk_direct',
-    icon: `${iconBaseUrl}common/Microsoft.svg`,
+    name: directBulkGroup,
+    bulkProvider: 'direct_bulk',
+    first: 'Direct',
+    allowDirect: true,
+    earlyDirectBulk: true,
+    icon: `${iconBaseUrl}common/Download.svg`,
     mcc: repoIpRuleProvider('mcc_ip'),
   },
   {
-    name: gamesBulkGroup,
-    bulkProvider: 'overseas_games_bulk_direct',
-    icon: `${iconBaseUrl}common/Game.svg`,
-  },
-  {
-    name: pikpakBulkGroup,
-    bulkProvider: 'pikpak_bulk_direct',
-    icon: `${iconBaseUrl}common/PikPak.svg`,
+    name: proxyBulkGroup,
+    bulkProvider: 'proxy_bulk_cdn',
+    first: proxyAutoGroup,
+    allowDirect: false,
+    icon: `${iconBaseUrl}common/Media.svg`,
   },
 ].map((spec) => ({
   ...spec,
-  first: 'Direct',
-  allowDirect: true,
   domains: { [spec.bulkProvider]: repoRuleProvider(spec.bulkProvider) },
 }));
 
@@ -825,14 +759,6 @@ const appleIcon = `${iconBaseUrl}common/Apple.svg`;
 // Apple 精确规则先于广告。通用 Apple 兜底放在服务组之后，由 Apple Services 或 Proxy 承接。
 const appleSpecs = [
   {
-    name: appleBulkGroup,
-    bulkProvider: 'apple_bulk_direct',
-    first: 'Direct',
-    allowDirect: true,
-    icon: appleIcon,
-    earlyDomains: { apple_bulk_direct: repoRuleProvider('apple_bulk_direct') },
-  },
-  {
     name: siriGroup,
     option: 'Apple Intelligence',
     members: 'regions',
@@ -870,19 +796,8 @@ const appleSpecs = [
   },
 ];
 
-const automationSpec = {
-  name: automationGroup,
-  option: 'Automation Isolation',
-  members: 'automation',
-  first: usGroup,
-  domains: {
-    ai_api_automation: repoRuleProvider('ai_api_automation'),
-  },
-  icon: `${iconBaseUrl}common/Bot.svg`,
-};
-
-const groupSpecs = [...baseGroupSpecs, ...bulkServiceSpecs, automationSpec, ...serviceSpecs, ...appleSpecs];
-const bulkSpecs = [...appleSpecs, ...bulkServiceSpecs].filter(({ bulkProvider }) => bulkProvider);
+const groupSpecs = [...baseGroupSpecs, ...bulkServiceSpecs, ...serviceSpecs, ...appleSpecs];
+const bulkSpecs = bulkServiceSpecs.filter(({ bulkProvider }) => bulkProvider);
 const optionKey = ({ name, option }) => option ?? name;
 const reservedProxyNames = new Set([
   'DIRECT',
@@ -896,7 +811,6 @@ const reservedProxyNames = new Set([
   'Direct',
   'Custom Nodes',
   'Chain Exit',
-  automationGroup,
   dialerProxyName,
   proxyAutoGroup,
   warpGroup,
@@ -905,22 +819,7 @@ const reservedProxyNames = new Set([
   ...[...allRegionDefinitions.map(({ name }) => name), 'Other'].flatMap((name) => [name, `${name}-Auto`]),
 ]);
 
-const displayOrder = [
-  ...baseGroupSpecs,
-  appleSpecs[1],
-  appleSpecs[2],
-  appleSpecs[0],
-  ...serviceSpecs.flatMap((spec) => {
-    const bulk = bulkServiceSpecs.find(
-      ({ name }) =>
-        (spec.name === 'Microsoft' && name === microsoftBulkGroup) ||
-        (spec.name === 'Game Services' && name === gamesBulkGroup) ||
-        (spec.name === 'PikPak' && name === pikpakBulkGroup),
-    );
-    if (spec.name === 'AI') return [spec, automationSpec];
-    return bulk ? [spec, bulk] : [spec];
-  }),
-];
+const displayOrder = [...baseGroupSpecs, ...bulkServiceSpecs, ...appleSpecs, ...serviceSpecs];
 
 const displayOrderByName = new Map(displayOrder.map((spec) => [spec.name, spec]));
 
@@ -1538,13 +1437,6 @@ function validateGroupDefaults(defaults, options, normalizedProfiles = [], custo
     let allowed;
     if (name === siriGroup) {
       allowed = [...serviceRegionNames, ...chainOptionNames];
-    } else if (spec.members === 'automation') {
-      allowed = [
-        ...serviceRegionNames,
-        ...(chainOptionNames.length ? [proxyAutoGroup] : []),
-        ...strictWarpNames,
-        'Proxy',
-      ];
     } else if (warpStrictGroups.has(name)) {
       allowed = [
         ...serviceRegionNames,
@@ -1585,6 +1477,7 @@ const ruleSetRoutes = (providers, target) => Object.keys(providers ?? {}).map((k
 function collectServiceRules(active) {
   const providers = { ...baseRuleProviders };
   const blockRules = [];
+  const earlyBulkRules = [];
   const bulkRules = [];
   const serviceRules = [];
   const appleIp = [];
@@ -1602,7 +1495,7 @@ function collectServiceRules(active) {
   }
 
   for (const spec of active) {
-    const { name, domains, ip, mcc, bulkProvider, members, earlyDomains } = spec;
+    const { name, domains, ip, mcc, bulkProvider, earlyDirectBulk, members, earlyDomains } = spec;
     Object.assign(providers, domains);
     if (mcc) {
       providers.mcc_ip = mcc;
@@ -1611,11 +1504,17 @@ function collectServiceRules(active) {
     if (ip) addIp(spec, name);
     // Apple 精确域名在 buildAppleRoutes 注册，其余规则直接进入最终优先级。
     if (earlyDomains) continue;
-    const bucket = bulkProvider ? bulkRules : members === 'block' ? blockRules : serviceRules;
+    const bucket = earlyDirectBulk
+      ? earlyBulkRules
+      : bulkProvider
+        ? bulkRules
+        : members === 'block'
+          ? blockRules
+          : serviceRules;
     bucket.push(...ruleSetRoutes(domains, name));
   }
 
-  return { providers, blockRules, bulkRules, serviceRules, appleIp, mccIp, serviceIp };
+  return { providers, blockRules, earlyBulkRules, bulkRules, serviceRules, appleIp, mccIp, serviceIp };
 }
 
 /** 首项是初次加载的默认选择。没有该候选时保留原顺序。 */
@@ -1749,9 +1648,6 @@ function buildPolicyGroups(
         ];
         candidates = combined.length ? combined : ['REJECT'];
       }
-    } else if (members === 'automation') {
-      const baseRegions = regions.filter((member) => !rejectTargets.has(member));
-      candidates = [...baseRegions, ...(chainActive ? [proxyAutoGroup] : []), ...strictWarpNames, 'Proxy'];
     } else if (members === 'block') {
       candidates = ['REJECT', 'REJECT-DROP', 'PASS'];
     } else {
@@ -2112,24 +2008,10 @@ function main(subscription) {
   const mappedProxies = rewriteSubscriptionServers(subscription, filteredProxies);
 
   const routes = collectServiceRules(active);
-  const automationEnabled = Boolean(options['Automation Isolation']);
   const newConfig = {
     dns,
     hosts,
     'mixed-port': 7890,
-    ...(automationEnabled
-      ? {
-          listeners: [
-            {
-              name: automationInboundName,
-              type: 'mixed',
-              port: automationConfig.port,
-              listen: '127.0.0.1',
-              udp: true,
-            },
-          ],
-        }
-      : {}),
     'allow-lan': true,
     ipv6: true,
     mode: 'rule',
@@ -2170,9 +2052,6 @@ function main(subscription) {
     ],
     'rule-providers': routes.providers,
   };
-  if (automationEnabled) {
-    validateAutomationPort(automationConfig.port, newConfig['mixed-port'] ?? null);
-  }
 
   // DNS policy 从最终生效的路由和策略组读取出口。
   newConfig.rules = buildRoutes(newConfig, options, routes, active);
@@ -2249,7 +2128,7 @@ function buildAppleRoutes(config, active) {
 
 /** 以首条命中为准，每类规则只在其最终位置写入一次。 */
 function buildRoutes(config, options, plan, active) {
-  const { blockRules, bulkRules, serviceRules, appleIp, mccIp, serviceIp } = plan;
+  const { blockRules, earlyBulkRules, bulkRules, serviceRules, appleIp, mccIp, serviceIp } = plan;
   const providers = config['rule-providers'];
   const domestic = options['Direct Domestic Services'];
   const domesticDirectRoutes = domestic ? buildDomesticDirectRoutes(providers) : [];
@@ -2268,28 +2147,10 @@ function buildRoutes(config, options, plan, active) {
   while (usedNames.has(dnsOutbound)) dnsOutbound = `my-${dnsOutbound}`;
   config.proxies.push({ name: dnsOutbound, type: 'dns' });
   const safety = [`DST-PORT,53,${dnsOutbound}`, 'DST-PORT,853,REJECT'];
-  const automationSourceCondition = `OR,((IN-NAME,${automationInboundName}),${automationProcessNames
-    .map((name) => `(PROCESS-NAME,${name})`)
-    .join(',')},(PROCESS-PATH-REGEX,${automationProcessPathRegex}))`;
-  const automationRules = options['Automation Isolation']
-    ? [
-        `AND,((${automationSourceCondition}),(RULE-SET,private)),Direct`,
-        ...(options.AdBlock ? [`AND,((${automationSourceCondition}),(RULE-SET,httpdns)),AdBlock`] : []),
-        ...(domestic
-          ? [
-              `AND,((${automationSourceCondition}),(RULE-SET,geolocation-cn)),Direct`,
-              `AND,((${automationSourceCondition}),(RULE-SET,cn),(NOT,((RULE-SET,category-cn-expat))),(NOT,((RULE-SET,geolocation-!cn)))),Direct`,
-            ]
-          : []),
-        `AND,((${automationSourceCondition}),(RULE-SET,private_ip,no-resolve)),Direct`,
-        ...(domestic ? [`AND,((${automationSourceCondition}),(RULE-SET,cn_ip,no-resolve)),Direct`] : []),
-        `${automationSourceCondition},${automationGroup}`,
-      ]
-    : [];
 
   const routes = addUdp443Fallbacks(config, [
     ...safety,
-    ...automationRules,
+    ...earlyBulkRules,
     ...apple.early,
     ...blockRules,
     'RULE-SET,private,Direct',
@@ -2368,7 +2229,7 @@ function buildQuicBlockCondition(groups, routes, active) {
     'RULE-SET,cn',
     ...bulkExceptions,
     ...routes
-      .filter((rule) => directTarget.test(rule) && rule !== 'RULE-SET,domestic_cn,Direct' && !rule.includes('IN-NAME,'))
+      .filter((rule) => directTarget.test(rule) && rule !== 'RULE-SET,domestic_cn,Direct')
       .map((rule) => rule.replace(directTarget, '')),
   ];
   const exceptions = [...new Set(rawExceptions)];
