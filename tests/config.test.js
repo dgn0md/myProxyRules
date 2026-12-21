@@ -2106,6 +2106,10 @@ test('dynamic AI provider and DNS policy share the AI egress group and precede G
   );
   for (const domain of [
     'openai-api.arkoselabs.com',
+    'challenges.cloudflare.com',
+    '+.auth0.com',
+    '+.workos.com',
+    '+.hcaptcha.com',
     'daily-cloudcode-pa.sandbox.googleapis.com',
     '+.ai.com',
     '+.g.ai',
@@ -2116,6 +2120,7 @@ test('dynamic AI provider and DNS policy share the AI egress group and precede G
   ]) {
     assert.ok(providerPayload(config, 'ai_custom').includes(domain), `missing AI custom domain ${domain}`);
   }
+  assert.ok(!providerPayload(config, 'ai_custom').includes('+.cloudflare.com'));
   for (const provider of ['ai', 'ai_custom']) {
     const resolvers = policyForRuleSet(config, provider);
     assert.ok(resolvers?.length > 0, `missing DNS policy for ${provider}`);

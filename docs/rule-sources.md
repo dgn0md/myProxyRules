@@ -22,7 +22,7 @@
 | `direct_bulk`                                                               | 统一大流量直连数据面（原 Apple / Microsoft / 海外游戏 / PikPak 合并），排在 `Siri AI` 与 `AdBlock` 之前，默认首项为 `Direct`。 |
 | `proxy_bulk_cdn`                                                            | 必须走代理的海外非控制面大流量媒体/下载 CDN（X `video`/`pbs.twimg.com`、Meta 媒体、TikTok 视频/直播、GitHub 下载、Google GCS 存储与 `gvt1`），优先于相应服务组，走海外 DoH（排除 `static.cdninstagram.com` 与含遥测探测的 `gvt2.com`）。 |
 | `mcc_ip`                                                                    | 用户逐批确认的公网 IPv4 /32，仅匹配无域名 TCP/80；详见 [MCC 向导](mcc-ip.md)。 |
-| `ai_custom`、`googlefcm_device`、`microsoft_365` | 服务专用补充，保留跨组优先级与 DNS 分工。 |
+| `ai_custom`、`googlefcm_device`、`microsoft_365` | 服务专用补充，保留跨组优先级与 DNS 分工（`ai_custom` 另含 AI 登录鉴权/人机验证 `auth0.com`、`workos.com`、`challenges.cloudflare.com` 与 `hcaptcha.com`，以保持与 AI 主域名同出口；不纳入整个 `cloudflare.com`）。 |
 | `*_cdn_regex`                                                               | 服务自有 CDN / CNAME 补充；不将公共 CDN 或公共云根域作为服务专属代理规则。     |
 | `domestic_custom_domains`、`domestic_media_custom`、`emby_custom`、`tiktok_custom`、`crypto_custom` | 现有动态集合以外的有限补充。 |
 

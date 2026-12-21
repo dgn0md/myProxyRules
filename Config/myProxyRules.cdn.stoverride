@@ -2425,6 +2425,10 @@ rule-providers: #!replace
     behavior: domain
     payload:
       - openai-api.arkoselabs.com
+      - challenges.cloudflare.com
+      - '+.auth0.com'
+      - '+.workos.com'
+      - '+.hcaptcha.com'
       - daily-cloudcode-pa.sandbox.googleapis.com
       - copilot.github.com
       - '+.ai.com'
