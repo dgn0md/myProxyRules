@@ -64,9 +64,11 @@ async function fetchRule(name, url, { sleep = (ms) => new Promise((resolve) => s
 function validTextRule(line) {
   if (/^DOMAIN(?:-SUFFIX)?,[a-z0-9.-]+$/i.test(line) || /^DOMAIN-WILDCARD,[a-z0-9.*?-]+$/i.test(line)) return true;
   if (/^DOMAIN-KEYWORD,[^\s,]+$/i.test(line)) return true;
-  if (/^DOMAIN-REGEX,[^\s,]+$/i.test(line)) {
+  if (/^DOMAIN-REGEX,\S+$/i.test(line)) {
+    const pattern = line.slice('DOMAIN-REGEX,'.length);
+    if (pattern.replace(/\{\d+,\d*\}/g, '').includes(',')) return false;
     try {
-      new RegExp(line.slice('DOMAIN-REGEX,'.length), 'i');
+      new RegExp(pattern, 'i');
       return true;
     } catch {
       return false;
@@ -158,4 +160,4 @@ if (require.main === module) {
   });
 }
 
-module.exports = { fetchRule, upstreamUrl, validateYamlClassicalRules };
+module.exports = { fetchRule, upstreamUrl, validTextRule, validateRule, validateYamlClassicalRules };
