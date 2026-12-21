@@ -130,6 +130,9 @@ test('Stash DNS enforces Route 2 (follow-rule: true), strict encrypted DoH, and 
   assert.deepEqual(providers.apple_siri_domains_dns.payload, siriDomains);
   assert.ok(siriDomains.includes('gateway.icloud.com'));
   assert.ok(siriDomains.includes('+.app.apple.com'));
+  assert.ok(siriDomains.includes('guzzoni.apple.com'));
+  assert.ok(siriDomains.includes('mask.icloud.com'));
+  assert.ok(siriDomains.includes('gspe1-ssl.ls.apple.com'));
 });
 
 test('Stash routing pins DoH endpoints before body rules and strips Mihomo-specific bloat', () => {
@@ -287,14 +290,8 @@ test('Stash rule-providers are pruned, clean, and rewrite URLs in CDN mode', () 
     cdn['rule-providers'].direct_bulk.url,
     /^https:\/\/cdn\.jsdelivr\.net\/gh\/dgn0md\/myProxyRules@main\/Rules\//,
   );
-  assert.match(
-    raw['rule-providers'].apple_proxy.url,
-    /^https:\/\/raw\.githubusercontent\.com\/blackmatrix7\/ios_rule_script\/master\//,
-  );
-  assert.match(
-    cdn['rule-providers'].apple_proxy.url,
-    /^https:\/\/cdn\.jsdelivr\.net\/gh\/blackmatrix7\/ios_rule_script@master\//,
-  );
+  assert.equal(raw['rule-providers'].apple_proxy, undefined);
+  assert.equal(cdn['rule-providers'].apple_proxy, undefined);
   assert.equal(raw['rule-providers'].dns_domestic_cdn.url, 'https://ruleset.skk.moe/Clash/non_ip/domestic_cdn.txt');
   assert.equal(cdn['rule-providers'].dns_domestic_cdn.url, 'https://ruleset.skk.moe/Clash/non_ip/domestic_cdn.txt');
 });

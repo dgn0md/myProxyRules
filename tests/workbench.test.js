@@ -678,7 +678,7 @@ test('unified workbench schema and all 6 export targets', async () => {
   assert.equal(scriptRes.status, 200);
   assert.equal(scriptRes.body.filename, 'mihomoScript.custom.js');
   assert.match(scriptRes.body.text, /cdn\.jsdelivr\.net\/gh\/dgn0md\/myProxyRules@main\/Rules\//);
-  assert.match(scriptRes.body.text, /cdn\.jsdelivr\.net\/gh\/blackmatrix7\/ios_rule_script@master\//);
+  assert.doesNotMatch(scriptRes.body.text, /blackmatrix7\/ios_rule_script/);
   const sandbox = {};
   vm.createContext(sandbox);
   vm.runInContext(`${scriptRes.body.text}; globalThis.__main = main;`, sandbox);

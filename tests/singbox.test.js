@@ -52,7 +52,7 @@ test('listToRuleSetJson converts all 29 Rules/*.list files including AND/NOT log
     fs.readFileSync(path.join(ROOT, 'Rules/apple_siri_regex.list'), 'utf8'),
   );
   const logicalRules = siriRegexJson.rules.filter((rule) => rule.type === 'logical');
-  assert.equal(logicalRules.length, 3);
+  assert.equal(logicalRules.length, 4);
   for (const rule of logicalRules) {
     assert.equal(rule.mode, 'and');
     assert.equal(rule.rules.length, 2);
@@ -293,7 +293,7 @@ test('buildSingboxTemplate enforces strict encrypted DNS, isomorphic hybrid orde
         (r) =>
           r.type === 'logical' &&
           r.server === 'dns_fakeip' &&
-          r.rules.some((sub) => sub.rule_set?.includes('github') && sub.rule_set?.includes('microsoft')),
+          r.rules.some((sub) => sub.rule_set?.includes('microsoft') && sub.rule_set?.includes('telegram')),
       ),
     );
     assert.ok(
@@ -303,14 +303,17 @@ test('buildSingboxTemplate enforces strict encrypted DNS, isomorphic hybrid orde
           r.action === 'predefined' &&
           r.rcode === 'NOERROR' &&
           r.rules.some((sub) => sub.query_type?.includes('HTTPS') && sub.query_type?.includes('SVCB')) &&
-          r.rules.some((sub) => sub.rule_set?.includes('line') && sub.rule_set?.includes('ehentai')),
+          r.rules.some((sub) => sub.rule_set?.includes('line') && sub.rule_set?.includes('netflix')),
       ),
     );
     const idxAiNonA = findDnsRuleIndex(dnsRules, (r) => r.rule_set?.includes('ai') && r.server === 'dns_ai');
     const idxAppleNonBulk = findDnsRuleIndex(dnsRules, (r) => r.rule_set?.includes('apple') && r.server === 'dns_siri');
     const idxCatchAllFakeip = findDnsRuleIndex(
       dnsRules,
-      (r) => r.type === 'logical' && r.server === 'dns_fakeip' && !r.rules.some((sub) => sub.rule_set && !sub.invert),
+      (r) =>
+        r.type === 'logical' &&
+        r.server === 'dns_fakeip' &&
+        !r.rules.some((sub) => (sub.rule_set && !sub.invert) || sub.type === 'logical'),
     );
     const idxCatchAllHttps = findDnsRuleIndex(
       dnsRules,
@@ -319,7 +322,7 @@ test('buildSingboxTemplate enforces strict encrypted DNS, isomorphic hybrid orde
         r.action === 'predefined' &&
         r.rcode === 'NOERROR' &&
         r.rules.some((sub) => sub.query_type?.includes('HTTPS') && sub.query_type?.includes('SVCB')) &&
-        !r.rules.some((sub) => sub.rule_set && !sub.invert) &&
+        !r.rules.some((sub) => (sub.rule_set && !sub.invert) || sub.type === 'logical') &&
         r.rules.some(
           (sub) =>
             sub.invert &&
@@ -1420,4 +1423,24 @@ test('sing-box template includes Proxy Bulk selector, rule-set, foreign DNS, and
   assert.ok(quicRule, 'Block Proxy QUIC rule must exist');
   const invertSetRule = quicRule.rules.find((sub) => Array.isArray(sub.rule_set) && sub.invert === true);
   assert.ok(invertSetRule && !invertSetRule.rule_set.includes('proxy_bulk_cdn'));
+
+  for (const [setName, outbound] of [
+    ['overseas_games', 'Game Services'],
+    ['tracker', 'BT/PT'],
+    ['public_tracker', 'BT/PT'],
+    ['paypal', 'PayPal'],
+  ]) {
+    const routeRule = tpl.route.rules.find(
+      (rule) =>
+        rule.type === 'logical' &&
+        rule.mode === 'and' &&
+        rule.outbound === outbound &&
+        rule.rules.some((sub) => Array.isArray(sub.rule_set) && sub.rule_set.includes(setName)) &&
+        rule.rules.some((sub) => Array.isArray(sub.domain_suffix) && sub.domain_suffix.includes('cn') && sub.invert),
+    );
+    assert.ok(routeRule, `missing excludeCn logical route rule for ${setName}`);
+  }
+  const gamesRouteIdx = tpl.route.rules.findIndex((rule) => rule.outbound === 'Game Services');
+  const msRouteIdx = tpl.route.rules.findIndex((rule) => rule.outbound === 'Microsoft');
+  assert.ok(gamesRouteIdx !== -1 && msRouteIdx !== -1 && gamesRouteIdx < msRouteIdx);
 });

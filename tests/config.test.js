@@ -614,8 +614,10 @@ test('Apple download direct, Siri, and AppleProxy precede advertising and genera
     rules.indexOf(`RULE-SET,direct_bulk,${appleBulkDirectGroup}`) <
       rules.indexOf(`RULE-SET,apple_siri_domains,${siriAiGroup}`),
   );
+  assert.equal(config['rule-providers'].apple_proxy, undefined);
   assert.ok(
-    rules.indexOf(`RULE-SET,apple_proxy,${appleProxyGroup}`) < rules.indexOf('RULE-SET,category-ads-all,AdBlock'),
+    rules.indexOf(`RULE-SET,apple_proxy_custom,${appleProxyGroup}`) <
+      rules.indexOf('RULE-SET,category-ads-all,AdBlock'),
   );
   assert.ok(rules.indexOf('RULE-SET,category-ads-all,AdBlock') < rules.indexOf(`RULE-SET,apple,${appleProxyGroup}`));
   assert.ok(rules.indexOf(`RULE-SET,apple,${appleProxyGroup}`) < rules.indexOf('RULE-SET,dns_domestic_cdn,Direct'));
@@ -623,10 +625,10 @@ test('Apple download direct, Siri, and AppleProxy precede advertising and genera
     rules.indexOf(`RULE-SET,apple_cdn_regex,${appleProxyGroup}`) < rules.indexOf('RULE-SET,geolocation-cn,Direct'),
   );
   const apple = rules.indexOf(`RULE-SET,apple_siri_regex,${siriAiGroup}`);
-  const appleProxyDynamic = rules.indexOf(`RULE-SET,apple_proxy,${appleProxyGroup}`);
+  const appleProxyCustom = rules.indexOf(`RULE-SET,apple_proxy_custom,${appleProxyGroup}`);
   assert.ok(apple >= 0);
   assert.equal(rules[apple + 1], `AND,((NETWORK,UDP),(DST-PORT,443),(RULE-SET,apple_siri_regex)),REJECT`);
-  assert.ok(appleProxyDynamic >= 0);
+  assert.ok(appleProxyCustom >= 0);
   for (const ref of [
     'RULE-SET,category-ads-all,AdBlock',
     'RULE-SET,httpdns,AdBlock',
@@ -655,7 +657,7 @@ test('Apple download direct, Siri, and AppleProxy precede advertising and genera
   assert.equal(policyForRuleSet(config, 'apple_download_direct'), undefined);
   assert.equal(policyForRuleSet(config, 'apple_download_direct_cdn_regex'), undefined);
   const siriDomainsRoute = rules.indexOf(`RULE-SET,apple_siri_domains,${siriAiGroup}`);
-  assert.ok(siriDomainsRoute >= 0 && siriDomainsRoute < appleProxyDynamic);
+  assert.ok(siriDomainsRoute >= 0 && siriDomainsRoute < appleProxyCustom);
   assert.ok(config.dns['fake-ip-filter'].includes('rule-set:apple_siri_domains'));
   for (const domain of [
     'apple-native-relay.apple.com',
@@ -753,6 +755,17 @@ test('Apple download direct, Siri, and AppleProxy precede advertising and genera
     ),
     'expected apple_siri_regex to exclude CN Akamai CNAME host',
   );
+  assert.ok(
+    !(
+      lsMatch.test('gspe79-china-ssl.ls.apple.com.edgesuite.net') &&
+      !lsNotCn.test('gspe79-china-ssl.ls.apple.com.edgesuite.net')
+    ),
+    'expected apple_siri_regex to exclude China Akamai CNAME host',
+  );
+  const maskRule = providerPayload(config, 'apple_siri_regex').find((rule) => rule.includes('^mask'));
+  const [maskMatch, maskNotCn] = extractAndNotRegexes(maskRule);
+  assert.ok(maskMatch.test('mask.icloud.com') && !maskNotCn.test('mask.icloud.com'));
+  assert.ok(!(maskMatch.test('mask-cn.icloud.com') && !maskNotCn.test('mask-cn.icloud.com')));
   assert.ok(!cdnMatch.test('mesu-cdn.origin-apple.com.akadns.net.invalid'));
   assert.ok(!cdnMatch.test('bag-cdn.origin-apple.com.akadns.net'));
   assert.ok(!lsMatch.test('gspe1-ssl.ls.apple.com.example.test'), 'expected anchored suffix rejection');
@@ -760,7 +773,7 @@ test('Apple download direct, Siri, and AppleProxy precede advertising and genera
   assert.ok(!lsMatch.test('evil.ssl.ls.apple.com'), 'expected anchored subdomain rejection');
 
   const directDownloadRoute = rules.indexOf(`RULE-SET,direct_bulk,${appleBulkDirectGroup}`);
-  assert.ok(directDownloadRoute >= 0 && directDownloadRoute < appleProxyDynamic);
+  assert.ok(directDownloadRoute >= 0 && directDownloadRoute < appleProxyCustom);
   assert.equal(config['rule-providers'].direct_bulk.type, 'http');
   assert.equal(config['rule-providers'].direct_bulk.format, 'text');
   assert.equal(config['rule-providers'].direct_bulk.behavior, 'classical');
@@ -784,13 +797,17 @@ test('Apple download direct, Siri, and AppleProxy precede advertising and genera
     .map((line) => line.slice('DOMAIN-SUFFIX,'.length));
   const appleBulkDirectRegexes = appleBulkDirectLines
     .filter((line) => line.startsWith('DOMAIN-REGEX,'))
-    .map((line) => new RegExp(line.slice('DOMAIN-REGEX,'.length), 'i'));
+    .map((line) => ({ pos: new RegExp(line.slice('DOMAIN-REGEX,'.length), 'i'), neg: null }));
+  for (const line of appleBulkDirectLines) {
+    const m = /^AND,\(\(DOMAIN-REGEX,(.+)\),\(NOT,\(\(DOMAIN-REGEX,(.+)\)\)\)\)$/.exec(line);
+    if (m) appleBulkDirectRegexes.push({ pos: new RegExp(m[1], 'i'), neg: new RegExp(m[2], 'i') });
+  }
   const matchesAppleBulkDirect = (host) => {
     const normalized = host.toLowerCase();
     return (
       appleBulkDirectDomains.includes(normalized) ||
       appleBulkDirectSuffixes.some((suffix) => normalized === suffix || normalized.endsWith(`.${suffix}`)) ||
-      appleBulkDirectRegexes.some((re) => re.test(host))
+      appleBulkDirectRegexes.some(({ pos, neg }) => pos.test(host) && (!neg || !neg.test(host)))
     );
   };
   for (const domain of [
@@ -881,6 +898,18 @@ test('Apple download direct, Siri, and AppleProxy precede advertising and genera
     'p156-acsegateway.icloud.com',
     'gateway.icloud.com',
     'gateway.fe2.apple-dns.net',
+    's-login.mzstatic.com',
+    's-api.mzstatic.com',
+    'swcdn-api.apple.com',
+    'cds-auth.apple.com',
+    'login1.icloud-content.com',
+    'audio1.icloud-content.com',
+    'storeedgefd.dsx.mp.microsoft.com',
+    'storeedge.microsoft.com',
+    'sdx.microsoft.com',
+    'ctldl.windowsupdate.com',
+    'dl-api.mypikpak.com',
+    'dl-auth.mypikpak.com',
   ]) {
     assert.ok(!matchesAppleBulkDirect(nonDownload), `unexpected download direct match ${nonDownload}`);
   }
@@ -888,7 +917,7 @@ test('Apple download direct, Siri, and AppleProxy precede advertising and genera
   assert.ok(!downloadsProxied['proxy-groups'].some((g) => g.name === appleBulkDirectGroup));
   assert.ok(!downloadsProxied.rules.includes(`RULE-SET,direct_bulk,${appleBulkDirectGroup}`));
   assert.equal(downloadsProxied['rule-providers'].direct_bulk, undefined);
-  assert.ok(downloadsProxied.rules.includes(`RULE-SET,apple_proxy,${appleProxyGroup}`));
+  assert.ok(downloadsProxied.rules.includes(`RULE-SET,apple_proxy_custom,${appleProxyGroup}`));
   assert.ok(!rules.includes('RULE-SET,cn,Direct'));
 
   // Direct Domestic Services 开关不得影响任何 apple* 规则与 DNS policy（彻底解绑）
@@ -903,7 +932,6 @@ test('Apple download direct, Siri, and AppleProxy precede advertising and genera
     'apple_proxy_custom',
     'apple_tv',
     'apple_media_regex',
-    'apple_proxy',
     'apple',
     'apple_cdn_regex',
   ]) {
@@ -941,21 +969,7 @@ test('Apple DNS domain suffixes route to AppleProxy with matching DNS', () => {
     assert.ok(policy, 'missing DNS policy for apple_proxy_custom');
     for (const resolver of Array.isArray(policy) ? policy : [policy])
       assert.equal(dnsRouteFor(resolver), siriAiGroup, `apple_proxy_custom DNS → ${resolver}`);
-    const dynamicRule = `RULE-SET,apple_proxy,${appleProxyGroup}`;
-    const dynamicIndex = config.rules.indexOf(dynamicRule);
-    assert.ok(dynamicIndex >= 0, `missing ${dynamicRule}`);
-    for (const laterRule of [
-      `RULE-SET,apple,${appleProxyGroup}`,
-      'RULE-SET,category-ads-all,AdBlock',
-      'RULE-SET,httpdns,AdBlock',
-    ]) {
-      const laterIndex = config.rules.indexOf(laterRule);
-      if (laterIndex >= 0) assert.ok(dynamicIndex < laterIndex, `${dynamicRule} must precede ${laterRule}`);
-    }
-    assert.ok(
-      policyForRuleSet(config, 'apple_proxy')?.every((resolver) => dnsRouteFor(resolver) === siriAiGroup),
-      'AppleProxy dynamic members must use Siri DNS egress',
-    );
+    assert.equal(config['rule-providers'].apple_proxy, undefined);
     assert.ok(!providerPayload(config, 'apple_proxy_custom').includes('+.apple-dns.com.cn'));
   }
 });
@@ -1122,7 +1136,7 @@ test('unsupported UDP/443 proxy routes reject globally before lower-priority dir
     'RULE-SET,ai,AI',
     'RULE-SET,google,Google',
     'RULE-SET,github,GitHub',
-    `RULE-SET,apple_proxy,${appleProxyGroup}`,
+    `RULE-SET,apple_proxy_custom,${appleProxyGroup}`,
   ];
   for (const subscription of [undefined, clean()]) {
     const config = build({
@@ -1608,31 +1622,26 @@ test('AppleProxy and Apple product endpoints share one regional group; overseas 
     path: './ruleset/apple_siri_regex.list',
   });
   assert.deepEqual(providerPayload(defaults, 'apple_siri_regex'), [
-    'DOMAIN-KEYWORD,siri',
-    'DOMAIN-KEYWORD,guzzoni',
-    'DOMAIN-KEYWORD,smoot',
-    'DOMAIN-REGEX,^mask(-[a-z0-9]+)?(\\.[a-z0-9-]+)*\\.(icloud\\.com|apple-dns\\.net)(\\.(?:(?:edgesuite|edgekey|akamaized)\\.net(?:\\.globalredir\\.akadns\\.net)?|akadns\\.net))?$',
+    'DOMAIN-REGEX,^(?:[a-z0-9-]+\\.)*(?:[a-z0-9-]+-)?(?:siri|guzzoni|smoot)(?:[.-][a-z0-9-]+)*\\.(?:(?:(?:origin|ls|(?:edge-)?itunes)-)?apple\\.(?:com|cn|com\\.cn)|icloud(?:-content)?\\.com|apple-dns\\.net|cdn-apple\\.com|mzstatic\\.com)(?:\\.(?:(?:edgesuite|edgekey|akamaized)\\.net(?:\\.globalredir\\.akadns\\.net)?|akadns\\.net))?$',
+    'DOMAIN-REGEX,^(?:[a-z0-9-]+\\.)*(?:[a-z0-9-]+-)?(?:siri|guzzoni|smoot)(?:[.-][a-z0-9-]+)*\\.(?:[a-z0-9-]+\\.)*aaplimg\\.com$',
+    'AND,((DOMAIN-REGEX,^mask(-[a-z0-9]+)?(\\.[a-z0-9-]+)*\\.(icloud\\.com|apple-dns\\.net)(\\.(?:(?:edgesuite|edgekey|akamaized)\\.net(?:\\.globalredir\\.akadns\\.net)?|akadns\\.net))?$),(NOT,((DOMAIN-REGEX,(^|[.-])(?:cn|china)[0-9]*(?:[.-]|$)))))',
     'DOMAIN-REGEX,(^|\\.)apple-relay\\.(apple\\.com|cloudflare\\.com|fastly-edge\\.com|akamaized\\.net|(mask\\.)?apple-dns\\.net)$',
-    'AND,((DOMAIN-REGEX,^(?:[a-z0-9-]+-)?ssl\\.ls\\.apple\\.com(\\.(?:(?:edgesuite|edgekey|akamaized)\\.net(?:\\.globalredir\\.akadns\\.net)?|akadns\\.net)|\\.(?:[a-z0-9-]+\\.)*aaplimg\\.com)?$|(^|\\.)ls-apple\\.com\\.akadns\\.net$),(NOT,((DOMAIN-REGEX,(^|[.-])cn[0-9]*(?:[.-]|$)))))',
+    'AND,((DOMAIN-REGEX,^(?:[a-z0-9-]+-)?ssl\\.ls\\.apple\\.com(\\.(?:(?:edgesuite|edgekey|akamaized)\\.net(?:\\.globalredir\\.akadns\\.net)?|akadns\\.net)|\\.(?:[a-z0-9-]+\\.)*aaplimg\\.com)?$|(^|\\.)ls-apple\\.com\\.akadns\\.net$),(NOT,((DOMAIN-REGEX,(^|[.-])(?:cn|china)[0-9]*(?:[.-]|$)))))',
     'AND,((DOMAIN-REGEX,^((mesu|bag|configuration|gdmf|swallow|sequoia|dejavu|gs-loc)(-[a-z0-9]+)*(\\.(itunes|ls))?\\.(apple\\.com\\.(?:(?:edgesuite|edgekey|akamaized)\\.net(?:\\.globalredir\\.akadns\\.net)?|akadns\\.net)|(?:edge-)?itunes-apple\\.com\\.akadns\\.net|(?:[a-z0-9-]+\\.)*aaplimg\\.com)|mesu-cdn\\.origin-apple\\.com\\.akadns\\.net)$),(NOT,((DOMAIN-REGEX,(^|[.-])(?:cn|china)[0-9]*(?:[.-]|$)))))',
     'AND,((DOMAIN-REGEX,^(((tis\\.)?gateway|setup)\\.icloud\\.com\\.(?:(?:edgesuite|edgekey|akamaized)\\.net(?:\\.globalredir\\.akadns\\.net)?|akadns\\.net)|gateway\\.fe[0-9]*\\.apple-dns\\.net(\\.(?:(?:edgesuite|edgekey|akamaized)\\.net(?:\\.globalredir\\.akadns\\.net)?|akadns\\.net))?|api-siri-prod\\.apple\\.com(\\.(?:(?:edgesuite|edgekey|akamaized)\\.net(?:\\.globalredir\\.akadns\\.net)?|akadns\\.net))?)$),(NOT,((DOMAIN-REGEX,(^|[.-])(?:cn|china)[0-9]*(?:[.-]|$)))))',
   ]);
+  const siriDomainRegexes = providerPayload(defaults, 'apple_siri_regex')
+    .filter((rule) => rule.startsWith('DOMAIN-REGEX,'))
+    .map((rule) => new RegExp(rule.slice('DOMAIN-REGEX,'.length), 'i'));
+  for (const nonApple of ['volcsirius.com', 'volcsiriusbd.com', 'bizsmooth.com', 'osiri-suki-club.com']) {
+    assert.ok(!siriDomainRegexes.some((re) => re.test(nonApple)), `must not hijack ${nonApple}`);
+  }
   assert.equal(defaults['rule-providers'].apple_cn_regex, undefined);
   assert.equal(defaults['rule-providers'].apple_cn, undefined);
   assert.ok(defaults.rules.includes(`RULE-SET,apple_siri_regex,${siriAiGroup}`));
   assert.ok(!defaults.rules.some((rule) => /^DOMAIN,gspe\d+-ssl\.ls\.apple\.com,/.test(rule)));
   assert.ok(policyForRuleSet(defaults, 'apple_siri_regex')?.every((dns) => dnsRouteFor(dns) === siriAiGroup));
-  const appleProxyProvider = defaults['rule-providers'].apple_proxy;
-  assert.equal(appleProxyProvider.behavior, 'classical');
-  assert.equal(appleProxyProvider.format, 'yaml');
-  assert.ok(appleProxyProvider.interval >= 86400 && appleProxyProvider.interval <= 93600);
-  assert.ok(appleProxyProvider.url.endsWith('/rule/Clash/AppleProxy/AppleProxy.yaml'));
-  assert.ok(defaults.rules.includes(`RULE-SET,apple_proxy,${appleProxyGroup}`));
-  assert.ok(
-    defaults.rules.indexOf(`RULE-SET,apple_proxy,${appleProxyGroup}`) <
-      defaults.rules.indexOf(`RULE-SET,apple,${appleProxyGroup}`),
-  );
-  assert.ok(policyForRuleSet(defaults, 'apple_proxy')?.every((dns) => dnsRouteFor(dns) === siriAiGroup));
+  assert.equal(defaults['rule-providers'].apple_proxy, undefined);
   assert.ok(defaults['rule-providers'].apple_tv.url.endsWith('/apple-tvplus.mrs'));
   assert.ok(
     defaults.rules.indexOf(`RULE-SET,apple_tv,${appleProxyGroup}`) <
@@ -1725,7 +1734,6 @@ test('Apple domain rule-sets share Siri DNS except download direct and retain th
       ['apple_icloud_content', siriAiGroup],
       ['apple_siri_regex', siriAiGroup],
       ['apple_proxy_custom', appleProxyGroup],
-      ['apple_proxy', appleProxyGroup],
       ['apple_tv', appleProxyGroup],
       ['apple_media_regex', appleProxyGroup],
       ['apple', appleProxyGroup],
@@ -1766,7 +1774,6 @@ test('Apple download direct retains domestic DNS while proxy Apple routes fail c
     'apple_icloud_content',
     'apple_siri_regex',
     'apple_proxy_custom',
-    'apple_proxy',
   ]) {
     assert.equal(policyForRuleSet(config, provider), 'rcode://name_error', provider);
   }
@@ -1938,9 +1945,13 @@ test('domestic DNS policy covers explicit direct routes, geolocation-cn and defa
   const directBulkKey = policyKeyForRuleSet(config, 'direct_bulk');
   const domesticCdnKey = policyKeyForRuleSet(config, 'dns_domestic_cdn');
   assert.ok(keys.indexOf(directBulkKey) < keys.indexOf(policyKeyForRuleSet(config, 'apple_siri_domains')));
-  assert.ok(keys.indexOf(directBulkKey) < keys.indexOf(policyKeyForRuleSet(config, 'microsoft')));
   assert.ok(keys.indexOf(directBulkKey) < keys.indexOf(policyKeyForRuleSet(config, 'overseas_games')));
+  assert.ok(keys.indexOf(directBulkKey) < keys.indexOf(policyKeyForRuleSet(config, 'microsoft')));
   assert.ok(keys.indexOf(directBulkKey) < keys.indexOf(policyKeyForRuleSet(config, 'pikpak')));
+  assert.ok(
+    keys.indexOf(policyKeyForRuleSet(config, 'overseas_games')) <
+      keys.indexOf(policyKeyForRuleSet(config, 'microsoft')),
+  );
   assert.ok(keys.indexOf(policyKeyForRuleSet(config, 'google')) < keys.indexOf(domesticCdnKey));
   assert.ok(keys.indexOf(policyKeyForRuleSet(config, 'ai')) < keys.indexOf(domesticCdnKey));
   assert.ok(keys.indexOf(domesticCdnKey) < keys.indexOf(policyKeyForRuleSet(config, 'geolocation-!cn')));
@@ -2058,7 +2069,6 @@ test('Apple real-IP DNS exceptions preserve encrypted route-specific resolvers a
     'apple_proxy_custom',
     'apple_tv',
     'apple_media_regex',
-    'apple_proxy',
     'apple',
     'apple_cdn_regex',
     'apple_ip',
@@ -2066,7 +2076,7 @@ test('Apple real-IP DNS exceptions preserve encrypted route-specific resolvers a
     assert.ok(!filters.includes(`rule-set:${provider}`), `unexpected Fake-IP filter rule-set:${provider}`);
   }
   const proxyDisabled = build({ settings: { options: { 'Apple Services': false } } }).config;
-  for (const provider of ['apple_proxy_custom', 'apple_tv', 'apple_media_regex', 'apple_proxy']) {
+  for (const provider of ['apple_proxy_custom', 'apple_tv', 'apple_media_regex']) {
     assert.ok(!proxyDisabled.dns['fake-ip-filter'].includes(`rule-set:${provider}`));
     assert.equal(proxyDisabled['rule-providers'][provider], undefined);
   }
@@ -2474,7 +2484,11 @@ test('public service endpoints and supplemental Tracker provider preserve scoped
     const { config } = build({ subscription });
     for (const [provider, group, entry, fallback] of additions) {
       if (entry) assert.ok(providerPayload(config, provider).includes(entry));
-      const specific = config.rules.indexOf(`RULE-SET,${provider},${group}`);
+      const specific = config.rules.findIndex(
+        (rule) =>
+          rule === `RULE-SET,${provider},${group}` ||
+          rule === `AND,((RULE-SET,${provider}),(NOT,((DOMAIN-SUFFIX,cn)))),${group}`,
+      );
       const general = config.rules.findIndex((rule) => rule.startsWith(`RULE-SET,${fallback},`));
       assert.ok(specific >= 0 && specific < general, `${provider} must precede ${fallback}`);
       assert.ok(policyForRuleSet(config, provider));
@@ -2485,7 +2499,10 @@ test('public service endpoints and supplemental Tracker provider preserve scoped
         config['rule-providers'].public_tracker.interval <= 93600,
     );
     assert.match(config['rule-providers'].public_tracker.url, /\/category-public-tracker\.mrs$/);
-    assert.ok(config.rules.includes('RULE-SET,tracker,BT/PT'));
+    assert.ok(config.rules.includes('AND,((RULE-SET,tracker),(NOT,((DOMAIN-SUFFIX,cn)))),BT/PT'));
+    assert.ok(config.rules.includes('AND,((RULE-SET,public_tracker),(NOT,((DOMAIN-SUFFIX,cn)))),BT/PT'));
+    assert.ok(config.rules.includes('AND,((RULE-SET,overseas_games),(NOT,((DOMAIN-SUFFIX,cn)))),Game Services'));
+    assert.ok(config.rules.includes('AND,((RULE-SET,paypal),(NOT,((DOMAIN-SUFFIX,cn)))),PayPal'));
     assert.ok(!providerPayload(config, 'microsoft_365').some((entry) => /azure-apim|globalsign/.test(entry)));
     assert.ok(!providerPayload(config, 'crypto_custom').some((entry) => entry.startsWith('+.')));
   }
@@ -2719,8 +2736,8 @@ test('anti-DNS-leak hardening blocks DoT/DoQ 853, Firefox DoH canary, aligns STU
           'RULE-SET,apple_siri_domains,Siri AI',
           'RULE-SET,category-ads-all,AdBlock',
           'RULE-SET,microsoft_cn,Direct',
+          'AND,((RULE-SET,overseas_games),(NOT,((DOMAIN-SUFFIX,cn)))),Game Services',
           'RULE-SET,microsoft,Microsoft',
-          'RULE-SET,overseas_games,Game Services',
           'RULE-SET,pikpak,PikPak',
         ],
       ],
@@ -2744,7 +2761,7 @@ test('anti-DNS-leak hardening blocks DoT/DoQ 853, Firefox DoH canary, aligns STU
       assert.equal(disabled['rule-providers'][providerName], undefined);
       assert.equal(policyForRuleSet(disabled, providerName), undefined);
     }
-    assert.ok(config.rules.includes('RULE-SET,tracker,BT/PT'));
+    assert.ok(config.rules.includes('AND,((RULE-SET,tracker),(NOT,((DOMAIN-SUFFIX,cn)))),BT/PT'));
     assert.ok(config.rules.includes('RULE-SET,category-ads-all,AdBlock'));
     assert.ok(config.rules.includes('RULE-SET,httpdns,AdBlock'));
     assert.equal(policyForRuleSet(config, 'httpdns'), 'rcode://name_error');
@@ -3050,7 +3067,9 @@ test('Proxy Bulk defaults to proxied overseas CDN group with non-control-plane m
   const rawRules = providerPayload(baseConfig, 'proxy_bulk_cdn');
   const matchesList = (host) =>
     rawRules.some((line) => {
-      if (line.startsWith('DOMAIN-REGEX,')) return new RegExp(line.slice('DOMAIN-REGEX,'.length)).test(host);
+      const andMatch = /^AND,\(\(DOMAIN-REGEX,(.+)\),\(NOT,\(\(DOMAIN-REGEX,(.+)\)\)\)\)$/.exec(line);
+      if (andMatch) return new RegExp(andMatch[1], 'i').test(host) && !new RegExp(andMatch[2], 'i').test(host);
+      if (line.startsWith('DOMAIN-REGEX,')) return new RegExp(line.slice('DOMAIN-REGEX,'.length), 'i').test(host);
       if (line.startsWith('+.')) {
         const suffix = line.slice(2);
         return host === suffix || host.endsWith(`.${suffix}`);
@@ -3073,7 +3092,6 @@ test('Proxy Bulk defaults to proxied overseas CDN group with non-control-plane m
     'ghcr.io',
     'gcs-00001.content-storage-upload.googleapis.com',
     'redirector.gvt1.com',
-    'r1.gvt2.com',
   ]) {
     assert.ok(matchesList(host), `expected proxy_bulk_cdn to match ${host}`);
   }
@@ -3084,14 +3102,20 @@ test('Proxy Bulk defaults to proxied overseas CDN group with non-control-plane m
     'ton.twimg.com',
     'x.com',
     'api16-normal-c-useast1a.tiktokv.com',
+    'v0-api.tiktokv.com',
     'tiktokapis.com',
     'www.tiktok.com',
     'github.com',
     'api.github.com',
     'accounts.google.com',
     'www.google.com',
+    'beacons.gvt2.com',
+    'r1.gvt2.com',
     'www.facebook.com',
+    'video-api.fbcdn.net',
+    'scontent-api.fbcdn.net',
     'www.instagram.com',
+    'static.cdninstagram.com',
   ]) {
     assert.ok(!matchesList(host), `expected proxy_bulk_cdn NOT to match ${host}`);
   }

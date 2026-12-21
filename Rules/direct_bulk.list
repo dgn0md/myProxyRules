@@ -65,15 +65,15 @@ DOMAIN-REGEX,^(?:updates(?:-http)?|assets|ml|publicassets|store\.storeimages)(?:
 DOMAIN-REGEX,^(?:updates(?:-http)?|assets|ml|publicassets|store-storeimages)(?:-(?:cn|china)[0-9]*)*(?:-cdn-apple-com)?\.(?:[a-z0-9-]+\.)*aaplimg\.com$
 
 # apple.com 系统固件 / 安装器 / 开发者资源下载域及其 Akamai / origin-apple / 国内 CDN / aaplimg.com CNAME
-DOMAIN-REGEX,^(?:swcdn|appldnld|swdownload|swdist|oscdn|ipcdn|cds|cdsassets|adcdownload|download\.developer|devimages-cdn|devstreaming-cdn)(?:-[a-z0-9]+)*(?:\.(?:origin-)?apple\.com(?:\.(?:(?:edgesuite|edgekey|akamaized)\.net(?:\.globalredir\.akadns\.net)?|akadns\.net|(?:[a-z0-9-]+\.)*(?:kunlun[a-z0-9-]*\.com|alikunlun\.com|cdngslb\.com|lxdns\.com|wscdns\.com|wsglb0\.com|ourwebcdn\.com|chinacache\.net|ccgslb\.(?:com\.cn|net)|cdn\.dnsv1\.com(?:\.cn)?|tdnsv[0-9]+\.com|(?:ks-cdn|ksyuncdn)\.com)))?|(?:-apple-com)?\.(?:[a-z0-9-]+\.)*aaplimg\.com)$
+DOMAIN-REGEX,^(?:swcdn|appldnld|swdownload|swdist|oscdn|ipcdn|cds|cdsassets|adcdownload|download\.developer|devimages-cdn|devstreaming-cdn)(?:-(?:cn|china|cdn|lb|ssl|edge|http)[0-9]*)*(?:\.(?:origin-)?apple\.com(?:\.(?:(?:edgesuite|edgekey|akamaized)\.net(?:\.globalredir\.akadns\.net)?|akadns\.net|(?:[a-z0-9-]+\.)*(?:kunlun[a-z0-9-]*\.com|alikunlun\.com|cdngslb\.com|lxdns\.com|wscdns\.com|wsglb0\.com|ourwebcdn\.com|chinacache\.net|ccgslb\.(?:com\.cn|net)|cdn\.dnsv1\.com(?:\.cn)?|tdnsv[0-9]+\.com|(?:ks-cdn|ksyuncdn)\.com)))?|(?:-apple-com)?\.(?:[a-z0-9-]+\.)*aaplimg\.com)$
 
 # itunes.apple.com（App Store / Apple TV / iTunes / Apple Music）包体与音视频媒体分发域及 CNAME
-DOMAIN-REGEX,^(?:iosapps|osxapps|downloaddispatch|aodp?(?:-ssl)?|m?vod(?:-ssl)?|audio(?:-ssl)?|streamingaudio|hls(?:-amt|-svod)?|play-edge|apptrailers|misc-assets|pd(?:-nk)?)(?:-[a-z0-9]+)*\.(?:itunes\.(?:apple\.com(?:\.(?:(?:edgesuite|edgekey|akamaized)\.net(?:\.globalredir\.akadns\.net)?|akadns\.net|(?:[a-z0-9-]+\.)*(?:kunlun[a-z0-9-]*\.com|alikunlun\.com|cdngslb\.com|lxdns\.com|wscdns\.com|wsglb0\.com|ourwebcdn\.com|chinacache\.net|ccgslb\.(?:com\.cn|net)|cdn\.dnsv1\.com(?:\.cn)?|tdnsv[0-9]+\.com|(?:ks-cdn|ksyuncdn)\.com)))?|(?:[a-z0-9-]+\.)*aaplimg\.com)|(?:edge-)?itunes-apple\.com\.akadns\.net)$
-DOMAIN-REGEX,^(?:iosapps|osxapps|downloaddispatch|aodp?(?:-ssl)?|m?vod(?:-ssl)?|audio(?:-ssl)?|streamingaudio|hls(?:-amt|-svod)?|play-edge|apptrailers|misc-assets|pd(?:-nk)?)(?:-[a-z0-9]+)*-itunes-apple-com\.(?:[a-z0-9-]+\.)*aaplimg\.com$
+DOMAIN-REGEX,^(?:iosapps|osxapps|downloaddispatch|aodp?(?:-ssl)?|m?vod(?:-ssl)?|audio(?:-ssl)?|streamingaudio|hls(?:-amt|-svod)?|play-edge|apptrailers|misc-assets|pd(?:-nk)?)(?:-(?:cn|china|cdn|lb|ssl|edge|http)[0-9]*)*\.(?:itunes\.(?:apple\.com(?:\.(?:(?:edgesuite|edgekey|akamaized)\.net(?:\.globalredir\.akadns\.net)?|akadns\.net|(?:[a-z0-9-]+\.)*(?:kunlun[a-z0-9-]*\.com|alikunlun\.com|cdngslb\.com|lxdns\.com|wscdns\.com|wsglb0\.com|ourwebcdn\.com|chinacache\.net|ccgslb\.(?:com\.cn|net)|cdn\.dnsv1\.com(?:\.cn)?|tdnsv[0-9]+\.com|(?:ks-cdn|ksyuncdn)\.com)))?|(?:[a-z0-9-]+\.)*aaplimg\.com)|(?:edge-)?itunes-apple\.com\.akadns\.net)$
+DOMAIN-REGEX,^(?:iosapps|osxapps|downloaddispatch|aodp?(?:-ssl)?|m?vod(?:-ssl)?|audio(?:-ssl)?|streamingaudio|hls(?:-amt|-svod)?|play-edge|apptrailers|misc-assets|pd(?:-nk)?)(?:-(?:cn|china|cdn|lb|ssl|edge|http)[0-9]*)*-itunes-apple-com\.(?:[a-z0-9-]+\.)*aaplimg\.com$
 
 # mzstatic.com 静态媒体与图标/音视频资产节点（is[0-9]*(-ssl)? / a[0-9]+ / s[0-9]*，含 itunes-apple.com.akadns.net -cn-lb 及国内 CDN）
-DOMAIN-REGEX,^(?:is[0-9]*(?:-ssl)?|a[0-9]+|s[0-9]*)(?:-[a-z0-9]+)*(?:(?:-cdn)?\.mzstatic-com\.akadns\.net|\.mzstatic\.com(?:(?:-[a-z0-9]+)*\.(?:edge-)?itunes-apple\.com\.akadns\.net|\.(?:(?:edgesuite|edgekey|akamaized)\.net(?:\.globalredir\.akadns\.net)?|akadns\.net|(?:[a-z0-9-]+\.)*(?:kunlun[a-z0-9-]*\.com|alikunlun\.com|cdngslb\.com|lxdns\.com|wscdns\.com|wsglb0\.com|ourwebcdn\.com|chinacache\.net|ccgslb\.(?:com\.cn|net)|cdn\.dnsv1\.com(?:\.cn)?|tdnsv[0-9]+\.com|(?:ks-cdn|ksyuncdn)\.com)))?|\.(?:[a-z0-9-]+\.)*aaplimg\.com)$
-DOMAIN-REGEX,^(?:is[0-9]*(?:-ssl)?|a[0-9]+|s[0-9]*)(?:-[a-z0-9]+)*-mzstatic-com\.(?:[a-z0-9-]+\.)*aaplimg\.com$
+DOMAIN-REGEX,^(?:is[0-9]*(?:-ssl)?|a[0-9]+|s[0-9]*)(?:-(?:ssl|cdn|cn|china|lb|edge)[0-9]*)*(?:(?:-cdn)?\.mzstatic-com\.akadns\.net|\.mzstatic\.com(?:(?:-[a-z0-9]+)*\.(?:edge-)?itunes-apple\.com\.akadns\.net|\.(?:(?:edgesuite|edgekey|akamaized)\.net(?:\.globalredir\.akadns\.net)?|akadns\.net|(?:[a-z0-9-]+\.)*(?:kunlun[a-z0-9-]*\.com|alikunlun\.com|cdngslb\.com|lxdns\.com|wscdns\.com|wsglb0\.com|ourwebcdn\.com|chinacache\.net|ccgslb\.(?:com\.cn|net)|cdn\.dnsv1\.com(?:\.cn)?|tdnsv[0-9]+\.com|(?:ks-cdn|ksyuncdn)\.com)))?|\.(?:[a-z0-9-]+\.)*aaplimg\.com)$
+DOMAIN-REGEX,^(?:is[0-9]*(?:-ssl)?|a[0-9]+|s[0-9]*)(?:-(?:ssl|cdn|cn|china|lb|edge)[0-9]*)*-mzstatic-com\.(?:[a-z0-9-]+\.)*aaplimg\.com$
 
 # iCloud Pod 内容/上传/备份数据面及其 apple-dns.net / Akamai / 国内 CDN / aaplimg.com CNAME
 DOMAIN-REGEX,^(?:p[0-9]+-)?(?:content|uploadphotosws|backupws)\.(?:icloud\.com(?:\.(?:(?:edgesuite|edgekey|akamaized)\.net(?:\.globalredir\.akadns\.net)?|akadns\.net|(?:[a-z0-9-]+\.)*(?:kunlun[a-z0-9-]*\.com|alikunlun\.com|cdngslb\.com|lxdns\.com|wscdns\.com|wsglb0\.com|ourwebcdn\.com|chinacache\.net|ccgslb\.(?:com\.cn|net)|cdn\.dnsv1\.com(?:\.cn)?|tdnsv[0-9]+\.com|(?:ks-cdn|ksyuncdn)\.com)))?|fe[0-9]*\.apple-dns\.net(?:\.(?:(?:edgesuite|edgekey|akamaized)\.net(?:\.globalredir\.akadns\.net)?|akadns\.net|(?:[a-z0-9-]+\.)*(?:kunlun[a-z0-9-]*\.com|alikunlun\.com|cdngslb\.com|lxdns\.com|wscdns\.com|wsglb0\.com|ourwebcdn\.com|chinacache\.net|ccgslb\.(?:com\.cn|net)|cdn\.dnsv1\.com(?:\.cn)?|tdnsv[0-9]+\.com|(?:ks-cdn|ksyuncdn)\.com)))?|(?:[a-z0-9-]+\.)*aaplimg\.com)$
@@ -83,23 +83,19 @@ DOMAIN-REGEX,^(?:p[0-9]+-)?(?:content|uploadphotosws|backupws)-(?:icloud-com|app
 DOMAIN-REGEX,^(?:[a-z0-9-]+\.)*blobstore(?:\.(?:origin-)?apple\.com\.(?:(?:edgesuite|edgekey|akamaized)\.net(?:\.globalredir\.akadns\.net)?|akadns\.net|(?:[a-z0-9-]+\.)*(?:kunlun[a-z0-9-]*\.com|alikunlun\.com|cdngslb\.com|lxdns\.com|wscdns\.com|wsglb0\.com|ourwebcdn\.com|chinacache\.net|ccgslb\.(?:com\.cn|net)|cdn\.dnsv1\.com(?:\.cn)?|tdnsv[0-9]+\.com|(?:ks-cdn|ksyuncdn)\.com))|(?:-apple-com)?\.(?:[a-z0-9-]+\.)*aaplimg\.com)$
 
 # iCloud Content 区域分片存储机房节点（如 ussjc1 / sesto4 / edge-013.hkhkg2）与 cvws 及对应 CDN CNAME（其余 icloud-content.com 保留在 Siri 组）
-DOMAIN-REGEX,^(?:(?:edge-[0-9]+\.)?[a-z]{5}[0-9]+|cvws(?:-[0-9]+)?)\.(?:icloud-content\.com(?:\.(?:(?:edgesuite|edgekey|akamaized)\.net(?:\.globalredir\.akadns\.net)?|akadns\.net|(?:[a-z0-9-]+\.)*(?:kunlun[a-z0-9-]*\.com|alikunlun\.com|cdngslb\.com|lxdns\.com|wscdns\.com|wsglb0\.com|ourwebcdn\.com|chinacache\.net|ccgslb\.(?:com\.cn|net)|cdn\.dnsv1\.com(?:\.cn)?|tdnsv[0-9]+\.com|(?:ks-cdn|ksyuncdn)\.com)))?|(?:fe[0-9]*\.)?apple-dns\.net(?:\.(?:(?:edgesuite|edgekey|akamaized)\.net(?:\.globalredir\.akadns\.net)?|akadns\.net|(?:[a-z0-9-]+\.)*(?:kunlun[a-z0-9-]*\.com|alikunlun\.com|cdngslb\.com|lxdns\.com|wscdns\.com|wsglb0\.com|ourwebcdn\.com|chinacache\.net|ccgslb\.(?:com\.cn|net)|cdn\.dnsv1\.com(?:\.cn)?|tdnsv[0-9]+\.com|(?:ks-cdn|ksyuncdn)\.com)))?|(?:[a-z0-9-]+\.)*aaplimg\.com)$
-DOMAIN-REGEX,^(?:(?:edge-[0-9]+\.)?[a-z]{5}[0-9]+|cvws(?:-[0-9]+)?)-(?:icloud-content-com|apple-dns-net)\.(?:[a-z0-9-]+\.)*aaplimg\.com$
+AND,((DOMAIN-REGEX,^(?:(?:edge-[0-9]+\.)?(?:ae|au|be|br|ca|ch|cl|cn|de|dk|es|fi|fr|gb|hk|id|ie|il|in|it|jp|kr|mx|my|nl|no|nz|ph|pl|pt|ru|sa|se|sg|th|tr|tw|uk|us|vn|za)[a-z]{3}[0-9]+|cvws(?:-[0-9]+)?)\.(?:icloud-content\.com(?:\.(?:(?:edgesuite|edgekey|akamaized)\.net(?:\.globalredir\.akadns\.net)?|akadns\.net|(?:[a-z0-9-]+\.)*(?:kunlun[a-z0-9-]*\.com|alikunlun\.com|cdngslb\.com|lxdns\.com|wscdns\.com|wsglb0\.com|ourwebcdn\.com|chinacache\.net|ccgslb\.(?:com\.cn|net)|cdn\.dnsv1\.com(?:\.cn)?|tdnsv[0-9]+\.com|(?:ks-cdn|ksyuncdn)\.com)))?|(?:fe[0-9]*\.)?apple-dns\.net(?:\.(?:(?:edgesuite|edgekey|akamaized)\.net(?:\.globalredir\.akadns\.net)?|akadns\.net|(?:[a-z0-9-]+\.)*(?:kunlun[a-z0-9-]*\.com|alikunlun\.com|cdngslb\.com|lxdns\.com|wscdns\.com|wsglb0\.com|ourwebcdn\.com|chinacache\.net|ccgslb\.(?:com\.cn|net)|cdn\.dnsv1\.com(?:\.cn)?|tdnsv[0-9]+\.com|(?:ks-cdn|ksyuncdn)\.com)))?|(?:[a-z0-9-]+\.)*aaplimg\.com)$),(NOT,((DOMAIN-REGEX,^(?:edge-[0-9]+\.)?(?:audio|cache|cloud|files|inbox|notes|photo|setup|store)[0-9]+[.-]))))
+AND,((DOMAIN-REGEX,^(?:(?:edge-[0-9]+\.)?(?:ae|au|be|br|ca|ch|cl|cn|de|dk|es|fi|fr|gb|hk|id|ie|il|in|it|jp|kr|mx|my|nl|no|nz|ph|pl|pt|ru|sa|se|sg|th|tr|tw|uk|us|vn|za)[a-z]{3}[0-9]+|cvws(?:-[0-9]+)?)-(?:icloud-content-com|apple-dns-net)\.(?:[a-z0-9-]+\.)*aaplimg\.com$),(NOT,((DOMAIN-REGEX,^(?:edge-[0-9]+\.)?(?:audio|cache|cloud|files|inbox|notes|photo|setup|store)[0-9]+[.-]))))
 
 # ==================== Microsoft ====================
 # myProxyRules 自维护微软大流量直连规则集
 # 合并原 Sukka microsoft_cdn 并补齐 Windows ISO / Office C2R / Visual Studio / 符号包与 Akamai CNAME 下载数据面。
 # 严格剔除 OneDrive/SharePoint 国际版（GFW 阻断）、Azure 全局 Blob、更新元数据目录（fe3*.delivery.mp.microsoft.com）、商店目录与登录认证域。
 
-# --- Windows Update / Delivery Optimization / Store / 通用软件下载 ---
+# --- Windows Update / Delivery Optimization / 通用软件下载 ---
 DOMAIN-SUFFIX,download.windowsupdate.com
-DOMAIN-SUFFIX,ctldl.windowsupdate.com
 DOMAIN-SUFFIX,dl.delivery.mp.microsoft.com
 DOMAIN,download.microsoft.com
 DOMAIN,msdl.microsoft.com
-DOMAIN-SUFFIX,storeedge.microsoft.com
-DOMAIN,storeedgefd.dsx.mp.microsoft.com
-DOMAIN-SUFFIX,sdx.microsoft.com
 
 # --- Microsoft PRSS（Windows ISO / VSCode / Surface / MSDN 等官方二进制下载）& Visual Studio ---
 DOMAIN-SUFFIX,download.prss.microsoft.com
@@ -224,5 +220,5 @@ DOMAIN,content.cdp.bethesda.net
 # myProxyRules 自维护 PikPak 大流量直连规则集
 # 仅覆盖动态下载加速 CDN 子域（如阿里云 dl-a10b-*、BytePlus dl-z01a-*）。
 # 严格剔除控制域与地区限制检测域（mypikpak.com / mypikpak.net / pikpakdrive.com / access.* / api-drive.* / user.* / config.*），均保留在 PikPak 代理组。
-DOMAIN-REGEX,^dl-[a-z0-9-]+\.mypikpak\.(?:com|net|me)$
-DOMAIN-REGEX,^dl-[a-z0-9-]+\.pikpakdrive\.com$
+DOMAIN-REGEX,^dl-[a-z][0-9]+[a-z0-9]*-[a-z0-9-]+\.mypikpak\.(?:com|net|me)$
+DOMAIN-REGEX,^dl-[a-z][0-9]+[a-z0-9]*-[a-z0-9-]+\.pikpakdrive\.com$

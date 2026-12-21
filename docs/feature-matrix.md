@@ -11,7 +11,7 @@
 | 策略组                           | 默认选择          | 用途                                                                                          |
 | -------------------------------- | ----------------- | --------------------------------------------------------------------------------------------- |
 | `Direct Bulk`                    | `Direct`          | 统一覆盖 Apple（系统、媒体和限定 iCloud 传输，详见 [Apple 路由](apple-routing.md)）、Microsoft（Windows/Office/Store 下载与已确认 MCC IP）、海外游戏下载 CDN 与 PikPak `dl-*` 下载域；可手动切换代理出口。 |
-| `Proxy Bulk`                     | `Proxy-Auto` / `Proxy` | 海外非控制面大流量媒体/下载 CDN（[`proxy_bulk_cdn.list`](../Rules/proxy_bulk_cdn.list)，含 X `video`/`pbs.twimg.com`、Meta 媒体、TikTok 视频、GitHub 下载、Google GCS 存储/`gvt1`/`gvt2`）；不含 `Direct`，走海外 DoH 且不豁免 `Block Proxy QUIC`。 |
+| `Proxy Bulk`                     | `Proxy-Auto` / `Proxy` | 海外非控制面大流量媒体/下载 CDN（[`proxy_bulk_cdn.list`](../Rules/proxy_bulk_cdn.list)，含 X `video`/`pbs.twimg.com`、Meta 媒体、TikTok 视频、GitHub 下载、Google GCS 存储/`gvt1`，不含 `static.cdninstagram.com` 与 `gvt2.com`）；不含 `Direct`，走海外 DoH 且不豁免 `Block Proxy QUIC`。注意：其默认 `Auto (ex CN,HK)` 出口可能与锁定美国的服务控制面（`TikTok`/`Meta`/`Google`）不同地区，如遇地区校验异常可手动切为对应地区。 |
 | `Siri AI`                        | 优先美国地区组    | 仅使用合格地区候选；开启 `Chain Proxy` 时另加 `Chain Exit` / `Proxy-Auto`；没有候选时为 `REJECT`。 |
 | `Apple Services`                 | 优先美国地区组    | Apple 产品及通用服务；可选 `Direct`，无美国候选时回退 `Proxy`。                               |
 | `Google`、`AI`、`TikTok`、`Meta` | 优先美国地区组    | 仅使用合格地区候选，开启 `Chain Proxy` 时另加 `Chain Exit` / `Proxy-Auto`；没有候选时为 `REJECT`。 |

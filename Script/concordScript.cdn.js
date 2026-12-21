@@ -4,11 +4,11 @@
  * 来源：最初基于 AIsouler/MyClash（commit 4861619be366c7bacabfed6d581bb8c450de1ca1），现由本项目独立维护。
  * 许可：MIT License；Copyright (c) 2026 dgn0md、AIsouler。
  *
- * 最新 Raw SHA-256：162131323a00dc99f7a203d54aa078b5e3168856c6cf7f4911c1b5513172b0a5
+ * 最新 Raw SHA-256：8df6571512053fa380f7664a4813666066018ded8dfe7d48077f92d4117b25f5
  * Raw 脚本：https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Script/concordScript.js
  * CDN 脚本：https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Script/concordScript.cdn.js
  *
- * 缓存 CDN SHA-256：ff71b9b4075e08956aebd64f39f61a96c7a43fcc227aec79344c7aa66bad5a77
+ * 缓存 CDN SHA-256：ee38504fc2d1aa41a343d81fa248dd4450b8218bf63db3cbdc3cfdbb8ad24c3e
  */
 
 // --- 客户端选项和节点设置 ---
@@ -567,6 +567,16 @@ const serviceSpecs = [
     icon: `${iconBaseUrl}common/GitHub.svg`,
   },
   {
+    name: 'Game Services',
+    allowDirect: true,
+    excludeCn: true,
+    domains: {
+      overseas_games: geositeProvider('category-games-!cn', 'overseas_games'),
+      overseas_games_cdn_regex: repoRuleProvider('overseas_games_cdn_regex'),
+    },
+    icon: `${iconBaseUrl}common/Game.svg`,
+  },
+  {
     name: 'Microsoft',
     allowDirect: true,
     localDns: true,
@@ -586,15 +596,6 @@ const serviceSpecs = [
     },
     icon: `${iconBaseUrl}common/Telegram.svg`,
     ip: ipSet('telegram', 'Proxy'),
-  },
-  {
-    name: 'Game Services',
-    allowDirect: true,
-    domains: {
-      overseas_games: geositeProvider('category-games-!cn', 'overseas_games'),
-      overseas_games_cdn_regex: repoRuleProvider('overseas_games_cdn_regex'),
-    },
-    icon: `${iconBaseUrl}common/Game.svg`,
   },
   {
     name: 'TikTok',
@@ -665,6 +666,7 @@ const serviceSpecs = [
   {
     name: 'BT/PT',
     allowDirect: true,
+    excludeCn: true,
     domains: {
       tracker: geositeProvider('tracker'),
       public_tracker: geositeProvider('category-public-tracker', 'public_tracker'),
@@ -694,6 +696,7 @@ const serviceSpecs = [
   {
     name: 'PayPal',
     first: usGroup,
+    excludeCn: true,
     domains: {
       paypal: geositeProvider('paypal'),
       paypal_cdn_regex: repoRuleProvider('paypal_cdn_regex'),
@@ -761,16 +764,6 @@ const appleSpecs = [
       apple_proxy_custom: repoRuleProvider('apple_proxy_custom'),
       apple_tv: geositeProvider('apple-tvplus', 'apple_tv'),
       apple_media_regex: repoRuleProvider('apple_media_regex'),
-    },
-    domains: {
-      apple_proxy: {
-        type: 'http',
-        format: 'yaml',
-        interval: 86400,
-        behavior: 'classical',
-        url: 'https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Clash/AppleProxy/AppleProxy.yaml',
-        path: './ruleset/apple_proxy.yaml',
-      },
     },
     ip: ipSet('apple', 'Proxy'),
   },
@@ -1216,7 +1209,7 @@ function collectServiceRules(active) {
   }
 
   for (const spec of active) {
-    const { name, domains, ip, mcc, bulkProvider, earlyDirectBulk, members, earlyDomains } = spec;
+    const { name, domains, ip, mcc, bulkProvider, earlyDirectBulk, members, earlyDomains, excludeCn } = spec;
     Object.assign(providers, domains);
     if (mcc) {
       providers.mcc_ip = mcc;
@@ -1232,7 +1225,17 @@ function collectServiceRules(active) {
         : members === 'block'
           ? blockRules
           : serviceRules;
-    bucket.push(...ruleSetRoutes(domains, name));
+    if (excludeCn) {
+      for (const [key, provider] of Object.entries(domains ?? {})) {
+        if (provider?.behavior === 'domain') {
+          bucket.push(`AND,((RULE-SET,${key}),(NOT,((DOMAIN-SUFFIX,cn)))),${name}`);
+        } else {
+          bucket.push(`RULE-SET,${key},${name}`);
+        }
+      }
+    } else {
+      bucket.push(...ruleSetRoutes(domains, name));
+    }
   }
 
   return { providers, blockRules, earlyBulkRules, bulkRules, serviceRules, appleIp, mccIp, serviceIp };
@@ -1855,10 +1858,12 @@ function addUdp443Fallbacks(config, routes) {
     const matcher = rule.slice(0, rule.lastIndexOf(suffix)) + (noResolve ? ',no-resolve' : '');
     const udpPrefix = '(NETWORK,UDP),(DST-PORT,443),';
     const condition =
-      matcher.startsWith('AND,(') && matcher.endsWith(')')
-        ? `AND,(${udpPrefix}${matcher.slice('AND,('.length)}`
-        : `AND,(${udpPrefix}(${matcher}))`;
-    return `${condition},REJECT`;
+      matcher.startsWith('AND,((') && matcher.endsWith('))')
+        ? `AND,(${udpPrefix}${matcher.slice('AND,('.length, -1)}),REJECT`
+        : matcher.startsWith('AND,(') && matcher.endsWith(')')
+          ? `AND,(${udpPrefix}${matcher.slice('AND,('.length)},REJECT`
+          : `AND,(${udpPrefix}(${matcher})),REJECT`;
+    return condition;
   };
   const withUdp443Fallback = [];
   for (const rule of routes) {
@@ -1916,7 +1921,7 @@ function collectDomainRoutes(rules, providers) {
   for (const rule of rules) {
     const ruleSetMatch =
       /^RULE-SET,([^,]+),([^,]+)(?:,|$)/.exec(rule) ||
-      /^AND,\(\(RULE-SET,([^,)]+)\),\(NOT,\(\(RULE-SET,[^,)]+\)\)\)\),([^,]+)(?:,|$)/.exec(rule);
+      /^AND,\(\(RULE-SET,([^,)]+)\),\(NOT,\(\((?:RULE-SET|DOMAIN-SUFFIX),[^,)]+\)\)\)\),([^,]+)(?:,|$)/.exec(rule);
     if (ruleSetMatch) {
       const [, providerName, target] = ruleSetMatch;
       const provider = providers[providerName];

@@ -1,7 +1,7 @@
 # myProxyRules Mihomo 全量静态配置
 # 来源：最初基于 AIsouler/MyClash（commit 4861619be366c7bacabfed6d581bb8c450de1ca1），现由本项目独立维护。
 # 许可：MIT License；Copyright (c) 2026 dgn0md、AIsouler。
-# 最新 Raw SHA-256：7fca812615be4a99af1bdd06d53e3eb314c269fca90653845131bfd361eaf6fc
+# 最新 Raw SHA-256：3ae2054efb25cc323520ff283157f19be60eed23b1e86a2a4bf350efbb4c2502
 # Raw 配置：https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Config/mihomoConfig.yaml
 # CDN 配置：https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Config/mihomoConfig.cdn.yaml
 # 仅适用于 Mihomo。关闭客户端 DNS 覆写。第一次使用请填 proxy-providers.Subscription.url。
@@ -93,7 +93,7 @@ dns:
     rule-set:direct_bulk:
       - https://dns.alidns.com/dns-query#DIRECT
       - https://doh.pub/dns-query#DIRECT
-    rule-set:apple_siri_domains,apple_icloud_content,apple_siri_regex,apple_proxy_custom,apple_tv,apple_media_regex,apple_proxy:
+    rule-set:apple_siri_domains,apple_icloud_content,apple_siri_regex,apple_proxy_custom,apple_tv,apple_media_regex:
       - https://cloudflare-dns.com/dns-query#Siri AI
       - https://dns.quad9.net/dns-query#Siri AI
     rule-set:category-ads-all,httpdns: rcode://name_error
@@ -115,15 +115,15 @@ dns:
     rule-set:github,github_cdn_regex:
       - https://cloudflare-dns.com/dns-query#GitHub
       - https://dns.quad9.net/dns-query#GitHub
+    rule-set:overseas_games,overseas_games_cdn_regex:
+      - https://cloudflare-dns.com/dns-query#Game Services
+      - https://dns.quad9.net/dns-query#Game Services
     rule-set:microsoft,microsoft_365:
       - https://dns.alidns.com/dns-query#DIRECT
       - https://doh.pub/dns-query#DIRECT
     rule-set:telegram,telegram_cdn_regex:
       - https://cloudflare-dns.com/dns-query#Telegram
       - https://dns.quad9.net/dns-query#Telegram
-    rule-set:overseas_games,overseas_games_cdn_regex:
-      - https://cloudflare-dns.com/dns-query#Game Services
-      - https://dns.quad9.net/dns-query#Game Services
     rule-set:tiktok,tiktok_custom:
       - https://cloudflare-dns.com/dns-query#TikTok
       - https://dns.quad9.net/dns-query#TikTok
@@ -269,9 +269,9 @@ proxy-groups:
       - AI
       - Google
       - GitHub
+      - Game Services
       - Microsoft
       - Telegram
-      - Game Services
       - TikTok
       - X (Twitter)
       - Meta
@@ -763,6 +763,48 @@ proxy-groups:
     max-failed-times: 3
     empty-fallback: REJECT
     type: select
+    name: Game Services
+    icon: https://fastly.jsdelivr.net/gh/dgn0md/myProxyRules@main/Icons/svg/common/Game.svg
+    proxies:
+      - Proxy
+      - Manual
+      - Auto (ex CN,HK)
+      - 🇭🇰 Hong Kong
+      - 🇯🇵 Japan
+      - 🇺🇸 United States
+      - 🇸🇬 Singapore
+      - 🇹🇼 Taiwan
+      - 🇰🇷 South Korea
+      - 🇦🇺 Australia
+      - 🇮🇩 Indonesia
+      - 🇮🇳 India
+      - 🇨🇦 Canada
+      - 🇩🇪 Germany
+      - 🇬🇧 United Kingdom
+      - 🇫🇷 France
+      - 🇳🇱 Netherlands
+      - 🇪🇸 Spain
+      - 🇷🇺 Russia
+      - 🇺🇦 Ukraine
+      - 🇹🇷 Turkey
+      - 🇳🇴 Norway
+      - 🇨🇭 Switzerland
+      - 🇸🇪 Sweden
+      - 🇮🇪 Ireland
+      - 🇵🇭 Philippines
+      - 🇻🇳 Vietnam
+      - 🇹🇭 Thailand
+      - 🇲🇾 Malaysia
+      - Low Rate
+      - High Rate
+      - Residential
+      - Other
+      - Direct
+  - timeout: 5000
+    url: https://www.apple.com/library/test/success.html
+    max-failed-times: 3
+    empty-fallback: REJECT
+    type: select
     name: Microsoft
     icon: https://fastly.jsdelivr.net/gh/dgn0md/myProxyRules@main/Icons/svg/common/Microsoft.svg
     proxies:
@@ -841,48 +883,6 @@ proxy-groups:
       - High Rate
       - Residential
       - Other
-  - timeout: 5000
-    url: https://www.apple.com/library/test/success.html
-    max-failed-times: 3
-    empty-fallback: REJECT
-    type: select
-    name: Game Services
-    icon: https://fastly.jsdelivr.net/gh/dgn0md/myProxyRules@main/Icons/svg/common/Game.svg
-    proxies:
-      - Proxy
-      - Manual
-      - Auto (ex CN,HK)
-      - 🇭🇰 Hong Kong
-      - 🇯🇵 Japan
-      - 🇺🇸 United States
-      - 🇸🇬 Singapore
-      - 🇹🇼 Taiwan
-      - 🇰🇷 South Korea
-      - 🇦🇺 Australia
-      - 🇮🇩 Indonesia
-      - 🇮🇳 India
-      - 🇨🇦 Canada
-      - 🇩🇪 Germany
-      - 🇬🇧 United Kingdom
-      - 🇫🇷 France
-      - 🇳🇱 Netherlands
-      - 🇪🇸 Spain
-      - 🇷🇺 Russia
-      - 🇺🇦 Ukraine
-      - 🇹🇷 Turkey
-      - 🇳🇴 Norway
-      - 🇨🇭 Switzerland
-      - 🇸🇪 Sweden
-      - 🇮🇪 Ireland
-      - 🇵🇭 Philippines
-      - 🇻🇳 Vietnam
-      - 🇹🇭 Thailand
-      - 🇲🇾 Malaysia
-      - Low Rate
-      - High Rate
-      - Residential
-      - Other
-      - Direct
   - timeout: 5000
     url: https://www.apple.com/library/test/success.html
     max-failed-times: 3
@@ -2581,56 +2581,10 @@ rule-providers:
     behavior: classical
     url: https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Rules/github_cdn_regex.list
     path: ./ruleset/github_cdn_regex.list
-  microsoft:
-    type: http
-    format: mrs
-    interval: 87900
-    behavior: domain
-    url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geosite/microsoft.mrs
-    path: ./ruleset/microsoft.mrs
-    path-in-bundle: geo/geosite/microsoft.mrs
-  microsoft_365:
-    type: http
-    format: text
-    interval: 87960
-    behavior: classical
-    url: https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Rules/microsoft_365.list
-    path: ./ruleset/microsoft_365.list
-  microsoft_ip:
-    type: http
-    format: mrs
-    interval: 88020
-    behavior: ipcidr
-    url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geoip/microsoft.mrs
-    path: ./ruleset/microsoft_ip.mrs
-    path-in-bundle: geo/geoip/microsoft.mrs
-  telegram:
-    type: http
-    format: mrs
-    interval: 88080
-    behavior: domain
-    url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geosite/telegram.mrs
-    path: ./ruleset/telegram.mrs
-    path-in-bundle: geo/geosite/telegram.mrs
-  telegram_cdn_regex:
-    type: http
-    format: text
-    interval: 88140
-    behavior: classical
-    url: https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Rules/telegram_cdn_regex.list
-    path: ./ruleset/telegram_cdn_regex.list
-  telegram_ip:
-    type: http
-    format: mrs
-    interval: 88260
-    behavior: ipcidr
-    url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geoip/telegram.mrs
-    path: ./ruleset/telegram_ip.mrs
-    path-in-bundle: geo/geoip/telegram.mrs
   overseas_games:
     type: http
     format: mrs
-    interval: 88320
+    interval: 87900
     behavior: domain
     url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geosite/category-games-!cn.mrs
     path: ./ruleset/overseas_games.mrs
@@ -2638,10 +2592,56 @@ rule-providers:
   overseas_games_cdn_regex:
     type: http
     format: text
-    interval: 88380
+    interval: 87960
     behavior: classical
     url: https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Rules/overseas_games_cdn_regex.list
     path: ./ruleset/overseas_games_cdn_regex.list
+  microsoft:
+    type: http
+    format: mrs
+    interval: 88020
+    behavior: domain
+    url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geosite/microsoft.mrs
+    path: ./ruleset/microsoft.mrs
+    path-in-bundle: geo/geosite/microsoft.mrs
+  microsoft_365:
+    type: http
+    format: text
+    interval: 88080
+    behavior: classical
+    url: https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Rules/microsoft_365.list
+    path: ./ruleset/microsoft_365.list
+  microsoft_ip:
+    type: http
+    format: mrs
+    interval: 88140
+    behavior: ipcidr
+    url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geoip/microsoft.mrs
+    path: ./ruleset/microsoft_ip.mrs
+    path-in-bundle: geo/geoip/microsoft.mrs
+  telegram:
+    type: http
+    format: mrs
+    interval: 88260
+    behavior: domain
+    url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geosite/telegram.mrs
+    path: ./ruleset/telegram.mrs
+    path-in-bundle: geo/geosite/telegram.mrs
+  telegram_cdn_regex:
+    type: http
+    format: text
+    interval: 88320
+    behavior: classical
+    url: https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Rules/telegram_cdn_regex.list
+    path: ./ruleset/telegram_cdn_regex.list
+  telegram_ip:
+    type: http
+    format: mrs
+    interval: 88380
+    behavior: ipcidr
+    url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geoip/telegram.mrs
+    path: ./ruleset/telegram_ip.mrs
+    path-in-bundle: geo/geoip/telegram.mrs
   tiktok:
     type: http
     format: mrs
@@ -2894,17 +2894,10 @@ rule-providers:
     url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geosite/httpdns.mrs
     path: ./ruleset/httpdns.mrs
     path-in-bundle: geo/geosite/httpdns.mrs
-  apple_proxy:
-    type: http
-    format: yaml
-    interval: 90540
-    behavior: classical
-    url: https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Clash/AppleProxy/AppleProxy.yaml
-    path: ./ruleset/apple_proxy.yaml
   apple_ip:
     type: http
     format: mrs
-    interval: 90600
+    interval: 90540
     behavior: ipcidr
     url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geoip/apple.mrs
     path: ./ruleset/apple_ip.mrs
@@ -2912,7 +2905,7 @@ rule-providers:
   category-cn-expat:
     type: http
     format: mrs
-    interval: 90660
+    interval: 90600
     behavior: domain
     url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geosite/category-cn-expat.mrs
     path: ./ruleset/category-cn-expat.mrs
@@ -2926,28 +2919,28 @@ rule-providers:
   apple_icloud_content:
     type: http
     format: text
-    interval: 90720
+    interval: 90660
     behavior: classical
     url: https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Rules/apple_icloud_content.list
     path: ./ruleset/apple_icloud_content.list
   apple_siri_regex:
     type: http
     format: text
-    interval: 90780
+    interval: 90720
     behavior: classical
     url: https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Rules/apple_siri_regex.list
     path: ./ruleset/apple_siri_regex.list
   apple_proxy_custom:
     type: http
     format: text
-    interval: 90840
+    interval: 90780
     behavior: classical
     url: https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Rules/apple_proxy_custom.list
     path: ./ruleset/apple_proxy_custom.list
   apple_tv:
     type: http
     format: mrs
-    interval: 90900
+    interval: 90840
     behavior: domain
     url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geosite/apple-tvplus.mrs
     path: ./ruleset/apple_tv.mrs
@@ -2955,7 +2948,7 @@ rule-providers:
   apple_media_regex:
     type: http
     format: text
-    interval: 90960
+    interval: 90900
     behavior: classical
     url: https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Rules/apple_media_regex.list
     path: ./ruleset/apple_media_regex.list
@@ -2970,7 +2963,7 @@ rule-providers:
   apple_cdn_regex:
     type: http
     format: text
-    interval: 91020
+    interval: 90960
     behavior: classical
     url: https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Rules/apple_cdn_regex.list
     path: ./ruleset/apple_cdn_regex.list
@@ -2978,7 +2971,7 @@ rule-providers:
     type: http
     behavior: classical
     format: text
-    interval: 91080
+    interval: 91020
     url: https://ruleset.skk.moe/Clash/non_ip/domestic_cdn.txt
     path: ./ruleset/dns_domestic_cdn.list
 rules:
@@ -2999,8 +2992,6 @@ rules:
   - AND,((NETWORK,UDP),(DST-PORT,443),(RULE-SET,apple_tv)),REJECT
   - RULE-SET,apple_media_regex,Apple Services
   - AND,((NETWORK,UDP),(DST-PORT,443),(RULE-SET,apple_media_regex)),REJECT
-  - RULE-SET,apple_proxy,Apple Services
-  - AND,((NETWORK,UDP),(DST-PORT,443),(RULE-SET,apple_proxy)),REJECT
   - RULE-SET,category-ads-all,AdBlock
   - AND,((NETWORK,UDP),(DST-PORT,443),(RULE-SET,category-ads-all)),REJECT
   - RULE-SET,httpdns,AdBlock
@@ -3029,6 +3020,10 @@ rules:
   - AND,((NETWORK,UDP),(DST-PORT,443),(RULE-SET,github)),REJECT
   - RULE-SET,github_cdn_regex,GitHub
   - AND,((NETWORK,UDP),(DST-PORT,443),(RULE-SET,github_cdn_regex)),REJECT
+  - AND,((RULE-SET,overseas_games),(NOT,((DOMAIN-SUFFIX,cn)))),Game Services
+  - AND,((NETWORK,UDP),(DST-PORT,443),(RULE-SET,overseas_games),(NOT,((DOMAIN-SUFFIX,cn)))),REJECT
+  - RULE-SET,overseas_games_cdn_regex,Game Services
+  - AND,((NETWORK,UDP),(DST-PORT,443),(RULE-SET,overseas_games_cdn_regex)),REJECT
   - RULE-SET,microsoft,Microsoft
   - AND,((NETWORK,UDP),(DST-PORT,443),(RULE-SET,microsoft)),REJECT
   - RULE-SET,microsoft_365,Microsoft
@@ -3037,10 +3032,6 @@ rules:
   - AND,((NETWORK,UDP),(DST-PORT,443),(RULE-SET,telegram)),REJECT
   - RULE-SET,telegram_cdn_regex,Telegram
   - AND,((NETWORK,UDP),(DST-PORT,443),(RULE-SET,telegram_cdn_regex)),REJECT
-  - RULE-SET,overseas_games,Game Services
-  - AND,((NETWORK,UDP),(DST-PORT,443),(RULE-SET,overseas_games)),REJECT
-  - RULE-SET,overseas_games_cdn_regex,Game Services
-  - AND,((NETWORK,UDP),(DST-PORT,443),(RULE-SET,overseas_games_cdn_regex)),REJECT
   - RULE-SET,tiktok,TikTok
   - AND,((NETWORK,UDP),(DST-PORT,443),(RULE-SET,tiktok)),REJECT
   - RULE-SET,tiktok_custom,TikTok
@@ -3069,10 +3060,10 @@ rules:
   - AND,((NETWORK,UDP),(DST-PORT,443),(RULE-SET,pikpak)),REJECT
   - RULE-SET,pikpak_cdn_regex,PikPak
   - AND,((NETWORK,UDP),(DST-PORT,443),(RULE-SET,pikpak_cdn_regex)),REJECT
-  - RULE-SET,tracker,BT/PT
-  - AND,((NETWORK,UDP),(DST-PORT,443),(RULE-SET,tracker)),REJECT
-  - RULE-SET,public_tracker,BT/PT
-  - AND,((NETWORK,UDP),(DST-PORT,443),(RULE-SET,public_tracker)),REJECT
+  - AND,((RULE-SET,tracker),(NOT,((DOMAIN-SUFFIX,cn)))),BT/PT
+  - AND,((NETWORK,UDP),(DST-PORT,443),(RULE-SET,tracker),(NOT,((DOMAIN-SUFFIX,cn)))),REJECT
+  - AND,((RULE-SET,public_tracker),(NOT,((DOMAIN-SUFFIX,cn)))),BT/PT
+  - AND,((NETWORK,UDP),(DST-PORT,443),(RULE-SET,public_tracker),(NOT,((DOMAIN-SUFFIX,cn)))),REJECT
   - RULE-SET,spotify,Spotify
   - AND,((NETWORK,UDP),(DST-PORT,443),(RULE-SET,spotify)),REJECT
   - RULE-SET,spotify_cdn_regex,Spotify
@@ -3081,8 +3072,8 @@ rules:
   - AND,((NETWORK,UDP),(DST-PORT,443),(RULE-SET,cryptocurrency)),REJECT
   - RULE-SET,crypto_custom,Crypto
   - AND,((NETWORK,UDP),(DST-PORT,443),(RULE-SET,crypto_custom)),REJECT
-  - RULE-SET,paypal,PayPal
-  - AND,((NETWORK,UDP),(DST-PORT,443),(RULE-SET,paypal)),REJECT
+  - AND,((RULE-SET,paypal),(NOT,((DOMAIN-SUFFIX,cn)))),PayPal
+  - AND,((NETWORK,UDP),(DST-PORT,443),(RULE-SET,paypal),(NOT,((DOMAIN-SUFFIX,cn)))),REJECT
   - RULE-SET,paypal_cdn_regex,PayPal
   - AND,((NETWORK,UDP),(DST-PORT,443),(RULE-SET,paypal_cdn_regex)),REJECT
   - RULE-SET,patreon,Patreon

@@ -25,8 +25,6 @@ const CDN_OUTPUT = path.join(ROOT, 'Config/myProxyRules.cdn.stoverride');
 
 const REPO_RULES_RAW_PREFIX = 'https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Rules/';
 const REPO_RULES_CDN_PREFIX = 'https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Rules/';
-const BM7_RAW_PREFIX = 'https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/';
-const BM7_CDN_PREFIX = 'https://cdn.jsdelivr.net/gh/blackmatrix7/ios_rule_script@master/';
 
 const BOOTSTRAP_DNS = [
   'https://223.5.5.5/dns-query',
@@ -381,9 +379,6 @@ function rewriteProviderUrl(url, cdn) {
   if (!cdn) return url;
   if (url.startsWith(REPO_RULES_RAW_PREFIX)) {
     return REPO_RULES_CDN_PREFIX + url.slice(REPO_RULES_RAW_PREFIX.length);
-  }
-  if (url.startsWith(BM7_RAW_PREFIX)) {
-    return BM7_CDN_PREFIX + url.slice(BM7_RAW_PREFIX.length);
   }
   return url;
 }

@@ -1,23 +1,23 @@
 # myProxyRules 自维护海外非控制面大流量媒体/下载 CDN 规则集（必须走代理）
 # 覆盖 X (Twitter) 视频/图片下载、Meta 媒体 CDN、TikTok 视频/直播 CDN、GitHub 大文件/容器/产物下载，以及 Google 纯数据面存储/下载域。
-# 严格排除上传/控制面/鉴权域（upload.twitter.com、upload.x.com、ton.twimg.com、api*.tiktokv.com、tiktokapis.com、github.com、api.github.com、accounts/mail/drive.google.com 等）。
+# 严格排除上传/控制面/鉴权/静态 UI/遥测域（upload.twitter.com、upload.x.com、ton.twimg.com、static.cdninstagram.com、api*.tiktokv.com、tiktokapis.com、github.com、api.github.com、accounts/mail/drive.google.com、gvt2.com 等）。
 
 # X (Twitter) 媒体下载 CDN
 DOMAIN,video.twimg.com
 DOMAIN,pbs.twimg.com
 DOMAIN-REGEX,^(?:video|pbs)\.twimg\.com\.(?:cdn\.cloudflare\.net|akamaized\.net|edgekey\.net|edgesuite\.net|akadns\.net)$
 
-# Meta (Facebook / Instagram) 媒体 CDN
-DOMAIN-SUFFIX,cdninstagram.com
-DOMAIN-REGEX,^(?:scontent|video)(?:[.-][a-z0-9-]+)*\.fbcdn\.net$
-DOMAIN-REGEX,^(?:(?:scontent|video)(?:[.-][a-z0-9-]+)*\.fbcdn\.net|(?:[a-z0-9-]+\.)*cdninstagram\.com)\.(?:akamaized|edgekey|edgesuite|akadns)\.net$
+# Meta (Facebook / Instagram) 媒体 CDN（排除 static.cdninstagram.com 等静态 UI 与 api/auth/login 子域）
+AND,((DOMAIN-REGEX,^(?:scontent|video)(?:[.-][a-z0-9-]+)*\.cdninstagram\.com$),(NOT,((DOMAIN-REGEX,(?:^|[.-])(?:api|auth|login|oauth|token)(?:[.-]|$)))))
+AND,((DOMAIN-REGEX,^(?:scontent|video)(?:[.-][a-z0-9-]+)*\.fbcdn\.net$),(NOT,((DOMAIN-REGEX,(?:^|[.-])(?:api|auth|log|mon|login|oauth|token)(?:[.-]|$)))))
+DOMAIN-REGEX,^(?:scontent|video)(?:[.-][a-z0-9-]+)*\.(?:fbcdn\.net|cdninstagram\.com)\.(?:akamaized|edgekey|edgesuite|akadns)\.net$
 
-# TikTok 视频/直播媒体 CDN（tiktokv.com 仅匹配 v[0-9]+* 视频分发子域，排除 api*/log*/mon* 控制域）
+# TikTok 视频/直播媒体 CDN（tiktokv.com 仅匹配 v[0-9]+* 视频分发子域，排除 api*/log*/mon*/auth* 控制域）
 DOMAIN-SUFFIX,tiktokcdn.com
 DOMAIN-SUFFIX,tiktokcdn-us.com
 DOMAIN-SUFFIX,tiktokcdn-eu.com
 DOMAIN-SUFFIX,ttlivecdn.com
-DOMAIN-REGEX,^v[0-9]+[a-z0-9-]*\.tiktokv\.com$
+AND,((DOMAIN-REGEX,^v[0-9]+[a-z0-9-]*\.tiktokv\.com$),(NOT,((DOMAIN-REGEX,(?:^|[.-])(?:api|auth|log|mon|login|oauth|token)(?:[.-]|$)))))
 DOMAIN-REGEX,(^|\.)(tiktokcdn(?:-us|-eu)?\.(?:com|us|eu)|ttlivecdn\.com)\.(?:akamaized\.net|edgekey\.net|edgesuite\.net|akadns\.net|cdn\.cloudflare\.net|(?:[a-z0-9-]+\.)?worldfcdn2?\.com)$
 DOMAIN-REGEX,^v[0-9]+[a-z0-9-]*\.tiktokv\.com\.(?:akamaized\.net|edgekey\.net|edgesuite\.net|akadns\.net|cdn\.cloudflare\.net|(?:[a-z0-9-]+\.)?worldfcdn2?\.com)$
 DOMAIN-REGEX,^[a-z0-9-]+-tiktokcdn[a-z0-9-]*\.(?:akamaized\.net|edgekey\.net|edgesuite\.net|akadns\.net)$
@@ -31,7 +31,6 @@ DOMAIN,pkg-containers.githubusercontent.com
 DOMAIN-REGEX,^(?:objects|release-assets|pkg-containers)\.githubusercontent\.com\.(?:edgekey|edgesuite|akamaized|akadns)\.net$
 DOMAIN-REGEX,^(?:productionresultssa[0-9]+|(?:maven|npm|nuget|rubygems)registryv2prod)\.blob\.core\.windows\.net$
 
-# Google 纯数据面存储/下载（含 iCloud 借用的 GCS 存储同步域与 Android/Chrome 下载域）
+# Google 纯数据面存储/下载（含 iCloud 借用的 GCS 存储同步域与 Android/Chrome 下载域，不含含遥测探测的 gvt2.com）
 DOMAIN-REGEX,^gcs-[a-z0-9-]+\.content-storage-[a-z0-9-]+\.googleapis\.com$
 DOMAIN-SUFFIX,gvt1.com
-DOMAIN-SUFFIX,gvt2.com

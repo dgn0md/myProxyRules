@@ -80,11 +80,6 @@ function buildCustomOverrideScript(
       "const repoRuleSetBaseUrl = 'https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Rules/';",
       () => "const repoRuleSetBaseUrl = 'https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Rules/';",
     );
-    source = source.replace(
-      "url: 'https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Clash/AppleProxy/AppleProxy.yaml',",
-      () =>
-        "url: 'https://cdn.jsdelivr.net/gh/blackmatrix7/ios_rule_script@master/rule/Clash/AppleProxy/AppleProxy.yaml',",
-    );
   }
 
   if (selectedCn) {

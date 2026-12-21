@@ -86,7 +86,6 @@ function applyGroupDefaults(api, groupDefaults = {}) {
 
 function convertProviderToSingboxRuleSet(name, provider, { cdn = false } = {}) {
   if (!provider || provider.type === 'inline') return null;
-  if (name === 'apple_proxy') return null; // Option 1: sing-box uses apple_proxy_custom/apple_tv/apple_media_regex + apple/apple_cdn_regex.
   if (name === 'dns_domestic_cdn') {
     return {
       tag: name,
@@ -354,7 +353,7 @@ function buildTemplateOutbounds(api, options, active) {
 function collectRuleSetMap(api, active, { cdn = false } = {}) {
   const providerEntries = new Map();
   const register = (name, provider) => {
-    if (!provider || provider.type === 'inline' || name === 'apple_proxy') return;
+    if (!provider || provider.type === 'inline') return;
     if (!providerEntries.has(name)) providerEntries.set(name, provider);
   };
 
@@ -407,9 +406,26 @@ function collectSingboxRoutes(api, options, active) {
   const groupFirst = new Map();
   for (const spec of active) groupFirst.set(spec.name, spec.first);
 
-  const pushDomainSets = (bucket, domains, target) => {
-    const sets = Object.keys(domains || {}).filter((key) => key !== 'apple_proxy');
-    if (!sets.length) return;
+  const pushDomainSets = (bucket, domains, target, { excludeCn = false } = {}) => {
+    const entries = Object.entries(domains || {});
+    if (!entries.length) return;
+    if (excludeCn && target !== 'REJECT') {
+      const domainSets = entries.filter(([, p]) => p?.behavior === 'domain').map(([k]) => k);
+      const otherSets = entries.filter(([, p]) => p?.behavior !== 'domain').map(([k]) => k);
+      if (domainSets.length) {
+        bucket.push({
+          type: 'logical',
+          mode: 'and',
+          rules: [{ rule_set: domainSets }, { domain_suffix: ['cn'], invert: true }],
+          outbound: target,
+        });
+      }
+      if (otherSets.length) {
+        bucket.push({ rule_set: otherSets, outbound: target });
+      }
+      return;
+    }
+    const sets = entries.map(([k]) => k);
     if (target === 'REJECT') {
       bucket.push({ rule_set: sets, action: 'reject' });
     } else {
@@ -427,7 +443,7 @@ function collectSingboxRoutes(api, options, active) {
     if (!enabled.has(spec)) continue;
     const target = spec.members === 'block' ? 'REJECT' : spec.name;
     const bucket = spec.members === 'block' ? blockRules : serviceRules;
-    pushDomainSets(bucket, spec.domains, target);
+    pushDomainSets(bucket, spec.domains, target, { excludeCn: Boolean(spec.excludeCn) });
   }
 
   for (const spec of api.bulkServiceSpecs) {
@@ -601,24 +617,30 @@ function buildIsomorphicHybridDns(
     ? { rule_set: ['fakeip_filter'], invert: true }
     : { rule_set: ['fakeip_filter', 'apple_siri_domains'], invert: true };
   let activeFakeIpExclusionRule = preSiriFakeIpExclusionRule;
-  const pushFakeIpAndHttpsRules = (sets) => {
+  const pushFakeIpAndHttpsRules = (sets, { excludeCn = false } = {}) => {
+    const setCondition = excludeCn
+      ? { type: 'logical', mode: 'and', rules: [{ rule_set: sets }, { domain_suffix: ['cn'], invert: true }] }
+      : { rule_set: sets };
     rules.push({
       type: 'logical',
       mode: 'and',
-      rules: [{ query_type: ['A', 'AAAA'] }, { rule_set: sets }, activeFakeIpExclusionRule],
+      rules: [{ query_type: ['A', 'AAAA'] }, setCondition, activeFakeIpExclusionRule],
       server: 'dns_fakeip',
     });
     rules.push({
       type: 'logical',
       mode: 'and',
-      rules: [{ query_type: ['HTTPS', 'SVCB'] }, { rule_set: sets }, activeFakeIpExclusionRule],
+      rules: [{ query_type: ['HTTPS', 'SVCB'] }, setCondition, activeFakeIpExclusionRule],
       action: 'predefined',
       rcode: 'NOERROR',
     });
   };
-  const addHybridRule = (sets, targetTags) => {
-    pushFakeIpAndHttpsRules(sets);
-    emitDnsServerRules(rules, { rule_set: sets }, targetTags, nextEvalId);
+  const addHybridRule = (sets, targetTags, { excludeCn = false } = {}) => {
+    pushFakeIpAndHttpsRules(sets, { excludeCn });
+    const matchRule = excludeCn
+      ? { type: 'logical', mode: 'and', rules: [{ rule_set: sets }, { domain_suffix: ['cn'], invert: true }] }
+      : { rule_set: sets };
+    emitDnsServerRules(rules, matchRule, targetTags, nextEvalId);
   };
   const addBulkRule = (spec) => {
     const targetTags = spec.first === 'Direct' ? cnGroup.tags : addGroupServers(spec.name);
@@ -657,14 +679,23 @@ function buildIsomorphicHybridDns(
   };
   for (const spec of api.serviceSpecs) {
     if (!enabled.has(spec) || spec.members === 'block') continue;
-    const sets = Object.keys(spec.domains || {});
-    if (!sets.length) continue;
+    const entries = Object.entries(spec.domains || {});
+    if (!entries.length) continue;
     const targetTags = spec.localDns ? cnGroup.tags : addGroupServers(spec.name);
-    if (spec.members === 'regions') {
+    if (spec.excludeCn) {
       flushPhaseBBatch();
-      addHybridRule(sets, targetTags);
+      const domainSets = entries.filter(([, p]) => p?.behavior === 'domain').map(([k]) => k);
+      const otherSets = entries.filter(([, p]) => p?.behavior !== 'domain').map(([k]) => k);
+      if (domainSets.length) addHybridRule(domainSets, targetTags, { excludeCn: true });
+      if (otherSets.length) addHybridRule(otherSets, targetTags);
+    } else if (spec.members === 'regions') {
+      flushPhaseBBatch();
+      addHybridRule(
+        entries.map(([k]) => k),
+        targetTags,
+      );
     } else {
-      pendingPhaseBBatch.push({ sets, targetTags });
+      pendingPhaseBBatch.push({ sets: entries.map(([k]) => k), targetTags });
     }
   }
   flushPhaseBBatch();

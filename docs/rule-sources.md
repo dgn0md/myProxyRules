@@ -8,10 +8,9 @@
 
 | 来源                                                                                                                                   | 用途                                                                         | 使用边界                                                                                  |
 | -------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
-| [Bett Rules](https://github.com/appshubcc/bett-rules)                                                                                  | 服务、广告、STUN、国内/海外域名与 IP，以及 `cn` 和 `category-cn-expat` 集合。 | `domestic_cn` 按 `cn AND NOT category-cn-expat AND NOT geolocation-!cn` 匹配（与 `geolocation-cn` 互补）；`BT/PT` 同时使用 `tracker` 与 `category-public-tracker`；Mihomo 用 `meta` 分支 `.mrs`，sing-box 用 `sing` 分支 `.srs`。 |
+| [Bett Rules](https://github.com/appshubcc/bett-rules)                                                                                  | 服务、广告、STUN、国内/海外域名与 IP，以及 `cn` 和 `category-cn-expat` 集合。 | `domestic_cn` 按 `cn AND NOT category-cn-expat AND NOT geolocation-!cn` 匹配（与 `geolocation-cn` 互补）；`Game Services`、`BT/PT` 与 `PayPal` 对其上游域名集排除 `.cn`（`NOT DOMAIN-SUFFIX,cn`）以防误拦国内站与高校域名；`BT/PT` 同时使用 `tracker` 与 `category-public-tracker`；Mihomo 用 `meta` 分支 `.mrs`，sing-box 用 `sing` 分支 `.srs`。 |
 | [Sukka domestic_cdn](https://ruleset.skk.moe/Clash/non_ip/domestic_cdn.txt)                                                            | 国内 CDN 前置直连与 DNS。                                                    | 保留来源许可；不扩大为通用 CDN 或整家云厂商；sing-box 使用同源 `sing-box/non_ip/domestic_cdn.json`。                                             |
-| [Blackmatrix7 AppleProxy](https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Clash/AppleProxy/AppleProxy.yaml) | Apple 产品域动态集合（Mihomo / Concord / Stash）。                                          | 大流量与 Siri 规则在前；进程规则不生成 DNS policy；sing-box 改由 `apple_proxy_custom`、`apple_tv`、`apple_media_regex` 与 `apple`/`apple_cdn_regex` 承接。 |
-| [Apple 企业网络清单](https://support.apple.com/en-us/101555) · [AppleFlow](https://github.com/Kianuni/AppleFlow)                       | 审查 Apple 传输与控制面的参考。                                              | 项目维护有限范围，不以整个 Apple、Cloudflare 或 `17/8` 替代精细分流。                     |
+| [Apple 企业网络清单](https://support.apple.com/en-us/101555) · [AppleFlow](https://github.com/Kianuni/AppleFlow)                       | 审查 Apple 传输与控制面的参考。                                              | 项目维护有限范围，不以整个 Apple、Cloudflare 或 `17/8` 替代精细分流；四端统一采用 `apple_proxy_custom`、`apple_tv`、`apple_media_regex` 与 `apple`/`apple_cdn_regex`（不再引入含 `digicert.com` 的第三方 `AppleProxy.yaml`）。 |
 
 ## 自维护规则
 
@@ -21,7 +20,7 @@
 | --------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
 | `apple_*`                                                                   | Apple 大流量、Siri、产品域及 CDN；详见 [Apple 路由](apple-routing.md)。        |
 | `direct_bulk`                                                               | 统一大流量直连数据面（原 Apple / Microsoft / 海外游戏 / PikPak 合并），排在 `Siri AI` 与 `AdBlock` 之前，默认首项为 `Direct`。 |
-| `proxy_bulk_cdn`                                                            | 必须走代理的海外非控制面大流量媒体/下载 CDN（X `video`/`pbs.twimg.com`、Meta 媒体、TikTok 视频/直播、GitHub 下载、Google GCS 存储与 `gvt1`/`gvt2`），优先于相应服务组，走海外 DoH。 |
+| `proxy_bulk_cdn`                                                            | 必须走代理的海外非控制面大流量媒体/下载 CDN（X `video`/`pbs.twimg.com`、Meta 媒体、TikTok 视频/直播、GitHub 下载、Google GCS 存储与 `gvt1`），优先于相应服务组，走海外 DoH（排除 `static.cdninstagram.com` 与含遥测探测的 `gvt2.com`）。 |
 | `mcc_ip`                                                                    | 用户逐批确认的公网 IPv4 /32，仅匹配无域名 TCP/80；详见 [MCC 向导](mcc-ip.md)。 |
 | `ai_custom`、`googlefcm_device`、`microsoft_365` | 服务专用补充，保留跨组优先级与 DNS 分工。 |
 | `*_cdn_regex`                                                               | 服务自有 CDN / CNAME 补充；不将公共 CDN 或公共云根域作为服务专属代理规则。     |

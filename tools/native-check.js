@@ -178,8 +178,6 @@ async function run() {
     const appleTv = snapshotReader.read('apple_tv');
     assert.ok(appleTv.hosts.length, 'Apple TV+ provider has no usable snapshot sample');
     const appleTvSample = appleTv.hosts[0];
-    const appleProxy = snapshotReader.read('apple_proxy');
-    assert.ok(appleProxy.hosts.length, 'AppleProxy provider has no usable snapshot sample');
     const tracker = snapshotReader.read('tracker');
     const publicTrackerCandidates = snapshotReader
       .read('public_tracker')
@@ -241,7 +239,6 @@ async function run() {
     ];
     for (const [host] of [...CASES, ...appleTrialCases, ...serviceBulkTrialCases]) config.hosts[host] = '127.0.0.1';
     config.hosts[appleTvSample] = '127.0.0.1';
-    for (const host of appleProxy.hosts) config.hosts[host] = '127.0.0.1';
     for (const host of publicTrackerCandidates) config.hosts[host] = '127.0.0.1';
     for (const host of [
       ...domesticSamples.includedCandidates,
@@ -409,7 +406,11 @@ async function run() {
         skipMissingConnection: true,
       });
       assert.ok(
-        publicTrackerRoutes.some((route) => route.payload === 'public_tracker' && route.chains.includes('BT/PT')),
+        publicTrackerRoutes.some(
+          (route) =>
+            (route.payload === 'public_tracker' || String(route.payload || '').includes('RuleSet,public_tracker')) &&
+            route.chains.includes('BT/PT'),
+        ),
         'no supplemental public tracker snapshot member reached BT/PT',
       );
       const appleTvRoute = await verifyRouting({
@@ -419,21 +420,6 @@ async function run() {
         api,
         cases: [[appleTvSample, 'Apple Services', 'apple_tv']],
       });
-      let appleProxyRoute;
-      for (const host of appleProxy.hosts) {
-        const [route] = await verifyRouting({
-          port: proxyPort,
-          sinkPort: local.sinkPort,
-          track: local.track,
-          api,
-          cases: [[host, null]],
-        });
-        if (route.payload === 'apple_proxy' && route.chains.includes('Apple Services')) {
-          appleProxyRoute = [route];
-          break;
-        }
-      }
-      assert.ok(appleProxyRoute, 'no AppleProxy snapshot member reached its dynamic provider');
       const downloadsProxied = build({ settings: { options: { 'Direct Bulk': false } } }).config;
       await reloadRules(downloadsProxied.rules, 'Apple download proxy routing');
       const downloadFallbackRoutes = await verifyRouting({
@@ -442,7 +428,7 @@ async function run() {
         track: local.track,
         api,
         cases: [
-          ['assets.cdn-apple.com', 'Apple Services', 'apple_proxy'],
+          ['assets.cdn-apple.com', 'Apple Services', 'apple'],
           ['swcdn.apple.com', 'Apple Services', 'apple'],
         ],
       });
@@ -461,10 +447,10 @@ async function run() {
         cases: [
           ['officecdn-microsoft-com.akamaized.net', 'Microsoft', 'microsoft'],
           ['epicgames-download1.akamaized.net', 'Game Services', 'overseas_games_cdn_regex'],
-          ['cache1-sha1.steamcontent.com', 'Game Services', 'overseas_games'],
-          ['cloudflare.epicgamescdn.com', 'Game Services', 'overseas_games'],
-          ['gog-cdn-fastly-cp77.gog.com', 'Game Services', 'overseas_games'],
-          ['download.cdp.bethesda.net', 'Microsoft', 'microsoft'],
+          ['cache1-sha1.steamcontent.com', 'Game Services', '((RuleSet,overseas_games) && (NOT,(!(DomainSuffix,cn))))'],
+          ['cloudflare.epicgamescdn.com', 'Game Services', '((RuleSet,overseas_games) && (NOT,(!(DomainSuffix,cn))))'],
+          ['gog-cdn-fastly-cp77.gog.com', 'Game Services', '((RuleSet,overseas_games) && (NOT,(!(DomainSuffix,cn))))'],
+          ['download.cdp.bethesda.net', 'Game Services', '((RuleSet,overseas_games) && (NOT,(!(DomainSuffix,cn))))'],
           ['dl-a10b-probe.mypikpak.com', 'PikPak', 'pikpak'],
         ],
       });
@@ -535,7 +521,6 @@ async function run() {
       fs.writeFileSync(path.join(temp, 'routes.json'), JSON.stringify(routes, null, 2));
       fs.writeFileSync(path.join(temp, 'public-tracker.json'), JSON.stringify(publicTrackerRoutes, null, 2));
       fs.writeFileSync(path.join(temp, 'apple-tv.json'), JSON.stringify(appleTvRoute, null, 2));
-      fs.writeFileSync(path.join(temp, 'apple-proxy.json'), JSON.stringify(appleProxyRoute, null, 2));
       fs.writeFileSync(path.join(temp, 'apple-trial.json'), JSON.stringify(appleTrial, null, 2));
       fs.writeFileSync(path.join(temp, 'service-bulk-trial.json'), JSON.stringify(serviceBulkTrial, null, 2));
       fs.writeFileSync(path.join(temp, 'dns-policies.json'), JSON.stringify(dnsPolicies, null, 2));
@@ -546,8 +531,7 @@ async function run() {
       console.log(`Loopback routing: ${routes.length} actual CONNECT decisions verified`);
       console.log('Public tracker routing: supplemental snapshot verified');
       console.log(`Apple TV+ routing: ${appleTvRoute.length} provider-derived CONNECT decision verified`);
-      console.log(`AppleProxy routing: ${appleProxyRoute.length} provider-derived CONNECT decision verified`);
-      console.log(`Apple download toggle: AppleProxy fallback verified when direct mode is disabled`);
+      console.log(`Apple download toggle: Apple Services fallback verified when direct mode is disabled`);
       console.log(`Apple proxy trial: ${appleTrial.length} actual CONNECT decisions verified`);
       console.log(`Offline DNS: ${dnsPolicies.length} actual A/AAAA policy decisions verified`);
       const domesticEvidence = [];

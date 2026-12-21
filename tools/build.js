@@ -227,14 +227,10 @@ function applyMihomoDnsAndOverrides(
   if (cdn && config['rule-providers']) {
     const rawPrefix = 'https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Rules/';
     const cdnPrefix = 'https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Rules/';
-    const bm7RawPrefix = 'https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/';
-    const bm7CdnPrefix = 'https://cdn.jsdelivr.net/gh/blackmatrix7/ios_rule_script@master/';
     for (const provider of Object.values(config['rule-providers'])) {
       if (provider?.type !== 'http' || typeof provider.url !== 'string') continue;
       if (provider.url.startsWith(rawPrefix)) {
         provider.url = cdnPrefix + provider.url.slice(rawPrefix.length);
-      } else if (provider.url.startsWith(bm7RawPrefix)) {
-        provider.url = bm7CdnPrefix + provider.url.slice(bm7RawPrefix.length);
       }
     }
   }
