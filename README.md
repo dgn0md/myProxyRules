@@ -10,11 +10,11 @@
 
 - **单一功能源，四端同构（仅适配最新稳定版）**：由 [`Script/mihomoScript.js`](Script/mihomoScript.js) 统一派生 Mihomo Raw/CDN 覆写脚本与静态 YAML、Concord Raw/CDN 覆写脚本（自动选优组采用原生 `smart`，顶层展开 QUIC 逻辑规则并剔除不支持字段）、Stash Raw/CDN `.stoverride`、29 份 [`Rules/sing-box/*.srs`](Rules/sing-box/) 二进制规则集与 sing-box `1.14+` 模板（CI 锁定校验内核：`Mihomo v1.19.35`、`sing-box v1.14.9`）。构建器与工作台严格校验标准开关名与布尔值，遇未知键名直接报错。
 - **机场配置隔离、节点整理与防回环**：覆写或展开订阅时**仅读取节点信息**（以及满足受限条件用于改写节点 `server` 的 `hosts`），彻底隔离订阅自带 DNS、规则、策略组与控制面；自动过滤公告、补齐国旗、折叠空格、去重、归类地区/倍率/家宽、修复 `dialer-proxy`；节点域名改写为 IP 时保留 TLS SNI，并在多跳代理链路、策略组与 DNS 引导中严格校验无环路、无冗余 RTT 与真实 UDP 支持。
-- **多地区 Cloudflare WARP 出口池与链式代理**：支持按地区配置多套 WireGuard WARP（工作台内置 `wgcf-profile.conf` 离线解析及本机 `.local/warp/` 自动发现），仅在存在支持 UDP 节点的地区激活对应出口；`AI`、`Google`、`Meta`、`Siri AI` 强制执行严格防错位策略；开启 `Chain Proxy` 时可在 `Chain Relay` 选择地区中转，并将自建落地节点隔离出地区组以防成环。
+- **链式代理与自定义节点**：开启 `Chain Proxy` 时可在 `Chain Relay` 选择地区中转，并将自建落地节点隔离出地区组以防成环；`Chain Exit` 与 `Proxy-Auto` 同时作为默认出口候选加入策略组。
 - **双组大流量分流与 MCC 向导**：统一将 Apple、Microsoft、海外游戏与 PikPak 的纯数据面下载/上传域合并为 **`Direct Bulk`**（[`direct_bulk.list`](Rules/direct_bulk.list)，默认开启、首项为 `Direct`，并承接无域名 TCP/80 的公网 MCC 缓存 IP，详见[MCC 向导](docs/mcc-ip.md)）；海外必须代理的非控制面视频/图片/下载 CDN 统一归入 **`Proxy Bulk`**（[`proxy_bulk_cdn.list`](Rules/proxy_bulk_cdn.list)，默认开启、不含 `Direct`、优先 `Proxy-Auto` / `Proxy`），覆盖 X `video.twimg.com`/`pbs.twimg.com`、Meta 媒体、TikTok 视频/直播、GitHub 大文件/容器、Google `gcs-*.content-storage-*.googleapis.com` 与 `gvt1`/`gvt2`，便于在保护限量落地 IP 与提升利用率之间一键切换。
 - **精细 Apple 分流**：大流量数据面归入 `Direct Bulk`，其余保留 `Siri AI`（Siri / Apple Intelligence / PCC / 中继与核心控制面，无合格地区候选时 `REJECT`）与 `Apple Services`（产品入口与通用服务，可选 `Direct`）；不再维护规则级国区 Apple 直连。
-- **严格加密 DNS 与防泄漏边界**：默认拒绝 `system`/`dhcp`、明文 UDP/TCP 与 `skip-cert-verify`，不配置通用 `direct-nameserver`；国内默认阿里 + 腾讯 DoH 并行，海外默认 Cloudflare + Google HTTPS DoH 并行；接管 53 端口、拒绝 853、拦截浏览器 DoH 探测与 PCDN，并在代理路由后按同条件拒绝不支持 UDP 出口的 UDP/443 回退；开启 `Block Proxy QUIC` 时拒绝代理 QUIC 并豁免直连集合与默认直连的大流量组；sing-box 采用统一 Fake-IP 与本地 `HTTPS`/`SVCB` 短路以兼容无公网 IPv6 的桌面与移动端环境。
-- **本地可视化工作台（6 种客户端格式导出）**：[`Workbench/`](Workbench/) 仅监听 `127.0.0.1:18847`，支持 macOS / Windows 一键启动、多 Clash/Mihomo 订阅合并、安全跳过无法转换节点、可视化调整开关/DoH/多地区 WARP/自建落地节点与默认出口，并一键导出 `sing-box-config.json`、`mihomoScript.custom.js`、`concordScript.custom.js`、`mihomo-config.yaml`、`mihomo-provider.yaml` 与 `myProxyRules.custom.stoverride`。
+- **严格加密 DNS 与防泄漏边界**：默认拒绝 `system`/`dhcp`、明文 UDP/TCP 与 `skip-cert-verify`，不配置通用 `direct-nameserver`；国内默认阿里 + 腾讯 DoH 并行，海外默认不发送 ECS 的 Cloudflare + Quad9 HTTPS DoH 并行冗余/竞速；接管 53 端口、拒绝 853、拦截浏览器 DoH 探测与 PCDN，并在代理路由后按同条件拒绝不支持 UDP 出口的 UDP/443 回退；开启 `Block Proxy QUIC` 时拒绝代理 QUIC 并豁免直连集合与默认直连的大流量组；sing-box 采用统一 Fake-IP 与本地 `HTTPS`/`SVCB` 短路以兼容无公网 IPv6 的桌面与移动端环境。
+- **本地可视化工作台（6 种客户端格式导出）**：[`Workbench/`](Workbench/) 仅监听 `127.0.0.1:18847`，支持 macOS / Windows 一键启动、多 Clash/Mihomo 订阅合并、安全跳过无法转换节点、可视化调整开关/DoH/自建落地节点与默认出口，并一键导出 `sing-box-config.json`、`mihomoScript.custom.js`、`concordScript.custom.js`、`mihomo-config.yaml`、`mihomo-provider.yaml` 与 `myProxyRules.custom.stoverride`。
 
 ---
 
@@ -26,7 +26,7 @@
 | **Concord 脚本覆写** | 基于最新 `concord-net/concord` 的客户端（如 FlClash v0.9.6+） | 同源派生脚本；自动选优组采用原生 `smart`，展开顶层 QUIC 规则并剔除不兼容字段 | [Raw 脚本](https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Script/concordScript.js) · [CDN 脚本](https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Script/concordScript.cdn.js) |
 | **Mihomo 静态配置** | 支持 `proxy-providers` 的 Mihomo 内核/客户端 | 由内核按 HTTP provider 拉取订阅；生成阶段不读取远端节点名或机场 `hosts` | [Raw 配置](https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Config/mihomoConfig.yaml) · [CDN 配置](https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Config/mihomoConfig.cdn.yaml) |
 | **Stash 覆写** | 支持 `.stoverride` 的最新 Stash 客户端 | 叠加在已有订阅上，通过 `#!replace` 完整替换 DNS、策略组与规则；不读取机场 `hosts` | [Raw 覆写](https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Config/myProxyRules.stoverride) · [CDN 覆写](https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Config/myProxyRules.cdn.stoverride) |
-| **本地可视化工作台** | Mac / Windows 定制多端配置（Mihomo / Concord / sing-box `1.14+` / Stash） | 本机浏览器合并多份订阅、配置 WARP / 链式落地并导出 6 种客户端格式 | [本地工作台指南](docs/sing-box.md) |
+| **本地可视化工作台** | Mac / Windows 定制多端配置（Mihomo / Concord / sing-box `1.14+` / Stash） | 本机浏览器合并多份订阅、配置链式落地与 DoH 并导出 6 种客户端格式 | [本地工作台指南](docs/sing-box.md) |
 | **本地 CLI 展开** | 需修改默认开关，或离线展开本地订阅为 Mihomo YAML / sing-box JSON | 直接解析本地订阅 YAML 并展开节点与 `hosts`；订阅变更后需重新生成 | [配置模式说明](docs/feature-matrix.md#配置模式) |
 
 > [!NOTE]
@@ -52,7 +52,7 @@
 
 1. 在 Stash 中保留并启用原有订阅配置（无需更改订阅地址）。
 2. 导入并启用 **Raw 覆写** 或 **CDN 覆写**（`.stoverride`）；覆写通过 `#!replace` 隔离并替换订阅原有的 `hosts`、`dns`、`proxy-groups`、`rule-providers` 与 `rules`，仅保留原有节点与 `proxy-providers`。
-3. 若订阅依赖机场内置 `hosts` 解析节点域名，静态覆写无法改写节点地址；如需定制开关、DoH 或 WARP，请改用本地工作台导出 `myProxyRules.custom.stoverride`。
+3. 若订阅依赖机场内置 `hosts` 解析节点域名，静态覆写无法改写节点地址；如需定制开关、DoH 或自定义节点，请改用本地工作台导出 `myProxyRules.custom.stoverride`。
 
 ### 4. Mihomo / Concord / sing-box（1.14+）/ Stash 本地工作台
 
@@ -60,12 +60,12 @@
 2. 在项目根目录启动工作台（首次启动会自动准备锁定的本地运行时与依赖）：
    - **macOS**：`chmod +x tools/Start-Workbench.command tools/bootstrap-local-environment.sh tools/nodew tools/npmw && ./tools/Start-Workbench.command`
    - **Windows**：双击 `tools/Start-Workbench.cmd`
-3. 在本机浏览器打开 `http://127.0.0.1:18847/`，添加一个或多个 Clash / Mihomo 订阅（HTTPS 链接或本地 YAML），按需启用多地区 `Cloudflare WARP` 出口池、链式落地节点、策略开关与默认出口，导出所需的 6 种格式之一（`sing-box-config.json`、`mihomoScript.custom.js`、`concordScript.custom.js`、`mihomo-config.yaml`、`mihomo-provider.yaml` 或 `myProxyRules.custom.stoverride`）。
+3. 在本机浏览器打开 `http://127.0.0.1:18847/`，添加一个或多个 Clash / Mihomo 订阅（HTTPS 链接或本地 YAML），按需启用链式落地节点、策略开关与默认出口，导出所需的 6 种格式之一（`sing-box-config.json`、`mihomoScript.custom.js`、`concordScript.custom.js`、`mihomo-config.yaml`、`mihomo-provider.yaml` 或 `myProxyRules.custom.stoverride`）。
 
-完整步骤、协议支持范围、WARP 严格防错位规则与排错说明见[本地配置工作台](docs/sing-box.md)。
+完整步骤、协议支持范围与排错说明见[本地配置工作台](docs/sing-box.md)。
 
 > [!IMPORTANT]
-> 请勿提交或公开分享包含真实订阅链接、节点凭证、WARP 私钥、代理密码、运行日志、本机绝对路径、用户名/设备目录名或导出配置的副本、截图与错误详情；`.local/` 与本地 WARP 设备目录必须保持忽略。
+> 请勿提交或公开分享包含真实订阅链接、节点凭证、私钥、代理密码、运行日志、本机绝对路径、用户名/设备目录名或导出配置的副本、截图与错误详情；`.local/` 必须保持忽略。
 
 ---
 
@@ -79,7 +79,7 @@
 | **大流量直连** | `Direct Bulk` | `Direct` | 统一覆盖 Apple/Microsoft/Games/PikPak 纯数据面下载/上传域及已确认的 MCC IP |
 | **大流量代理** | `Proxy Bulk` | `Proxy-Auto` / `Proxy` | 统一覆盖必须走代理的非控制面媒体/下载 CDN，不含 `Direct` |
 | **Apple 服务** | `Siri AI` / `Apple Services` | 优先 `🇺🇸 United States` | `Siri AI` 无合格地区候选时为 `REJECT`；`Apple Services` 可选 `Direct` |
-| **受限服务组** | `Google`、`AI`、`TikTok`、`Meta` | 优先 `🇺🇸 United States` | 仅使用合格地区候选；开启 `Cloudflare WARP` 时严格过滤合规出口，无候选时拒绝 |
+| **受限服务组** | `Google`、`AI`、`TikTok`、`Meta` | 优先 `🇺🇸 United States` | 仅使用合格地区候选；无候选时拒绝 |
 | **常规服务组** | `Microsoft`、`Google FCM`、`YouTube`、`GitHub`、`Telegram` 等 | `Proxy` 或对应地区 | `microsoft_cn` 与国内媒体/域名补充默认前置直连；完整列表见[功能与默认值](docs/feature-matrix.md) |
 | **广告拦截** | `AdBlock` | `REJECT` | 拦截上游广告与 HTTPDNS 集合 |
 
@@ -88,12 +88,11 @@
 | 查询类别 | 默认解析路径 |
 | --- | --- |
 | 加密 DNS 端点引导 / 代理节点域名 | 阿里/腾讯 IP DoH（引导）；阿里/腾讯 DoH `#DIRECT`（节点域名） |
-| 链式落地节点域名（`Chain Proxy` 开启） | Cloudflare / Google HTTPS DoH `#Chain Relay`（Mihomo / Concord `proxy-server-nameserver-policy`） |
+| 链式落地节点域名（`Chain Proxy` 开启） | Cloudflare / Quad9 HTTPS DoH `#Chain Relay`（Mihomo / Concord `proxy-server-nameserver-policy`） |
 | 显式直连、国内集合、默认首项为 `Direct` 的大流量组 | 阿里/腾讯 DoH |
 | `Microsoft` / `Google FCM` 指定集合 | 阿里/腾讯 DoH（代理连接由远端在 Fake-IP 下继续解析） |
 | 代理服务组目标 / 非传输类 Apple 域名 | 跟随对应服务组 DoH 出口（非传输类 Apple 统一经 `Siri AI` 出口，无候选返回 `name_error`） |
-| Cloudflare WARP 内层 DNS | Mihomo/Concord 启用 `remote-dns-resolve` 走加密 DoH；sing-box 使用绑定对应 WARP `detour` 的 `dns_warp_<id>`（域名端点经 `dns_cn` 解析并校验无环） |
-| 普通默认查询 | Cloudflare / Google HTTPS DoH（经 `Auto (ex CN,HK)`，关闭该组时经 `Proxy`） |
+| 普通默认查询 | Cloudflare / Quad9 HTTPS DoH（默认不发送 ECS，经 `Auto (ex CN,HK)`，关闭该组时经 `Proxy`） |
 
 ### 使用边界与注意事项
 
@@ -123,7 +122,7 @@
 
 **使用与配置**
 
-- [本地配置工作台](docs/sing-box.md)：Mac / Windows 一键启动、6 种客户端格式导出、多地区 Cloudflare WARP 出口池与 `.srs` 规则集说明
+- [本地配置工作台](docs/sing-box.md)：Mac / Windows 一键启动、6 种客户端格式导出与 `.srs` 规则集说明
 - [功能与默认值](docs/feature-matrix.md)：策略组、标准开关全表与四端配置模式
 - [Apple 路由](docs/apple-routing.md)：`Direct Bulk`（Apple 数据面部分）、`Siri AI` 与 `Apple Services` 的分流与 DNS 边界
 - [DNS 分工与白名单](docs/dns-whitelist.md)：解析器分工、`nameserver-policy` 优先级与安全边界

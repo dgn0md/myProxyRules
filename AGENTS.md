@@ -45,7 +45,7 @@
 
 ### DNS 解析分工
 
-① 显式直连域名/后缀、`Direct Bulk`（当首项为 `Direct` 时）、`dns_domestic_cdn`、`geolocation-cn`、`domestic_cn`（`cn AND NOT category-cn-expat AND NOT geolocation-!cn`）、`Microsoft`/`Google FCM` 本地解析 → **阿里/腾讯 DoH**；② 代理服务组目标（含 `Proxy Bulk` 与非下载/上传传输类 Apple 域名集）→ **跟随对应服务组出口**；③ 普通默认查询 → **Cloudflare DoH + Google DoH（HTTPS/TCP）**，经 `#Auto (ex CN,HK)`（关闭该组时 `#Proxy`）；④ 节点域名引导 → **阿里/腾讯 DoH `#DIRECT`**；⑤ `default-nameserver` → **阿里/腾讯 IP DoH**（仅用于启动解析加密 DNS 端点）；⑥ 仅因 IP 兜底直连的查询不切换国内 DNS，不配置 `direct-nameserver`。
+① 显式直连域名/后缀、`Direct Bulk`（当首项为 `Direct` 时）、`dns_domestic_cdn`、`geolocation-cn`、`domestic_cn`（`cn AND NOT category-cn-expat AND NOT geolocation-!cn`）、`Microsoft`/`Google FCM` 本地解析 → **阿里/腾讯 DoH**；② 代理服务组目标（含 `Proxy Bulk` 与非下载/上传传输类 Apple 域名集）→ **跟随对应服务组出口**；③ 普通默认查询与海外加密 DNS → **默认不发送 EDNS Client Subnet (ECS) 的加密 DoH 并保留双 DoH 冗余/竞速（Cloudflare DoH + Quad9 DoH，HTTPS/TCP；禁止默认使用会转发 ECS 的 `dns.google` 或 `dns11.quad9.net`）**，经 `#Auto (ex CN,HK)`（关闭该组时 `#Proxy`）；④ 节点域名引导 → **阿里/腾讯 DoH `#DIRECT`**；⑤ `default-nameserver` → **阿里/腾讯 IP DoH**（仅用于启动解析加密 DNS 端点）；⑥ 仅因 IP 兜底直连的查询不切换国内 DNS，不配置 `direct-nameserver`。
 
 ### 防泄漏与内核栈
 
@@ -73,8 +73,8 @@
 | --- | --- |
 | **文档同步** | 修改功能、默认值、组名或 DNS/路由行为时，同步检查 `README.md`、`docs/sing-box.md`、`docs/apple-routing.md`、`docs/dns-whitelist.md`、`docs/feature-matrix.md`、`docs/rule-sources.md`、`docs/validation.md`、`Test/README.md`。 |
 | **严谨表述** | 区分静态 provider 与 `--subscription` 本地展开模式；不将单测/配置解析描述为实机抓包或 Apple 服务可用性实测；缓存/Fake-IP/DoH/`no-resolve` 均不作为“零泄漏”证明。 |
-| **隐私红线** | 不得提交机场链接、密码、订阅地址、真实节点、WARP 或节点私钥等凭证、设备日志、出口 IP、缓存或运行证据；不得写入本机绝对路径、系统用户名、主机名/设备名、个人邮箱或其他设备标识（包括 `.local/warp/` 下的设备目录名）。测试样本须使用 RFC 5737 / RFC 3849 文档地址、`.example` / `.invalid` / `.test` TLD 与 `example.com` / `example.net` / `example.org` 保留域及明显合成的占位凭证，公开快照样本和 MCC 公网正例须在测试说明标注理由，快照与临时证据留在忽略目录。唯一公开例外是用户逐批确认的 MCC 公网 IPv4 /32，可写入 `Rules/mcc_ip.list`；不得附带下载链接、设备或任务标识、流量计数、对等节点或其他运行数据。 |
-| **工作台隐私** | 工作台只监听 `127.0.0.1`；错误响应不得回显订阅 URL 或原文、粘贴的配置原文、节点凭证或本机绝对路径/目录列表，诊断详情只保留必要的来源、原因与节点名称/类型。浏览器本地存储、生成配置、告警/跳过详情仍可能含订阅、私钥或节点信息，禁止提交或公开分享；`.local/` 与本地 WARP 设备目录名不得入库。 |
+| **隐私红线** | 不得提交机场链接、密码、订阅地址、真实节点或私钥等凭证、设备日志、出口 IP、缓存或运行证据；不得写入本机绝对路径、系统用户名、主机名/设备名、个人邮箱或其他设备标识。测试样本须使用 RFC 5737 / RFC 3849 文档地址、`.example` / `.invalid` / `.test` TLD 与 `example.com` / `example.net` / `example.org` 保留域及明显合成的占位凭证，公开快照样本和 MCC 公网正例须在测试说明标注理由，快照与临时证据留在忽略目录。唯一公开例外是用户逐批确认的 MCC 公网 IPv4 /32，可写入 `Rules/mcc_ip.list`；不得附带下载链接、设备或任务标识、流量计数、对等节点或其他运行数据。 |
+| **工作台隐私** | 工作台只监听 `127.0.0.1`；错误响应不得回显订阅 URL 或原文、粘贴的配置原文、节点凭证或本机绝对路径/目录列表，诊断详情只保留必要的来源、原因与节点名称/类型。浏览器本地存储、生成配置、告警/跳过详情仍可能含订阅、私钥或节点信息，禁止提交或公开分享；`.local/` 不得入库。 |
 | **提交前隐私检查** | 提交或推送前检查 `git status`、差异与暂存区，确认未包含 `.local/`、`AGENTS.override.md`、日志、导出配置、临时证据、真实订阅/节点或本机标识，并运行 `tests/privacy.test.js`。 |
 | **推送前必过门禁** | 每次推送前须在最终提交上依次通过 `./tools/npmw test`、`./tools/npmw run check`、`./tools/npmw run native:check`（验证后若再改动须重跑）。 |
 | **验证后自动清理** | 每次运行测试、校验或原生验证完成后，自动清理测试与验证过程产生的临时文件与目录，保持项目文件夹干净，不把日志、导出配置或临时证据留在跟踪或暂存范围。 |

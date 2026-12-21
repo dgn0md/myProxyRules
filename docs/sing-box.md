@@ -2,16 +2,16 @@
 
 [文档首页](../README.md) / 本地配置工作台
 
-在 Mac 或 Windows 上运行本地工作台，合并一个或多个 Clash / Mihomo YAML 订阅，按需配置多地区 `Cloudflare WARP` 出口池、功能开关与服务组默认出口，并在浏览器中导出 6 种客户端格式：
+在 Mac 或 Windows 上运行本地工作台，合并一个或多个 Clash / Mihomo YAML 订阅，按需配置功能开关、链式落地节点与服务组默认出口，并在浏览器中导出 6 种客户端格式：
 
 | 导出格式 | 适用客户端 | 说明 |
 | --- | --- | --- |
-| `sing-box-config.json` | sing-box `1.14+`（SFI / SFM / SFA） | 全量本地节点 + 原生 `.srs` 规则集；WARP 通过 `endpoints`（WireGuard）接入。 |
-| `mihomoScript.custom.js` | Mihomo（Clash Verge Rev / Party 等） | 含定制开关、`warpProfiles` 与 `groupDefaults` 的 Mihomo 覆写脚本。 |
+| `sing-box-config.json` | sing-box `1.14+`（SFI / SFM / SFA） | 全量本地节点 + 原生 `.srs` 规则集。 |
+| `mihomoScript.custom.js` | Mihomo（Clash Verge Rev / Party 等） | 含定制开关、`customNodes` 与 `groupDefaults` 的 Mihomo 覆写脚本。 |
 | `concordScript.custom.js` | Concord（FlClash v0.9.6+） | 同源定制覆写脚本；自动选优组使用原生 `smart`，移除不兼容字段并展开 QUIC 逻辑规则。 |
-| `mihomo-config.yaml` | Mihomo 命令行 / GUI 全量导入 | 已将当前订阅节点与 WARP WireGuard 节点展开的完整 YAML（含订阅内节点）。 |
-| `mihomo-provider.yaml` | Mihomo `proxy-providers` 托管模式 | 保留 HTTPS `proxy-providers` 链接与自定义策略/WARP 配置的 YAML。 |
-| `myProxyRules.custom.stoverride` | Stash（iOS / macOS） | 自定义规则与策略组覆写，启用 WARP 时通过 `proxies: #!append` 注入节点。 |
+| `mihomo-config.yaml` | Mihomo 命令行 / GUI 全量导入 | 已将当前订阅节点与自定义节点展开的完整 YAML（含订阅内节点）。 |
+| `mihomo-provider.yaml` | Mihomo `proxy-providers` 托管模式 | 保留 HTTPS `proxy-providers` 链接与自定义策略配置的 YAML。 |
+| `myProxyRules.custom.stoverride` | Stash（iOS / macOS） | 自定义规则与策略组覆写，配置自定义节点时通过 `proxies: #!append` 注入。 |
 
 项目始终从 `Script/mihomoScript.js` 单一功能源驱动以上全部目标；sing-box 规则集使用原生 `.srs`，请使用与项目锁定版本兼容的最新稳定版客户端。
 
@@ -28,25 +28,17 @@
    Apple Silicon 和 Intel Mac 均有对应的本地工具链。首次运行自动安装项目所需的工具及依赖。
 
 3. **Windows**：打开项目目录中的 `tools` 文件夹，双击 `Start-Workbench.cmd`。首次运行会下载校验过的项目本地工具及依赖；请保持窗口打开。
-
-## 多地区 Cloudflare WARP 出口池与防错位策略
-
-1. 在工作台 **Cloudflare WARP** 页面开启总开关并添加按地区命名的 WireGuard 配置卡片（支持直接粘贴 `wgcf-profile.conf` 离线解析私钥、IPv4/IPv6、Reserved 与 `162.159.192.1` 端点），每个地区需使用独立私钥与支持 UDP 的机场地区中继组（`relay`）。
-2. **`AI`、`Google`、`Meta` 严格防错位模式**：这 3 个服务组默认及 WARP 候选仅使用合规地区组及对应的合规地区 WARP 出口，不暴露无地区过滤的 `Cloudflare WARP` 总入口，也不包含 HK/MO/CN/RU/BY/CU/IR/KP/Crimea/Donetsk/Luhansk 等非合规中继与 WARP 出口；开启 `Chain Proxy` 时额外提供 `Chain Exit` / `Proxy-Auto` 覆盖入口。
-3. **`Siri AI` 保持纯净**：`Siri AI` 的 WARP 候选仅限合规地区，不混入非合规 WARP 出口，以保障 PCC、Private Relay 与 Apple DNS 稳定性；开启 `Chain Proxy` 时额外提供 `Chain Exit` / `Proxy-Auto`。
-4. **其他服务组与大流量直连组**：`TikTok` 及其他常规服务组与 4 个大流量直连组在开启 `Cloudflare WARP` 时同时获得 `Cloudflare WARP` 总入口与全部启用地区 WARP 出口，可在出口池与各服务组默认项之间自由切换。
-5. **sing-box `1.14+` 原生映射**：WARP 通过 WireGuard `endpoints`（经机场地区组 `detour`）实现；当 `peer` 为 IP 字面量（如 `162.159.192.1`）时使用绑定对应 WARP 端点 `detour` 的 `dns_warp_<id>` 加密 HTTPS 解析，当 `peer` 为域名时使用 `dns_cn` 引导解析，且当开启全局 IPv6 开关为关闭时省略 `ipv6` 地址前缀。
 4. 在同一台电脑的浏览器打开 **http://127.0.0.1:18847/**。该地址只在本机有效；终端或命令窗口保持打开，按 `Ctrl+C` 停止。
 
 ## 添加订阅并生成
 
 1. 在“订阅”页面添加一个或多个来源，填写容易辨认的名称，再输入 HTTPS 订阅地址，或选择已下载的 Clash/Mihomo YAML 文件。可逐个启用或停用来源。
-2. 在分类工作台中调整服务组开关、各组默认出口、DNS、网络与节点处理选项；需要桌面代理端口时填写 mixed 端口。填写后，关闭 `Allow LAN` 会监听 `127.0.0.1`，开启时会监听 `::`。国内加密 DNS 默认同时启用阿里 + 腾讯 DoH 并行竞速，海外加密 DNS 默认同时启用 Cloudflare + Google DoH 并行竞速，均支持多选且至少保留 1 项。
+2. 在分类工作台中调整服务组开关、各组默认出口、DNS、网络与节点处理选项；需要桌面代理端口时填写 mixed 端口。填写后，关闭 `Allow LAN` 会监听 `127.0.0.1`，开启时会监听 `::`。国内加密 DNS 默认同时启用阿里 + 腾讯 DoH 并行竞速，海外加密 DNS 默认同时启用不发送 ECS 的 Cloudflare + Quad9 DoH 并行竞速，均支持多选且至少保留 1 项。
 3. 点击生成，检查结果与提示，然后下载 JSON。所有启用来源必须成功拉取且节点可转换，才会生成新配置。同名节点都保留并标明来源，链式引用与受限的 hosts 地址改写只在各自来源内生效。
 4. **SFM**：在配置管理中选择本地文件导入下载的 JSON 并启用。**SFI**：通过 AirDrop 或“文件”将 JSON 传到 iPhone/iPad，在 SFI 中新建本地配置并导入文件。具体按钮名称可能随客户端版本变化。
 5. 更新时回到同一浏览器，手动重新生成、下载并再次导入；没有后台定时更新，也不提供公网或局域网配置链接。
 
-订阅地址、WARP 私钥、工作台设置与最后一次成功生成的配置保存在本机浏览器存储中；本地文件需在刷新页面后重新选择。清除浏览器站点数据会删除这些记录。生成文件包含节点凭证，应像密码一样保管。订阅和配置不会由工作台保存到服务端文件或日志；网络订阅会由本机进程临时拉取（支持环境变量或系统 HTTP/HTTPS 代理、TUN Fake-IP 场景下的域名解析以及 gzip/deflate/br 压缩响应）。错误响应不回显订阅 URL/原文、粘贴的 wgcf 配置原文、节点凭证或本机绝对路径；本地 `.local/warp/` 自动发现只在 `127.0.0.1` 读取本机忽略目录，设备目录名仅在本机用于区分，仍请勿提交 `.local/` 或分享包含设备名、订阅、节点或私钥的截图。
+订阅地址、工作台设置与最后一次成功生成的配置保存在本机浏览器存储中；本地文件需在刷新页面后重新选择。清除浏览器站点数据会删除这些记录。生成文件包含节点凭证，应像密码一样保管。订阅和配置不会由工作台保存到服务端文件或日志；网络订阅会由本机进程临时拉取（支持环境变量或系统 HTTP/HTTPS 代理、TUN Fake-IP 场景下的域名解析以及 gzip/deflate/br 压缩响应）。错误响应不回显订阅 URL/原文、节点凭证或本机绝对路径；请勿提交 `.local/` 或分享包含订阅、节点或私钥的截图。
 
 ## 失败与兼容性
 

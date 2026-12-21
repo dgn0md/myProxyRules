@@ -24,9 +24,9 @@ hosts: #!replace
   cloudflare-dns.com:
     - 1.1.1.1
     - 1.0.0.1
-  dns.google:
-    - 8.8.8.8
-    - 8.8.4.4
+  dns.quad9.net:
+    - 9.9.9.9
+    - 149.112.112.112
   services.googleapis.cn: services.googleapis.com
 dns: #!replace
   enable: true
@@ -48,7 +48,7 @@ dns: #!replace
     - 'rule-set:apple_siri_domains_dns'
   nameserver:
     - https://cloudflare-dns.com/dns-query
-    - https://dns.google/dns-query
+    - https://dns.quad9.net/dns-query
   nameserver-policy:
     use-application-dns.net: rcode://name_error
     'rule-set:private': rcode://success
@@ -61,21 +61,21 @@ dns: #!replace
       - https://doh.pub/dns-query
     'rule-set:apple_siri_domains_dns':
       - https://cloudflare-dns.com/dns-query
-      - https://dns.google/dns-query
+      - https://dns.quad9.net/dns-query
     'rule-set:apple_icloud_content_dns':
       - https://cloudflare-dns.com/dns-query
-      - https://dns.google/dns-query
+      - https://dns.quad9.net/dns-query
     'rule-set:apple_proxy_custom_dns':
       - https://cloudflare-dns.com/dns-query
-      - https://dns.google/dns-query
+      - https://dns.quad9.net/dns-query
     'rule-set:apple_tv':
       - https://cloudflare-dns.com/dns-query
-      - https://dns.google/dns-query
+      - https://dns.quad9.net/dns-query
     'rule-set:category-ads-all': rcode://name_error
     'rule-set:httpdns': rcode://name_error
     'rule-set:proxy_bulk_cdn_dns':
       - https://cloudflare-dns.com/dns-query
-      - https://dns.google/dns-query
+      - https://dns.quad9.net/dns-query
     'rule-set:synology':
       - https://dns.alidns.com/dns-query
       - https://doh.pub/dns-query
@@ -99,19 +99,19 @@ dns: #!replace
       - https://doh.pub/dns-query
     'rule-set:youtube':
       - https://cloudflare-dns.com/dns-query
-      - https://dns.google/dns-query
+      - https://dns.quad9.net/dns-query
     'rule-set:ai':
       - https://cloudflare-dns.com/dns-query
-      - https://dns.google/dns-query
+      - https://dns.quad9.net/dns-query
     'rule-set:ai_custom_dns':
       - https://cloudflare-dns.com/dns-query
-      - https://dns.google/dns-query
+      - https://dns.quad9.net/dns-query
     'rule-set:google':
       - https://cloudflare-dns.com/dns-query
-      - https://dns.google/dns-query
+      - https://dns.quad9.net/dns-query
     'rule-set:github':
       - https://cloudflare-dns.com/dns-query
-      - https://dns.google/dns-query
+      - https://dns.quad9.net/dns-query
     'rule-set:microsoft':
       - https://dns.alidns.com/dns-query
       - https://doh.pub/dns-query
@@ -120,79 +120,79 @@ dns: #!replace
       - https://doh.pub/dns-query
     'rule-set:telegram':
       - https://cloudflare-dns.com/dns-query
-      - https://dns.google/dns-query
+      - https://dns.quad9.net/dns-query
     'rule-set:overseas_games':
       - https://cloudflare-dns.com/dns-query
-      - https://dns.google/dns-query
+      - https://dns.quad9.net/dns-query
     'rule-set:tiktok':
       - https://cloudflare-dns.com/dns-query
-      - https://dns.google/dns-query
+      - https://dns.quad9.net/dns-query
     'rule-set:tiktok_custom_dns':
       - https://cloudflare-dns.com/dns-query
-      - https://dns.google/dns-query
+      - https://dns.quad9.net/dns-query
     'rule-set:twitter':
       - https://cloudflare-dns.com/dns-query
-      - https://dns.google/dns-query
+      - https://dns.quad9.net/dns-query
     'rule-set:meta':
       - https://cloudflare-dns.com/dns-query
-      - https://dns.google/dns-query
+      - https://dns.quad9.net/dns-query
     'rule-set:line':
       - https://cloudflare-dns.com/dns-query
-      - https://dns.google/dns-query
+      - https://dns.quad9.net/dns-query
     'rule-set:netflix':
       - https://cloudflare-dns.com/dns-query
-      - https://dns.google/dns-query
+      - https://dns.quad9.net/dns-query
     'rule-set:emby':
       - https://cloudflare-dns.com/dns-query
-      - https://dns.google/dns-query
+      - https://dns.quad9.net/dns-query
     'rule-set:emby_custom_dns':
       - https://cloudflare-dns.com/dns-query
-      - https://dns.google/dns-query
+      - https://dns.quad9.net/dns-query
     'rule-set:pikpak':
       - https://cloudflare-dns.com/dns-query
-      - https://dns.google/dns-query
+      - https://dns.quad9.net/dns-query
     'rule-set:tracker':
       - https://cloudflare-dns.com/dns-query
-      - https://dns.google/dns-query
+      - https://dns.quad9.net/dns-query
     'rule-set:public_tracker':
       - https://cloudflare-dns.com/dns-query
-      - https://dns.google/dns-query
+      - https://dns.quad9.net/dns-query
     'rule-set:spotify':
       - https://cloudflare-dns.com/dns-query
-      - https://dns.google/dns-query
+      - https://dns.quad9.net/dns-query
     'rule-set:cryptocurrency':
       - https://cloudflare-dns.com/dns-query
-      - https://dns.google/dns-query
+      - https://dns.quad9.net/dns-query
     'rule-set:crypto_custom_dns':
       - https://cloudflare-dns.com/dns-query
-      - https://dns.google/dns-query
+      - https://dns.quad9.net/dns-query
     'rule-set:paypal':
       - https://cloudflare-dns.com/dns-query
-      - https://dns.google/dns-query
+      - https://dns.quad9.net/dns-query
     'rule-set:patreon':
       - https://cloudflare-dns.com/dns-query
-      - https://dns.google/dns-query
+      - https://dns.quad9.net/dns-query
     'rule-set:ehentai':
       - https://cloudflare-dns.com/dns-query
-      - https://dns.google/dns-query
+      - https://dns.quad9.net/dns-query
     'rule-set:apple':
       - https://cloudflare-dns.com/dns-query
-      - https://dns.google/dns-query
+      - https://dns.quad9.net/dns-query
     'rule-set:geolocation-cn':
       - https://dns.alidns.com/dns-query
       - https://doh.pub/dns-query
     'rule-set:category-cn-expat':
       - https://cloudflare-dns.com/dns-query
-      - https://dns.google/dns-query
+      - https://dns.quad9.net/dns-query
     'rule-set:geolocation-!cn':
       - https://cloudflare-dns.com/dns-query
-      - https://dns.google/dns-query
+      - https://dns.quad9.net/dns-query
     'rule-set:cn':
       - https://dns.alidns.com/dns-query
       - https://doh.pub/dns-query
     'rule-set:category-stun':
       - https://cloudflare-dns.com/dns-query
-      - https://dns.google/dns-query
+      - https://dns.quad9.net/dns-query
 proxy-groups: #!replace
   - type: select
     name: Proxy
@@ -2506,11 +2506,11 @@ rules: #!replace
   - IP-CIDR,1.12.12.12/32,Direct,no-resolve
   - IP-CIDR,120.53.53.53/32,Direct,no-resolve
   - DOMAIN,cloudflare-dns.com,Auto (ex CN,HK)
-  - DOMAIN,dns.google,Auto (ex CN,HK)
+  - DOMAIN,dns.quad9.net,Auto (ex CN,HK)
   - IP-CIDR,1.1.1.1/32,Auto (ex CN,HK),no-resolve
   - IP-CIDR,1.0.0.1/32,Auto (ex CN,HK),no-resolve
-  - IP-CIDR,8.8.8.8/32,Auto (ex CN,HK),no-resolve
-  - IP-CIDR,8.8.4.4/32,Auto (ex CN,HK),no-resolve
+  - IP-CIDR,9.9.9.9/32,Auto (ex CN,HK),no-resolve
+  - IP-CIDR,149.112.112.112/32,Auto (ex CN,HK),no-resolve
   - RULE-SET,direct_bulk,Direct Bulk
   - RULE-SET,apple_siri_domains,Siri AI
   - RULE-SET,apple_icloud_content,Siri AI

@@ -160,7 +160,7 @@ function runIntegrationTests(h, api, fx, loadScript, scriptFile) {
     h.assertEqual(out.dns['enhanced-mode'], 'fake-ip');
     h.assertDeep(out.dns.nameserver, [
       'https://cloudflare-dns.com/dns-query#Auto (ex CN,HK)',
-      'https://dns.google/dns-query#Auto (ex CN,HK)',
+      'https://dns.quad9.net/dns-query#Auto (ex CN,HK)',
     ]);
     h.assertDeep(out.dns['proxy-server-nameserver'], [
       'https://dns.alidns.com/dns-query#DIRECT',
@@ -186,7 +186,7 @@ function runIntegrationTests(h, api, fx, loadScript, scriptFile) {
       const out = api.main(cfg);
       h.assertDeep(out.dns.nameserver, [
         'https://cloudflare-dns.com/dns-query#Auto (ex CN,HK)',
-        'https://dns.google/dns-query#Auto (ex CN,HK)',
+        'https://dns.quad9.net/dns-query#Auto (ex CN,HK)',
       ]);
       h.assertDeep(out.dns['proxy-server-nameserver'], [
         'https://dns.alidns.com/dns-query#DIRECT',

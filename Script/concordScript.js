@@ -4,7 +4,7 @@
  * 来源：最初基于 AIsouler/MyClash（commit 4861619be366c7bacabfed6d581bb8c450de1ca1），现由本项目独立维护。
  * 许可：MIT License；Copyright (c) 2026 dgn0md、AIsouler。
  *
- * 最新 Raw SHA-256：02313f69c42d1d1569666b3010c864187f770b0595d03410f9f7a00a70519cd9
+ * 最新 Raw SHA-256：162131323a00dc99f7a203d54aa078b5e3168856c6cf7f4911c1b5513172b0a5
  * Raw 脚本：https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Script/concordScript.js
  * CDN 脚本：https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Script/concordScript.cdn.js
  */
@@ -18,13 +18,6 @@ const proxyBulkGroup = 'Proxy Bulk';
 const autoGroup = 'Auto (ex CN,HK)';
 const proxyAutoGroup = 'Proxy-Auto';
 const usGroup = '🇺🇸 United States';
-const warpGroup = 'Cloudflare WARP';
-const warpDefaultServer = '162.159.192.1';
-const warpDefaultPort = 2408;
-const warpDefaultPublicKey = 'bmXOC+F1FxEMF9dyiK2H5/1SUtzH0JuVo51h2wPfgyo=';
-const warpDefaultMtu = 1280;
-// 严格防错位仅覆盖 AI / Google / Meta；Siri AI 的地区候选仅限合规地区组；TikTok 及其他服务组开放多地区 WARP 出口池。
-const warpStrictGroups = new Set(['AI', 'Google', 'Meta']);
 
 /**
  * 自定义布尔开关。键名供静态 YAML 与构建工具使用，行尾说明随 YAML 一起生成。
@@ -88,7 +81,6 @@ const ruleOptionsEnable = {
   'Prefer IPv4 Nodes': false, // 是否将订阅节点统一为 IPv4 优先（与“Prefer IPv6 Nodes”同时开启时不生效）
   'Prefer IPv6 Nodes': false, // 是否将订阅节点统一为 IPv6 优先（与“Prefer IPv4 Nodes”同时开启时不生效）
   'Chain Proxy': false, // 是否启用链式代理（自定义节点作为落地节点，经“Chain Relay”策略组中转）
-  'Cloudflare WARP': false, // 是否启用多地区独立 Cloudflare WARP 出口池（需在 warpProfiles 配置各地区独立凭证）
 };
 
 // 共用的路由锚点。专用域名在地理兜底之前匹配，IP 规则只在 no-resolve 模式下兜底。
@@ -127,20 +119,7 @@ const customNodes = [];
 // 链式代理启用时，自定义节点的 dialer-proxy 引用目标
 const dialerProxyName = 'Chain Relay';
 
-// 多地区独立 Cloudflare WARP 出口池配置（可选，默认空数组；每个地区必须使用独立私钥）
-// 示例：
-// const warpProfiles = [
-//   {
-//     relay: '🇺🇸 United States',
-//     ip: '172.16.0.2',
-//     ipv6: '2606:4700:110::2',
-//     'private-key': '<32-byte-base64-private-key>',
-//     reserved: [0, 0, 0],
-//   },
-// ];
-const warpProfiles = [];
-
-// 可选：指定策略组默认出口覆盖（例如 { AI: '🇺🇸 United States WARP', YouTube: 'Cloudflare WARP' }）
+// 可选：指定策略组默认出口覆盖（例如 { AI: '🇯🇵 Japan', YouTube: '🇸🇬 Singapore' }）
 const groupDefaults = {};
 
 // 识别公告、面板和网址。该过滤优先于地区识别，避免带国家名的公告行进入地区组。
@@ -183,7 +162,6 @@ const directProxyNames = directProxies.map(({ name }) => name);
 
 // 图标 URL 公共前缀
 const iconBaseUrl = 'https://fastly.jsdelivr.net/gh/dgn0md/myProxyRules@main/Icons/svg/';
-const warpIcon = `${iconBaseUrl}common/Cloudflare.svg`;
 
 // 规则集 URL 公共前缀
 const ruleSetBaseUrl = 'https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/';
@@ -813,7 +791,6 @@ const reservedProxyNames = new Set([
   'Chain Exit',
   dialerProxyName,
   proxyAutoGroup,
-  warpGroup,
   ...directProxyNames,
   ...groupSpecs.map(({ name }) => name),
   ...[...allRegionDefinitions.map(({ name }) => name), 'Other'].flatMap((name) => [name, `${name}-Auto`]),
@@ -932,7 +909,7 @@ function nodeIpPreference(options) {
 /**
  * 按订阅原顺序保留首个同名节点。节点名全部确定后，再修复 dialer-proxy 引用。
  */
-function prepareNodes(subscription, classificationCache = new Map(), extraReservedNames = []) {
+function prepareNodes(subscription, classificationCache = new Map()) {
   const filterLowRateProxiesEnabled = ruleOptionsEnable['Filter Low Rate'];
   const filterHighRateProxiesEnabled = ruleOptionsEnable['Filter High Rate'];
   const filterNonRegionProxiesEnabled = ruleOptionsEnable['Filter Info Nodes'];
@@ -944,9 +921,6 @@ function prepareNodes(subscription, classificationCache = new Map(), extraReserv
     ? rateRegionDefinitions.find((r) => r.name === highRateRegionName)?.regex
     : null;
 
-  const reserved = extraReservedNames.length
-    ? new Set([...reservedProxyNames, ...extraReservedNames])
-    : reservedProxyNames;
   const originalProxies = Array.isArray(subscription?.proxies) ? subscription.proxies : [];
   const renameMap = new Map();
   const canonicalNames = new Map();
@@ -976,7 +950,7 @@ function prepareNodes(subscription, classificationCache = new Map(), extraReserv
     let name = canonicalNames.get(normalized.name);
     if (name === undefined) {
       name = normalized.name;
-      while (reserved.has(name) || uniqueNames.has(name)) name += ' Node';
+      while (reservedProxyNames.has(name) || uniqueNames.has(name)) name += ' Node';
       canonicalNames.set(normalized.name, name);
       uniqueNames.add(name);
       if (name !== normalized.name) classificationCache.set(name, classifyNode(normalized.name, classificationCache));
@@ -1102,12 +1076,7 @@ function buildRegionGroups(filteredProxies, customProxies, classificationCache =
  * 用 Custom- 前缀消解自定义节点与订阅节点或其他自定义节点的重名。
  * 仅订阅节点会执行过滤和 hosts 改写；开启链式代理时，自定义节点固定作为落地。
  */
-function buildCustomGroup(
-  filteredProxies,
-  nodes = customNodes,
-  classificationCache = new Map(),
-  extraReservedNames = [],
-) {
+function buildCustomGroup(filteredProxies, nodes = customNodes, classificationCache = new Map()) {
   const chainEnabled = ruleOptionsEnable['Chain Proxy'];
 
   if (!nodes.length) {
@@ -1117,7 +1086,7 @@ function buildCustomGroup(
     return { customProxies: [], customGroup: null };
   }
 
-  const usedNames = new Set([...reservedProxyNames, ...extraReservedNames, ...filteredProxies.map(({ name }) => name)]);
+  const usedNames = new Set([...reservedProxyNames, ...filteredProxies.map(({ name }) => name)]);
   const customPrefix = 'Custom-';
   const customProxies = [];
 
@@ -1155,29 +1124,7 @@ function buildCustomGroup(
   };
 }
 
-// --- 多地区 Cloudflare WARP 出口池与默认出口校检 ---
-
-const base64Alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
-const base64Lookup = new Map([...base64Alphabet].map((ch, idx) => [ch, idx]));
-
-function decodeBase64Bytes(value) {
-  if (typeof value !== 'string') return null;
-  const text = value.trim();
-  if (!text || text.length % 4 !== 0 || !/^[A-Za-z0-9+/]*={0,2}$/.test(text)) return null;
-  if (text.includes('=') && text.indexOf('=') < text.length - 2) return null;
-  const bytes = [];
-  for (let i = 0; i < text.length; i += 4) {
-    const a = base64Lookup.get(text[i]);
-    const b = base64Lookup.get(text[i + 1]);
-    const c = text[i + 2] === '=' ? -1 : base64Lookup.get(text[i + 2]);
-    const d = text[i + 3] === '=' ? -1 : base64Lookup.get(text[i + 3]);
-    if (a === undefined || b === undefined || c === undefined || d === undefined) return null;
-    bytes.push((a << 2) | (b >> 4));
-    if (c !== -1) bytes.push(((b & 0x0f) << 4) | (c >> 2));
-    if (d !== -1) bytes.push(((c & 0x03) << 6) | d);
-  }
-  return bytes;
-}
+// --- 地址校验与默认出口校检 ---
 
 function isValidIpv4(value) {
   if (typeof value !== 'string') return false;
@@ -1202,230 +1149,11 @@ function isValidIpv6(value) {
   return groups.length === 8 && groups.every((g) => /^[0-9a-fA-F]{1,4}$/.test(g));
 }
 
-function stripHostCidr(value, family) {
-  if (typeof value !== 'string') return '';
-  const trimmed = value.trim();
-  const slash = trimmed.indexOf('/');
-  if (slash === -1) return trimmed;
-  const addr = trimmed.slice(0, slash);
-  const prefix = trimmed.slice(slash + 1);
-  const maxBits = family === 6 ? 128 : 32;
-  if (!/^(0|[1-9]\d*)$/.test(prefix) || Number(prefix) < 1 || Number(prefix) > maxBits) return '';
-  return addr;
-}
-
-function normalizeReserved(raw) {
-  if (raw === undefined || raw === null || raw === '') return undefined;
-  if (Array.isArray(raw)) {
-    if (raw.length !== 3 || raw.some((b) => !Number.isInteger(b) || b < 0 || b > 255)) {
-      throw new Error('WARP reserved 数组必须是 3 个 0-255 的整数');
-    }
-    return [...raw];
-  }
-  if (typeof raw === 'string') {
-    const trimmed = raw.trim();
-    if (!trimmed) return undefined;
-    const bytes = decodeBase64Bytes(trimmed);
-    if (!bytes || bytes.length !== 3) {
-      throw new Error('WARP reserved 字符串必须是解码后为 3 字节的 Base64');
-    }
-    return bytes;
-  }
-  throw new Error('WARP reserved 格式无效');
-}
-
-function normalizeWarpProfiles(profiles = warpProfiles, options = ruleOptionsEnable) {
-  if (!options?.['Cloudflare WARP']) return [];
-  if (!Array.isArray(profiles) || !profiles.length) {
-    throw new Error('启用 Cloudflare WARP 时必须在 warpProfiles 中配置至少一个地区独立凭证');
-  }
-  const seenPrivateKeys = new Set();
-  const seenRelays = new Set();
-  const seenNames = new Set();
-  const normalized = [];
-
-  for (const raw of profiles) {
-    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
-      throw new Error('warpProfiles 中的每个条目必须是对象');
-    }
-    const relay = typeof raw.relay === 'string' ? raw.relay.trim() : '';
-    if (!countryRegionNameSet.has(relay)) {
-      throw new Error(`WARP 前置地区无效：${raw.relay || '（空）'}`);
-    }
-    if (seenRelays.has(relay)) {
-      throw new Error(`每个地区只能配置一个独立 WARP 出口，地区重复：${relay}`);
-    }
-    seenRelays.add(relay);
-
-    const name = typeof raw.name === 'string' && raw.name.trim() ? raw.name.trim() : `${relay} WARP`;
-    if (reservedProxyNames.has(name) || seenNames.has(name)) {
-      throw new Error(`WARP 出口名称冲突或重复：${name}`);
-    }
-    seenNames.add(name);
-
-    const privateKey = String(raw['private-key'] ?? raw.privateKey ?? raw.private_key ?? '').trim();
-    const privBytes = decodeBase64Bytes(privateKey);
-    if (!privBytes || privBytes.length !== 32) {
-      throw new Error(`WARP 出口 ${name} 的 private-key 必须是 32 字节 Base64 密钥`);
-    }
-    if (seenPrivateKeys.has(privateKey)) {
-      throw new Error(`不同地区的 WARP 出口必须使用独立的 private-key，禁止跨区复用（冲突出口：${name}）`);
-    }
-    seenPrivateKeys.add(privateKey);
-
-    const publicKey = String(raw['public-key'] ?? raw.publicKey ?? raw.public_key ?? warpDefaultPublicKey).trim();
-    const pubBytes = decodeBase64Bytes(publicKey);
-    if (!pubBytes || pubBytes.length !== 32) {
-      throw new Error(`WARP 出口 ${name} 的 public-key 必须是 32 字节 Base64 密钥`);
-    }
-
-    const ip = stripHostCidr(raw.ip, 4);
-    if (!isValidIpv4(ip)) {
-      throw new Error(`WARP 出口 ${name} 的 ip 必须是有效的 IPv4 地址`);
-    }
-
-    const rawIpv6 = raw.ipv6 !== undefined && raw.ipv6 !== null ? String(raw.ipv6).trim() : '';
-    let ipv6;
-    if (rawIpv6) {
-      ipv6 = stripHostCidr(rawIpv6, 6);
-      if (!isValidIpv6(ipv6)) {
-        throw new Error(`WARP 出口 ${name} 的 ipv6 地址无效`);
-      }
-    }
-
-    const server = String(raw.server ?? warpDefaultServer).trim();
-    if (!server || /\s/.test(server)) {
-      throw new Error(`WARP 出口 ${name} 的 server 地址无效`);
-    }
-
-    const port = raw.port === undefined || raw.port === null || raw.port === '' ? warpDefaultPort : Number(raw.port);
-    if (!Number.isInteger(port) || port < 1 || port > 65535) {
-      throw new Error(`WARP 出口 ${name} 的 port 必须是 1 至 65535 的整数`);
-    }
-
-    const mtu = raw.mtu === undefined || raw.mtu === null || raw.mtu === '' ? warpDefaultMtu : Number(raw.mtu);
-    if (!Number.isInteger(mtu) || mtu < 576 || mtu > 1500) {
-      throw new Error(`WARP 出口 ${name} 的 mtu 必须是 576 至 1500 的整数`);
-    }
-
-    const reserved = normalizeReserved(raw.reserved);
-    normalized.push({
-      name,
-      relay,
-      ip,
-      ...(ipv6 ? { ipv6 } : {}),
-      'private-key': privateKey,
-      'public-key': publicKey,
-      server,
-      port,
-      mtu,
-      ...(reserved ? { reserved } : {}),
-      strictEligible: serviceRegionNames.has(relay),
-    });
-  }
-
-  return normalized;
-}
-
-function proxySupportsUdp(proxy, proxyByName, visiting = new Set(), memo = new Map()) {
-  if (!proxy) return false;
-  if (memo.has(proxy.name)) return memo.get(proxy.name);
-  if (visiting.has(proxy.name)) return false;
-  if (proxy.udp === false || String(proxy.type || '').toLowerCase() === 'http') {
-    memo.set(proxy.name, false);
-    return false;
-  }
-  const dialer = proxy['dialer-proxy'];
-  if (!dialer) {
-    memo.set(proxy.name, true);
-    return true;
-  }
-  visiting.add(proxy.name);
-  const upstream = proxyByName.get(dialer);
-  const supported = upstream ? proxySupportsUdp(upstream, proxyByName, visiting, memo) : true;
-  visiting.delete(proxy.name);
-  memo.set(proxy.name, supported);
-  return supported;
-}
-
-function buildWarpPool(
-  filteredProxies,
-  customProxies,
-  regionGroups,
-  options,
-  profiles = warpProfiles,
-  classificationCache = new Map(),
-  preNormalizedProfiles = null,
-) {
-  if (!options['Cloudflare WARP']) {
-    return {
-      normalizedProfiles: [],
-      warpProxies: [],
-      warpGroupEntry: null,
-      allWarpNames: [],
-      strictWarpNames: [],
-    };
-  }
-
-  const normalizedProfiles = preNormalizedProfiles || normalizeWarpProfiles(profiles, options);
-  const selectRegionNames = new Set(regionGroups.filter((g) => g.type === 'select').map((g) => g.name));
-  const regionProxies = options['Chain Proxy'] ? filteredProxies : [...filteredProxies, ...customProxies];
-  const proxyByName = new Map(regionProxies.map((proxy) => [proxy.name, proxy]));
-  const udpMemo = new Map();
-  const udpCapableRegions = new Set();
-  for (const proxy of regionProxies) {
-    if (!proxySupportsUdp(proxy, proxyByName, new Set(), udpMemo)) continue;
-    for (const region of classifyNode(proxy.name, classificationCache)) {
-      if (selectRegionNames.has(region.name)) udpCapableRegions.add(region.name);
-    }
-  }
-
-  const activeProfiles = normalizedProfiles.filter((profile) => udpCapableRegions.has(profile.relay));
-  const warpProxies = activeProfiles.map((profile) => ({
-    name: profile.name,
-    type: 'wireguard',
-    server: profile.server,
-    port: profile.port,
-    ip: profile.ip,
-    ...(options.IPv6 && profile.ipv6 ? { ipv6: profile.ipv6 } : {}),
-    'public-key': profile['public-key'],
-    'private-key': profile['private-key'],
-    ...(profile.reserved ? { reserved: profile.reserved } : {}),
-    udp: true,
-    mtu: profile.mtu,
-    'remote-dns-resolve': true,
-    dns: ['https://1.1.1.1/dns-query'],
-    'dialer-proxy': profile.relay,
-  }));
-
-  const allWarpNames = activeProfiles.map((profile) => profile.name);
-  const strictWarpNames = activeProfiles.filter((profile) => profile.strictEligible).map((profile) => profile.name);
-  const warpGroupEntry = allWarpNames.length
-    ? {
-        ...selectBaseOption,
-        name: warpGroup,
-        icon: warpIcon,
-        proxies: preferFirst(allWarpNames, `${usGroup} WARP`),
-      }
-    : null;
-
-  return {
-    normalizedProfiles,
-    warpProxies,
-    warpGroupEntry,
-    allWarpNames,
-    strictWarpNames,
-  };
-}
-
-function validateGroupDefaults(defaults, options, normalizedProfiles = [], customGroupName = null) {
+function validateGroupDefaults(defaults, options, customGroupName = null) {
   if (!defaults || typeof defaults !== 'object' || Array.isArray(defaults)) {
     throw new Error('groupDefaults 必须为策略组到默认出口的对象');
   }
-  const warpEnabled = Boolean(options['Cloudflare WARP']);
   const chainEnabled = Boolean(options['Chain Proxy']);
-  const allWarpNames = warpEnabled ? normalizedProfiles.map((p) => p.name) : [];
-  const strictWarpNames = warpEnabled ? normalizedProfiles.filter((p) => p.strictEligible).map((p) => p.name) : [];
   const chainOptionNames = chainEnabled && customGroupName ? [customGroupName, proxyAutoGroup] : [];
   const regions = regionDefinitions.map((r) => r.name);
 
@@ -1437,19 +1165,11 @@ function validateGroupDefaults(defaults, options, normalizedProfiles = [], custo
     let allowed;
     if (name === siriGroup) {
       allowed = [...serviceRegionNames, ...chainOptionNames];
-    } else if (warpStrictGroups.has(name)) {
-      allowed = [
-        ...serviceRegionNames,
-        ...(customGroupName ? [customGroupName] : []),
-        ...(chainOptionNames.length ? [proxyAutoGroup] : []),
-        ...strictWarpNames,
-      ];
     } else if (spec.members === 'regions') {
       allowed = [
         ...serviceRegionNames,
         ...(customGroupName ? [customGroupName] : []),
         ...(chainOptionNames.length ? [proxyAutoGroup] : []),
-        ...(warpEnabled && allWarpNames.length ? [warpGroup, ...allWarpNames] : []),
       ];
     } else {
       allowed = [
@@ -1459,7 +1179,6 @@ function validateGroupDefaults(defaults, options, normalizedProfiles = [], custo
         ...(customGroupName ? [customGroupName] : []),
         ...(chainOptionNames.length ? [proxyAutoGroup] : []),
         ...regions,
-        ...(warpEnabled && allWarpNames.length ? [warpGroup, ...allWarpNames] : []),
         ...(spec.allowDirect ? ['Direct'] : []),
       ];
     }
@@ -1532,15 +1251,7 @@ function restrictedMembers(groups) {
 /**
  * 组装服务选择器与 GLOBAL，按服务要求限制地区、开放全部节点或提供拒绝候选。
  */
-function buildPolicyGroups(
-  filteredProxies,
-  regionGroups,
-  customGroup,
-  active,
-  options,
-  warpPool = { warpGroupEntry: null, allWarpNames: [], strictWarpNames: [] },
-  defaults = groupDefaults,
-) {
+function buildPolicyGroups(filteredProxies, regionGroups, customGroup, active, options, defaults = groupDefaults) {
   const includeNodes = options['All Nodes in Service Groups'];
   const chainEnabled = options['Chain Proxy'];
   const hideManual = options['Hide Manual Region Groups'];
@@ -1554,10 +1265,6 @@ function buildPolicyGroups(
   const regions = restrictedMembers(regionGroups);
   const baseGroupNames = active.filter((spec) => spec.members === 'nodes').map(({ name }) => name);
   const customGroupNames = customGroup ? [customGroup.name] : [];
-  const warpGroupNames = warpPool.warpGroupEntry ? [warpPool.warpGroupEntry.name] : [];
-  const allWarpNames = warpPool.allWarpNames || [];
-  const strictWarpNames = warpPool.strictWarpNames || [];
-  const warpPoolNames = [...warpGroupNames, ...allWarpNames];
 
   const hasAutoGroup = baseGroupNames.includes(autoGroup);
   const chainActive = chainEnabled && customGroup;
@@ -1588,13 +1295,7 @@ function buildPolicyGroups(
     ...selectBaseOption,
     name: 'Proxy',
     proxies: preferFirst(
-      [
-        ...selectGroupNames,
-        ...baseGroupNames,
-        ...customGroupNames,
-        ...(chainActive ? [proxyAutoGroup] : []),
-        ...warpGroupNames,
-      ],
+      [...selectGroupNames, ...baseGroupNames, ...customGroupNames, ...(chainActive ? [proxyAutoGroup] : [])],
       autoGroup,
     ),
     icon: `${iconBaseUrl}common/Proxy.svg`,
@@ -1606,7 +1307,6 @@ function buildPolicyGroups(
     ...(chainActive ? [proxyAutoGroup] : []),
     ...baseGroupNames,
     ...selectGroupNames,
-    ...warpPoolNames,
     ...(includeNodes ? allNodeNames : []),
   ];
 
@@ -1629,23 +1329,9 @@ function buildPolicyGroups(
     } else if (members === 'regions') {
       if (name === siriGroup) {
         candidates = [...regions, ...chainOptionNames];
-      } else if (warpStrictGroups.has(name)) {
-        const baseRegions = regions.filter((member) => !rejectTargets.has(member));
-        const combined = [
-          ...baseRegions,
-          ...customGroupNames,
-          ...(chainActive ? [proxyAutoGroup] : []),
-          ...strictWarpNames,
-        ];
-        candidates = combined.length ? combined : ['REJECT'];
       } else {
         const baseRegions = regions.filter((member) => !rejectTargets.has(member));
-        const combined = [
-          ...baseRegions,
-          ...customGroupNames,
-          ...(chainActive ? [proxyAutoGroup] : []),
-          ...warpPoolNames,
-        ];
+        const combined = [...baseRegions, ...customGroupNames, ...(chainActive ? [proxyAutoGroup] : [])];
         candidates = combined.length ? combined : ['REJECT'];
       }
     } else if (members === 'block') {
@@ -1668,7 +1354,7 @@ function buildPolicyGroups(
   policyGroups.push({
     ...selectBaseOption,
     name: 'Final',
-    proxies: ['Proxy', 'Direct', ...selectGroupNames, ...warpGroupNames, ...chainOptionNames],
+    proxies: ['Proxy', 'Direct', ...selectGroupNames, ...chainOptionNames],
     icon: `${iconBaseUrl}common/Stack.svg`,
   });
 
@@ -1686,7 +1372,6 @@ function buildPolicyGroups(
     proxies: preferFirst(
       [
         ...policyGroups.map((g) => g.name),
-        ...warpGroupNames,
         ...(!chainGroup ? customGroupNames : []),
         directGroup.name,
         ...regionGroups.map((g) => g.name),
@@ -1707,10 +1392,10 @@ function buildPolicyGroups(
 // --- 加密解析器和订阅 hosts 映射 ---
 
 // 国内外 DNS 定义
-// 国内 DNS 白名单与代理节点引导使用阿里和腾讯 DoH。普通默认查询使用 Cloudflare 和 Google 的 HTTPS/TCP DoH。
+// 国内 DNS 白名单与代理节点引导使用阿里和腾讯 DoH。普通默认查询使用 Cloudflare 和 Quad9 的 HTTPS/TCP DoH（默认不发送 ECS）。
 // 节点域名必须在代理可用前解析，因此使用可直连的国内 DoH；不可达时失败，不降级为明文。
 const domesticDns = ['https://dns.alidns.com/dns-query#DIRECT', 'https://doh.pub/dns-query#DIRECT'];
-const foreignDns = ['https://cloudflare-dns.com/dns-query#Proxy', 'https://dns.google/dns-query#Proxy'];
+const foreignDns = ['https://cloudflare-dns.com/dns-query#Proxy', 'https://dns.quad9.net/dns-query#Proxy'];
 // Mihomo 的 default-nameserver 要求 IP 字面量；以阿里和腾讯 IP DoH 端点启动解析并校验证书域名。
 const bootstrapDns = [
   'https://223.5.5.5/dns-query#DIRECT&name-cert-verify=dns.alidns.com',
@@ -1934,7 +1619,7 @@ function buildDnsAndHosts(defaultNameserverGroup) {
     'dns.alidns.com': ['223.5.5.5', '223.6.6.6'],
     'doh.pub': ['1.12.12.12', '120.53.53.53'],
     'cloudflare-dns.com': ['1.1.1.1', '1.0.0.1'],
-    'dns.google': ['8.8.8.8', '8.8.4.4'],
+    'dns.quad9.net': ['9.9.9.9', '149.112.112.112'],
 
     // 解决谷歌商店无法下载的问题
     'services.googleapis.cn': 'services.googleapis.com',
@@ -1959,18 +1644,10 @@ function main(subscription) {
   for (const [key, value] of Object.entries(options)) {
     if (typeof value !== 'boolean') throw new Error(`配置项 ${key} 必须为 true 或 false（不是 ture 或字符串）`);
   }
-  const normalizedWarpProfiles = normalizeWarpProfiles(warpProfiles, options);
-  const warpReservedNames = normalizedWarpProfiles.map((profile) => profile.name);
-
   const classificationCache = new Map();
-  const filteredProxies = prepareNodes(subscription, classificationCache, warpReservedNames);
+  const filteredProxies = prepareNodes(subscription, classificationCache);
 
-  const { customProxies, customGroup } = buildCustomGroup(
-    filteredProxies,
-    customNodes,
-    classificationCache,
-    warpReservedNames,
-  );
+  const { customProxies, customGroup } = buildCustomGroup(filteredProxies, customNodes, classificationCache);
 
   const regionGroups = buildRegionGroups(
     filteredProxies,
@@ -1978,16 +1655,7 @@ function main(subscription) {
     classificationCache,
   );
 
-  const warpPool = buildWarpPool(
-    filteredProxies,
-    customProxies,
-    regionGroups,
-    options,
-    warpProfiles,
-    classificationCache,
-    normalizedWarpProfiles,
-  );
-  validateGroupDefaults(groupDefaults, options, warpPool.normalizedProfiles, customGroup?.name || null);
+  validateGroupDefaults(groupDefaults, options, customGroup?.name || null);
   const hasAutoNodes =
     options[autoGroup] &&
     (options['Chain Proxy'] ? filteredProxies : [...filteredProxies, ...customProxies]).some(
@@ -2000,7 +1668,6 @@ function main(subscription) {
     customGroup,
     active,
     options,
-    warpPool,
     groupDefaults,
   );
 
@@ -2041,11 +1708,10 @@ function main(subscription) {
       'udp-timeout': 120,
       'dns-hijack': ['any:53', 'tcp://any:53'],
     },
-    proxies: [...mappedProxies, ...customProxies, ...warpPool.warpProxies, ...directProxies],
+    proxies: [...mappedProxies, ...customProxies, ...directProxies],
     'proxy-groups': [
       globalGroup,
       ...policyGroups,
-      ...(warpPool.warpGroupEntry ? [warpPool.warpGroupEntry] : []),
       ...(!chainGroup && customGroup ? [customGroup] : []),
       directGroup,
       ...regionGroups,

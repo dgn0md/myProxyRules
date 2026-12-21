@@ -35,7 +35,7 @@ const BOOTSTRAP_DNS = [
   'https://120.53.53.53/dns-query',
 ];
 const DOMESTIC_DNS = ['https://dns.alidns.com/dns-query', 'https://doh.pub/dns-query'];
-const FOREIGN_DNS = ['https://cloudflare-dns.com/dns-query', 'https://dns.google/dns-query'];
+const FOREIGN_DNS = ['https://cloudflare-dns.com/dns-query', 'https://dns.quad9.net/dns-query'];
 const DOH_DIRECT_RULES = [
   'DOMAIN,dns.alidns.com,Direct',
   'DOMAIN,doh.pub,Direct',
@@ -190,21 +190,21 @@ function resolveStashDnsConfig(dnsCn, dnsForeign) {
   };
   const foreignDoHMap = {
     cloudflare: 'https://cloudflare-dns.com/dns-query',
-    google: 'https://dns.google/dns-query',
+    quad9: 'https://dns.quad9.net/dns-query',
   };
   const foreignHostMap = {
     cloudflare: 'cloudflare-dns.com',
-    google: 'dns.google',
+    quad9: 'dns.quad9.net',
   };
   const foreignCidrsMap = {
     cloudflare: ['1.1.1.1/32', '1.0.0.1/32'],
-    google: ['8.8.8.8/32', '8.8.4.4/32'],
+    quad9: ['9.9.9.9/32', '149.112.112.112/32'],
   };
 
   // Preserve exact historical ordering when both defaults are selected.
   const defaultCnSelected = cnList.length === 2 && cnList[0] === 'ali' && cnList[1] === 'tencent';
   const defaultForeignSelected =
-    foreignList.length === 2 && foreignList[0] === 'cloudflare' && foreignList[1] === 'google';
+    foreignList.length === 2 && foreignList[0] === 'cloudflare' && foreignList[1] === 'quad9';
 
   return {
     bootstrapDns: defaultCnSelected ? [...BOOTSTRAP_DNS] : cnList.flatMap((k) => bootstrapMap[k]),

@@ -12,7 +12,7 @@
 | -------------------------------- | ----------------- | --------------------------------------------------------------------------------------------- |
 | `Direct Bulk`                    | `Direct`          | 统一覆盖 Apple（系统、媒体和限定 iCloud 传输，详见 [Apple 路由](apple-routing.md)）、Microsoft（Windows/Office/Store 下载与已确认 MCC IP）、海外游戏下载 CDN 与 PikPak `dl-*` 下载域；可手动切换代理出口。 |
 | `Proxy Bulk`                     | `Proxy-Auto` / `Proxy` | 海外非控制面大流量媒体/下载 CDN（[`proxy_bulk_cdn.list`](../Rules/proxy_bulk_cdn.list)，含 X `video`/`pbs.twimg.com`、Meta 媒体、TikTok 视频、GitHub 下载、Google GCS 存储/`gvt1`/`gvt2`）；不含 `Direct`，走海外 DoH 且不豁免 `Block Proxy QUIC`。 |
-| `Siri AI`                        | 优先美国地区组    | WARP 候选仅使用合格地区；开启 `Chain Proxy` 时另加 `Chain Exit` / `Proxy-Auto`；没有候选时为 `REJECT`。 |
+| `Siri AI`                        | 优先美国地区组    | 仅使用合格地区候选；开启 `Chain Proxy` 时另加 `Chain Exit` / `Proxy-Auto`；没有候选时为 `REJECT`。 |
 | `Apple Services`                 | 优先美国地区组    | Apple 产品及通用服务；可选 `Direct`，无美国候选时回退 `Proxy`。                               |
 | `Google`、`AI`、`TikTok`、`Meta` | 优先美国地区组    | 仅使用合格地区候选，开启 `Chain Proxy` 时另加 `Chain Exit` / `Proxy-Auto`；没有候选时为 `REJECT`。 |
 | `Proxy`                          | `Auto (ex CN,HK)` | 按名称排除大陆和香港节点，保留台湾节点。展开时如无测速候选，省略该组，默认 DNS 改经 `Proxy`。 |
@@ -37,7 +37,7 @@
 | 类型       | 默认开启                                                                                                             | 默认关闭                                                                                                                                                           |
 | ---------- | -------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | 分流       | 服务组、`Direct Bulk`、`Proxy Bulk`、`Direct Domestic Services`                                                      | `Block Proxy QUIC`                                                                                                                                                 |
-| 网络       | `Strict DNS Check`、`TUN`、`Domain Sniffing`、`IPv6`、`Block PCDN`                                                   | `Allow LAN`、`Chain Proxy`、`Cloudflare WARP`                                                                                                                      |
+| 网络       | `Strict DNS Check`、`TUN`、`Domain Sniffing`、`IPv6`、`Block PCDN`                                                   | `Allow LAN`、`Chain Proxy`                                                                                                                                           |
 | 节点与分组 | `Manual`、`Auto (ex CN,HK)`、`Region Auto Groups`、`Rate Node Groups`、`Residential Node Group`、`Filter Info Nodes` | `Hide Manual Region Groups`（Mihomo / Concord / Stash 生效）、`All Nodes in Service Groups`、`Filter Low Rate`、`Filter High Rate`、`Prefer IPv4 Nodes`、`Prefer IPv6 Nodes` |
 
 `Direct Domestic Services` 控制 `geolocation-cn`、`domestic_cn`（含 `.cn`、国内通用及已排除出海企业的国内集合）及相关国内直连路由；它不控制 Apple 分流、`Direct Bulk`、`Proxy Bulk` 或常驻的 `dns_domestic_cdn`。关闭后，`geolocation-cn` 路由与 `domestic_cn` 路由及对应 `domestic_cn` DNS policy 移除，但 `geolocation-cn` 的 DNS policy 保留。
@@ -50,7 +50,7 @@
 
 构建器与工作台仅接受标准开关名与布尔值，静态配置出现未知开关名或非布尔值时直接报错。其中 `Apple Intelligence` 开关对应 `Siri AI` 策略组。
 
-默认构建的公共产物保持 `Cloudflare WARP: false`、`warpProfiles: []` 与 `groupDefaults: {}`，不写入私钥或私人参数。开启 `Cloudflare WARP` 并配置 `warpProfiles` 后，`AI`、`Google`、`Meta` 启用严格防错位模式（默认与 WARP 候选仅接入合规地区组与合规地区 WARP 出口，不暴露 `Cloudflare WARP` 汇总组与非合规地区 WARP 出口；开启 `Chain Proxy` 时额外提供 `Chain Exit` / `Proxy-Auto` 覆盖入口）；`Siri AI` 的 WARP 候选始终仅使用合规地区组；`TikTok` 及其他服务组、`Direct Bulk` 与 `Proxy Bulk` 接入完整多地区 `Cloudflare WARP` 出口池。可通过 `groupDefaults` 覆盖非默认服务组首项。
+默认构建的公共产物保持 `groupDefaults: {}`，不写入私钥或私人参数。可通过 `groupDefaults` 覆盖非默认服务组首项。
 
 | 其他行为   | 说明                                                                                                     |
 | ---------- | -------------------------------------------------------------------------------------------------------- |
@@ -68,7 +68,7 @@
 | ---------- | ------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 脚本覆写   | 含 `proxies` 的订阅与 `mihomoScript.js` / `concordScript.js`                    | 客户端执行 `main(config)`，处理实际节点与符合条件的 hosts。Concord 脚本将自动选优组改为原生 `smart`（不含 LightGBM 参数）、移除 `path-in-bundle` / `tun.stack` / `tun.auto-redirect`，并将 `Block Proxy QUIC` 展开为顶层 `AND,...,REJECT` 规则。 |
 | 静态 YAML  | `proxy-providers.Subscription.url`                                              | 内核直接拉取订阅；生成时看不到远端节点名或机场 hosts。                                                                                                                              |
-| Stash 覆写 | 已有订阅 + `Config/myProxyRules[.cdn].stoverride`（或工作台定制 `.stoverride`） | 直接叠加在已有订阅上，以 `#!replace` 隔离原 DNS/策略组/规则，通过 `include-all` 汇聚订阅节点；公共产物不含私钥/节点，工作台定制导出支持 WARP `proxies: #!append` 与自定义开关/DoH。 |
+| Stash 覆写 | 已有订阅 + `Config/myProxyRules[.cdn].stoverride`（或工作台定制 `.stoverride`） | 直接叠加在已有订阅上，以 `#!replace` 隔离原 DNS/策略组/规则，通过 `include-all` 汇聚订阅节点；公共产物不含私钥/节点，工作台定制导出支持自定义节点 `proxies: #!append` 与自定义开关/DoH。 |
 | 本地展开   | 选项 YAML 与已解析的订阅 YAML                                                   | 处理实际节点与符合条件的 hosts；订阅变化后需要重新展开。                                                                                                                            |
 
 ### 修改静态配置的开关

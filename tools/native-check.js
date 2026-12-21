@@ -79,32 +79,12 @@ async function verifySyntax(binary, temp) {
     cipher: 'aes-128-gcm',
     password: 'test',
   };
-  const warpProfiles = [
-    {
-      relay: '🇺🇸 United States',
-      ip: '172.16.0.2',
-      ipv6: '2606:4700:110::2',
-      'private-key': 'AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE=',
-      reserved: [1, 2, 3],
-    },
-    {
-      relay: '🇯🇵 Japan',
-      ip: '172.16.0.3',
-      'private-key': 'AgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgI=',
-    },
-    {
-      relay: '🇭🇰 Hong Kong',
-      ip: '172.16.0.4',
-      'private-key': 'AwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwM=',
-    },
-  ];
   for (const [key, value] of Object.entries(load().ruleOptionsEnable))
     cases.push({
       name: key,
       settings: {
         options: { [key]: !value },
         ...(key === 'Chain Proxy' ? { customProxies: [node] } : {}),
-        ...(key === 'Cloudflare WARP' ? { warpProfiles } : {}),
       },
     });
   cases.push({
@@ -127,25 +107,6 @@ async function verifySyntax(binary, temp) {
     name: 'expanded-chain',
     settings: { options: { 'Chain Proxy': true }, customProxies: [{ ...node, name: '美国 自建' }] },
     subscription: { proxies: [node] },
-  });
-  cases.push({
-    name: 'expanded-warp-pool',
-    settings: {
-      options: { 'Cloudflare WARP': true },
-      warpProfiles,
-      groupDefaults: {
-        AI: '🇺🇸 United States WARP',
-        Google: '🇯🇵 Japan WARP',
-        TikTok: 'Cloudflare WARP',
-        YouTube: '🇭🇰 Hong Kong WARP',
-      },
-    },
-    subscription: { proxies: [{ ...node, name: 'US 01' }, node, { ...node, name: 'HK 01' }] },
-  });
-  cases.push({
-    name: 'expanded-warp-ipv4-only',
-    settings: { options: { 'Cloudflare WARP': true, IPv6: false }, warpProfiles },
-    subscription: { proxies: [{ ...node, name: 'US 01' }, node, { ...node, name: 'HK 01' }] },
   });
   const concurrency = Math.min(os.availableParallelism(), 6);
   let nextCase = 0;

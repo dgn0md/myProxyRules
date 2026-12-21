@@ -7,11 +7,11 @@ const DNS_CN_SERVERS = {
 
 const DNS_FOREIGN_SERVERS = {
   cloudflare: { server: '1.1.1.1', server_name: 'cloudflare-dns.com' },
-  google: { server: '8.8.8.8', server_name: 'dns.google' },
+  quad9: { server: '9.9.9.9', server_name: 'dns.quad9.net' },
 };
 
 const DEFAULT_DNS_CN = ['ali', 'tencent'];
-const DEFAULT_DNS_FOREIGN = ['cloudflare', 'google'];
+const DEFAULT_DNS_FOREIGN = ['cloudflare', 'quad9'];
 
 function normalizeDnsProviders(input, catalog, defaults, label) {
   if (input === undefined || input === null || input === '') {
@@ -182,8 +182,7 @@ function rewriteDnsProviders(config, { dnsCn, dnsForeign } = {}) {
       }
     } else {
       if (foreignProviders) {
-        const providersForGroup = group.baseTag.startsWith('dns_warp_') ? [foreignProviders[0]] : foreignProviders;
-        const built = buildDnsServerGroup(group.baseTag, providersForGroup, DNS_FOREIGN_SERVERS, group.detour);
+        const built = buildDnsServerGroup(group.baseTag, foreignProviders, DNS_FOREIGN_SERVERS, group.detour);
         newTagsByBase.set(group.baseTag, built.tags);
         newServers.push(...built.servers);
       } else {

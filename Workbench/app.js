@@ -28,7 +28,7 @@
     stored = {};
   }
   const DNS_CN_DEFAULT = ['ali', 'tencent'];
-  const DNS_FOREIGN_DEFAULT = ['cloudflare', 'google'];
+  const DNS_FOREIGN_DEFAULT = ['cloudflare', 'quad9'];
   const VALID_DNS_CN = new Set(DNS_CN_DEFAULT);
   const VALID_DNS_FOREIGN = new Set(DNS_FOREIGN_DEFAULT);
   function restoreDnsSelection(raw, validSet, defaults) {
@@ -46,7 +46,6 @@
     sources: Array.isArray(stored.sources) ? stored.sources : [],
     options: stored.options && typeof stored.options === 'object' ? stored.options : {},
     groupDefaults: stored.groupDefaults && typeof stored.groupDefaults === 'object' ? stored.groupDefaults : {},
-    warpProfiles: Array.isArray(stored.warpProfiles) ? stored.warpProfiles : [],
     target: typeof stored.target === 'string' && stored.target ? stored.target : 'singbox-json',
     dnsCn: restoreDnsSelection(stored.dnsCn, VALID_DNS_CN, DNS_CN_DEFAULT),
     dnsForeign: restoreDnsSelection(stored.dnsForeign, VALID_DNS_FOREIGN, DNS_FOREIGN_DEFAULT),
@@ -57,7 +56,6 @@
   };
   let schema;
   let lastExport = null;
-  let localWarpDevices = [];
   try {
     const rawLast = localStorage.getItem(LAST);
     if (rawLast) {
@@ -81,11 +79,6 @@
   }
   function optionValue(option) {
     return Object.hasOwn(state.options, option.name) ? state.options[option.name] : option.value;
-  }
-  function isWarpEnabled() {
-    if (!schema) return Boolean(state.options['Cloudflare WARP']);
-    const opt = schema.options.find((item) => item.name === 'Cloudflare WARP');
-    return opt ? optionValue(opt) : false;
   }
   function setPage(name) {
     document.querySelectorAll('.page').forEach((page) => {
@@ -244,418 +237,9 @@
     renderSources();
   });
 
-  function getWarpPoolSummary() {
-    const enabled = isWarpEnabled();
-    const regionMap = new Map((schema?.regions || []).map((r) => [r.name, r]));
-    const allWarpNames = [];
-    const strictWarpNames = [];
-    const issues = [];
-    const seenKeys = new Set();
-    const seenRelays = new Set();
-    const seenNames = new Set();
-
-    if (enabled && !state.warpProfiles.length) {
-      issues.push('已开启 Cloudflare WARP，请点击右上角「＋ 添加地区 WARP」添加至少一个地区独立凭证。');
-    }
-
-    for (const profile of state.warpProfiles) {
-      const relay = String(profile.relay || '').trim();
-      const regionInfo = regionMap.get(relay);
-      const exitName = String(profile.name || '').trim() || (relay ? `${relay} WARP` : '未命名 WARP');
-      if (!regionInfo) {
-        issues.push(`「${exitName}」未选择有效前置地区。`);
-      } else {
-        if (seenRelays.has(relay)) issues.push(`地区「${relay}」存在重复配置，每个地区仅允许一个独立 WARP 出口。`);
-        seenRelays.add(relay);
-      }
-      if (seenNames.has(exitName)) issues.push(`WARP 出口名称「${exitName}」重复。`);
-      seenNames.add(exitName);
-
-      const priv = String(profile.privateKey || '').trim();
-      if (!priv) {
-        issues.push(`「${exitName}」缺少 Private Key。`);
-      } else {
-        if (seenKeys.has(priv)) issues.push(`「${exitName}」与其他地区复用了同一个 Private Key，必须使用独立密钥。`);
-        seenKeys.add(priv);
-      }
-      if (!String(profile.ip || '').trim()) {
-        issues.push(`「${exitName}」缺少分配的 IPv4 地址。`);
-      }
-
-      if (enabled && regionInfo) {
-        allWarpNames.push(exitName);
-        if (regionInfo.strictEligible) strictWarpNames.push(exitName);
-      }
-    }
-
-    return { enabled, allWarpNames, strictWarpNames, issues };
-  }
-
-  function updateWarpValidationBanner() {
-    const box = $('#warp-validation');
-    if (!box) return;
-    const { enabled, issues } = getWarpPoolSummary();
-    if (!enabled && !issues.length) {
-      box.hidden = true;
-      box.replaceChildren();
-      return;
-    }
-    if (!issues.length) {
-      box.hidden = true;
-      box.replaceChildren();
-      return;
-    }
-    box.hidden = false;
-    box.replaceChildren(...issues.map((msg) => node('div', '', msg)));
-  }
-
-  function newWarpProfile() {
-    const regions = schema?.regions || [];
-    const used = new Set(state.warpProfiles.map((p) => p.relay));
-    const nextRegion =
-      regions.find((r) => r.strictEligible && !used.has(r.name))?.name ||
-      regions.find((r) => !used.has(r.name))?.name ||
-      regions[0]?.name ||
-      '🇺🇸 United States';
-    const defaults = schema?.warpDefaults || {};
-    return {
-      id: crypto.randomUUID(),
-      relay: nextRegion,
-      name: '',
-      privateKey: '',
-      publicKey: defaults.publicKey || 'bmXOC+F1FxEMF9dyiK2H5/1SUtzH0JuVo51h2wPfgyo=',
-      ip: '',
-      ipv6: '',
-      reserved: '',
-      server: defaults.server || '162.159.192.1',
-      port: String(defaults.port || 2408),
-      mtu: String(defaults.mtu || 1280),
-    };
-  }
-
-  function renderWarpProfiles() {
-    const list = $('#warp-list');
-    const toggle = $('#warp-enabled');
-    const toggleText = $('#warp-enabled-text');
-    const enabled = isWarpEnabled();
-    toggle.checked = enabled;
-    toggleText.textContent = enabled ? '已开启' : '已关闭';
-
-    list.replaceChildren();
-    const regions = schema?.regions || [];
-    const regionMap = new Map(regions.map((r) => [r.name, r]));
-
-    state.warpProfiles.forEach((profile, index) => {
-      const card = node('article', 'source-card');
-      const top = node('div', 'source-top');
-      const info = node('div');
-      const title = node('h2');
-      const badge = node('span', 'warp-badge');
-      const updateHeader = () => {
-        const displayName = String(profile.name || '').trim() || `${profile.relay} WARP`;
-        const strictOk = regionMap.get(profile.relay)?.strictEligible;
-        title.textContent = displayName;
-        badge.textContent = strictOk ? '严格组可用' : '仅常规组';
-        badge.className = strictOk ? 'warp-badge' : 'warp-badge restricted';
-        title.append(badge);
-      };
-      updateHeader();
-      info.append(title, node('p', '', `出口 ${index + 1} · 前置中转：${profile.relay}`));
-
-      const actions = node('div', 'source-actions');
-      const remove = node('button', 'text-button', '移除');
-      remove.type = 'button';
-      remove.addEventListener('click', () => {
-        state.warpProfiles.splice(index, 1);
-        save();
-        renderWarpProfiles();
-        renderOptions();
-      });
-      actions.append(remove);
-      top.append(info, actions);
-      card.append(top);
-
-      const grid = node('div', 'field-grid');
-      const relaySelect = makeSelect(
-        regions.map((r) => [r.name, r.strictEligible ? r.name : `${r.name}（仅常规组）`]),
-        profile.relay,
-      );
-      relaySelect.addEventListener('change', () => {
-        profile.relay = relaySelect.value;
-        info.querySelector('p').textContent = `出口 ${index + 1} · 前置中转：${profile.relay}`;
-        nameInput.placeholder = `${profile.relay} WARP`;
-        updateHeader();
-        save();
-        updateWarpValidationBanner();
-        renderOptions();
-      });
-
-      const nameInput = makeInput('text', profile.name, `${profile.relay} WARP`);
-      nameInput.addEventListener('input', () => {
-        profile.name = nameInput.value;
-        updateHeader();
-        save();
-        updateWarpValidationBanner();
-        renderOptions();
-      });
-
-      const privInput = makeInput('password', profile.privateKey, '32 字节 Base64 私钥');
-      privInput.autocomplete = 'off';
-      privInput.spellcheck = false;
-      privInput.addEventListener('input', () => {
-        profile.privateKey = privInput.value;
-        save();
-        updateWarpValidationBanner();
-      });
-      const togglePriv = node('button', 'button secondary url-toggle', '显示');
-      togglePriv.type = 'button';
-      togglePriv.addEventListener('click', () => {
-        const showing = privInput.type === 'text';
-        privInput.type = showing ? 'password' : 'text';
-        togglePriv.textContent = showing ? '显示' : '隐藏';
-      });
-      const privWrap = node('div', 'url-input-wrap');
-      privWrap.append(privInput, togglePriv);
-      const privField = makeField('Private Key（各地区必须独立）', privWrap);
-      privField.classList.add('wide');
-
-      const ipInput = makeInput('text', profile.ip, '172.16.0.2');
-      ipInput.addEventListener('input', () => {
-        profile.ip = ipInput.value;
-        save();
-        updateWarpValidationBanner();
-      });
-      const ipv6Input = makeInput('text', profile.ipv6, '2606:4700:110::…（可选）');
-      ipv6Input.addEventListener('input', () => {
-        profile.ipv6 = ipv6Input.value;
-        save();
-      });
-      const reservedInput = makeInput('text', profile.reserved, '[0, 0, 0] 或 4 位 Base64（可选）');
-      reservedInput.addEventListener('input', () => {
-        profile.reserved = reservedInput.value;
-        save();
-      });
-      const serverInput = makeInput('text', profile.server, '162.159.192.1');
-      serverInput.addEventListener('input', () => {
-        profile.server = serverInput.value;
-        save();
-      });
-      const portInput = makeInput('number', profile.port, '2408');
-      portInput.min = '1';
-      portInput.max = '65535';
-      portInput.addEventListener('input', () => {
-        profile.port = portInput.value;
-        save();
-      });
-      const mtuInput = makeInput('number', profile.mtu, '1280');
-      mtuInput.min = '576';
-      mtuInput.max = '1500';
-      mtuInput.addEventListener('input', () => {
-        profile.mtu = mtuInput.value;
-        save();
-      });
-      const pubInput = makeInput('text', profile.publicKey, 'bmXOC+F1FxEMF9dyiK2H5/1SUtzH0JuVo51h2wPfgyo=');
-      pubInput.spellcheck = false;
-      pubInput.addEventListener('input', () => {
-        profile.publicKey = pubInput.value;
-        save();
-      });
-      const pubField = makeField('Public Key', pubInput);
-      pubField.classList.add('wide');
-
-      grid.append(
-        makeField('前置地区组', relaySelect),
-        makeField('出口名称（留空自动命名）', nameInput),
-        privField,
-        makeField('IPv4 地址', ipInput),
-        makeField('IPv6 地址（可选）', ipv6Input),
-        makeField('Reserved（可选）', reservedInput),
-        makeField('Endpoint 地址', serverInput),
-        makeField('Endpoint 端口', portInput),
-        makeField('MTU', mtuInput),
-        pubField,
-      );
-      card.append(grid);
-
-      const wgcfBox = node('details', 'wgcf-import');
-      wgcfBox.append(node('summary', '', '快捷导入 wgcf-profile.conf（本机离线解析）'));
-      const wgcfBody = node('div', 'wgcf-import-body');
-      const wgcfText = document.createElement('textarea');
-      wgcfText.rows = 4;
-      wgcfText.spellcheck = false;
-      wgcfText.placeholder =
-        '[Interface]\nPrivateKey = ...\nAddress = 172.16.0.2/32, 2606:4700:110::.../128\n...\n[Peer]\nPublicKey = ...\nEndpoint = engage.cloudflareclient.com:2408';
-      const wgcfActions = node('div', 'wgcf-import-actions');
-      const parseBtn = node('button', 'button secondary', '解析并填充');
-      parseBtn.type = 'button';
-      const parseHint = node('span', 'dns-hint', '');
-      parseBtn.addEventListener('click', async () => {
-        parseBtn.disabled = true;
-        parseHint.textContent = '解析中…';
-        try {
-          const response = await fetch('/api/parse-wgcf', {
-            method: 'POST',
-            headers: { 'content-type': 'application/json', 'x-myproxy-request': '1' },
-            body: JSON.stringify({ text: wgcfText.value }),
-          });
-          const data = await response.json();
-          if (!response.ok) throw new Error(data.error || '解析失败');
-          const p = data.profile;
-          profile.privateKey = p.privateKey || '';
-          profile.publicKey = p.publicKey || '';
-          profile.ip = p.ip || '';
-          profile.ipv6 = p.ipv6 || '';
-          profile.server = p.server || '162.159.192.1';
-          profile.port = String(p.port || 2408);
-          profile.mtu = String(p.mtu || 1280);
-          profile.reserved = Array.isArray(p.reserved) ? JSON.stringify(p.reserved) : '';
-          privInput.value = profile.privateKey;
-          pubInput.value = profile.publicKey;
-          ipInput.value = profile.ip;
-          ipv6Input.value = profile.ipv6;
-          serverInput.value = profile.server;
-          portInput.value = profile.port;
-          mtuInput.value = profile.mtu;
-          reservedInput.value = profile.reserved;
-          save();
-          updateWarpValidationBanner();
-          parseHint.textContent = '已导入配置字段（私钥仅保存在本机浏览器）。';
-        } catch (error) {
-          parseHint.textContent = error.message || '解析失败';
-        } finally {
-          parseBtn.disabled = false;
-        }
-      });
-      wgcfActions.append(parseBtn, parseHint);
-      wgcfBody.append(wgcfText, wgcfActions);
-      wgcfBox.append(wgcfBody);
-      card.append(wgcfBox);
-
-      list.append(card);
-    });
-    updateWarpValidationBanner();
-  }
-
-  $('#warp-enabled').addEventListener('change', (event) => {
-    const checked = event.target.checked;
-    state.options['Cloudflare WARP'] = checked;
-    $('#warp-enabled-text').textContent = checked ? '已开启' : '已关闭';
-    save();
-    updateWarpValidationBanner();
-    renderOptions();
-  });
-
-  function detectPreferredWarpDeviceId(devices) {
-    if (!devices.length) return '';
-    const ua = String(navigator.userAgent || '');
-    const platform = String(navigator.platform || '');
-    const candidates = [];
-    if (/iPad/i.test(ua) || (/Macintosh/i.test(ua) && navigator.maxTouchPoints > 1)) {
-      candidates.push('ipad');
-    } else if (/iPhone|iPod/i.test(ua)) {
-      candidates.push('ios', 'iphone');
-    } else if (/Win/i.test(platform) || /Windows/i.test(ua)) {
-      candidates.push('windows', 'win');
-    } else if (/Mac/i.test(platform) || /Macintosh/i.test(ua)) {
-      candidates.push('mac', 'macos');
-    }
-    for (const id of candidates) {
-      const match = devices.find((d) => d.id.toLowerCase() === id);
-      if (match) return match.id;
-    }
-    return devices[0].id;
-  }
-
-  function applyLocalWarpDevice(device, { auto = false } = {}) {
-    if (!device || !Array.isArray(device.profiles) || !device.profiles.length) return;
-    state.warpProfiles = device.profiles.map((item) => ({
-      id: crypto.randomUUID(),
-      relay: item.relay,
-      name: '',
-      privateKey: item.privateKey || '',
-      publicKey: item.publicKey || 'bmXOC+F1FxEMF9dyiK2H5/1SUtzH0JuVo51h2wPfgyo=',
-      ip: item.ip || '',
-      ipv6: item.ipv6 || '',
-      reserved: item.reserved || '',
-      server: item.server || '162.159.192.1',
-      port: String(item.port || 2408),
-      mtu: String(item.mtu || 1280),
-    }));
-    state.options['Cloudflare WARP'] = true;
-    save();
-    renderWarpProfiles();
-    renderOptions();
-    $('#warp-local-status').textContent = auto
-      ? `已自动检索 .local/warp/${device.id}/ 并填入 ${device.profiles.length} 个地区配置（已自动开启 Cloudflare WARP）。`
-      : `已载入 .local/warp/${device.id}/ 的 ${device.profiles.length} 个地区配置。`;
-  }
-
-  async function scanLocalWarp({ autoFill = false, manual = false } = {}) {
-    const panel = $('#warp-local-panel');
-    const select = $('#warp-local-device');
-    const status = $('#warp-local-status');
-    try {
-      const response = await fetch('/api/local-warp', {
-        method: 'POST',
-        headers: { 'content-type': 'application/json', 'x-myproxy-request': '1' },
-        body: '{}',
-      });
-      if (!response.ok) return;
-      const data = await response.json();
-      localWarpDevices = Array.isArray(data.devices) ? data.devices : [];
-      select.replaceChildren();
-      if (!localWarpDevices.length) {
-        panel.hidden = !manual;
-        if (manual) status.textContent = '未在 .local/warp/ 中发现可用的 wgcf-profile.conf 或 settings.yaml。';
-        return;
-      }
-      panel.hidden = false;
-      for (const dev of localWarpDevices) {
-        select.append(node('option', '', `${dev.label} (${dev.profiles.length} 个地区)`));
-        select.lastChild.value = dev.id;
-      }
-      const preferredId = detectPreferredWarpDeviceId(localWarpDevices);
-      if (preferredId) select.value = preferredId;
-      if (autoFill && !state.warpProfiles.length) {
-        const chosen = localWarpDevices.find((d) => d.id === select.value) || localWarpDevices[0];
-        applyLocalWarpDevice(chosen, { auto: true });
-      } else {
-        status.textContent = `发现 ${localWarpDevices.length} 组本地设备配置，可直接切换载入。`;
-      }
-    } catch {
-      if (manual) {
-        panel.hidden = false;
-        status.textContent = '扫描本地 WARP 目录失败。';
-      }
-    }
-  }
-
-  $('#warp-local-apply').addEventListener('click', () => {
-    const chosen = localWarpDevices.find((d) => d.id === $('#warp-local-device').value);
-    if (chosen) applyLocalWarpDevice(chosen, { auto: false });
-  });
-
-  $('#warp-local-rescan').addEventListener('click', () => {
-    scanLocalWarp({ autoFill: false, manual: true });
-  });
-
-  $('#add-warp').addEventListener('click', () => {
-    if (!schema) return;
-    state.warpProfiles.push(newWarpProfile());
-    save();
-    renderWarpProfiles();
-    renderOptions();
-  });
-
-  function dynamicGroupChoices(group, warpSummary) {
+  function dynamicGroupChoices(group) {
     const chainChoices = state.options['Chain Proxy'] ? ['Chain Exit', 'Proxy-Auto'] : [];
-    if (group.siriOnly) return [...group.choices, ...chainChoices];
-    if (!warpSummary.enabled) return [...group.choices, ...chainChoices];
-    if (group.strictWarp) {
-      return [...group.choices, ...chainChoices, ...warpSummary.strictWarpNames];
-    }
-    const poolChoices = warpSummary.allWarpNames.length ? ['Cloudflare WARP', ...warpSummary.allWarpNames] : [];
-    return [...group.choices, ...chainChoices, ...poolChoices];
+    return [...group.choices, ...chainChoices];
   }
 
   function syncCustomNodesPanel() {
@@ -667,7 +251,6 @@
   function renderOptions() {
     if (!schema) return;
     const groups = new Map(schema.groups.map((group) => [group.option, group]));
-    const warpSummary = getWarpPoolSummary();
     const serviceList = $('#service-list');
     const networkList = $('#network-options');
     const nodeList = $('#node-options');
@@ -675,7 +258,6 @@
     networkList.replaceChildren();
     nodeList.replaceChildren();
     for (const option of schema.options) {
-      if (option.name === 'Cloudflare WARP') continue;
       const group = groups.get(option.name);
       if (group) {
         const card = node('article', 'service-card');
@@ -683,7 +265,7 @@
         const label = node('div');
         label.append(node('h2', '', group.name));
         top.append(label);
-        const choices = dynamicGroupChoices(group, warpSummary);
+        const choices = dynamicGroupChoices(group);
         if (Object.hasOwn(state.groupDefaults, group.name) && !choices.includes(state.groupDefaults[group.name])) {
           delete state.groupDefaults[group.name];
           save();
@@ -842,40 +424,6 @@
       target.append(box);
     }
   }
-  function parseReservedClient(raw) {
-    const text = String(raw ?? '').trim();
-    if (!text) return undefined;
-    const stripped = text.startsWith('[') && text.endsWith(']') ? text.slice(1, -1) : text;
-    if (stripped.includes(',')) {
-      const nums = stripped.split(',').map((s) => Number(s.trim()));
-      if (nums.length !== 3 || nums.some((n) => !Number.isInteger(n) || n < 0 || n > 255)) {
-        throw new Error(`WARP Reserved 格式无效：${text}`);
-      }
-      return nums;
-    }
-    return text;
-  }
-  function buildWarpPayload() {
-    if (!isWarpEnabled()) return [];
-    if (!state.warpProfiles.length) {
-      throw new Error('已开启 Cloudflare WARP，请在 Cloudflare WARP 页面至少添加一个地区独立凭证');
-    }
-    return state.warpProfiles.map((profile) => ({
-      relay: profile.relay,
-      ...(String(profile.name || '').trim() ? { name: String(profile.name).trim() } : {}),
-      'private-key': String(profile.privateKey || '').trim(),
-      'public-key': String(profile.publicKey || '').trim(),
-      ip: String(profile.ip || '').trim(),
-      ...(String(profile.ipv6 || '').trim() ? { ipv6: String(profile.ipv6).trim() } : {}),
-      server: String(profile.server || '').trim(),
-      ...(String(profile.port || '').trim() ? { port: Number(profile.port) } : {}),
-      ...(String(profile.mtu || '').trim() ? { mtu: Number(profile.mtu) } : {}),
-      ...(parseReservedClient(profile.reserved) !== undefined
-        ? { reserved: parseReservedClient(profile.reserved) }
-        : {}),
-    }));
-  }
-
   async function generate() {
     const status = $('#export-status');
     setPage('export');
@@ -926,8 +474,6 @@
       }
       if (!Array.isArray(customProxies)) throw new Error('自定义节点必须是 JSON 数组');
 
-      const warpProfiles = buildWarpPayload();
-
       const rawMixed = String(state.mixedPort ?? '').trim();
       let mixedPort = null;
       if (rawMixed !== '') {
@@ -961,7 +507,6 @@
           mixedPort,
           cdn: state.cdn === 'cdn',
           customProxies,
-          warpProfiles,
           skipUnsupportedNodes: state.skipUnsupportedNodes,
         }),
       });
@@ -1035,9 +580,7 @@
         save();
       }
       updateTargetHint();
-      renderWarpProfiles();
       renderOptions();
-      scanLocalWarp({ autoFill: false });
       $('#footer-status').textContent = '设置已就绪，选择导出格式后手动生成配置';
     })
     .catch(() => {

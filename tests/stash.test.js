@@ -83,7 +83,7 @@ test('Stash DNS enforces Route 2 (follow-rule: true), strict encrypted DoH, and 
     assert.match(server, /^https:\/\/\d+\.\d+\.\d+\.\d+\/dns-query$/);
   }
   assert.deepEqual(dns['proxy-server-nameserver'], ['https://dns.alidns.com/dns-query', 'https://doh.pub/dns-query']);
-  assert.deepEqual(dns.nameserver, ['https://cloudflare-dns.com/dns-query', 'https://dns.google/dns-query']);
+  assert.deepEqual(dns.nameserver, ['https://cloudflare-dns.com/dns-query', 'https://dns.quad9.net/dns-query']);
 
   const allDnsRuleSets = [
     ...dns['fake-ip-filter'].filter((entry) => entry.startsWith('rule-set:')),
@@ -156,11 +156,11 @@ test('Stash routing pins DoH endpoints before body rules and strips Mihomo-speci
 
   for (const foreignDoHRule of [
     'DOMAIN,cloudflare-dns.com,Auto (ex CN,HK)',
-    'DOMAIN,dns.google,Auto (ex CN,HK)',
+    'DOMAIN,dns.quad9.net,Auto (ex CN,HK)',
     'IP-CIDR,1.1.1.1/32,Auto (ex CN,HK),no-resolve',
     'IP-CIDR,1.0.0.1/32,Auto (ex CN,HK),no-resolve',
-    'IP-CIDR,8.8.8.8/32,Auto (ex CN,HK),no-resolve',
-    'IP-CIDR,8.8.4.4/32,Auto (ex CN,HK),no-resolve',
+    'IP-CIDR,9.9.9.9/32,Auto (ex CN,HK),no-resolve',
+    'IP-CIDR,149.112.112.112/32,Auto (ex CN,HK),no-resolve',
   ]) {
     const idx = rules.indexOf(foreignDoHRule);
     assert.ok(idx > 0 && idx < firstBodyRuleIdx, `expected ${foreignDoHRule} before body rules`);
@@ -310,52 +310,50 @@ test('Stash CLI supports --check / --cdn --check and rejects unsupported compila
   }
 });
 
-test('Stash custom override supports multi-region WARP pool, #!append proxies, strict anti-misalignment, and custom DoH', () => {
+test('Stash custom override supports #!append custom WireGuard proxies, groupDefaults, and custom DoH', () => {
   const keyUs = 'AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE=';
-  const keyHk = 'AwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwM=';
   const built = buildStashOverride({
     cdn: true,
     dnsCn: ['tencent'],
-    dnsForeign: ['google'],
+    dnsForeign: ['quad9'],
     settings: {
-      options: { 'Cloudflare WARP': true, 'Block PCDN': false },
-      warpProfiles: [
+      options: { 'Block PCDN': false },
+      customProxies: [
         {
-          relay: '🇺🇸 United States',
+          name: 'US Custom WG',
+          type: 'wireguard',
+          server: '198.51.100.20',
+          port: 2408,
           ip: '172.16.0.2',
           ipv6: '2606:4700:110::2',
           'private-key': keyUs,
+          'public-key': 'bmXOC+F1FxEMF9dyiK2H5/1SUtzH0JuVo51h2wPfgyo=',
           reserved: [1, 2, 3],
+          'remote-dns-resolve': true,
+          dns: ['https://1.1.1.1/dns-query'],
         },
-        { relay: '🇭🇰 Hong Kong', ip: '172.16.0.4', 'private-key': keyHk },
       ],
       groupDefaults: {
-        AI: '🇺🇸 United States WARP',
-        TikTok: 'Cloudflare WARP',
-        YouTube: '🇭🇰 Hong Kong WARP',
+        AI: '🇯🇵 Japan',
+        TikTok: '🇺🇸 United States',
+        YouTube: '🇸🇬 Singapore',
       },
     },
   });
 
   assert.match(built.text, /^proxies: #!append$/m);
   const parsed = YAML.parse(built.text);
-  assert.equal(parsed.proxies.length, 2);
+  assert.equal(parsed.proxies.length, 1);
   for (const wg of parsed.proxies) {
     assert.equal(wg.type, 'wireguard');
     assert.equal(Object.hasOwn(wg, 'remote-dns-resolve'), false);
     assert.equal(Object.hasOwn(wg, 'dns'), false);
   }
   const groupMap = new Map(parsed['proxy-groups'].map((g) => [g.name, g]));
-  for (const strictName of ['AI', 'Google', 'Meta']) {
-    assert.ok(groupMap.get(strictName).proxies.includes('🇺🇸 United States WARP'));
-    assert.ok(!groupMap.get(strictName).proxies.includes('Cloudflare WARP'));
-    assert.ok(!groupMap.get(strictName).proxies.includes('🇭🇰 Hong Kong WARP'));
-  }
-  assert.equal(groupMap.get('AI').proxies[0], '🇺🇸 United States WARP');
-  assert.ok(!groupMap.get('Siri AI').proxies.includes('Cloudflare WARP'));
-  assert.equal(groupMap.get('TikTok').proxies[0], 'Cloudflare WARP');
-  assert.equal(groupMap.get('YouTube').proxies[0], '🇭🇰 Hong Kong WARP');
-  assert.deepEqual(parsed.dns.nameserver, ['https://dns.google/dns-query']);
+  assert.equal(groupMap.get('AI').proxies[0], '🇯🇵 Japan');
+  assert.equal(groupMap.get('TikTok').proxies[0], '🇺🇸 United States');
+  assert.equal(groupMap.get('YouTube').proxies[0], '🇸🇬 Singapore');
+  assert.deepEqual(parsed.dns.nameserver, ['https://dns.quad9.net/dns-query']);
   assert.deepEqual(parsed.dns['proxy-server-nameserver'], ['https://doh.pub/dns-query']);
   assert.equal(Object.hasOwn(parsed.hosts, '+.mcdn.bilivideo.com'), false);
 });

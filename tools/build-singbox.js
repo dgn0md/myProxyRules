@@ -5,7 +5,7 @@ const path = require('node:path');
 const { privateOutputPath, writePrivateOutput } = require('./private-output');
 const net = require('node:net');
 const { load: loadMihomoApi, applySettings, readYaml } = require('./build');
-const { convertClashProxy, isClashProxy, buildSingboxWarpEndpoint } = require('./clash-to-singbox');
+const { convertClashProxy, isClashProxy } = require('./clash-to-singbox');
 const {
   collectReferencedDnsServers,
   collectReferencedRuleSets,
@@ -72,14 +72,12 @@ function applyGroupDefaults(api, groupDefaults = {}) {
   if (!mergedDefaults || typeof mergedDefaults !== 'object' || Array.isArray(mergedDefaults)) {
     throw new Error('groupDefaults 必须为策略组到默认出口的对象');
   }
-  const warpEnabled = Boolean(api.ruleOptionsEnable['Cloudflare WARP']);
-  const normalizedWarp = warpEnabled ? api.normalizeWarpProfiles(api.warpProfiles, api.ruleOptionsEnable) : [];
   const customGroupName = api.customNodes.length
     ? api.ruleOptionsEnable['Chain Proxy']
       ? 'Chain Exit'
       : 'Custom Nodes'
     : null;
-  api.validateGroupDefaults(mergedDefaults, api.ruleOptionsEnable, normalizedWarp, customGroupName);
+  api.validateGroupDefaults(mergedDefaults, api.ruleOptionsEnable, customGroupName);
   const displayByName = new Map(api.displayOrder.map((item) => [item.name, item]));
   for (const [name, selected] of Object.entries(mergedDefaults)) {
     displayByName.get(name).first = selected;
@@ -144,48 +142,15 @@ function buildDirectOutbounds(directProxies) {
   });
 }
 
-function buildTemplateOutbounds(api, options, active, { dnsForeign = DEFAULT_DNS_FOREIGN } = {}) {
+function buildTemplateOutbounds(api, options, active) {
   const includeNodes = options['All Nodes in Service Groups'];
   const generateRegionAuto = options['Region Auto Groups'];
   const generateRateGroups = options['Rate Node Groups'];
   const generateHomeGroup = options['Residential Node Group'];
   const chainEnabled = options['Chain Proxy'];
-  const warpEnabled = options['Cloudflare WARP'];
   const healthUrl = api.groupBaseOption.url;
 
-  const foreignProviders = normalizeDnsProviders(dnsForeign, DNS_FOREIGN_SERVERS, DEFAULT_DNS_FOREIGN, '海外 DoH');
-  const normalizedWarp = warpEnabled ? api.normalizeWarpProfiles(api.warpProfiles, options) : [];
-  const allWarpNames = normalizedWarp.map((p) => p.name);
-  const strictWarpNames = normalizedWarp.filter((p) => p.strictEligible).map((p) => p.name);
-  const warpGroupNames = allWarpNames.length ? [api.warpGroup] : [];
-  const warpPoolNames = [...warpGroupNames, ...allWarpNames];
-
   const endpoints = [];
-  const warpDnsServers = [];
-  const usedWarpDnsTags = new Set();
-  for (const profile of normalizedWarp) {
-    let domainResolver = 'dns_cn';
-    if (net.isIP(profile.server)) {
-      const baseSlug = groupDnsTag(profile.name).replace(/^dns_/, '') || 'exit';
-      let resolverTag = `dns_warp_${baseSlug}`;
-      let suffix = 2;
-      while (usedWarpDnsTags.has(resolverTag)) resolverTag = `dns_warp_${baseSlug}_${suffix++}`;
-      usedWarpDnsTags.add(resolverTag);
-      domainResolver = resolverTag;
-      warpDnsServers.push(makeHttpsServer(resolverTag, DNS_FOREIGN_SERVERS[foreignProviders[0]], profile.name));
-    }
-    endpoints.push(buildSingboxWarpEndpoint(profile, { ipv6: options.IPv6, domainResolver }));
-  }
-  const warpGroupOutbounds = allWarpNames.length
-    ? [
-        {
-          tag: api.warpGroup,
-          type: 'selector',
-          outbounds: preferFirst(allWarpNames, `${api.usGroup} WARP`),
-          default: preferFirst(allWarpNames, `${api.usGroup} WARP`)[0],
-        },
-      ]
-    : [];
 
   const directOutbounds = buildDirectOutbounds(api.directProxies);
   const directGroup = {
@@ -289,13 +254,7 @@ function buildTemplateOutbounds(api, options, active, { dnsForeign = DEFAULT_DNS
   const chainOptionNames = chainOutbounds.length ? [customGroupName, 'Proxy-Auto'] : [];
 
   const proxyOutboundsList = preferFirst(
-    [
-      ...selectRegionNames,
-      ...baseGroupNames,
-      ...customGroupNames,
-      ...(chainOutbounds.length ? ['Proxy-Auto'] : []),
-      ...warpGroupNames,
-    ],
+    [...selectRegionNames, ...baseGroupNames, ...customGroupNames, ...(chainOutbounds.length ? ['Proxy-Auto'] : [])],
     api.autoGroup,
   );
   const proxyGroup = {
@@ -311,7 +270,6 @@ function buildTemplateOutbounds(api, options, active, { dnsForeign = DEFAULT_DNS
     ...(chainOutbounds.length ? ['Proxy-Auto'] : []),
     ...baseGroupNames,
     ...selectRegionNames,
-    ...warpPoolNames,
     ...(includeNodes ? [TEMPLATE_PLACEHOLDER] : []),
   ];
 
@@ -331,20 +289,8 @@ function buildTemplateOutbounds(api, options, active, { dnsForeign = DEFAULT_DNS
     } else if (spec.members === 'regions') {
       if (spec.name === api.siriGroup) {
         members = [...eligibleServiceRegions, ...chainOptionNames];
-      } else if (api.warpStrictGroups.has(spec.name)) {
-        members = [
-          ...eligibleServiceRegions,
-          ...customGroupNames,
-          ...(chainOptionNames.length ? ['Proxy-Auto'] : []),
-          ...strictWarpNames,
-        ];
       } else {
-        members = [
-          ...eligibleServiceRegions,
-          ...customGroupNames,
-          ...(chainOptionNames.length ? ['Proxy-Auto'] : []),
-          ...warpPoolNames,
-        ];
+        members = [...eligibleServiceRegions, ...customGroupNames, ...(chainOptionNames.length ? ['Proxy-Auto'] : [])];
       }
     } else {
       members = spec.allowDirect ? [...serviceMembers, 'Direct'] : [...serviceMembers];
@@ -382,7 +328,7 @@ function buildTemplateOutbounds(api, options, active, { dnsForeign = DEFAULT_DNS
     });
   }
 
-  const finalMembers = ['Proxy', 'Direct', ...selectRegionNames, ...warpGroupNames, ...chainOptionNames];
+  const finalMembers = ['Proxy', 'Direct', ...selectRegionNames, ...chainOptionNames];
   const finalGroup = {
     tag: 'Final',
     type: 'selector',
@@ -394,7 +340,6 @@ function buildTemplateOutbounds(api, options, active, { dnsForeign = DEFAULT_DNS
     outbounds: [
       proxyGroup,
       ...policyGroups,
-      ...warpGroupOutbounds,
       finalGroup,
       ...customOutbounds,
       directGroup,
@@ -403,7 +348,6 @@ function buildTemplateOutbounds(api, options, active, { dnsForeign = DEFAULT_DNS
       placeholder,
     ],
     endpoints,
-    warpDnsServers,
   };
 }
 
@@ -872,7 +816,7 @@ function validateSingboxConfig(config, { strictDns = true } = {}) {
       throw new Error(`endpoint ${endpoint.tag} 引用了不存在的 detour ${endpoint.detour}`);
     }
   }
-  // Check the final graph across both outbounds and endpoints, including custom chain and WARP selectors.
+  // Check the final graph across both outbounds and endpoints, including custom chain selectors.
   const dependencies = new Map([
     ...(config.outbounds || []).map((outbound) => [
       outbound.tag,
@@ -1004,9 +948,9 @@ function buildSingboxTemplate({
     });
   }
 
-  const { outbounds, endpoints, warpDnsServers } = buildTemplateOutbounds(api, options, active, { dnsForeign });
+  const { outbounds, endpoints } = buildTemplateOutbounds(api, options, active);
   const routes = collectSingboxRoutes(api, options, active);
-  const dns = buildIsomorphicHybridDns(api, options, active, { dnsCn, dnsForeign, extraServers: warpDnsServers });
+  const dns = buildIsomorphicHybridDns(api, options, active, { dnsCn, dnsForeign });
 
   const usedDnsServers = collectReferencedDnsServers(dns, endpoints, ['dns_cn']);
   dns.servers = dns.servers.filter((server) => usedDnsServers.has(server.tag));
@@ -1204,7 +1148,7 @@ function cli(args) {
           ? path.join(ROOT, 'Config/singboxTemplate.cdn.json')
           : DEFAULT_OUTPUT),
   );
-  const privateInput = Boolean(subscription || settings.customProxies?.length || settings.warpProfiles?.length);
+  const privateInput = Boolean(subscription || settings.customProxies?.length);
   const output = privateInput ? privateOutputPath(requestedOutput) : requestedOutput;
 
   const { text, skipped } = buildSingbox({

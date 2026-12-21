@@ -704,27 +704,6 @@ function convertClashProxy(proxy) {
   return { skipped: `${tag}: unsupported Clash proxy type "${type}"` };
 }
 
-function buildSingboxWarpEndpoint(profile, { ipv6 = true, domainResolver } = {}) {
-  return {
-    type: 'wireguard',
-    tag: profile.name,
-    mtu: profile.mtu,
-    address: [`${profile.ip}/32`, ...(ipv6 && profile.ipv6 ? [`${profile.ipv6}/128`] : [])],
-    private_key: profile['private-key'],
-    peers: [
-      {
-        address: profile.server,
-        port: profile.port,
-        public_key: profile['public-key'],
-        allowed_ips: ipv6 ? ['0.0.0.0/0', '::/0'] : ['0.0.0.0/0'],
-        ...(profile.reserved ? { reserved: [...profile.reserved] } : {}),
-      },
-    ],
-    detour: profile.relay,
-    ...(domainResolver ? { domain_resolver: domainResolver } : {}),
-  };
-}
-
 function isClashProxy(entry) {
   return Boolean(
     entry &&
@@ -766,7 +745,6 @@ function convertClashSubscription(subscription, { rewriteServers, allowEmpty = f
 }
 
 module.exports = {
-  buildSingboxWarpEndpoint,
   convertClashProxy,
   convertClashSubscription,
   isClashProxy,

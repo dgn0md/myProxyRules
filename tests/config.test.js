@@ -17,7 +17,7 @@ const appleBulkDirectOption = 'Direct Bulk';
 const domesticDnsResolvers = ['https://dns.alidns.com/dns-query#DIRECT', 'https://doh.pub/dns-query#DIRECT'];
 const siriDnsResolvers = [
   `https://cloudflare-dns.com/dns-query#${siriAiGroup}`,
-  `https://dns.google/dns-query#${siriAiGroup}`,
+  `https://dns.quad9.net/dns-query#${siriAiGroup}`,
 ];
 const dnsRouteFor = (resolver) => resolver.split('#')[1]?.split('&')[0];
 const autoGroup = 'Auto (ex CN,HK)';
@@ -144,7 +144,7 @@ function encryptedDns(config) {
       : 'Proxy';
   assert.deepEqual(dns.nameserver, [
     `https://cloudflare-dns.com/dns-query#${expectedDefaultNameserverGroup}`,
-    `https://dns.google/dns-query#${expectedDefaultNameserverGroup}`,
+    `https://dns.quad9.net/dns-query#${expectedDefaultNameserverGroup}`,
   ]);
   assert.deepEqual(dns['proxy-server-nameserver'], [
     'https://dns.alidns.com/dns-query#DIRECT',
@@ -153,7 +153,7 @@ function encryptedDns(config) {
   assert.deepEqual(config.hosts['dns.alidns.com'], ['223.5.5.5', '223.6.6.6']);
   assert.deepEqual(config.hosts['doh.pub'], ['1.12.12.12', '120.53.53.53']);
   assert.deepEqual(config.hosts['cloudflare-dns.com'], ['1.1.1.1', '1.0.0.1']);
-  assert.deepEqual(config.hosts['dns.google'], ['8.8.8.8', '8.8.4.4']);
+  assert.deepEqual(config.hosts['dns.quad9.net'], ['9.9.9.9', '149.112.112.112']);
   assert.equal(config.hosts['one.one.one.one'], undefined);
 }
 test('sample-style country names cover regional groups and correct conflicting Taiwan flags', () => {
@@ -1345,7 +1345,7 @@ test('proxy node hostname bootstrap uses mainland encrypted DNS before proxies a
   ]);
   assert.deepEqual(dns.nameserver, [
     'https://cloudflare-dns.com/dns-query#Auto (ex CN,HK)',
-    'https://dns.google/dns-query#Auto (ex CN,HK)',
+    'https://dns.quad9.net/dns-query#Auto (ex CN,HK)',
   ]);
 });
 test('strict script output discards unsafe airport DNS settings instead of blocking import', () => {
@@ -1373,7 +1373,7 @@ test('strict script output discards unsafe airport DNS settings instead of block
     encryptedDns(config);
     assert.deepEqual(config.dns.nameserver, [
       'https://cloudflare-dns.com/dns-query#Auto (ex CN,HK)',
-      'https://dns.google/dns-query#Auto (ex CN,HK)',
+      'https://dns.quad9.net/dns-query#Auto (ex CN,HK)',
     ]);
     assert.deepEqual(config.dns['proxy-server-nameserver'], [
       'https://dns.alidns.com/dns-query#DIRECT',
@@ -1403,21 +1403,11 @@ test('private hosts rewrite still removes local-loop DNS before strict validatio
   encryptedDns(config);
   assert.ok(config.proxies.some((p) => p.server === 'node-a1b2c3.apt.example.com'));
 });
-const warpSampleProfiles = [
-  {
-    relay: '🇺🇸 United States',
-    ip: '172.16.0.2',
-    ipv6: '2606:4700:110:8a36:df92:102a:9602:fa18',
-    'private-key': 'AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE=',
-    reserved: [1, 2, 3],
-  },
-];
 test('each boolean option is accepted, takes part in generation and leaves valid graphs', () => {
   const defaults = load().ruleOptionsEnable;
   for (const [key, value] of Object.entries(defaults)) {
     const settings = { options: { [key]: !value } };
     if (key === 'Chain Proxy') settings.customProxies = [{ ...clean().proxies[0], name: '自建 日本' }];
-    if (key === 'Cloudflare WARP') settings.warpProfiles = warpSampleProfiles;
     for (const subscription of [undefined, clean()]) {
       const result = build({ settings, subscription });
       assertPolicyGraph(result.config);
@@ -2797,182 +2787,6 @@ test('anti-DNS-leak hardening blocks DoT/DoQ 853, Firefox DoH canary, aligns STU
   }
 });
 
-test('multi-region independent WARP pool enforces unique keys, strict anti-misalignment on AI/Google/Meta, and full pool on TikTok/normal groups', () => {
-  const keyUs = 'AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE=';
-  const keyJp = 'AgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgI=';
-  const keyHk = 'AwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwM=';
-  const multiProfiles = [
-    {
-      relay: '🇺🇸 United States',
-      ip: '172.16.0.2',
-      ipv6: '2606:4700:110::2',
-      'private-key': keyUs,
-      reserved: [1, 2, 3],
-    },
-    { relay: '🇯🇵 Japan', ip: '172.16.0.3', ipv6: '2606:4700:110::3', 'private-key': keyJp, reserved: 'BAUG' },
-    { relay: '🇭🇰 Hong Kong', ip: '172.16.0.4', 'private-key': keyHk },
-  ];
-  const sub = {
-    proxies: [proxy('US 01'), proxy('JP 01'), proxy('HK 01'), { ...proxy('SG HTTP'), type: 'http', port: 8080 }],
-  };
-
-  const result = build({
-    subscription: sub,
-    settings: {
-      options: { 'Cloudflare WARP': true },
-      warpProfiles: multiProfiles,
-      groupDefaults: {
-        AI: '🇺🇸 United States WARP',
-        Google: '🇯🇵 Japan WARP',
-        Meta: '🇺🇸 United States WARP',
-        TikTok: 'Cloudflare WARP',
-        YouTube: '🇭🇰 Hong Kong WARP',
-      },
-    },
-  });
-  const config = result.config;
-  assertPolicyGraph(config);
-  encryptedDns(config);
-
-  const wgProxies = config.proxies.filter((p) => p.type === 'wireguard');
-  assert.equal(wgProxies.length, 3);
-  for (const wg of wgProxies) {
-    assert.equal(wg['remote-dns-resolve'], true);
-    assert.deepEqual(wg.dns, ['https://1.1.1.1/dns-query']);
-    assert.equal(wg.mtu, 1280);
-    assert.equal(wg.udp, true);
-  }
-  assert.deepEqual(wgProxies.find((p) => p.name === '🇯🇵 Japan WARP').reserved, [4, 5, 6]);
-
-  // WARP exits must never enter regionGroups, Manual, Auto, or Chain Relay
-  for (const group of config['proxy-groups']) {
-    if (group.name === 'Manual' || group.name === autoGroup || group.name.includes('United States')) {
-      for (const wg of wgProxies) {
-        assert.ok(!group.proxies.includes(wg.name), `${group.name} must not contain ${wg.name}`);
-      }
-    }
-  }
-
-  const warpPool = config['proxy-groups'].find((g) => g.name === 'Cloudflare WARP');
-  assert.ok(warpPool);
-  assert.equal(warpPool.proxies[0], '🇺🇸 United States WARP');
-  assert.ok(warpPool.proxies.includes('🇯🇵 Japan WARP'));
-  assert.ok(warpPool.proxies.includes('🇭🇰 Hong Kong WARP'));
-
-  // Strict anti-misalignment: AI, Google, Meta ONLY get compliant WARP exits (never Cloudflare WARP pool or HK WARP)
-  for (const strictName of ['AI', 'Google', 'Meta']) {
-    const g = config['proxy-groups'].find((item) => item.name === strictName);
-    assert.ok(g.proxies.includes('🇺🇸 United States WARP'));
-    assert.ok(g.proxies.includes('🇯🇵 Japan WARP'));
-    assert.ok(!g.proxies.includes('Cloudflare WARP'), `${strictName} must not include unfiltered Cloudflare WARP pool`);
-    assert.ok(!g.proxies.includes('🇭🇰 Hong Kong WARP'), `${strictName} must not include HK WARP`);
-  }
-  assert.equal(config['proxy-groups'].find((g) => g.name === 'AI').proxies[0], '🇺🇸 United States WARP');
-  assert.equal(config['proxy-groups'].find((g) => g.name === 'Google').proxies[0], '🇯🇵 Japan WARP');
-
-  // Siri AI remains strictly pure regions (no WARP)
-  const siri = config['proxy-groups'].find((g) => g.name === siriAiGroup);
-  assert.ok(!siri.proxies.includes('Cloudflare WARP'));
-  assert.ok(!siri.proxies.includes('🇺🇸 United States WARP'));
-
-  // TikTok and normal service groups get full multi-region WARP pool
-  const tiktok = config['proxy-groups'].find((g) => g.name === 'TikTok');
-  assert.equal(tiktok.proxies[0], 'Cloudflare WARP');
-  assert.ok(tiktok.proxies.includes('🇭🇰 Hong Kong WARP'));
-
-  const youtube = config['proxy-groups'].find((g) => g.name === 'YouTube');
-  assert.equal(youtube.proxies[0], '🇭🇰 Hong Kong WARP');
-  assert.ok(youtube.proxies.includes('Cloudflare WARP'));
-
-  const proxyGroup = config['proxy-groups'].find((g) => g.name === 'Proxy');
-  assert.ok(proxyGroup.proxies.includes('Cloudflare WARP'));
-
-  // IPv6=false omits ipv6 on wireguard proxies
-  const ipv4Only = build({
-    subscription: sub,
-    settings: { options: { 'Cloudflare WARP': true, IPv6: false }, warpProfiles: multiProfiles },
-  }).config;
-  for (const wg of ipv4Only.proxies.filter((p) => p.type === 'wireguard')) {
-    assert.equal(wg.ipv6, undefined);
-  }
-
-  // UDP-less region omits its WARP exit cleanly
-  const sgTcpAndHk = build({
-    subscription: { proxies: [proxy('HK 01'), { ...proxy('SG HTTP'), type: 'http', port: 8080 }] },
-    settings: {
-      options: { 'Cloudflare WARP': true },
-      warpProfiles: [
-        { relay: '🇸🇬 Singapore', ip: '172.16.0.5', 'private-key': keyUs },
-        { relay: '🇭🇰 Hong Kong', ip: '172.16.0.4', 'private-key': keyHk },
-      ],
-    },
-  }).config;
-  assert.ok(!sgTcpAndHk.proxies.some((p) => p.name === '🇸🇬 Singapore WARP'));
-  assert.ok(sgTcpAndHk.proxies.some((p) => p.name === '🇭🇰 Hong Kong WARP'));
-  // SG HTTP still provides the compliant Singapore region group (TCP), while SG WARP is omitted and HK WARP is excluded
-  for (const strictName of ['AI', 'Google', 'Meta']) {
-    assert.deepEqual(sgTcpAndHk['proxy-groups'].find((g) => g.name === strictName).proxies, ['🇸🇬 Singapore']);
-  }
-  const hkOnlyWarp = build({
-    subscription: { proxies: [proxy('HK 01')] },
-    settings: {
-      options: { 'Cloudflare WARP': true },
-      warpProfiles: [{ relay: '🇭🇰 Hong Kong', ip: '172.16.0.4', 'private-key': keyHk }],
-    },
-  }).config;
-  for (const strictName of ['AI', 'Google', 'Meta']) {
-    assert.deepEqual(hkOnlyWarp['proxy-groups'].find((g) => g.name === strictName).proxies, ['REJECT']);
-  }
-
-  // Validation guards: empty profiles, duplicate private-key, duplicate relay, strict groupDefaults violations
-  assert.throws(() => build({ settings: { options: { 'Cloudflare WARP': true } } }), /warpProfiles/);
-  assert.throws(
-    () =>
-      build({
-        settings: {
-          options: { 'Cloudflare WARP': true },
-          warpProfiles: [
-            { relay: '🇺🇸 United States', ip: '172.16.0.2', 'private-key': keyUs },
-            { relay: '🇯🇵 Japan', ip: '172.16.0.3', 'private-key': keyUs },
-          ],
-        },
-      }),
-    /private-key/,
-  );
-  assert.throws(
-    () =>
-      build({
-        settings: {
-          options: { 'Cloudflare WARP': true },
-          warpProfiles: [
-            { relay: '🇺🇸 United States', ip: '172.16.0.2', 'private-key': keyUs },
-            { relay: '🇺🇸 United States', ip: '172.16.0.3', 'private-key': keyJp },
-          ],
-        },
-      }),
-    /地区重复/,
-  );
-  for (const [groupName, badTarget] of [
-    ['AI', 'Cloudflare WARP'],
-    ['Google', '🇭🇰 Hong Kong WARP'],
-    ['Meta', 'Direct'],
-    ['Siri AI', '🇺🇸 United States WARP'],
-  ]) {
-    assert.throws(
-      () =>
-        build({
-          subscription: sub,
-          settings: {
-            options: { 'Cloudflare WARP': true },
-            warpProfiles: multiProfiles,
-            groupDefaults: { [groupName]: badTarget },
-          },
-        }),
-      /不允许默认出口/,
-    );
-  }
-});
-
 test('Chain Proxy exposes Chain Exit and Proxy-Auto to every policy group, including Siri AI', () => {
   const api = load();
   const defaults = {
@@ -3102,24 +2916,15 @@ test('domestic_media_custom routes listed anime/video domains directly and avoid
   }
 });
 
-test('WARP names reserve against subscription and custom node collisions, Chain+WARP checks UDP chains, and dnsForeign rewrites chain policy', () => {
+test('Chain Proxy rejects removed Cloudflare WARP switch and dnsForeign rewrites chain policy', () => {
+  assert.throws(() => build({ settings: { options: { 'Cloudflare WARP': true } } }), /未知配置项：Cloudflare WARP/);
   const customConfig = build({
-    dnsForeign: ['google'],
+    dnsForeign: ['quad9'],
     settings: {
-      options: { 'Cloudflare WARP': true, 'Chain Proxy': true, 'Block Proxy QUIC': true },
-      warpProfiles: [
-        warpSampleProfiles[0],
-        {
-          relay: '🇯🇵 Japan',
-          ip: '172.16.0.3',
-          ipv6: '2606:4700:110:8a36:df92:102a:9602:fa19',
-          'private-key': 'AgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgI=',
-          reserved: [4, 5, 6],
-        },
-      ],
+      options: { 'Chain Proxy': true, 'Block Proxy QUIC': true },
       customProxies: [
         {
-          name: '🇺🇸 United States WARP',
+          name: 'US Landing',
           type: 'ss',
           server: 'landing.example.com',
           port: 443,
@@ -3130,14 +2935,6 @@ test('WARP names reserve against subscription and custom node collisions, Chain+
     },
     subscription: {
       proxies: [
-        {
-          name: '🇺🇸 United States WARP',
-          type: 'ss',
-          server: '192.0.2.10',
-          port: 443,
-          cipher: 'aes-128-gcm',
-          password: 'pw',
-        },
         { name: '🇺🇸 US UDP', type: 'ss', server: '192.0.2.11', port: 443, cipher: 'aes-128-gcm', password: 'pw' },
         {
           name: '🇯🇵 JP NoUDP',
@@ -3162,15 +2959,10 @@ test('WARP names reserve against subscription and custom node collisions, Chain+
   }).config;
   assertPolicyGraph(customConfig);
   const proxyNames = customConfig.proxies.map((p) => p.name);
-  assert.equal(
-    new Set(proxyNames).size,
-    proxyNames.length,
-    'WARP exit must not collide with subscription/custom names',
-  );
-  assert.ok(customConfig.proxies.some((p) => p.type === 'wireguard' && p.name === '🇺🇸 United States WARP'));
-  assert.ok(!customConfig.proxies.some((p) => p.type === 'wireguard' && p.name === '🇯🇵 Japan WARP'));
+  assert.equal(new Set(proxyNames).size, proxyNames.length);
+  assert.ok(!customConfig['proxy-groups'].some((g) => g.name === 'Cloudflare WARP'));
   const relayPolicy = customConfig.dns['proxy-server-nameserver-policy']['landing.example.com'];
-  assert.deepEqual(relayPolicy, ['https://dns.google/dns-query#Chain Relay']);
+  assert.deepEqual(relayPolicy, ['https://dns.quad9.net/dns-query#Chain Relay']);
 
   const quicPayload = customConfig['rule-providers'].block_foreign_quic.payload[0];
   assert.ok(quicPayload.includes('(RULE-SET,cn)'));

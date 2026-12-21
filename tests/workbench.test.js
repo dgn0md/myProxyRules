@@ -11,7 +11,6 @@ const { buildSingbox } = require('../tools/build-singbox');
 const {
   FetchError,
   createWorkbenchHandler,
-  discoverLocalWarpProfiles,
   fetchSubscription,
   isFakeIpAddress,
   isPublicAddress,
@@ -328,18 +327,18 @@ test('workbench defaults to dual-DoH racing for domestic and overseas DNS and su
   assert.equal(dual.status, 200);
   const tags = new Set(dual.body.config.dns.servers.map((s) => s.tag));
   assert.ok(tags.has('dns_cn') && tags.has('dns_cn_tencent'));
-  assert.ok(tags.has('dns_default') && tags.has('dns_default_google'));
+  assert.ok(tags.has('dns_default') && tags.has('dns_default_quad9'));
 
   const single = await requestWorkbench({
     sources: [{ id: input.id, label: input.label, kind: 'file', content: JSON.stringify(input.subscription) }],
     dnsCn: ['tencent'],
-    dnsForeign: ['google'],
+    dnsForeign: ['quad9'],
   });
   assert.equal(single.status, 200);
   assert.equal(single.body.config.dns.servers.find((s) => s.tag === 'dns_cn').server, '1.12.12.12');
   assert.ok(!single.body.config.dns.servers.some((s) => s.tag === 'dns_cn_tencent' || s.tag === 'dns_cn_ali'));
-  assert.equal(single.body.config.dns.servers.find((s) => s.tag === 'dns_default').server, '8.8.8.8');
-  assert.ok(!single.body.config.dns.servers.some((s) => s.tag === 'dns_default_google'));
+  assert.equal(single.body.config.dns.servers.find((s) => s.tag === 'dns_default').server, '9.9.9.9');
+  assert.ok(!single.body.config.dns.servers.some((s) => s.tag === 'dns_default_quad9'));
 });
 
 test('Fake-IP detection, system proxy parsing, safe fetch errors, and BOM/duplicate-key YAML parsing', async () => {
@@ -642,87 +641,36 @@ test('parseSubscription handles YAML anchors/aliases, multi-doc YAML, malformed 
   assert.throws(() => parseSubscription('a'.repeat(10 * 1024 * 1024 + 1)), /10 MB/);
 });
 
-test('unified workbench schema, wgcf-profile.conf parsing, and all 6 export targets with multi-region WARP pool', async () => {
+test('unified workbench schema and all 6 export targets', async () => {
   const s = schema();
   assert.equal(s.targets.length, 6);
   assert.ok(s.regions.some((r) => r.name === '🇺🇸 United States' && r.strictEligible));
   assert.ok(s.regions.some((r) => r.name === '🇭🇰 Hong Kong' && !r.strictEligible));
-  assert.deepEqual(s.warpDefaults.strictGroups, ['AI', 'Google', 'Meta']);
-  assert.equal(s.groups.find((g) => g.name === 'AI').strictWarp, true);
-  assert.equal(s.groups.find((g) => g.name === 'TikTok').strictWarp, false);
   assert.equal(s.groups.find((g) => g.name === 'Siri AI').siriOnly, true);
+  assert.equal(s.warpDefaults, undefined);
 
-  const keyUs = 'AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE=';
-  const keyHk = 'AwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwM=';
-  const wgcfConf = [
-    '[Interface]',
-    `PrivateKey = ${keyUs}`,
-    'Address = 172.16.0.2/32, 2606:4700:110::2/128',
-    'MTU = 1280',
-    'Reserved = 1, 2, 3',
-    '[Peer]',
-    'PublicKey = bmXOC+F1FxEMF9dyiK2H5/1SUtzH0JuVo51h2wPfgyo=',
-    'Endpoint = engage.cloudflareclient.com:2408',
-  ].join('\n');
-  const parsedWgcf = await requestWorkbench({ text: wgcfConf }, { route: '/api/parse-wgcf' });
-  assert.equal(parsedWgcf.status, 200);
-  assert.equal(parsedWgcf.body.profile.ip, '172.16.0.2');
-  assert.equal(parsedWgcf.body.profile.ipv6, '2606:4700:110::2');
-  assert.equal(parsedWgcf.body.profile.server, '162.159.192.1');
-  assert.deepEqual(parsedWgcf.body.profile.reserved, [1, 2, 3]);
+  const removedRoute = await requestWorkbench({ text: '' }, { route: '/api/parse-wgcf' });
+  assert.equal(removedRoute.status, 404);
+  const removedLocalWarp = await requestWorkbench({}, { route: '/api/local-warp' });
+  assert.equal(removedLocalWarp.status, 404);
 
-  const badWgcf = await requestWorkbench({ text: '[Interface]\nPrivateKey = bad\n' }, { route: '/api/parse-wgcf' });
-  assert.equal(badWgcf.status, 400);
-  const badMtu = await requestWorkbench(
-    {
-      text: [
-        '[Interface]',
-        `PrivateKey = ${keyUs}`,
-        'Address = 172.16.0.2/32',
-        'MTU = sensitive-echo',
-        '[Peer]',
-        'PublicKey = bmXOC+F1FxEMF9dyiK2H5/1SUtzH0JuVo51h2wPfgyo=',
-      ].join('\n'),
-    },
-    { route: '/api/parse-wgcf' },
-  );
-  assert.equal(badMtu.status, 400);
-  assert.ok(!JSON.stringify(badMtu.body).includes('sensitive-echo'));
-  assert.ok(!JSON.stringify(badMtu.body).includes(keyUs));
-  const badPort = await requestWorkbench(
-    {
-      text: [
-        '[Interface]',
-        `PrivateKey = ${keyUs}`,
-        'Address = 172.16.0.2/32',
-        '[Peer]',
-        'PublicKey = bmXOC+F1FxEMF9dyiK2H5/1SUtzH0JuVo51h2wPfgyo=',
-        'Endpoint = engage.cloudflareclient.com:sensitive-port',
-      ].join('\n'),
-    },
-    { route: '/api/parse-wgcf' },
-  );
-  assert.equal(badPort.status, 400);
-  assert.ok(!JSON.stringify(badPort.body).includes('sensitive-port'));
-
-  const warpProfiles = [
-    {
-      relay: '🇺🇸 United States',
-      ip: parsedWgcf.body.profile.ip,
-      ipv6: parsedWgcf.body.profile.ipv6,
-      'private-key': parsedWgcf.body.profile.privateKey,
-      reserved: parsedWgcf.body.profile.reserved,
-    },
-    { relay: '🇭🇰 Hong Kong', ip: '172.16.0.4', 'private-key': keyHk },
-  ];
   const basePayload = {
-    options: { 'Cloudflare WARP': true, 'Hide Manual Region Groups': true },
-    warpProfiles,
-    groupDefaults: { AI: '🇺🇸 United States WARP', TikTok: 'Cloudflare WARP', YouTube: '🇭🇰 Hong Kong WARP' },
+    options: { 'Hide Manual Region Groups': true },
+    groupDefaults: { AI: '🇯🇵 Japan', TikTok: '🇺🇸 United States', YouTube: '🇸🇬 Singapore' },
     dnsCn: ['tencent'],
-    dnsForeign: ['google'],
+    dnsForeign: ['quad9'],
     mixedPort: 7895,
     cdn: true,
+    customProxies: [
+      {
+        name: 'JP Custom',
+        type: 'ss',
+        server: '192.0.2.90',
+        port: 443,
+        cipher: 'aes-128-gcm',
+        password: "p$&w$'123",
+      },
+    ],
   };
 
   // 1. mihomo-script & concord-script (no sources required)
@@ -741,22 +689,12 @@ test('unified workbench schema, wgcf-profile.conf parsing, and all 6 export targ
     ],
   });
   assert.equal(executed['mixed-port'], 7895);
-  assert.equal(executed['proxy-groups'].find((g) => g.name === 'AI').proxies[0], '🇺🇸 United States WARP');
+  assert.equal(executed['proxy-groups'].find((g) => g.name === 'AI').proxies[0], '🇯🇵 Japan');
 
   const concordRes = await requestWorkbench({
     target: 'concord-script',
     ...basePayload,
     options: { ...basePayload.options, 'Block Proxy QUIC': true },
-    customProxies: [
-      {
-        name: 'JP Custom',
-        type: 'ss',
-        server: '192.0.2.90',
-        port: 443,
-        cipher: 'aes-128-gcm',
-        password: "p$&w$'123",
-      },
-    ],
   });
   assert.equal(concordRes.status, 200);
   assert.equal(concordRes.body.filename, 'concordScript.custom.js');
@@ -800,7 +738,7 @@ test('unified workbench schema, wgcf-profile.conf parsing, and all 6 export targ
   const usRelayA = parsedYaml.proxies.find((p) => p.name.includes('US Relay · 香港 A'));
   assert.equal(usRelayA.server, '192.0.2.10');
   assert.ok(!parsedYaml['proxy-groups'].find((g) => g.name === '🇭🇰 Hong Kong')?.proxies.includes(usRelayA.name));
-  assert.equal(parsedYaml['proxy-groups'].find((g) => g.name === 'AI').proxies[0], '🇺🇸 United States WARP');
+  assert.equal(parsedYaml['proxy-groups'].find((g) => g.name === 'AI').proxies[0], '🇯🇵 Japan');
 
   // 3. mihomo-provider (with optional URL sources)
   const providerRes = await requestWorkbench({
@@ -812,7 +750,7 @@ test('unified workbench schema, wgcf-profile.conf parsing, and all 6 export targ
   assert.equal(providerRes.body.filename, 'mihomo-provider.yaml');
   const parsedProvider = YAML.parse(providerRes.body.text);
   assert.equal(parsedProvider['proxy-providers'].Subscription.url, 'https://sub.example.test/clash.yaml');
-  assert.equal(parsedProvider.proxies.filter((p) => p.type === 'wireguard').length, 2);
+  assert.equal(parsedProvider.proxies.filter((p) => p.name.includes('JP Custom')).length, 1);
 
   // 4. stash-stoverride (no sources required)
   const stashRes = await requestWorkbench({ target: 'stash-stoverride', ...basePayload });
@@ -820,115 +758,7 @@ test('unified workbench schema, wgcf-profile.conf parsing, and all 6 export targ
   assert.equal(stashRes.body.filename, 'myProxyRules.custom.stoverride');
   assert.match(stashRes.body.text, /^proxies: #!append$/m);
   const parsedStash = YAML.parse(stashRes.body.text);
-  assert.equal(parsedStash.proxies.length, 2);
-  assert.equal(parsedStash['proxy-groups'].find((g) => g.name === 'AI').proxies[0], '🇺🇸 United States WARP');
-  assert.equal(parsedStash['proxy-groups'].find((g) => g.name === 'TikTok').proxies[0], 'Cloudflare WARP');
-});
-
-test('discoverLocalWarpProfiles and POST /api/local-warp auto-scan device directories safely', async () => {
-  const os = require('node:os');
-  const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'myproxy-local-warp-'));
-  try {
-    const keyUs = Buffer.alloc(32, 11).toString('base64');
-    const keyJp = Buffer.alloc(32, 12).toString('base64');
-    fs.mkdirSync(path.join(tmpRoot, 'mac', 'us'), { recursive: true });
-    fs.mkdirSync(path.join(tmpRoot, 'mac', 'jp'), { recursive: true });
-    fs.writeFileSync(
-      path.join(tmpRoot, 'mac', 'us', 'wgcf-profile.conf'),
-      `[Interface]\nPrivateKey = ${keyUs}\nAddress = 172.16.0.2/32\nMTU = 1280\n[Peer]\nPublicKey = bmXOC+F1FxEMF9dyiK2H5/1SUtzH0JuVo51h2wPfgyo=\nEndpoint = engage.cloudflareclient.com:2408\n`,
-    );
-    fs.writeFileSync(
-      path.join(tmpRoot, 'mac', 'jp', 'wgcf-profile.conf'),
-      `[Interface]\nPrivateKey = ${keyJp}\nAddress = 172.16.0.3/32\nAddress = 2606:4700:d0::a/128\nMTU = 1280\n[Peer]\nPublicKey = bmXOC+F1FxEMF9dyiK2H5/1SUtzH0JuVo51h2wPfgyo=\nEndpoint = engage.cloudflareclient.com:2408\n`,
-    );
-
-    const discovered = discoverLocalWarpProfiles(tmpRoot);
-    assert.equal(discovered.devices.length, 1);
-    assert.equal(discovered.devices[0].id, 'mac');
-    assert.deepEqual(
-      discovered.devices[0].profiles.map((p) => p.relay),
-      ['🇯🇵 Japan', '🇺🇸 United States'],
-    );
-    assert.equal(discovered.devices[0].profiles[0].server, '162.159.192.1');
-    assert.ok(discovered.devices[0].profiles.every((p) => !Object.hasOwn(p, 'sourcePath')));
-
-    const handler = createWorkbenchHandler({ warpRootDir: tmpRoot });
-    const req = Readable.from(['{}']);
-    req.method = 'POST';
-    req.url = '/api/local-warp';
-    req.socket = { localPort: 18847 };
-    req.headers = {
-      host: '127.0.0.1:18847',
-      origin: 'http://127.0.0.1:18847',
-      'x-myproxy-request': '1',
-      'content-type': 'application/json',
-    };
-    const res = {
-      status: 0,
-      chunks: [],
-      writeHead(code) {
-        this.status = code;
-      },
-      end(chunk) {
-        this.chunks.push(chunk);
-      },
-    };
-    await handler(req, res);
-    assert.equal(res.status, 200);
-    const parsed = JSON.parse(Buffer.concat(res.chunks.map((c) => Buffer.from(c))).toString('utf8'));
-    assert.equal(parsed.devices[0].profiles.length, 2);
-    assert.ok(!JSON.stringify(parsed).includes('sourcePath'));
-    assert.ok(!JSON.stringify(parsed).includes(tmpRoot));
-
-    // Filesystem errors must not echo a local absolute path.
-    const bogusRoot = path.join(tmpRoot, 'not-a-directory.txt');
-    fs.writeFileSync(bogusRoot, 'x');
-    const errorHandler = createWorkbenchHandler({ warpRootDir: bogusRoot });
-    const errorReq = Readable.from(['{}']);
-    errorReq.method = 'POST';
-    errorReq.url = '/api/local-warp';
-    errorReq.socket = { localPort: 18847 };
-    errorReq.headers = req.headers;
-    const errorRes = {
-      status: 0,
-      chunks: [],
-      writeHead(code) {
-        this.status = code;
-      },
-      end(chunk) {
-        this.chunks.push(chunk);
-      },
-    };
-    await errorHandler(errorReq, errorRes);
-    assert.equal(errorRes.status, 500);
-    const errorBody = Buffer.concat(errorRes.chunks.map((c) => Buffer.from(c))).toString('utf8');
-    assert.equal(JSON.parse(errorBody).error, '本地 WARP 目录扫描失败');
-    assert.ok(!errorBody.includes(tmpRoot));
-
-    // Cross-origin request to /api/local-warp is rejected with 403
-    const crossReq = Readable.from(['{}']);
-    crossReq.method = 'POST';
-    crossReq.url = '/api/local-warp';
-    crossReq.socket = { localPort: 18847 };
-    crossReq.headers = {
-      host: '127.0.0.1:18847',
-      origin: 'https://evil.example',
-      'x-myproxy-request': '1',
-      'content-type': 'application/json',
-    };
-    const crossRes = {
-      status: 0,
-      chunks: [],
-      writeHead(code) {
-        this.status = code;
-      },
-      end(chunk) {
-        this.chunks.push(chunk);
-      },
-    };
-    await handler(crossReq, crossRes);
-    assert.equal(crossRes.status, 403);
-  } finally {
-    fs.rmSync(tmpRoot, { recursive: true, force: true });
-  }
+  assert.equal(parsedStash.proxies.length, 1);
+  assert.equal(parsedStash['proxy-groups'].find((g) => g.name === 'AI').proxies[0], '🇯🇵 Japan');
+  assert.equal(parsedStash['proxy-groups'].find((g) => g.name === 'TikTok').proxies[0], '🇺🇸 United States');
 });

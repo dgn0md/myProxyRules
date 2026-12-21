@@ -13,45 +13,10 @@ const YAML = require('yaml');
 const { load, build, optionDescriptions } = require('./build');
 const { buildSingbox } = require('./build-singbox');
 const { buildStashOverride } = require('./build-stash');
-const {
-  buildCustomConcordScript,
-  buildCustomMihomoScript,
-  parseWgcfProfile,
-  WgcfParseError,
-} = require('./warp-parser');
+const { buildCustomConcordScript, buildCustomMihomoScript } = require('./build-custom-script');
 const { DEFAULT_DNS_CN, DEFAULT_DNS_FOREIGN } = require('./singbox-dns');
 
 const PORT = 18847;
-const DEFAULT_WARP_ROOT = path.join(__dirname, '..', '.local', 'warp');
-const WARP_REGION_ALIASES = {
-  hk: '🇭🇰 Hong Kong',
-  jp: '🇯🇵 Japan',
-  us: '🇺🇸 United States',
-  sg: '🇸🇬 Singapore',
-  tw: '🇹🇼 Taiwan',
-  kr: '🇰🇷 South Korea',
-  au: '🇦🇺 Australia',
-  id: '🇮🇩 Indonesia',
-  in: '🇮🇳 India',
-  ca: '🇨🇦 Canada',
-  de: '🇩🇪 Germany',
-  fr: '🇫🇷 France',
-  nl: '🇳🇱 Netherlands',
-  es: '🇪🇸 Spain',
-  ru: '🇷🇺 Russia',
-  ua: '🇺🇦 Ukraine',
-  tr: '🇹🇷 Turkey',
-  no: '🇳🇴 Norway',
-  ch: '🇨🇭 Switzerland',
-  se: '🇸🇪 Sweden',
-  ie: '🇮🇪 Ireland',
-  ph: '🇵🇭 Philippines',
-  vn: '🇻🇳 Vietnam',
-  th: '🇹🇭 Thailand',
-  my: '🇲🇾 Malaysia',
-  gb: '🇬🇧 United Kingdom',
-  uk: '🇬🇧 United Kingdom',
-};
 const MAX_REQUEST = 24 * 1024 * 1024;
 const MAX_SUBSCRIPTION = 10 * 1024 * 1024;
 const MAX_ALIAS_COUNT = 2000;
@@ -553,7 +518,6 @@ function schema() {
         name: spec.name,
         option: spec.option || spec.name,
         first: spec.first || 'Proxy',
-        strictWarp: api.warpStrictGroups.has(spec.name),
         siriOnly: spec.name === api.siriGroup,
         restricted: spec.members === 'regions',
         allowDirect: Boolean(spec.allowDirect),
@@ -569,14 +533,6 @@ function schema() {
               ],
       })),
     targets: EXPORT_TARGETS,
-    warpDefaults: {
-      server: api.warpDefaultServer,
-      port: api.warpDefaultPort,
-      publicKey: api.warpDefaultPublicKey,
-      mtu: api.warpDefaultMtu,
-      groupName: api.warpGroup,
-      strictGroups: [...api.warpStrictGroups],
-    },
   };
 }
 
@@ -787,81 +743,6 @@ async function resolveInputSources(rawSources, fetcher) {
   return sources;
 }
 
-function resolveWarpRegionName(key, knownRegions) {
-  const raw = String(key || '').trim();
-  if (!raw) return null;
-  if (knownRegions.has(raw)) return raw;
-  const alias = WARP_REGION_ALIASES[raw.toLowerCase()];
-  return alias && knownRegions.has(alias) ? alias : null;
-}
-
-function readWarpProfilesFromDir(dirPath, knownRegions, regionOrder) {
-  const entries = fs.readdirSync(dirPath, { withFileTypes: true });
-  const profiles = [];
-  for (const entry of entries) {
-    if (!entry.isDirectory()) continue;
-    const relay = resolveWarpRegionName(entry.name, knownRegions);
-    if (!relay) continue;
-    const regionDir = path.join(dirPath, entry.name);
-    const preferredConf = path.join(regionDir, 'wgcf-profile.conf');
-    const confPath = fs.existsSync(preferredConf)
-      ? preferredConf
-      : fs
-          .readdirSync(regionDir, { withFileTypes: true })
-          .filter((f) => f.isFile() && f.name.endsWith('.conf'))
-          .map((f) => path.join(regionDir, f.name))[0];
-    if (!confPath) continue;
-    try {
-      const parsed = parseWgcfProfile(fs.readFileSync(confPath, 'utf8'));
-      profiles.push({
-        relay,
-        privateKey: parsed.privateKey,
-        publicKey: parsed.publicKey,
-        ip: parsed.ip,
-        ipv6: parsed.ipv6 || '',
-        server: parsed.server,
-        port: parsed.port,
-        mtu: parsed.mtu,
-        reserved: '',
-      });
-    } catch {
-      // 忽略格式无效的本地 conf 文件
-    }
-  }
-  if (!profiles.length) {
-    const settingsPath = path.join(dirPath, 'settings.yaml');
-    if (fs.existsSync(settingsPath)) {
-      try {
-        const parsedYaml = YAML.parse(fs.readFileSync(settingsPath, 'utf8'));
-        const list = parsedYaml?.['x-myProxyRules']?.warpProfiles;
-        if (Array.isArray(list)) {
-          for (const item of list) {
-            if (!item || item.enabled === false) continue;
-            const relay = resolveWarpRegionName(item.relay, knownRegions);
-            const privateKey = String(item['private-key'] || item.privateKey || '').trim();
-            if (!relay || !privateKey || !item.ip) continue;
-            profiles.push({
-              relay,
-              privateKey,
-              publicKey: String(item['public-key'] || item.publicKey || '').trim(),
-              ip: String(item.ip).trim(),
-              ipv6: item.ipv6 ? String(item.ipv6).trim() : '',
-              server: String(item.server || '162.159.192.1').trim(),
-              port: Number(item.port || 2408),
-              mtu: Number(item.mtu || 1280),
-              reserved: Array.isArray(item.reserved) ? item.reserved.join(',') : String(item.reserved || ''),
-            });
-          }
-        }
-      } catch {
-        // 忽略无效 settings.yaml
-      }
-    }
-  }
-  profiles.sort((a, b) => (regionOrder.get(a.relay) ?? 999) - (regionOrder.get(b.relay) ?? 999));
-  return profiles;
-}
-
 function summarizeIssueNode(node) {
   if (!node || typeof node !== 'object' || Array.isArray(node)) return null;
   const summary = {};
@@ -879,32 +760,7 @@ function sanitizeIssueList(issues) {
   }));
 }
 
-function discoverLocalWarpProfiles(warpRootDir = DEFAULT_WARP_ROOT) {
-  if (!warpRootDir || !fs.existsSync(warpRootDir)) return { devices: [] };
-  const regions = schema().regions;
-  const knownRegions = new Set(regions.map((r) => r.name));
-  const regionOrder = new Map(regions.map((r, i) => [r.name, i]));
-  const entries = fs.readdirSync(warpRootDir, { withFileTypes: true });
-  const devices = [];
-
-  for (const entry of entries) {
-    if (!entry.isDirectory()) continue;
-    if (resolveWarpRegionName(entry.name, knownRegions)) continue;
-    const deviceDir = path.join(warpRootDir, entry.name);
-    const profiles = readWarpProfilesFromDir(deviceDir, knownRegions, regionOrder);
-    if (profiles.length) {
-      devices.push({ id: entry.name, label: entry.name, profiles });
-    }
-  }
-
-  const directProfiles = readWarpProfilesFromDir(warpRootDir, knownRegions, regionOrder);
-  if (directProfiles.length) {
-    devices.unshift({ id: 'default', label: '默认目录', profiles: directProfiles });
-  }
-  return { devices };
-}
-
-function createWorkbenchHandler({ fetcher = fetchSubscription, warpRootDir = DEFAULT_WARP_ROOT } = {}) {
+function createWorkbenchHandler({ fetcher = fetchSubscription } = {}) {
   return async (request, response) => {
     const host = request.headers.host || '';
     const port = request.socket.localPort;
@@ -936,10 +792,7 @@ function createWorkbenchHandler({ fetcher = fetchSubscription, warpRootDir = DEF
       sendJson(response, 200, schema());
       return;
     }
-    if (
-      request.method !== 'POST' ||
-      (route !== '/api/generate' && route !== '/api/parse-wgcf' && route !== '/api/local-warp')
-    ) {
+    if (request.method !== 'POST' || route !== '/api/generate') {
       sendJson(response, 404, { error: '请求不存在' });
       return;
     }
@@ -949,24 +802,6 @@ function createWorkbenchHandler({ fetcher = fetchSubscription, warpRootDir = DEF
       !String(request.headers['content-type']).startsWith('application/json')
     ) {
       sendJson(response, 403, { error: '请求来源不允许' });
-      return;
-    }
-    if (route === '/api/local-warp') {
-      try {
-        sendJson(response, 200, discoverLocalWarpProfiles(warpRootDir));
-      } catch {
-        sendJson(response, 500, { error: '本地 WARP 目录扫描失败' });
-      }
-      return;
-    }
-    if (route === '/api/parse-wgcf') {
-      try {
-        const body = await readBody(request);
-        const profile = parseWgcfProfile(body.text);
-        sendJson(response, 200, { profile });
-      } catch (error) {
-        sendJson(response, 400, { error: error instanceof WgcfParseError ? error.message : 'wgcf 配置解析失败' });
-      }
       return;
     }
     try {
@@ -980,7 +815,6 @@ function createWorkbenchHandler({ fetcher = fetchSubscription, warpRootDir = DEF
         options: body.options || {},
         groupDefaults: body.groupDefaults || {},
         customProxies: body.customProxies || [],
-        warpProfiles: body.warpProfiles || [],
       };
       const cdn = Boolean(body.cdn);
       const mixedPort = body.mixedPort == null || body.mixedPort === '' ? null : Number(body.mixedPort);
@@ -1133,7 +967,6 @@ module.exports = {
   createWorkbenchHandler,
   createWorkbenchServer,
   detectSystemProxy,
-  discoverLocalWarpProfiles,
   fetchSubscription,
   isFakeIpAddress,
   isPublicAddress,

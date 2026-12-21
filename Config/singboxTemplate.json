@@ -55,13 +55,13 @@
         "detour": "Auto (ex CN,HK)"
       },
       {
-        "tag": "dns_default_google",
+        "tag": "dns_default_quad9",
         "type": "https",
-        "server": "8.8.8.8",
+        "server": "9.9.9.9",
         "path": "/dns-query",
         "tls": {
           "enabled": true,
-          "server_name": "dns.google"
+          "server_name": "dns.quad9.net"
         },
         "detour": "Auto (ex CN,HK)"
       },
@@ -77,13 +77,13 @@
         "detour": "Proxy"
       },
       {
-        "tag": "dns_proxy_google",
+        "tag": "dns_proxy_quad9",
         "type": "https",
-        "server": "8.8.8.8",
+        "server": "9.9.9.9",
         "path": "/dns-query",
         "tls": {
           "enabled": true,
-          "server_name": "dns.google"
+          "server_name": "dns.quad9.net"
         },
         "detour": "Proxy"
       },
@@ -99,13 +99,13 @@
         "detour": "Siri AI"
       },
       {
-        "tag": "dns_siri_google",
+        "tag": "dns_siri_quad9",
         "type": "https",
-        "server": "8.8.8.8",
+        "server": "9.9.9.9",
         "path": "/dns-query",
         "tls": {
           "enabled": true,
-          "server_name": "dns.google"
+          "server_name": "dns.quad9.net"
         },
         "detour": "Siri AI"
       },
@@ -121,13 +121,13 @@
         "detour": "Proxy Bulk"
       },
       {
-        "tag": "dns_proxy_bulk_google",
+        "tag": "dns_proxy_bulk_quad9",
         "type": "https",
-        "server": "8.8.8.8",
+        "server": "9.9.9.9",
         "path": "/dns-query",
         "tls": {
           "enabled": true,
-          "server_name": "dns.google"
+          "server_name": "dns.quad9.net"
         },
         "detour": "Proxy Bulk"
       },
@@ -143,13 +143,13 @@
         "detour": "YouTube"
       },
       {
-        "tag": "dns_youtube_google",
+        "tag": "dns_youtube_quad9",
         "type": "https",
-        "server": "8.8.8.8",
+        "server": "9.9.9.9",
         "path": "/dns-query",
         "tls": {
           "enabled": true,
-          "server_name": "dns.google"
+          "server_name": "dns.quad9.net"
         },
         "detour": "YouTube"
       },
@@ -165,13 +165,13 @@
         "detour": "AI"
       },
       {
-        "tag": "dns_ai_google",
+        "tag": "dns_ai_quad9",
         "type": "https",
-        "server": "8.8.8.8",
+        "server": "9.9.9.9",
         "path": "/dns-query",
         "tls": {
           "enabled": true,
-          "server_name": "dns.google"
+          "server_name": "dns.quad9.net"
         },
         "detour": "AI"
       },
@@ -187,13 +187,13 @@
         "detour": "Google"
       },
       {
-        "tag": "dns_google_google",
+        "tag": "dns_google_quad9",
         "type": "https",
-        "server": "8.8.8.8",
+        "server": "9.9.9.9",
         "path": "/dns-query",
         "tls": {
           "enabled": true,
-          "server_name": "dns.google"
+          "server_name": "dns.quad9.net"
         },
         "detour": "Google"
       },
@@ -209,13 +209,13 @@
         "detour": "GitHub"
       },
       {
-        "tag": "dns_github_google",
+        "tag": "dns_github_quad9",
         "type": "https",
-        "server": "8.8.8.8",
+        "server": "9.9.9.9",
         "path": "/dns-query",
         "tls": {
           "enabled": true,
-          "server_name": "dns.google"
+          "server_name": "dns.quad9.net"
         },
         "detour": "GitHub"
       },
@@ -231,13 +231,13 @@
         "detour": "Telegram"
       },
       {
-        "tag": "dns_telegram_google",
+        "tag": "dns_telegram_quad9",
         "type": "https",
-        "server": "8.8.8.8",
+        "server": "9.9.9.9",
         "path": "/dns-query",
         "tls": {
           "enabled": true,
-          "server_name": "dns.google"
+          "server_name": "dns.quad9.net"
         },
         "detour": "Telegram"
       },
@@ -253,13 +253,13 @@
         "detour": "Game Services"
       },
       {
-        "tag": "dns_game_services_google",
+        "tag": "dns_game_services_quad9",
         "type": "https",
-        "server": "8.8.8.8",
+        "server": "9.9.9.9",
         "path": "/dns-query",
         "tls": {
           "enabled": true,
-          "server_name": "dns.google"
+          "server_name": "dns.quad9.net"
         },
         "detour": "Game Services"
       },
@@ -275,13 +275,13 @@
         "detour": "TikTok"
       },
       {
-        "tag": "dns_tiktok_google",
+        "tag": "dns_tiktok_quad9",
         "type": "https",
-        "server": "8.8.8.8",
+        "server": "9.9.9.9",
         "path": "/dns-query",
         "tls": {
           "enabled": true,
-          "server_name": "dns.google"
+          "server_name": "dns.quad9.net"
         },
         "detour": "TikTok"
       },
@@ -297,13 +297,13 @@
         "detour": "X (Twitter)"
       },
       {
-        "tag": "dns_x_twitter_google",
+        "tag": "dns_x_twitter_quad9",
         "type": "https",
-        "server": "8.8.8.8",
+        "server": "9.9.9.9",
         "path": "/dns-query",
         "tls": {
           "enabled": true,
-          "server_name": "dns.google"
+          "server_name": "dns.quad9.net"
         },
         "detour": "X (Twitter)"
       },
@@ -319,13 +319,13 @@
         "detour": "Meta"
       },
       {
-        "tag": "dns_meta_google",
+        "tag": "dns_meta_quad9",
         "type": "https",
-        "server": "8.8.8.8",
+        "server": "9.9.9.9",
         "path": "/dns-query",
         "tls": {
           "enabled": true,
-          "server_name": "dns.google"
+          "server_name": "dns.quad9.net"
         },
         "detour": "Meta"
       },
@@ -341,13 +341,13 @@
         "detour": "Line"
       },
       {
-        "tag": "dns_line_google",
+        "tag": "dns_line_quad9",
         "type": "https",
-        "server": "8.8.8.8",
+        "server": "9.9.9.9",
         "path": "/dns-query",
         "tls": {
           "enabled": true,
-          "server_name": "dns.google"
+          "server_name": "dns.quad9.net"
         },
         "detour": "Line"
       },
@@ -363,13 +363,13 @@
         "detour": "Netflix"
       },
       {
-        "tag": "dns_netflix_google",
+        "tag": "dns_netflix_quad9",
         "type": "https",
-        "server": "8.8.8.8",
+        "server": "9.9.9.9",
         "path": "/dns-query",
         "tls": {
           "enabled": true,
-          "server_name": "dns.google"
+          "server_name": "dns.quad9.net"
         },
         "detour": "Netflix"
       },
@@ -385,13 +385,13 @@
         "detour": "Emby"
       },
       {
-        "tag": "dns_emby_google",
+        "tag": "dns_emby_quad9",
         "type": "https",
-        "server": "8.8.8.8",
+        "server": "9.9.9.9",
         "path": "/dns-query",
         "tls": {
           "enabled": true,
-          "server_name": "dns.google"
+          "server_name": "dns.quad9.net"
         },
         "detour": "Emby"
       },
@@ -407,13 +407,13 @@
         "detour": "PikPak"
       },
       {
-        "tag": "dns_pikpak_google",
+        "tag": "dns_pikpak_quad9",
         "type": "https",
-        "server": "8.8.8.8",
+        "server": "9.9.9.9",
         "path": "/dns-query",
         "tls": {
           "enabled": true,
-          "server_name": "dns.google"
+          "server_name": "dns.quad9.net"
         },
         "detour": "PikPak"
       },
@@ -429,13 +429,13 @@
         "detour": "BT/PT"
       },
       {
-        "tag": "dns_bt_pt_google",
+        "tag": "dns_bt_pt_quad9",
         "type": "https",
-        "server": "8.8.8.8",
+        "server": "9.9.9.9",
         "path": "/dns-query",
         "tls": {
           "enabled": true,
-          "server_name": "dns.google"
+          "server_name": "dns.quad9.net"
         },
         "detour": "BT/PT"
       },
@@ -451,13 +451,13 @@
         "detour": "Spotify"
       },
       {
-        "tag": "dns_spotify_google",
+        "tag": "dns_spotify_quad9",
         "type": "https",
-        "server": "8.8.8.8",
+        "server": "9.9.9.9",
         "path": "/dns-query",
         "tls": {
           "enabled": true,
-          "server_name": "dns.google"
+          "server_name": "dns.quad9.net"
         },
         "detour": "Spotify"
       },
@@ -473,13 +473,13 @@
         "detour": "Crypto"
       },
       {
-        "tag": "dns_crypto_google",
+        "tag": "dns_crypto_quad9",
         "type": "https",
-        "server": "8.8.8.8",
+        "server": "9.9.9.9",
         "path": "/dns-query",
         "tls": {
           "enabled": true,
-          "server_name": "dns.google"
+          "server_name": "dns.quad9.net"
         },
         "detour": "Crypto"
       },
@@ -495,13 +495,13 @@
         "detour": "PayPal"
       },
       {
-        "tag": "dns_paypal_google",
+        "tag": "dns_paypal_quad9",
         "type": "https",
-        "server": "8.8.8.8",
+        "server": "9.9.9.9",
         "path": "/dns-query",
         "tls": {
           "enabled": true,
-          "server_name": "dns.google"
+          "server_name": "dns.quad9.net"
         },
         "detour": "PayPal"
       },
@@ -517,13 +517,13 @@
         "detour": "Patreon"
       },
       {
-        "tag": "dns_patreon_google",
+        "tag": "dns_patreon_quad9",
         "type": "https",
-        "server": "8.8.8.8",
+        "server": "9.9.9.9",
         "path": "/dns-query",
         "tls": {
           "enabled": true,
-          "server_name": "dns.google"
+          "server_name": "dns.quad9.net"
         },
         "detour": "Patreon"
       },
@@ -539,13 +539,13 @@
         "detour": "EHentai"
       },
       {
-        "tag": "dns_ehentai_google",
+        "tag": "dns_ehentai_quad9",
         "type": "https",
-        "server": "8.8.8.8",
+        "server": "9.9.9.9",
         "path": "/dns-query",
         "tls": {
           "enabled": true,
-          "server_name": "dns.google"
+          "server_name": "dns.quad9.net"
         },
         "detour": "EHentai"
       }
@@ -686,7 +686,7 @@
           "apple_siri_regex"
         ],
         "action": "evaluate",
-        "server": "dns_siri_google",
+        "server": "dns_siri_quad9",
         "tag": "eval_1_1"
       },
       {
@@ -779,7 +779,7 @@
           "apple_icloud_content"
         ],
         "action": "evaluate",
-        "server": "dns_siri_google",
+        "server": "dns_siri_quad9",
         "tag": "eval_2_1"
       },
       {
@@ -879,7 +879,7 @@
           "apple_media_regex"
         ],
         "action": "evaluate",
-        "server": "dns_siri_google",
+        "server": "dns_siri_quad9",
         "tag": "eval_3_1"
       },
       {
@@ -981,7 +981,7 @@
           "proxy_bulk_cdn"
         ],
         "action": "evaluate",
-        "server": "dns_proxy_bulk_google",
+        "server": "dns_proxy_bulk_quad9",
         "tag": "eval_4_1"
       },
       {
@@ -1235,7 +1235,7 @@
           "youtube"
         ],
         "action": "evaluate",
-        "server": "dns_youtube_google",
+        "server": "dns_youtube_quad9",
         "tag": "eval_7_1"
       },
       {
@@ -1331,7 +1331,7 @@
           "ai_custom"
         ],
         "action": "evaluate",
-        "server": "dns_ai_google",
+        "server": "dns_ai_quad9",
         "tag": "eval_8_1"
       },
       {
@@ -1424,7 +1424,7 @@
           "google"
         ],
         "action": "evaluate",
-        "server": "dns_google_google",
+        "server": "dns_google_quad9",
         "tag": "eval_9_1"
       },
       {
@@ -1532,7 +1532,7 @@
           "github_cdn_regex"
         ],
         "action": "evaluate",
-        "server": "dns_github_google",
+        "server": "dns_github_quad9",
         "tag": "eval_10_1"
       },
       {
@@ -1624,7 +1624,7 @@
           "telegram_cdn_regex"
         ],
         "action": "evaluate",
-        "server": "dns_telegram_google",
+        "server": "dns_telegram_quad9",
         "tag": "eval_12_1"
       },
       {
@@ -1670,7 +1670,7 @@
           "overseas_games_cdn_regex"
         ],
         "action": "evaluate",
-        "server": "dns_game_services_google",
+        "server": "dns_game_services_quad9",
         "tag": "eval_13_1"
       },
       {
@@ -1767,7 +1767,7 @@
           "tiktok_custom"
         ],
         "action": "evaluate",
-        "server": "dns_tiktok_google",
+        "server": "dns_tiktok_quad9",
         "tag": "eval_14_1"
       },
       {
@@ -1864,7 +1864,7 @@
           "twitter_cdn_regex"
         ],
         "action": "evaluate",
-        "server": "dns_x_twitter_google",
+        "server": "dns_x_twitter_quad9",
         "tag": "eval_15_1"
       },
       {
@@ -1961,7 +1961,7 @@
           "meta_cdn_regex"
         ],
         "action": "evaluate",
-        "server": "dns_meta_google",
+        "server": "dns_meta_quad9",
         "tag": "eval_16_1"
       },
       {
@@ -2094,7 +2094,7 @@
           "line_cdn_regex"
         ],
         "action": "evaluate",
-        "server": "dns_line_google",
+        "server": "dns_line_quad9",
         "tag": "eval_17_1"
       },
       {
@@ -2140,7 +2140,7 @@
           "netflix_cdn_regex"
         ],
         "action": "evaluate",
-        "server": "dns_netflix_google",
+        "server": "dns_netflix_quad9",
         "tag": "eval_18_1"
       },
       {
@@ -2186,7 +2186,7 @@
           "emby_custom"
         ],
         "action": "evaluate",
-        "server": "dns_emby_google",
+        "server": "dns_emby_quad9",
         "tag": "eval_19_1"
       },
       {
@@ -2232,7 +2232,7 @@
           "pikpak_cdn_regex"
         ],
         "action": "evaluate",
-        "server": "dns_pikpak_google",
+        "server": "dns_pikpak_quad9",
         "tag": "eval_20_1"
       },
       {
@@ -2278,7 +2278,7 @@
           "public_tracker"
         ],
         "action": "evaluate",
-        "server": "dns_bt_pt_google",
+        "server": "dns_bt_pt_quad9",
         "tag": "eval_21_1"
       },
       {
@@ -2324,7 +2324,7 @@
           "spotify_cdn_regex"
         ],
         "action": "evaluate",
-        "server": "dns_spotify_google",
+        "server": "dns_spotify_quad9",
         "tag": "eval_22_1"
       },
       {
@@ -2370,7 +2370,7 @@
           "crypto_custom"
         ],
         "action": "evaluate",
-        "server": "dns_crypto_google",
+        "server": "dns_crypto_quad9",
         "tag": "eval_23_1"
       },
       {
@@ -2416,7 +2416,7 @@
           "paypal_cdn_regex"
         ],
         "action": "evaluate",
-        "server": "dns_paypal_google",
+        "server": "dns_paypal_quad9",
         "tag": "eval_24_1"
       },
       {
@@ -2462,7 +2462,7 @@
           "patreon_cdn_regex"
         ],
         "action": "evaluate",
-        "server": "dns_patreon_google",
+        "server": "dns_patreon_quad9",
         "tag": "eval_25_1"
       },
       {
@@ -2508,7 +2508,7 @@
           "ehentai_cdn_regex"
         ],
         "action": "evaluate",
-        "server": "dns_ehentai_google",
+        "server": "dns_ehentai_quad9",
         "tag": "eval_26_1"
       },
       {
@@ -2605,7 +2605,7 @@
           "apple_cdn_regex"
         ],
         "action": "evaluate",
-        "server": "dns_siri_google",
+        "server": "dns_siri_quad9",
         "tag": "eval_27_1"
       },
       {
@@ -2858,7 +2858,7 @@
           "geolocation-!cn"
         ],
         "action": "evaluate",
-        "server": "dns_proxy_google",
+        "server": "dns_proxy_quad9",
         "tag": "eval_31_1"
       },
       {
@@ -2896,7 +2896,7 @@
       },
       {
         "action": "evaluate",
-        "server": "dns_default_google",
+        "server": "dns_default_quad9",
         "tag": "eval_32_1"
       },
       {

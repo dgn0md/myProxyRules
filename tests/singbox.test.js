@@ -15,7 +15,6 @@ const {
   validateSingboxConfig,
   TEMPLATE_PLACEHOLDER,
 } = require('../tools/build-singbox');
-const { buildSingboxWarpEndpoint } = require('../tools/clash-to-singbox');
 const singboxNodes = require('../tools/singbox-nodes');
 
 const ROOT = path.resolve(__dirname, '..');
@@ -82,7 +81,6 @@ test('singbox-nodes stays in 1:1 parity with Script/mihomoScript.js node definit
   assert.equal(singboxNodes.AUTO_EXCLUDE_REGEX.source, api.autoExcludeRegex.source);
   assert.deepEqual([...singboxNodes.EXCLUDED_SERVICE_REGIONS], [...api.excludedServiceRegionNames]);
   assert.deepEqual([...singboxNodes.SERVICE_REGION_NAMES], [...api.serviceRegionNames]);
-  assert.deepEqual([...singboxNodes.WARP_STRICT_GROUPS], [...api.warpStrictGroups]);
 
   assert.equal(singboxNodes.REGION_DEFINITIONS.length, api.regionDefinitions.length);
   for (let i = 0; i < api.regionDefinitions.length; i++) {
@@ -145,17 +143,17 @@ test('buildSingboxTemplate enforces strict encrypted DNS, isomorphic hybrid orde
       ),
     );
 
-    // Strict encrypted DNS checks (dual-DoH defaults: Ali + Tencent, Cloudflare + Google)
+    // Strict encrypted DNS checks (dual-DoH defaults: Ali + Tencent, Cloudflare + Quad9)
     assert.equal(config.route.default_domain_resolver, 'dns_cn');
     const serverMap = new Map(config.dns.servers.map((s) => [s.tag, s]));
     assert.equal(serverMap.get('dns_cn')?.server, '223.5.5.5');
     assert.equal(serverMap.get('dns_cn_tencent')?.server, '1.12.12.12');
     assert.equal(serverMap.get('dns_default')?.server, '1.1.1.1');
-    assert.equal(serverMap.get('dns_default_google')?.server, '8.8.8.8');
+    assert.equal(serverMap.get('dns_default_quad9')?.server, '9.9.9.9');
     assert.equal(serverMap.get('dns_proxy')?.server, '1.1.1.1');
-    assert.equal(serverMap.get('dns_proxy_google')?.server, '8.8.8.8');
+    assert.equal(serverMap.get('dns_proxy_quad9')?.server, '9.9.9.9');
     assert.equal(serverMap.get('dns_siri')?.server, '1.1.1.1');
-    assert.equal(serverMap.get('dns_siri_google')?.server, '8.8.8.8');
+    assert.equal(serverMap.get('dns_siri_quad9')?.server, '9.9.9.9');
     assert.ok(config.dns.rules.some((r) => r.action === 'evaluate' && r.server === 'dns_cn_tencent'));
     assert.ok(
       config.dns.rules.some((r) => r.action === 'respond' && r.race === true && r.response_rcode === 'NOERROR'),
@@ -524,7 +522,7 @@ test('injectSingboxNodes degrades restricted groups and Auto cleanly on HK-only 
     assert.ok(!config.route.rules.some((r) => r.outbound === restricted));
   }
 
-  // dns_default and dns_default_google fall back to Proxy when Auto is empty
+  // dns_default and dns_default_quad9 fall back to Proxy when Auto is empty
   const defaultDns = config.dns.servers.filter((s) => s.tag.startsWith('dns_default'));
   assert.equal(defaultDns.length, 2);
   for (const server of defaultDns) assert.equal(server.detour, 'Proxy');
@@ -574,7 +572,7 @@ test('injectSingboxNodes applies cross-platform CLI/GUI overrides and Chain Prox
     subscription: [{ tag: 'HK Relay', type: 'shadowsocks', server: '192.0.2.11', server_port: 443 }],
     mixedPort: 7890,
     dnsCn: 'tencent',
-    dnsForeign: 'google',
+    dnsForeign: 'quad9',
   });
   validateSingboxConfig(config, { strictDns: true });
 
@@ -582,8 +580,8 @@ test('injectSingboxNodes applies cross-platform CLI/GUI overrides and Chain Prox
   assert.equal(mixed.listen_port, 7890);
   assert.equal(config.dns.servers.find((s) => s.tag === 'dns_cn').server, '1.12.12.12');
   assert.ok(!config.dns.servers.some((s) => s.tag === 'dns_cn_ali' || s.tag === 'dns_cn_tencent'));
-  assert.equal(config.dns.servers.find((s) => s.tag === 'dns_default').server, '8.8.8.8');
-  assert.ok(!config.dns.servers.some((s) => s.tag === 'dns_default_cloudflare' || s.tag === 'dns_default_google'));
+  assert.equal(config.dns.servers.find((s) => s.tag === 'dns_default').server, '9.9.9.9');
+  assert.ok(!config.dns.servers.some((s) => s.tag === 'dns_default_cloudflare' || s.tag === 'dns_default_quad9'));
   assert.ok(!config.dns.rules.some((r) => r.action === 'evaluate'));
   const relay = config.outbounds.find((o) => o.tag === 'Chain Relay');
   const proxyAuto = config.outbounds.find((o) => o.tag === 'Proxy-Auto');
@@ -602,12 +600,12 @@ test('injectSingboxNodes applies cross-platform CLI/GUI overrides and Chain Prox
   const dualFromSingle = singboxNodes.injectSingboxNodes(
     singleTemplate,
     [{ tag: 'US 01', type: 'shadowsocks', server: '192.0.2.20', server_port: 443 }],
-    { dnsCn: ['tencent', 'ali'], dnsForeign: ['google', 'cloudflare'] },
+    { dnsCn: ['tencent', 'ali'], dnsForeign: ['quad9', 'cloudflare'] },
   );
   validateSingboxConfig(dualFromSingle, { strictDns: true });
   assert.equal(dualFromSingle.dns.servers.find((s) => s.tag === 'dns_cn').server, '1.12.12.12');
   assert.equal(dualFromSingle.dns.servers.find((s) => s.tag === 'dns_cn_ali').server, '223.5.5.5');
-  assert.equal(dualFromSingle.dns.servers.find((s) => s.tag === 'dns_default').server, '8.8.8.8');
+  assert.equal(dualFromSingle.dns.servers.find((s) => s.tag === 'dns_default').server, '9.9.9.9');
   assert.equal(dualFromSingle.dns.servers.find((s) => s.tag === 'dns_default_cloudflare').server, '1.1.1.1');
 
   // Override ipv6=false, blockProxyQuic=true, directDomestic=false, preferIpv4Nodes=true
@@ -1182,98 +1180,14 @@ test('injectSingboxNodes auto-rejects proxy UDP/443 when outbounds lack UDP supp
   assert.ok(!isQuicReject(mixedUdp.route.rules[ytIdx - 1]));
 });
 
-test('sing-box multi-region WARP endpoints enforce strict anti-misalignment, encrypted dns_warp_*, IPv6 stripping, and UDP/cycle validation', () => {
+test('sing-box custom WireGuard conversion, Chain Proxy defaults, and endpoint cycle rejection', () => {
   const keyUs = 'AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE=';
-  const keyJp = 'AgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgI=';
-  const keyHk = 'AwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwM=';
-  const multiProfiles = [
-    {
-      relay: '🇺🇸 United States',
-      ip: '172.16.0.2',
-      ipv6: '2606:4700:110::2',
-      'private-key': keyUs,
-      reserved: [1, 2, 3],
-    },
-    { relay: '🇯🇵 Japan', ip: '172.16.0.3', ipv6: '2606:4700:110::3', 'private-key': keyJp, reserved: 'BAUG' },
-    { relay: '🇭🇰 Hong Kong', ip: '172.16.0.4', 'private-key': keyHk },
-  ];
-  const sub = {
-    proxies: [
-      { name: 'US 01', type: 'ss', server: '192.0.2.10', port: 443, cipher: 'aes-128-gcm', password: 'pw' },
-      { name: 'JP 01', type: 'ss', server: '192.0.2.11', port: 443, cipher: 'aes-128-gcm', password: 'pw' },
-      { name: 'HK 01', type: 'ss', server: '192.0.2.12', port: 443, cipher: 'aes-128-gcm', password: 'pw' },
-    ],
-  };
-
-  const { config } = buildSingbox({
-    settings: {
-      options: { 'Cloudflare WARP': true },
-      warpProfiles: multiProfiles,
-      groupDefaults: {
-        AI: '🇺🇸 United States WARP',
-        Google: '🇯🇵 Japan WARP',
-        TikTok: 'Cloudflare WARP',
-        YouTube: '🇭🇰 Hong Kong WARP',
-      },
-    },
-    subscription: sub,
-    dnsForeign: ['google'],
-  });
-  validateSingboxConfig(config, { strictDns: true });
-
-  assert.equal(config.endpoints.length, 3);
-  const usEp = config.endpoints.find((ep) => ep.tag === '🇺🇸 United States WARP');
-  assert.equal(usEp.type, 'wireguard');
-  assert.equal(usEp.detour, '🇺🇸 United States');
-  assert.deepEqual(usEp.address, ['172.16.0.2/32', '2606:4700:110::2/128']);
-  assert.match(usEp.domain_resolver, /^dns_warp_/);
-  const usDns = config.dns.servers.find((s) => s.tag === usEp.domain_resolver);
-  assert.equal(usDns.detour, '🇺🇸 United States WARP');
-  assert.equal(usDns.server, '8.8.8.8');
-
-  // Strict groups: AI, Google, Meta exclude Cloudflare WARP & HK WARP
-  for (const strictName of ['AI', 'Google', 'Meta']) {
-    const group = config.outbounds.find((o) => o.tag === strictName);
-    assert.ok(group.outbounds.includes('🇺🇸 United States WARP'));
-    assert.ok(group.outbounds.includes('🇯🇵 Japan WARP'));
-    assert.ok(!group.outbounds.includes('Cloudflare WARP'));
-    assert.ok(!group.outbounds.includes('🇭🇰 Hong Kong WARP'));
-  }
-  assert.equal(config.outbounds.find((o) => o.tag === 'AI').default, '🇺🇸 United States WARP');
-  assert.equal(config.outbounds.find((o) => o.tag === 'Google').default, '🇯🇵 Japan WARP');
-  assert.equal(config.outbounds.find((o) => o.tag === 'TikTok').default, 'Cloudflare WARP');
-  assert.equal(config.outbounds.find((o) => o.tag === 'YouTube').default, '🇭🇰 Hong Kong WARP');
-  const siri = config.outbounds.find((o) => o.tag === 'Siri AI');
-  assert.ok(!siri.outbounds.includes('Cloudflare WARP') && !siri.outbounds.includes('🇺🇸 United States WARP'));
-
-  // IPv6=false strips IPv6 CIDRs & ::/0 from endpoints
-  const ipv4Only = singboxNodes.injectSingboxNodes(
-    buildSingboxTemplate({ settings: { options: { 'Cloudflare WARP': true }, warpProfiles: multiProfiles } }),
-    [
-      {
-        tag: 'US 01',
-        type: 'shadowsocks',
-        server: '192.0.2.10',
-        server_port: 443,
-        method: 'aes-128-gcm',
-        password: 'pw',
-      },
-      { tag: 'HK TCP', type: 'http', server: '192.0.2.12', server_port: 8080 },
-    ],
-    { ipv6: 'false' },
-  );
-  validateSingboxConfig(ipv4Only, { strictDns: true });
-  // HK HTTP node has no UDP -> HK WARP endpoint & its dns_warp_* are pruned; JP absent -> pruned
-  assert.equal(ipv4Only.endpoints.length, 1);
-  assert.deepEqual(ipv4Only.endpoints[0].address, ['172.16.0.2/32']);
-  assert.deepEqual(ipv4Only.endpoints[0].peers[0].allowed_ips, ['0.0.0.0/0']);
-  assert.ok(!ipv4Only.dns.servers.some((s) => s.detour === '🇭🇰 Hong Kong WARP'));
 
   // Clash wireguard conversion + validateSingboxConfig cycle rejection
   const wgRes = convertClashProxy({
     name: 'Custom WG',
     type: 'wireguard',
-    server: '162.159.192.1',
+    server: '198.51.100.20',
     port: 2408,
     ip: '172.16.0.9',
     'private-key': keyUs,
@@ -1374,25 +1288,29 @@ test('sing-box multi-region WARP endpoints enforce strict anti-misalignment, enc
 
   const cyclicTpl = buildSingboxTemplate();
   cyclicTpl.endpoints = [
-    buildSingboxWarpEndpoint(
-      {
-        name: 'Loop WARP',
-        relay: 'Proxy',
-        ip: '172.16.0.2',
-        'private-key': keyUs,
-        'public-key': 'bmXOC+F1FxEMF9dyiK2H5/1SUtzH0JuVo51h2wPfgyo=',
-        server: '162.159.192.1',
-        port: 2408,
-        mtu: 1280,
-      },
-      { ipv6: false, domainResolver: 'dns_cn' },
-    ),
+    {
+      type: 'wireguard',
+      tag: 'Loop WG',
+      mtu: 1280,
+      address: ['172.16.0.2/32'],
+      private_key: keyUs,
+      peers: [
+        {
+          address: '198.51.100.20',
+          port: 2408,
+          public_key: 'bmXOC+F1FxEMF9dyiK2H5/1SUtzH0JuVo51h2wPfgyo=',
+          allowed_ips: ['0.0.0.0/0'],
+        },
+      ],
+      detour: 'Proxy',
+      domain_resolver: 'dns_cn',
+    },
   ];
-  cyclicTpl.outbounds.find((o) => o.tag === 'Proxy').outbounds.push('Loop WARP');
+  cyclicTpl.outbounds.find((o) => o.tag === 'Proxy').outbounds.push('Loop WG');
   assert.throws(() => validateSingboxConfig(cyclicTpl, { strictDns: true }), /循环/);
 });
 
-test('buildSingboxTemplate and injectSingboxNodes handle Chain Relay regions, customEndpoints, and UDP chains', () => {
+test('buildSingboxTemplate and injectSingboxNodes handle Chain Relay regions and customEndpoints', () => {
   const keyUs = 'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=';
   const customAiTemplate = buildSingboxTemplate({
     settings: {
@@ -1461,59 +1379,6 @@ test('buildSingboxTemplate and injectSingboxNodes handle Chain Relay regions, cu
   assert.ok(injectedEp.tag.startsWith('🇺🇸 '), 'custom WireGuard endpoint should be flag-normalized');
   const usGroup = directEpConfig.outbounds.find((o) => o.tag === '🇺🇸 United States');
   assert.ok(usGroup?.outbounds.includes(injectedEp.tag), 'non-chain custom WireGuard endpoint should join US group');
-
-  const noUdpChainConfig = buildSingbox({
-    settings: {
-      options: { 'Chain Proxy': true },
-      warpProfiles: [
-        {
-          name: 'WARP HK',
-          relay: '🇭🇰 Hong Kong',
-          ip: '172.16.0.2',
-          'private-key': keyUs,
-          'public-key': 'bmXOC+F1FxEMF9dyiK2H5/1SUtzH0JuVo51h2wPfgyo=',
-          server: '162.159.192.1',
-          port: 2408,
-          mtu: 1280,
-        },
-      ],
-      customProxies: [
-        {
-          name: 'Custom HK UDP',
-          type: 'ss',
-          server: '192.0.2.51',
-          port: 443,
-          cipher: 'aes-128-gcm',
-          password: 'pw',
-        },
-      ],
-    },
-    subscription: [
-      {
-        tag: 'US Relay',
-        type: 'shadowsocks',
-        server: '192.0.2.12',
-        server_port: 443,
-        method: 'aes-128-gcm',
-        password: 'pw',
-        network: 'tcp',
-      },
-      {
-        tag: 'HK Leaf',
-        type: 'shadowsocks',
-        server: '192.0.2.13',
-        server_port: 443,
-        method: 'aes-128-gcm',
-        password: 'pw',
-        detour: 'US Relay',
-      },
-    ],
-  }).config;
-  assert.equal(
-    (noUdpChainConfig.endpoints || []).some((ep) => ep.tag === 'WARP HK'),
-    false,
-    'WARP HK should be dropped when only HK node detours over TCP-only US Relay and custom nodes are chained',
-  );
 });
 
 test('sing-box template includes Proxy Bulk selector, rule-set, foreign DNS, and no QUIC exemption', () => {

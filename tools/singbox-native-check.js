@@ -66,30 +66,10 @@ async function runNativeSingboxCheck(explicitBin = null) {
       password: 'test',
     });
     const sampleCustom = ss('日本 自建 住宅', '192.0.2.1');
-    const sampleWarpProfiles = [
-      {
-        relay: '🇺🇸 United States',
-        ip: '172.16.0.2',
-        ipv6: '2606:4700:110::2',
-        'private-key': 'AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE=',
-        reserved: [1, 2, 3],
-      },
-      {
-        relay: '🇯🇵 Japan',
-        ip: '172.16.0.3',
-        'private-key': 'AgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgI=',
-      },
-      {
-        relay: '🇭🇰 Hong Kong',
-        ip: '172.16.0.4',
-        'private-key': 'AwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwM=',
-      },
-    ];
     for (const [key, value] of Object.entries(api.ruleOptionsEnable)) {
       const settings = {
         options: { [key]: !value },
         ...(key === 'Chain Proxy' ? { customProxies: [sampleCustom] } : {}),
-        ...(key === 'Cloudflare WARP' ? { warpProfiles: sampleWarpProfiles } : {}),
       };
       const tpl = buildSingboxTemplate({ settings });
       validateSingboxConfig(tpl, { strictDns: key !== 'Strict DNS Check' || !value });
@@ -182,7 +162,7 @@ async function runNativeSingboxCheck(explicitBin = null) {
           blockProxyQuic: 'true',
           directDomestic: 'false',
           dnsCn: 'tencent',
-          dnsForeign: 'google',
+          dnsForeign: 'quad9',
           preferIpv4Nodes: 'true',
         }),
       ],
@@ -195,33 +175,6 @@ async function runNativeSingboxCheck(explicitBin = null) {
           },
           subscription: multiRegion,
           mixedPort: 7890,
-        }).config,
-      ],
-      [
-        'warp-multi-region-pool',
-        buildSingbox({
-          settings: {
-            options: { 'Cloudflare WARP': true },
-            warpProfiles: sampleWarpProfiles,
-            groupDefaults: {
-              AI: '🇺🇸 United States WARP',
-              Google: '🇯🇵 Japan WARP',
-              TikTok: 'Cloudflare WARP',
-              YouTube: '🇭🇰 Hong Kong WARP',
-            },
-          },
-          subscription: multiRegion,
-          mixedPort: 7890,
-        }).config,
-      ],
-      [
-        'warp-multi-region-ipv4-only',
-        buildSingbox({
-          settings: {
-            options: { 'Cloudflare WARP': true, IPv6: false },
-            warpProfiles: sampleWarpProfiles,
-          },
-          subscription: multiRegion,
         }).config,
       ],
       [

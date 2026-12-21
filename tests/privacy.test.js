@@ -139,7 +139,6 @@ test('synthetic test fixtures use reserved addresses and avoid lookalike public 
   const forbidden = [
     /\b1\.2\.3\.\d+\b/,
     /\b2\.2\.2\.\d+\b/,
-    /\b9\.9\.9\.9\b/,
     /example-dns\.com\b/,
     /example-node\.biz\b/,
     /example-apt\.com\b/,

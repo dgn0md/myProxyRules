@@ -9,7 +9,7 @@ Apple 流量按传输用途、Siri 与产品服务分别处理。路由配置不
 | 策略组                       | 默认选择       | 范围                                                                                              |
 | ---------------------------- | -------------- | ------------------------------------------------------------------------------------------------- |
 | `Direct Bulk`          | `Direct`       | 统一大流量直连组；Apple 部分覆盖系统更新、App Store、Apple 媒体传输，以及限定的 iCloud 照片、Drive 和备份数据面；可手动选择代理。 |
-| `Siri AI` | 优先美国地区组 | Siri、Apple Intelligence、PCC、中继、国际 iCloud 和部分配置端点；WARP 候选仅限合规地区，不混入非合规 WARP 出口；开启 `Chain Proxy` 时另加 `Chain Exit` / `Proxy-Auto`；没有合格地区候选时默认拒绝。         |
+| `Siri AI` | 优先美国地区组 | Siri、Apple Intelligence、PCC、中继、国际 iCloud 和部分配置端点；仅使用合格地区候选；开启 `Chain Proxy` 时另加 `Chain Exit` / `Proxy-Auto`；没有合格地区候选时默认拒绝。         |
 | `Apple Services`                 | 优先美国地区组 | Apple 产品入口、通用 Apple 域名及 `apple_ip` 兜底；可选 `Direct`，无美国候选时回退 `Proxy`。      |
 
 默认值是配置生成时的初始选择。客户端可能恢复已保存的选择，地区标签也不代表实际出口位置。

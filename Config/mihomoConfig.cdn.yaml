@@ -1,10 +1,10 @@
 # myProxyRules Mihomo 全量静态配置
 # 来源：最初基于 AIsouler/MyClash（commit 4861619be366c7bacabfed6d581bb8c450de1ca1），现由本项目独立维护。
 # 许可：MIT License；Copyright (c) 2026 dgn0md、AIsouler。
-# 最新 Raw SHA-256：ea19a8d1cc58cce9c8f8fc97e7e44190753ab834ddff670171dbea75222a0c1d
+# 最新 Raw SHA-256：7fca812615be4a99af1bdd06d53e3eb314c269fca90653845131bfd361eaf6fc
 # Raw 配置：https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Config/mihomoConfig.yaml
 # CDN 配置：https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Config/mihomoConfig.cdn.yaml
-# 缓存 CDN SHA-256：4120332aa0a552598f40d3170873cc1bf948486723bd47e09889ff2937d53c1f
+# 缓存 CDN SHA-256：52746ddd559145aba4ecb3aafdd2263c823dd45c1e52fcb2c324ac39b13e144f
 # 仅适用于 Mihomo。关闭客户端 DNS 覆写。第一次使用请填 proxy-providers.Subscription.url。
 # 此 YAML 的开关由生成器读取，Mihomo 不执行 x-myProxyRules。修改开关并推送后由 GitHub Actions 重新生成。
 # 机场非节点设置不会继承；需处理实际节点与节点 hosts 映射时使用 --subscription .local/subscription.yaml。
@@ -60,12 +60,10 @@ x-myProxyRules:
     Prefer IPv4 Nodes: false # 是否将订阅节点统一为 IPv4 优先（与“Prefer IPv6 Nodes”同时开启时不生效）
     Prefer IPv6 Nodes: false # 是否将订阅节点统一为 IPv6 优先（与“Prefer IPv4 Nodes”同时开启时不生效）
     Chain Proxy: false # 是否启用链式代理（自定义节点作为落地节点，经“Chain Relay”策略组中转）
-    Cloudflare WARP: false # 是否启用多地区独立 Cloudflare WARP 出口池（需在 warpProfiles 配置各地区独立凭证）
   customProxies: []
-  warpProfiles: []
   groupDefaults: {}
 dns:
-  # DNS：显式直连域名规则、统一大流量直连组（Direct Bulk，默认 Direct 时）、geolocation-cn、domestic_cn（cn 排除出海域与非大陆域，含 .cn）、白名单和代理节点域名引导使用阿里/腾讯 DoH；非下载/上传传输类 Apple 域名随 Siri 组解析，Proxy Bulk 及其他服务组目标经对应组选择出口；普通默认查询使用 Cloudflare 和 Google 的 HTTPS/TCP DoH。domestic_cn 的 DNS policy 随 Direct Domestic Services 开关启停。default-nameserver 使用阿里/腾讯 IP DoH 仅作域名端点启动解析。
+  # DNS：显式直连域名规则、统一大流量直连组（Direct Bulk，默认 Direct 时）、geolocation-cn、domestic_cn（cn 排除出海域与非大陆域，含 .cn）、白名单和代理节点域名引导使用阿里/腾讯 DoH；非下载/上传传输类 Apple 域名随 Siri 组解析，Proxy Bulk 及其他服务组目标经对应组选择出口；普通默认查询使用 Cloudflare 和 Quad9 的 HTTPS/TCP DoH（默认不发送 ECS）。domestic_cn 的 DNS policy 随 Direct Domestic Services 开关启停。default-nameserver 使用阿里/腾讯 IP DoH 仅作域名端点启动解析。
   enable: true
   ipv6: true
   use-hosts: true
@@ -89,7 +87,7 @@ dns:
   proxy-server-nameserver-policy: {}
   nameserver:
     - https://cloudflare-dns.com/dns-query#Auto (ex CN,HK)
-    - https://dns.google/dns-query#Auto (ex CN,HK)
+    - https://dns.quad9.net/dns-query#Auto (ex CN,HK)
   nameserver-policy:
     use-application-dns.net: rcode://name_error
     rule-set:private: rcode://success
@@ -98,83 +96,83 @@ dns:
       - https://doh.pub/dns-query#DIRECT
     rule-set:apple_siri_domains,apple_icloud_content,apple_siri_regex,apple_proxy_custom,apple_tv,apple_media_regex,apple_proxy:
       - https://cloudflare-dns.com/dns-query#Siri AI
-      - https://dns.google/dns-query#Siri AI
+      - https://dns.quad9.net/dns-query#Siri AI
     rule-set:category-ads-all,httpdns: rcode://name_error
     rule-set:proxy_bulk_cdn:
       - https://cloudflare-dns.com/dns-query#Proxy Bulk
-      - https://dns.google/dns-query#Proxy Bulk
+      - https://dns.quad9.net/dns-query#Proxy Bulk
     rule-set:synology,nvidia_cn,microsoft_cn,domestic_custom_domains,domestic_media_custom,googlefcm,googlefcm_device:
       - https://dns.alidns.com/dns-query#DIRECT
       - https://doh.pub/dns-query#DIRECT
     rule-set:youtube:
       - https://cloudflare-dns.com/dns-query#YouTube
-      - https://dns.google/dns-query#YouTube
+      - https://dns.quad9.net/dns-query#YouTube
     rule-set:ai,ai_custom:
       - https://cloudflare-dns.com/dns-query#AI
-      - https://dns.google/dns-query#AI
+      - https://dns.quad9.net/dns-query#AI
     rule-set:google:
       - https://cloudflare-dns.com/dns-query#Google
-      - https://dns.google/dns-query#Google
+      - https://dns.quad9.net/dns-query#Google
     rule-set:github,github_cdn_regex:
       - https://cloudflare-dns.com/dns-query#GitHub
-      - https://dns.google/dns-query#GitHub
+      - https://dns.quad9.net/dns-query#GitHub
     rule-set:microsoft,microsoft_365:
       - https://dns.alidns.com/dns-query#DIRECT
       - https://doh.pub/dns-query#DIRECT
     rule-set:telegram,telegram_cdn_regex:
       - https://cloudflare-dns.com/dns-query#Telegram
-      - https://dns.google/dns-query#Telegram
+      - https://dns.quad9.net/dns-query#Telegram
     rule-set:overseas_games,overseas_games_cdn_regex:
       - https://cloudflare-dns.com/dns-query#Game Services
-      - https://dns.google/dns-query#Game Services
+      - https://dns.quad9.net/dns-query#Game Services
     rule-set:tiktok,tiktok_custom:
       - https://cloudflare-dns.com/dns-query#TikTok
-      - https://dns.google/dns-query#TikTok
+      - https://dns.quad9.net/dns-query#TikTok
     rule-set:twitter,twitter_cdn_regex:
       - https://cloudflare-dns.com/dns-query#X (Twitter)
-      - https://dns.google/dns-query#X (Twitter)
+      - https://dns.quad9.net/dns-query#X (Twitter)
     rule-set:meta,meta_cdn_regex:
       - https://cloudflare-dns.com/dns-query#Meta
-      - https://dns.google/dns-query#Meta
+      - https://dns.quad9.net/dns-query#Meta
     rule-set:line,line_cdn_regex:
       - https://cloudflare-dns.com/dns-query#Line
-      - https://dns.google/dns-query#Line
+      - https://dns.quad9.net/dns-query#Line
     rule-set:netflix,netflix_cdn_regex:
       - https://cloudflare-dns.com/dns-query#Netflix
-      - https://dns.google/dns-query#Netflix
+      - https://dns.quad9.net/dns-query#Netflix
     rule-set:emby,emby_custom:
       - https://cloudflare-dns.com/dns-query#Emby
-      - https://dns.google/dns-query#Emby
+      - https://dns.quad9.net/dns-query#Emby
     rule-set:pikpak,pikpak_cdn_regex:
       - https://cloudflare-dns.com/dns-query#PikPak
-      - https://dns.google/dns-query#PikPak
+      - https://dns.quad9.net/dns-query#PikPak
     rule-set:tracker,public_tracker:
       - https://cloudflare-dns.com/dns-query#BT/PT
-      - https://dns.google/dns-query#BT/PT
+      - https://dns.quad9.net/dns-query#BT/PT
     rule-set:spotify,spotify_cdn_regex:
       - https://cloudflare-dns.com/dns-query#Spotify
-      - https://dns.google/dns-query#Spotify
+      - https://dns.quad9.net/dns-query#Spotify
     rule-set:cryptocurrency,crypto_custom:
       - https://cloudflare-dns.com/dns-query#Crypto
-      - https://dns.google/dns-query#Crypto
+      - https://dns.quad9.net/dns-query#Crypto
     rule-set:paypal,paypal_cdn_regex:
       - https://cloudflare-dns.com/dns-query#PayPal
-      - https://dns.google/dns-query#PayPal
+      - https://dns.quad9.net/dns-query#PayPal
     rule-set:patreon,patreon_cdn_regex:
       - https://cloudflare-dns.com/dns-query#Patreon
-      - https://dns.google/dns-query#Patreon
+      - https://dns.quad9.net/dns-query#Patreon
     rule-set:ehentai,ehentai_cdn_regex:
       - https://cloudflare-dns.com/dns-query#EHentai
-      - https://dns.google/dns-query#EHentai
+      - https://dns.quad9.net/dns-query#EHentai
     rule-set:apple,apple_cdn_regex:
       - https://cloudflare-dns.com/dns-query#Siri AI
-      - https://dns.google/dns-query#Siri AI
+      - https://dns.quad9.net/dns-query#Siri AI
     rule-set:dns_domestic_cdn,geolocation-cn,domestic_cn:
       - https://dns.alidns.com/dns-query#DIRECT
       - https://doh.pub/dns-query#DIRECT
     rule-set:category-stun,geolocation-!cn:
       - https://cloudflare-dns.com/dns-query#Proxy
-      - https://dns.google/dns-query#Proxy
+      - https://dns.quad9.net/dns-query#Proxy
   listen: 127.0.0.1:1053
   prefer-h3: false
   respect-rules: false
@@ -188,9 +186,9 @@ hosts:
   cloudflare-dns.com:
     - 1.1.1.1
     - 1.0.0.1
-  dns.google:
-    - 8.8.8.8
-    - 8.8.4.4
+  dns.quad9.net:
+    - 9.9.9.9
+    - 149.112.112.112
   services.googleapis.cn: services.googleapis.com
   +.mcdn.bilivideo.com:
     - 0.0.0.0

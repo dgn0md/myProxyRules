@@ -29,16 +29,13 @@
           <button type="button" class="nav-item" data-page="nodes" data-title="节点与代理">
             <span>⌘</span>节点与代理
           </button>
-          <button type="button" class="nav-item" data-page="warp" data-title="Cloudflare WARP">
-            <span>☁</span>Cloudflare WARP
-          </button>
           <button type="button" class="nav-item" data-page="export" data-title="生成与导出">
             <span>↓</span>生成与导出
           </button>
         </nav>
         <div class="sidebar-bottom">
           <span class="privacy-dot"></span>
-          <div><strong>仅在本机运行</strong><small>订阅与 WARP 私钥不会上传云端</small></div>
+          <div><strong>仅在本机运行</strong><small>订阅与凭证不会上传云端</small></div>
         </div>
       </aside>
       <main class="main">
@@ -72,17 +69,9 @@
               <div>
                 <p class="eyebrow">ROUTING &amp; SERVICES</p>
                 <h1>服务与分流</h1>
-                <p>控制服务组开关，并指定生成配置时的默认出口（含多地区 WARP 出口池）。</p>
+                <p>控制服务组开关，并指定生成配置时的默认出口。</p>
               </div>
               <button class="button secondary" type="button" data-reset-defaults>恢复项目默认</button>
-            </div>
-            <div class="notice">
-              <strong>防错位与联动策略</strong>
-              <p>
-                开启 Cloudflare WARP 后：<code>AI</code>、<code>Google</code>、<code>Meta</code>
-                采用严格防错位模式，仅允许合规地区独立 WARP 出口（不放行总池与香港等高风险地区）；<code>Siri AI</code>
-                保持纯地区候选；<code>TikTok</code> 与其他服务组开放全量多地区 WARP 出口池。
-              </p>
             </div>
             <div id="service-list" class="service-grid"></div>
           </section>
@@ -119,10 +108,10 @@
                       ><input type="checkbox" value="cloudflare" checked /><span>Cloudflare DoH</span></label
                     >
                     <label class="dns-choice"
-                      ><input type="checkbox" value="google" checked /><span>Google DoH</span></label
+                      ><input type="checkbox" value="quad9" checked /><span>Quad9 DoH</span></label
                     >
                   </div>
-                  <p class="dns-hint">默认同时启用 Cloudflare + Google DoH 并行竞速（至少选 1 项）</p>
+                  <p class="dns-hint">默认同时启用 Cloudflare + Quad9 DoH 并行竞速（不发送 ECS，至少选 1 项）</p>
                 </fieldset>
                 <label
                   >本地混合端口（可选）<input
@@ -240,57 +229,6 @@
               </label>
             </div>
           </section>
-          <section class="page" id="page-warp" hidden>
-            <div class="heading">
-              <div>
-                <p class="eyebrow">MULTI-REGION WARP POOL</p>
-                <h1>Cloudflare WARP 出口池</h1>
-                <p>为指定地区配置独立的 WARP WireGuard 凭证，以对抗目标站点的 IP 检测审查。</p>
-              </div>
-              <button class="button secondary" id="add-warp" type="button">＋ 添加地区 WARP</button>
-            </div>
-            <div class="notice">
-              <strong>多地区独立密钥与严格防错位</strong>
-              <p>
-                每个地区必须绑定独立私钥（不可跨区复用同一个 Private Key，否则会触发 Cloudflare Peer Roaming
-                互踢掉线）。 中转链路自动过滤无 UDP 支持的前置节点；<code>AI</code>、<code>Google</code>、<code
-                  >Meta</code
-                >
-                严格仅显示合规地区的 WARP 出口，<code>TikTok</code> 及其他服务组可使用全量 <code>Cloudflare WARP</code>
-                出口池。
-              </p>
-            </div>
-            <div class="panel">
-              <div class="option-row">
-                <div>
-                  <strong>启用 Cloudflare WARP 出口池</strong>
-                  <p>开启后需至少配置 1 个地区独立凭证；可在「服务与分流」中把指定服务组默认出口切至 WARP。</p>
-                </div>
-                <label class="toggle"
-                  ><input type="checkbox" id="warp-enabled" /><span id="warp-enabled-text">已关闭</span></label
-                >
-              </div>
-            </div>
-            <div class="panel" id="warp-local-panel" hidden>
-              <div class="source-top">
-                <div>
-                  <strong>本地 .local/warp/ 自动发现</strong>
-                  <p id="warp-local-status" class="hint-line">正在扫描本地目录中的多地区 wgcf 配置…</p>
-                  <p class="hint-line">
-                    设备目录名仅在本机用于区分配置；<code>.local/</code>
-                    已被忽略，请勿提交或公开分享包含设备名、订阅或私钥的截图。
-                  </p>
-                </div>
-                <div class="source-actions">
-                  <select id="warp-local-device" aria-label="选择本地 WARP 设备目录"></select>
-                  <button class="button secondary" id="warp-local-apply" type="button">载入选中设备</button>
-                  <button class="button secondary" id="warp-local-rescan" type="button">重新扫描</button>
-                </div>
-              </div>
-            </div>
-            <div id="warp-validation" class="diagnostic warning" hidden></div>
-            <div id="warp-list" class="stack"></div>
-          </section>
           <section class="page" id="page-export" hidden>
             <div class="heading">
               <div>
@@ -335,8 +273,7 @@
               <p id="export-status" class="result" aria-live="polite">尚未生成配置</p>
               <div id="diagnostics"></div>
               <p class="hint-line">
-                订阅地址、WARP
-                私钥与上次有效配置保存在当前浏览器本地存储，清除站点数据可删除；生成文件与诊断详情可能包含节点凭证，请勿公开分享。
+                订阅地址与上次有效配置保存在当前浏览器本地存储，清除站点数据可删除；生成文件与诊断详情可能包含节点凭证，请勿公开分享。
               </p>
             </div>
           </section>

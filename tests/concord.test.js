@@ -244,15 +244,6 @@ test('Concord Raw and CDN scripts are deterministically derived from mihomoScrip
 const cloneData = (val) => JSON.parse(JSON.stringify(val));
 
 test('Concord output conforms to Concord schema, uses native smart groups, and stays isomorphic with Mihomo', () => {
-  const warpProfiles = [
-    {
-      relay: '🇺🇸 United States',
-      ip: '172.16.0.2',
-      ipv6: '2606:4700:110::2',
-      'private-key': 'AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE=',
-      reserved: [1, 2, 3],
-    },
-  ];
   const customProxies = [
     {
       name: 'JP Landing',
@@ -268,7 +259,7 @@ test('Concord output conforms to Concord schema, uses native smart groups, and s
     { label: 'default', patch: {} },
     { label: 'quic-block', patch: { 'Block Proxy QUIC': true } },
     { label: 'domestic-off', patch: { 'Direct Domestic Services': false } },
-    { label: 'chain-and-warp', patch: { 'Chain Proxy': true, 'Cloudflare WARP': true }, customProxies, warpProfiles },
+    { label: 'chain-proxy', patch: { 'Chain Proxy': true }, customProxies },
   ];
 
   for (const scenario of scenarios) {
@@ -278,12 +269,6 @@ test('Concord output conforms to Concord schema, uses native smart groups, and s
         out = out.replace(
           'const customNodes = [];',
           () => `const customNodes = ${JSON.stringify(scenario.customProxies)};`,
-        );
-      }
-      if (scenario.warpProfiles) {
-        out = out.replace(
-          'const warpProfiles = [];',
-          () => `const warpProfiles = ${JSON.stringify(scenario.warpProfiles)};`,
         );
       }
       return out;
