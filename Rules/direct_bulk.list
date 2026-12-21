@@ -7,7 +7,7 @@
 # 仅覆盖 OS/系统更新、App Store 安装包、Apple TV、iTunes、Apple Music 大文件与媒体分发域名，
 # 以及保守范围的 iCloud 照片/视频/iCloud Drive/整机备份纯数据面（blobstore.apple.com、p*-content、p*-uploadphotosws、p*-backupws、icloud-content.com 区域分片存储机房节点及 cvws.icloud-content.com / cvws.apple-dns.net），
 # 以及对应的全球（Akamai / aaplimg.com / akadns.net / apple-dns.net）与中国大陆（阿里云昆仑 / 网宿 / 蓝汛 / 腾讯 CDN / 金山云等）CDN CNAME。
-# 严格剔除其余 icloud-content.com 子域（保留在 Siri 组）、gcs-*.content-storage-*.googleapis.com（保留在 Google 组）、sharedstreams、控制面元数据域（gateway/setup/ckdatabasews/drivews/docws/btserver/acsegateway）、定位（ls/gs-loc/cl*）、搜索（smoot）、账号认证（gsa/gsas）、证书校验（ocsp2）、遥测（cstat）、apps.mzstatic.com 及非传输类 .cn 域。
+# 严格剔除其余 icloud-content.com 子域（保留在 Siri 组）、gcs-*.content-storage-*.googleapis.com（归入 Proxy Bulk）、sharedstreams、控制面元数据域（gateway/setup/ckdatabasews/drivews/docws/btserver/acsegateway）、定位（ls/gs-loc/cl*）、搜索（smoot）、账号认证（gsa/gsas）、证书校验（ocsp2）、遥测（cstat）、apps.mzstatic.com 及非传输类 .cn 域。
 
 # --- OS / 软件更新 / 系统资源 / 开发者大文件下载 ---
 DOMAIN,updates.cdn-apple.com

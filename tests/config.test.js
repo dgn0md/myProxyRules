@@ -756,6 +756,8 @@ test('Apple download direct, Siri, and AppleProxy precede advertising and genera
   assert.ok(!cdnMatch.test('mesu-cdn.origin-apple.com.akadns.net.invalid'));
   assert.ok(!cdnMatch.test('bag-cdn.origin-apple.com.akadns.net'));
   assert.ok(!lsMatch.test('gspe1-ssl.ls.apple.com.example.test'), 'expected anchored suffix rejection');
+  assert.ok(!lsMatch.test('fakessl.ls.apple.com'), 'expected anchored prefix rejection');
+  assert.ok(!lsMatch.test('evil.ssl.ls.apple.com'), 'expected anchored subdomain rejection');
 
   const directDownloadRoute = rules.indexOf(`RULE-SET,direct_bulk,${appleBulkDirectGroup}`);
   assert.ok(directDownloadRoute >= 0 && directDownloadRoute < appleProxyDynamic);
@@ -1611,7 +1613,7 @@ test('AppleProxy and Apple product endpoints share one regional group; overseas 
     'DOMAIN-KEYWORD,smoot',
     'DOMAIN-REGEX,^mask(-[a-z0-9]+)?(\\.[a-z0-9-]+)*\\.(icloud\\.com|apple-dns\\.net)(\\.(?:(?:edgesuite|edgekey|akamaized)\\.net(?:\\.globalredir\\.akadns\\.net)?|akadns\\.net))?$',
     'DOMAIN-REGEX,(^|\\.)apple-relay\\.(apple\\.com|cloudflare\\.com|fastly-edge\\.com|akamaized\\.net|(mask\\.)?apple-dns\\.net)$',
-    'AND,((DOMAIN-REGEX,ssl\\.ls\\.apple\\.com(\\.(?:(?:edgesuite|edgekey|akamaized)\\.net(?:\\.globalredir\\.akadns\\.net)?|akadns\\.net)|\\.(?:[a-z0-9-]+\\.)*aaplimg\\.com)?$|(^|\\.)ls-apple\\.com\\.akadns\\.net$),(NOT,((DOMAIN-REGEX,(^|[.-])cn[0-9]*(?:[.-]|$)))))',
+    'AND,((DOMAIN-REGEX,^(?:[a-z0-9-]+-)?ssl\\.ls\\.apple\\.com(\\.(?:(?:edgesuite|edgekey|akamaized)\\.net(?:\\.globalredir\\.akadns\\.net)?|akadns\\.net)|\\.(?:[a-z0-9-]+\\.)*aaplimg\\.com)?$|(^|\\.)ls-apple\\.com\\.akadns\\.net$),(NOT,((DOMAIN-REGEX,(^|[.-])cn[0-9]*(?:[.-]|$)))))',
     'AND,((DOMAIN-REGEX,^((mesu|bag|configuration|gdmf|swallow|sequoia|dejavu|gs-loc)(-[a-z0-9]+)*(\\.(itunes|ls))?\\.(apple\\.com\\.(?:(?:edgesuite|edgekey|akamaized)\\.net(?:\\.globalredir\\.akadns\\.net)?|akadns\\.net)|(?:edge-)?itunes-apple\\.com\\.akadns\\.net|(?:[a-z0-9-]+\\.)*aaplimg\\.com)|mesu-cdn\\.origin-apple\\.com\\.akadns\\.net)$),(NOT,((DOMAIN-REGEX,(^|[.-])(?:cn|china)[0-9]*(?:[.-]|$)))))',
     'AND,((DOMAIN-REGEX,^(((tis\\.)?gateway|setup)\\.icloud\\.com\\.(?:(?:edgesuite|edgekey|akamaized)\\.net(?:\\.globalredir\\.akadns\\.net)?|akadns\\.net)|gateway\\.fe[0-9]*\\.apple-dns\\.net(\\.(?:(?:edgesuite|edgekey|akamaized)\\.net(?:\\.globalredir\\.akadns\\.net)?|akadns\\.net))?|api-siri-prod\\.apple\\.com(\\.(?:(?:edgesuite|edgekey|akamaized)\\.net(?:\\.globalredir\\.akadns\\.net)?|akadns\\.net))?)$),(NOT,((DOMAIN-REGEX,(^|[.-])(?:cn|china)[0-9]*(?:[.-]|$)))))',
   ]);
@@ -2909,6 +2911,9 @@ test('domestic_media_custom routes listed anime/video domains directly and avoid
     'pagedmedia.org',
     'agedm.github.io',
     'sdm.com',
+    'sdm1.com',
+    'sdm2.io',
+    'sdm03.gov',
     'sdmedia.com',
     'awsdm.com',
   ]) {

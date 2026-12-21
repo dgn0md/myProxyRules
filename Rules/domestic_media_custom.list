@@ -3,4 +3,4 @@ DOMAIN-SUFFIX,age.tv
 DOMAIN-KEYWORD,cycani
 DOMAIN-KEYWORD,libvio
 DOMAIN-REGEX,(^|\.)(agedm|agefans)[a-z0-9-]*\.[a-z][a-z]+$
-DOMAIN-REGEX,(^|\.)sdm[0-9]+\.[a-z][a-z]+$
+DOMAIN-REGEX,(^|\.)sdm[0-9]{2,3}\.(?:com|cc|tv|net|org|me|xyz|top|vip|la|pro|site|fun|app|live|icu)$
