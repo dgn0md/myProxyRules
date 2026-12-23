@@ -2,51 +2,61 @@
 
 [文档首页](../README.md) / 本地配置工作台
 
-在 Mac 或 Windows 上运行本地工作台，合并一个或多个 Clash / Mihomo YAML 订阅，按需配置功能开关、链式落地节点与服务组默认出口，并在浏览器中导出 6 种客户端格式：
+在 macOS 或 Windows 本机合并多个 Clash / Mihomo YAML 订阅，定制开关、DoH、落地节点与默认出口，导出 6 种客户端配置。
 
-| 导出格式 | 适用客户端 | 说明 |
+```mermaid
+flowchart LR
+  S1["HTTPS 订阅"] --> WB["本地工作台 (127.0.0.1:18847)"]
+  S2["本地 YAML"] --> WB
+  CFG["开关 / DoH / 落地节点"] --> WB
+  WB --> E1["sing-box-config.json"]
+  WB --> E2["mihomoScript.custom.js"]
+  WB --> E3["concordScript.custom.js"]
+  WB --> E4["mihomo-config.yaml"]
+  WB --> E5["mihomo-provider.yaml"]
+  WB --> E6["myProxyRules.custom.stoverride"]
+```
+
+## 导出格式
+
+| 文件名 | 适用客户端 | 说明 |
 | --- | --- | --- |
-| `sing-box-config.json` | sing-box `1.14+`（SFI / SFM / SFA） | 全量本地节点 + 原生 `.srs` 规则集。 |
-| `mihomoScript.custom.js` | Mihomo（Clash Verge Rev / Party 等） | 含定制开关、`customNodes` 与 `groupDefaults` 的 Mihomo 覆写脚本。 |
-| `concordScript.custom.js` | Concord（FlClash v0.9.6+） | 同源定制覆写脚本；自动选优组使用原生 `smart`，移除不兼容字段并展开 QUIC 逻辑规则。 |
-| `mihomo-config.yaml` | Mihomo 命令行 / GUI 全量导入 | 已将当前订阅节点与自定义节点展开的完整 YAML（含订阅内节点）。 |
-| `mihomo-provider.yaml` | Mihomo `proxy-providers` 托管模式 | 保留 HTTPS `proxy-providers` 链接与自定义策略配置的 YAML。 |
-| `myProxyRules.custom.stoverride` | Stash（iOS / macOS） | 自定义规则与策略组覆写，配置自定义节点时通过 `proxies: #!append` 注入。 |
+| `sing-box-config.json` | sing-box `1.14+`（SFI / SFM / SFA） | 全量本地节点 + 29 份原生 `.srs` 规则集 |
+| `mihomoScript.custom.js` | Mihomo（Clash Verge Rev / Party 等） | 含定制开关、`customNodes` 与 `groupDefaults` |
+| `concordScript.custom.js` | Concord（FlClash v0.9.6+） | 原生 `smart` 选优、剔除不兼容字段、顶层展开 QUIC 规则 |
+| `mihomo-config.yaml` | Mihomo 全量导入 | 已展开订阅节点与自定义节点的完整 YAML |
+| `mihomo-provider.yaml` | Mihomo `proxy-providers` 托管 | 保留 HTTPS `proxy-providers` 链接与自定义策略 |
+| `myProxyRules.custom.stoverride` | Stash（iOS / macOS） | 定制规则与策略组覆写；自定义节点经 `proxies: #!append` 注入 |
 
-项目始终从 `Script/mihomoScript.js` 单一功能源驱动以上全部目标；sing-box 规则集使用原生 `.srs`，请使用与项目锁定版本兼容的最新稳定版客户端。
+## 启动与使用
 
-## 首次启动
+| 步骤 | 操作 |
+| --- | --- |
+| **1. 启动（macOS）** | `chmod +x tools/Start-Workbench.command tools/bootstrap-local-environment.sh tools/nodew tools/npmw && ./tools/Start-Workbench.command`（首次自动安装锁定工具链） |
+| **1. 启动（Windows）** | 双击 `tools/Start-Workbench.cmd`（保持窗口打开，`Ctrl+C` 停止） |
+| **2. 打开页面** | 浏览器访问 `http://127.0.0.1:18847/`（仅本机可访问） |
+| **3. 添加订阅** | 添加一个或多个 HTTPS 订阅或本地 YAML，按需启停来源；同名节点保留并标注来源 |
+| **4. 调整配置** | 设置服务开关、默认出口、mixed 端口（关闭 `Allow LAN` 监听 `127.0.0.1`，开启监听 `::`）；国内默认阿里+腾讯 DoH，海外默认无 ECS Cloudflare+Quad9 DoH |
+| **5. 生成与导入** | 点击生成并下载；SFI 可通过 AirDrop / 文件导入，SFM 直接导入本地文件。订阅更新时回到页面重新生成导入 |
 
-1. 下载本项目完整目录并解压到自己的电脑，保留目录中的所有文件。首次安装需要网络，之后节点更新也需要访问相应订阅和规则来源。
-2. **Mac**：打开“终端”，输入 `cd `（末尾有一个空格），将项目文件夹拖入终端并按回车；然后运行：
+> [!IMPORTANT]
+> 订阅与最后一次配置保存在浏览器 `localStorage`（本地文件刷新后需重选），服务端不保存订阅文件或日志。生成配置与截图可能含节点凭证，禁止提交或公开分享。
 
-   ```sh
-   chmod +x tools/Start-Workbench.command tools/bootstrap-local-environment.sh tools/nodew tools/npmw
-   ./tools/Start-Workbench.command
-   ```
+## 兼容性与内核参数
 
-   Apple Silicon 和 Intel Mac 均有对应的本地工具链。首次运行自动安装项目所需的工具及依赖。
+| 类别 | 当前行为 |
+| --- | --- |
+| **失败与跳过** | 订阅拉取失败、YAML 无效或无可用节点时中止更新并保留上一份配置；默认开启**跳过无法转换的节点**（跳过问题节点及依赖链并展示告警，关闭则遇错即停，CLI 用 `--skip-unsupported`） |
+| **支持协议** | `ss`、`vmess`、`vless`、`trojan`、`hysteria2`、`tuic`、`anytls`、`hysteria`、`socks5`、`http`（含兼容的 `udp`、`mport`、`ech-opts`、`disable-sni`、uTLS `fingerprint`、`xudp`、VLESS `encryption: none`；sing-box 1.14 不支持证书 SHA-256 `fingerprint` 固定） |
+| **订阅隔离** | 仅读取节点与符合 Mihomo 受限改写条件的 `hosts`；机场自带 DNS、策略组与规则不进入输出 |
+| **路由与嗅探** | `53` 劫持与 `853` 拦截前置；其余流量限定 `http`/`tls`/`quic`/`dns` 的 `100ms` 嗅探；代理出口完全不支持 UDP 且 `Block Proxy QUIC` 关闭时自动补 UDP/443 `reject` |
+| **TUN / 缓存 / 测速** | `mtu: 1500`、`udp_timeout: 2m`、`prefer_ipv4`/`prefer_ipv6` `fallback_delay: 150ms`；`cache_file` 关闭 `store_fakeip`；规则集约 `24h` 错峰更新；单节点地区省略 `*-Auto`，`urltest` `idle_timeout: 15m` |
+| **统一 Fake-IP** | 国内、大流量直连与代理域统一 Fake-IP（豁免 `private`、`fakeip_filter`、`apple_siri_*` 与拦截集），本地短路 `HTTPS`/`SVCB` 返回空 `NOERROR`，兼容无公网 IPv6 的 macOS / Windows |
+| **客户端差异** | sing-box 官方客户端无隐藏手动地区组能力，页面中该选项置灰不可用 |
 
-3. **Windows**：打开项目目录中的 `tools` 文件夹，双击 `Start-Workbench.cmd`。首次运行会下载校验过的项目本地工具及依赖；请保持窗口打开。
-4. 在同一台电脑的浏览器打开 **http://127.0.0.1:18847/**。该地址只在本机有效；终端或命令窗口保持打开，按 `Ctrl+C` 停止。
+## 隐私与安全
 
-## 添加订阅并生成
+- 工作台仅监听 `127.0.0.1`；错误/跳过详情只保留来源、原因与节点名称/类型，不回显订阅 URL、配置原文、密码/UUID/私钥或本机路径。
+- 网络拉取支持环境变量/系统 HTTP(S) 代理、Fake-IP 域名解析及 `gzip`/`deflate`/`br` 压缩响应。
 
-1. 在“订阅”页面添加一个或多个来源，填写容易辨认的名称，再输入 HTTPS 订阅地址，或选择已下载的 Clash/Mihomo YAML 文件。可逐个启用或停用来源。
-2. 在分类工作台中调整服务组开关、各组默认出口、DNS、网络与节点处理选项；需要桌面代理端口时填写 mixed 端口。填写后，关闭 `Allow LAN` 会监听 `127.0.0.1`，开启时会监听 `::`。国内加密 DNS 默认同时启用阿里 + 腾讯 DoH 并行竞速，海外加密 DNS 默认同时启用不发送 ECS 的 Cloudflare + Quad9 DoH 并行竞速，均支持多选且至少保留 1 项。
-3. 点击生成，检查结果与提示，然后下载 JSON。所有启用来源必须成功拉取且节点可转换，才会生成新配置。同名节点都保留并标明来源，链式引用与受限的 hosts 地址改写只在各自来源内生效。
-4. **SFM**：在配置管理中选择本地文件导入下载的 JSON 并启用。**SFI**：通过 AirDrop 或“文件”将 JSON 传到 iPhone/iPad，在 SFI 中新建本地配置并导入文件。具体按钮名称可能随客户端版本变化。
-5. 更新时回到同一浏览器，手动重新生成、下载并再次导入；没有后台定时更新，也不提供公网或局域网配置链接。
-
-订阅地址、工作台设置与最后一次成功生成的配置保存在本机浏览器存储中；本地文件需在刷新页面后重新选择。清除浏览器站点数据会删除这些记录。生成文件包含节点凭证，应像密码一样保管。订阅和配置不会由工作台保存到服务端文件或日志；网络订阅会由本机进程临时拉取（支持环境变量或系统 HTTP/HTTPS 代理、TUN Fake-IP 场景下的域名解析以及 gzip/deflate/br 压缩响应）。错误响应不回显订阅 URL/原文、节点凭证或本机绝对路径；请勿提交 `.local/` 或分享包含订阅、节点或私钥的截图。
-
-## 失败与兼容性
-
-- 订阅拉取失败、YAML 无效，或所有启用来源最终均无可用节点时，整个更新停止；页面显示来源、原因与详情，上一份成功配置仍可下载。对于单个节点的不兼容问题（如不支持的协议、证书 SHA-256 `fingerprint` 固定或中转链路失效），工作台默认开启**节点与代理 → 跳过无法转换的节点**：跳过问题节点及依赖它的链式节点并展示黄色告警明细，绝不静默丢弃安全校验；若关闭该开关，则任一节点不兼容即中止更新（与 CLI 默认严格模式一致；CLI 可用 `--skip-unsupported` 开启跳过）。错误或跳过详情只保留必要的来源、原因与节点名称/类型，不回显密码、UUID、私钥或服务器字段；生成配置与节点名称仍可能包含敏感信息，请勿公开分享。
-- 目前转换覆盖 `ss`、`vmess`、`vless`、`trojan`、`hysteria2`、`tuic`、`anytls`、`hysteria`、`socks5` 和 `http` 的已实现字段（包含兼容的 `udp`、`mport`、`ech-opts`、`disable-sni`、uTLS `fingerprint`、`xudp`、VLESS `encryption: none`、数值密码及空传输/未启用 TLS 默认字段；sing-box 1.14 不支持证书 SHA-256 `fingerprint` 固定）。无法忠实转换的节点可通过工作台“跳过无法转换的节点”跳过，或在严格模式下停用对应来源后重试。
-- 仅使用各来源的节点和符合 Mihomo 受限改写条件的 `hosts`；机场自带 DNS、策略组和分流规则不进入生成结果。默认出口不可用时使用该组允许的后备出口并提示；受限组没有合格候选时拒绝流量。
-- 路由将 `53` 端口 DNS 劫持与 `853` 端口拦截前置，其余流量使用限定 `http`/`tls`/`quic`/`dns` 的 `100ms` 嗅探；`tun` 默认使用 `mtu: 1500` 与 `udp_timeout: 2m`，`prefer_ipv4`/`prefer_ipv6` 出口配置 `150ms` `fallback_delay`；`cache_file` 保留规则集与手选组持久化并关闭 `store_fakeip`；远程 `rule_set` 按约 `24h` 错峰更新，单节点地区省略冗余 `*-Auto` 测速组且 `urltest` `idle_timeout` 为 `15m`；当 `Block Proxy QUIC` 关闭且生成结果中的代理出口完全不支持 UDP（如 `udp: false` 或 `http` 节点）时，自动补充对应代理 UDP/443 的 `reject` 快速降级规则。
-- DNS 对国内、大流量直连与代理域名统一启用 Fake-IP（仅豁免 `private`、`fakeip_filter`、`apple_siri_*` 与拦截集），并在本地对 `HTTPS`/`SVCB` 查询短路返回空 `NOERROR`：TUN 捕获流量后将 Fake-IP 还原为原始域名交由 `Direct`（内部按 `dns_cn` 与所选 IP 策略拨号）或代理出口远端解析，使同一份开启 `IPv6` 的配置在无公网 IPv6 的 macOS（SFM）与 Windows 环境下也可正常直连国内双栈站点，并激活 `Direct` 下的全部 5 种 IP 策略选择。
-- sing-box 官方客户端没有隐藏手动地区组的对应能力，因此该选项在页面中显示但不能启用。配置生成后仍应在自己的设备和网络中验证，特别是实际节点可用性与 DNS 分流。
-
-开发者可参考 [开发与验证](validation.md) 执行构建与原生校验。模板文件位于 `Config/singboxTemplate*.json`，规则集位于 `Rules/sing-box/`。
+模板位于 `Config/singboxTemplate*.json`，规则集位于 `Rules/sing-box/`；验证命令见[开发与验证](validation.md)。
