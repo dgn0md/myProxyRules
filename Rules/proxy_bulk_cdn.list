@@ -5,7 +5,8 @@
 # X (Twitter) 媒体下载 CDN
 DOMAIN,video.twimg.com
 DOMAIN,pbs.twimg.com
-DOMAIN-REGEX,^(?:video|pbs)\.twimg\.com\.(?:cdn\.cloudflare\.net|akamaized\.net|edgekey\.net|edgesuite\.net|akadns\.net)$
+AND,((DOMAIN-REGEX,^(?:video|pbs)-[a-z0-9-]+\.twimg\.com$),(NOT,((DOMAIN-REGEX,(?:^|[.-])(?:api|auth|log|mon|login|oauth|token|upload)(?:[.-]|$)))))
+AND,((DOMAIN-REGEX,^(?:video|pbs)(?:-[a-z0-9-]+)?\.twimg\.com\.(?:cdn\.cloudflare\.net|akamaized\.net|edgekey\.net|edgesuite\.net|akadns\.net)$),(NOT,((DOMAIN-REGEX,(?:^|[.-])(?:api|auth|log|mon|login|oauth|token|upload)(?:[.-]|$)))))
 
 # Meta (Facebook / Instagram) 媒体 CDN（排除 static.cdninstagram.com 等静态 UI 与 api/auth/login 子域）
 AND,((DOMAIN-REGEX,^(?:scontent|video)(?:[.-][a-z0-9-]+)*\.cdninstagram\.com$),(NOT,((DOMAIN-REGEX,(?:^|[.-])(?:api|auth|login|oauth|token)(?:[.-]|$)))))

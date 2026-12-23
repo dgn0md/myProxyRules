@@ -2398,8 +2398,11 @@ test('service CDN CNAME regex providers cover anchored variants with strict boun
         'fpinit-cn.edge-itunes-apple.com.akadns.net',
         'inappcheck-cn.itunes-apple.com.akadns.net',
         'is-ssl.mzstatic.com-cn-lb.itunes-apple.com.akadns.net',
+        '28.courier2-push-apple.com.akadns.net',
+        'courier-push-apple.com.akadns.net',
+        'push-apple.com.akadns.net',
       ],
-      ['notapple.com.edgesuite.net'],
+      ['notapple.com.edgesuite.net', 'not-apple.com.akadns.net', 'fake-push-notapple.com.akadns.net'],
     ],
     ['telegram_cdn_regex', 'Telegram', ['telegram.org.cdn.cloudflare.net'], ['nottelegram.org.cdn.cloudflare.net']],
     [
@@ -3084,7 +3087,10 @@ test('Proxy Bulk defaults to proxied overseas CDN group with non-control-plane m
 
   for (const host of [
     'video.twimg.com',
+    'video-s.twimg.com',
+    'video-s.twimg.com.edgekey.net',
     'pbs.twimg.com',
+    'pbs-0.twimg.com',
     'scontent-lax3-1.xx.fbcdn.net',
     'video.fxyz1-1.fna.fbcdn.net',
     'scontent.cdninstagram.com',
@@ -3105,6 +3111,9 @@ test('Proxy Bulk defaults to proxied overseas CDN group with non-control-plane m
     'upload.twitter.com',
     'upload.x.com',
     'ton.twimg.com',
+    'abs.twimg.com',
+    'video-api.twimg.com',
+    'video-upload.twimg.com',
     'x.com',
     'api16-normal-c-useast1a.tiktokv.com',
     'v0-api.tiktokv.com',
