@@ -7,6 +7,7 @@ const { gunzipSync } = require('node:zlib');
 const { spawnSync } = require('node:child_process');
 const { ruleInventory } = require('./rule-inventory');
 const { ensureSingBox } = require('./singbox-bin');
+const { cleanStaleLocal, reportCleanup } = require('./clean-stale-local');
 const platformPaths = require('./platform-paths');
 
 const ROOT = path.resolve(__dirname, '..');
@@ -250,8 +251,10 @@ async function main() {
     runNodeScript('tools/native-check.js', [MIHOMO_BIN, RULES_DIR, ...probeArgs]);
     if (flags.has('--check')) {
       runNodeScript('tools/singbox-native-check.js', [singBoxBin]);
+      reportCleanup(cleanStaleLocal());
     }
   } else {
+    reportCleanup(cleanStaleLocal());
     console.log('项目本地 Mihomo、sing-box 与规则快照已就绪。');
   }
 }

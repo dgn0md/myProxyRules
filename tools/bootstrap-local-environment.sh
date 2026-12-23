@@ -98,11 +98,13 @@ if [ ! -x "$NODE_BIN" ] || [ "$("$NODE_BIN" --version 2>/dev/null || true)" != "
   fi
   EXTRACT_DIR="$TOOLCHAIN/extract-$$"
   rm -rf "$EXTRACT_DIR"
+  trap 'rm -rf "$EXTRACT_DIR"' EXIT
   mkdir -p "$EXTRACT_DIR"
   tar -xf "$NODE_TARBALL" -C "$EXTRACT_DIR"
   rm -rf "$NODE_DIR"
   mv "$EXTRACT_DIR/node-v$NODE_VERSION-$PLATFORM" "$NODE_DIR"
   rmdir "$EXTRACT_DIR"
+  trap - EXIT
 fi
 
 if [ "$("$NODE_BIN" --version)" != "v$NODE_VERSION" ]; then
@@ -127,5 +129,6 @@ fi
 
 echo "使用项目隔离的 Node v$NODE_VERSION 和 npm v$NPM_VERSION"
 "$ROOT/tools/npmw" --install-platform-deps
+# native:setup completes Mihomo/sing-box/rules verification and automatically prunes stale .local versions/leftovers.
 "$ROOT/tools/npmw" run native:setup
 echo "项目本地环境就绪；后续命令使用 ./tools/npmw，不调用系统 Node/npm。"

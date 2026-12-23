@@ -94,6 +94,8 @@ if (-not (Test-Path (Join-Path $DependencyPrefix 'node_modules\yaml')) -or -not 
     & (Join-Path $PSScriptRoot 'npmw.cmd') ci --prefix $DependencyPrefix
     if ($LASTEXITCODE -ne 0) { throw '安装项目依赖失败。' }
 }
+& (Join-Path $PSScriptRoot 'nodew.cmd') (Join-Path $PSScriptRoot 'clean-stale-local.js') --toolchain-only
+if ($LASTEXITCODE -ne 0) { throw '清理过期本地工具链失败。' }
 if ($Verify) {
     & (Join-Path $PSScriptRoot 'nodew.cmd') --test (Join-Path $Root 'tests\workbench.test.js')
     exit $LASTEXITCODE

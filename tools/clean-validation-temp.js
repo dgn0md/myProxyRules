@@ -7,7 +7,7 @@ const platformPaths = require('./platform-paths');
 const root = fs.realpathSync(path.resolve(__dirname, '..'));
 const local = path.join(root, '.local');
 const tmpRoot = path.join(local, 'tmp');
-const temp = platformPaths.temp;
+const temp = path.join(tmpRoot, platformPaths.platform);
 for (const directory of [local, tmpRoot, temp]) {
   const entry = fs.lstatSync(directory, { throwIfNoEntry: false });
   if (entry?.isSymbolicLink()) throw new Error(`Refusing to clean linked directory: ${directory}`);
