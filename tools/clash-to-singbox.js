@@ -22,6 +22,17 @@ const UTLS_FINGERPRINTS = new Set([
   'randomized',
 ]);
 const VMESS_SECURITIES = new Set(['auto', 'none', 'zero', 'aes-128-gcm', 'chacha20-poly1305', 'aes-128-cfb']);
+const SS_METHODS = new Set([
+  '2022-blake3-aes-128-gcm',
+  '2022-blake3-aes-256-gcm',
+  '2022-blake3-chacha20-poly1305',
+  'none',
+  'aes-128-gcm',
+  'aes-192-gcm',
+  'aes-256-gcm',
+  'chacha20-ietf-poly1305',
+  'xchacha20-ietf-poly1305',
+]);
 const VLESS_FLOWS = new Set(['', 'xtls-rprx-vision']);
 const PACKET_ENCODINGS = new Set(['', 'packetaddr', 'xudp']);
 const TUIC_CONGESTION_CONTROLS = new Set(['cubic', 'new_reno', 'bbr']);
@@ -404,10 +415,12 @@ function convertClashProxy(proxy) {
   };
 
   if (type === 'ss') {
+    const method = String(proxy.cipher || 'aes-128-gcm').toLowerCase();
+    if (!SS_METHODS.has(method)) return { skipped: `${tag}: unsupported Shadowsocks cipher "${proxy.cipher}"` };
     const out = {
       ...base,
       type: 'shadowsocks',
-      method: String(proxy.cipher || 'aes-128-gcm'),
+      method,
       password: String(proxy.password ?? ''),
     };
     if (proxy.plugin) {
@@ -745,6 +758,7 @@ function convertClashSubscription(subscription, { rewriteServers, allowEmpty = f
 }
 
 module.exports = {
+  SS_METHODS,
   convertClashProxy,
   convertClashSubscription,
   isClashProxy,

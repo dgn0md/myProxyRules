@@ -3,12 +3,13 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const YAML = require('yaml');
+const { EMPTY_SHA256, replaceMarker, stampSha256 } = require('./artifact-sha');
 const { load: loadMihomoApi, applySettings } = require('./build');
 const {
+  applyProviderGroupFilters,
+  buildGroupFilterConfig,
   compileSeedConfig,
   domesticPrefixProviderNames,
-  includeZeroWidthAbbreviations,
-  regionFilterSource,
 } = require('./shared-utils');
 const {
   DNS_CN_SERVERS,
@@ -26,22 +27,17 @@ const CDN_OUTPUT = path.join(ROOT, 'Config/myProxyRules.cdn.stoverride');
 const REPO_RULES_RAW_PREFIX = 'https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Rules/';
 const REPO_RULES_CDN_PREFIX = 'https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Rules/';
 
-const BOOTSTRAP_DNS = [
-  'https://223.5.5.5/dns-query',
-  'https://223.6.6.6/dns-query',
-  'https://1.12.12.12/dns-query',
-  'https://120.53.53.53/dns-query',
-];
-const DOMESTIC_DNS = ['https://dns.alidns.com/dns-query', 'https://doh.pub/dns-query'];
-const FOREIGN_DNS = ['https://cloudflare-dns.com/dns-query', 'https://dns.quad9.net/dns-query'];
+const BOOTSTRAP_DNS = DEFAULT_DNS_CN.flatMap((k) => DNS_CN_SERVERS[k].bootstrapIps);
+const DOMESTIC_DNS = DEFAULT_DNS_CN.map((k) => DNS_CN_SERVERS[k].dohUrl);
+const FOREIGN_DNS = DEFAULT_DNS_FOREIGN.map((k) => DNS_FOREIGN_SERVERS[k].dohUrl);
 const DOH_DIRECT_RULES = [
-  'DOMAIN,dns.alidns.com,Direct',
-  'DOMAIN,doh.pub,Direct',
-  'IP-CIDR,223.5.5.5/32,Direct,no-resolve',
-  'IP-CIDR,223.6.6.6/32,Direct,no-resolve',
-  'IP-CIDR,1.12.12.12/32,Direct,no-resolve',
-  'IP-CIDR,120.53.53.53/32,Direct,no-resolve',
+  ...DEFAULT_DNS_CN.map((k) => `DOMAIN,${DNS_CN_SERVERS[k].server_name},Direct`),
+  ...DEFAULT_DNS_CN.flatMap((k) => DNS_CN_SERVERS[k].cidrs.map((cidr) => `IP-CIDR,${cidr},Direct,no-resolve`)),
 ];
+const RAW_HASH_FIELD = /^([ \t]*# 最新 Raw SHA-256：)[0-9a-f]{64}$/gm;
+const CDN_LINK =
+  /^([ \t]*# CDN 覆写：https:\/\/cdn\.jsdelivr\.net\/gh\/dgn0md\/myProxyRules@main\/Config\/myProxyRules\.cdn\.stoverride)$/gm;
+const CDN_HASH_FIELD = /^([ \t]*# 缓存 CDN SHA-256：)[0-9a-f]{64}$/gm;
 const PCDN_BLOCKED_SUFFIXES = [
   '+.mcdn.bilivideo.com',
   '+.mcdn.bilivideo.cn',
@@ -87,18 +83,7 @@ function escapeRegex(value) {
 }
 
 function transformProxyGroups(api, mihomo, seedNames, chainedNames = []) {
-  const definitions = new Map(
-    [...api.regionDefinitions, ...api.rateRegionDefinitions, ...api.homeRegionDefinitions].map((region) => [
-      region.name,
-      region,
-    ]),
-  );
-  const filterNonRegion = api.ruleOptionsEnable['Filter Info Nodes'];
-  const announcements = filterNonRegion ? [api.announcementFilter.source] : [];
-  const softInfo = filterNonRegion ? [api.excludeFilter.source] : [];
-  const excludedRates = [];
-  if (api.ruleOptionsEnable['Filter Low Rate']) excludedRates.push(api.rateRegionDefinitions[0].regex.source);
-  if (api.ruleOptionsEnable['Filter High Rate']) excludedRates.push(api.rateRegionDefinitions[1].regex.source);
+  const filterCtx = buildGroupFilterConfig(api, api.ruleOptionsEnable);
 
   // include-all 会把注入的带 dialer-proxy 节点也纳入，经中转组形成循环依赖，须精确锚定排除。
   const chainedExclude = chainedNames.map((name) => `^${escapeRegex(name)}$`);
@@ -127,28 +112,7 @@ function transformProxyGroups(api, mihomo, seedNames, chainedNames = []) {
 
       group['include-all'] = true;
       const baseName = group.name.replace(/-Auto$/, '');
-      const def = definitions.get(baseName);
-      if (def) group.filter = `(?i)${includeZeroWidthAbbreviations(regionFilterSource(def))}`;
-
-      const configuredExclude = group['exclude-filter']
-        ?.replace(/^\(\?i\)\(([\s\S]*)\)$/, '$1')
-        .replace(/^\(\?i\)/, '');
-      const regexExcludes = [...(configuredExclude ? [configuredExclude] : []), ...announcements, ...excludedRates];
-      if (baseName === 'Other') {
-        regexExcludes.push(...api.regionDefinitions.map(regionFilterSource));
-        regexExcludes.push(...softInfo);
-      } else if (baseName === 'Low Rate' || baseName === 'High Rate' || baseName === 'Residential') {
-        regexExcludes.push(...softInfo);
-      }
-      const excludes = [
-        ...(regexExcludes.length ? [includeZeroWidthAbbreviations(regexExcludes.join('|'))] : []),
-        ...chainedExclude,
-      ];
-      if (excludes.length) {
-        group['exclude-filter'] = `(?i)(${excludes.join('|')})`;
-      } else {
-        delete group['exclude-filter'];
-      }
+      applyProviderGroupFilters(group, baseName, filterCtx, chainedExclude);
     }
 
     groups.push(group);
@@ -166,58 +130,22 @@ function resolveStashDnsConfig(dnsCn, dnsForeign) {
       ? normalizeDnsProviders(dnsForeign, DNS_FOREIGN_SERVERS, DEFAULT_DNS_FOREIGN, '海外 DoH')
       : DEFAULT_DNS_FOREIGN;
 
-  const bootstrapMap = {
-    ali: ['https://223.5.5.5/dns-query', 'https://223.6.6.6/dns-query'],
-    tencent: ['https://1.12.12.12/dns-query', 'https://120.53.53.53/dns-query'],
-  };
-  const cnDoHMap = {
-    ali: 'https://dns.alidns.com/dns-query',
-    tencent: 'https://doh.pub/dns-query',
-  };
-  const cnDirectRulesMap = {
-    ali: [
-      'DOMAIN,dns.alidns.com,Direct',
-      'IP-CIDR,223.5.5.5/32,Direct,no-resolve',
-      'IP-CIDR,223.6.6.6/32,Direct,no-resolve',
-    ],
-    tencent: [
-      'DOMAIN,doh.pub,Direct',
-      'IP-CIDR,1.12.12.12/32,Direct,no-resolve',
-      'IP-CIDR,120.53.53.53/32,Direct,no-resolve',
-    ],
-  };
-  const foreignDoHMap = {
-    cloudflare: 'https://cloudflare-dns.com/dns-query',
-    quad9: 'https://dns.quad9.net/dns-query',
-  };
-  const foreignHostMap = {
-    cloudflare: 'cloudflare-dns.com',
-    quad9: 'dns.quad9.net',
-  };
-  const foreignCidrsMap = {
-    cloudflare: ['1.1.1.1/32', '1.0.0.1/32'],
-    quad9: ['9.9.9.9/32', '149.112.112.112/32'],
-  };
-
-  // Preserve exact historical ordering when both defaults are selected.
-  const defaultCnSelected = cnList.length === 2 && cnList[0] === 'ali' && cnList[1] === 'tencent';
-  const defaultForeignSelected =
-    foreignList.length === 2 && foreignList[0] === 'cloudflare' && foreignList[1] === 'quad9';
-
   return {
-    bootstrapDns: defaultCnSelected ? [...BOOTSTRAP_DNS] : cnList.flatMap((k) => bootstrapMap[k]),
-    domesticDns: defaultCnSelected ? [...DOMESTIC_DNS] : cnList.map((k) => cnDoHMap[k]),
-    foreignDns: defaultForeignSelected ? [...FOREIGN_DNS] : foreignList.map((k) => foreignDoHMap[k]),
-    dohDirectRules: defaultCnSelected
-      ? [...DOH_DIRECT_RULES]
-      : [...cnList.map((k) => cnDirectRulesMap[k][0]), ...cnList.flatMap((k) => cnDirectRulesMap[k].slice(1))],
-    foreignHosts: foreignList.map((k) => foreignHostMap[k]),
-    foreignCidrs: foreignList.flatMap((k) => foreignCidrsMap[k]),
+    bootstrapDns: cnList.flatMap((k) => DNS_CN_SERVERS[k].bootstrapIps),
+    domesticDns: cnList.map((k) => DNS_CN_SERVERS[k].dohUrl),
+    foreignDns: foreignList.map((k) => DNS_FOREIGN_SERVERS[k].dohUrl),
+    dohDirectRules: [
+      ...cnList.map((k) => `DOMAIN,${DNS_CN_SERVERS[k].server_name},Direct`),
+      ...cnList.flatMap((k) => DNS_CN_SERVERS[k].cidrs.map((cidr) => `IP-CIDR,${cidr},Direct,no-resolve`)),
+    ],
+    foreignHosts: foreignList.map((k) => DNS_FOREIGN_SERVERS[k].server_name),
+    foreignCidrs: foreignList.flatMap((k) => DNS_FOREIGN_SERVERS[k].cidrs),
   };
 }
 
 function transformRules(api, mihomo, defaultDnsEgress, dnsConfig = resolveStashDnsConfig()) {
   const blockQuic = api.ruleOptionsEnable['Block Proxy QUIC'];
+  const providers = mihomo['rule-providers'] || {};
   const cleanedBody = [];
   for (const rule of mihomo.rules) {
     if (rule === 'DST-PORT,853,REJECT') continue;
@@ -228,6 +156,12 @@ function transformRules(api, mihomo, defaultDnsEgress, dnsConfig = resolveStashD
       cleanedBody.push(
         'AND,((RULE-SET,cn),(NOT,((RULE-SET,category-cn-expat))),(NOT,((RULE-SET,geolocation-!cn)))),Direct',
       );
+      continue;
+    }
+    const nonCnMatch = /^RULE-SET,([^,]+_noncn),([^,]+)$/.exec(rule);
+    if (nonCnMatch && providers[nonCnMatch[1]]?.type === 'inline') {
+      const baseName = nonCnMatch[1].slice(0, -'_noncn'.length);
+      cleanedBody.push(`AND,((RULE-SET,${baseName}),(NOT,((DOMAIN-SUFFIX,cn)))),${nonCnMatch[2]}`);
       continue;
     }
     cleanedBody.push(rule);
@@ -335,7 +269,8 @@ function buildStashDns(api, mihomo, dnsConfig = resolveStashDnsConfig()) {
 
   for (const spec of api.serviceSpecs) {
     if (!options[spec.name] || spec.members === 'block') continue;
-    const resolvers = spec.localDns ? domesticDns : foreignDns;
+    const serviceGroup = mihomo['proxy-groups']?.find((group) => group.name === spec.name);
+    const resolvers = spec.localDns || serviceGroup?.proxies?.[0] === 'Direct' ? domesticDns : foreignDns;
     for (const name of Object.keys(spec.domains || {})) setRuleSetPolicy(name, resolvers);
   }
 
@@ -343,6 +278,9 @@ function buildStashDns(api, mihomo, dnsConfig = resolveStashDnsConfig()) {
     setRuleSetPolicy(name, foreignDns);
   }
 
+  // Note: Stash nameserver-policy only accepts behavior: domain rule-sets.
+  // Sukka's domestic_cdn is published only as behavior: classical (Clash/domainset/domestic_cdn.txt returns 404),
+  // so dns_domestic_cdn is intentionally omitted from nameserver-policy in Stash and remains routed Direct.
   // Match domestic_cn = cn AND NOT category-cn-expat AND NOT geolocation-!cn via sequential first-match rule-set order.
   setRuleSetPolicy('geolocation-cn', domesticDns);
   if (domestic) {
@@ -474,11 +412,32 @@ function applyYamlQuoting(node, parentKey = null) {
   }
 }
 
-function renderStoverride(config, { cdn = false } = {}) {
+function stampStashText(rawText, { cdn = false, custom = false, rawSha256 = null } = {}) {
+  if (custom) return rawText;
+  if (!cdn) {
+    return stampSha256(rawText, RAW_HASH_FIELD, 'Stash 配置必须且只能包含一个 Raw SHA-256 标识').text;
+  }
+  const withRawSha = replaceMarker(
+    rawText,
+    RAW_HASH_FIELD,
+    (_line, prefix) => prefix + rawSha256,
+    'Stash CDN 配置必须且只能包含一个 Raw SHA-256 标识',
+  );
+  const withCdnMarker = replaceMarker(
+    withRawSha,
+    CDN_LINK,
+    (line) => `${line}\n# 缓存 CDN SHA-256：${EMPTY_SHA256}`,
+    'Stash 源配置必须且只能包含一个 CDN 覆写链接',
+  );
+  return stampSha256(withCdnMarker, CDN_HASH_FIELD, 'Stash CDN 配置必须且只能包含一个 CDN SHA-256 标识').text;
+}
+
+function renderStoverride(config, { cdn = false, custom = false } = {}) {
   const header = [
     `# myProxyRules Stash 覆写配置（${cdn ? 'CDN 版' : 'Raw 版'}）`,
     '# 项目地址：dgn0md/myProxyRules',
     '# 许可：MIT License；Copyright (c) 2026 dgn0md。',
+    custom ? '# 导出模式：myProxyRules 本地工作台自定义配置' : `# 最新 Raw SHA-256：${EMPTY_SHA256}`,
     '# Raw 覆写：https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Config/myProxyRules.stoverride',
     '# CDN 覆写：https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Config/myProxyRules.cdn.stoverride',
     '# 仅适用于 Stash，直接叠加在已有订阅上使用；完全替换订阅原 hosts / dns / proxy-groups / rule-providers / rules。',
@@ -494,10 +453,18 @@ function renderStoverride(config, { cdn = false } = {}) {
       pair.key.comment = '!append';
     }
   }
-  return header + '\n\n' + doc.toString({ lineWidth: 0 });
+  const text = header + '\n\n' + doc.toString({ lineWidth: 0 });
+  return custom ? text : stampStashText(text, { cdn: false });
 }
 
-function buildStashOverride({ cdn = false, settings = {}, dnsCn = null, dnsForeign = null } = {}) {
+function buildStashOverride({ cdn = false, custom = false, settings = {}, dnsCn = null, dnsForeign = null } = {}) {
+  const isCustom =
+    custom ||
+    Boolean(
+      (settings && Object.keys(settings).length) ||
+      (dnsCn !== null && dnsCn !== undefined) ||
+      (dnsForeign !== null && dnsForeign !== undefined),
+    );
   const api = loadMihomoApi();
   applySettings(api, settings);
   const { config: mihomo, seedNames } = compileSeedConfig(api, 'stash-seed');
@@ -506,7 +473,7 @@ function buildStashOverride({ cdn = false, settings = {}, dnsCn = null, dnsForei
   const dnsConfig = resolveStashDnsConfig(dnsCn, dnsForeign);
 
   // Stash 已通过 dns.nameserver-policy 返回 NXDOMAIN 拦截 PCDN，移除 0.0.0.0 hosts 黑洞以免产生冗余本地连接尝试。
-  const hosts = JSON.parse(JSON.stringify(mihomo.hosts));
+  const hosts = structuredClone(mihomo.hosts);
   for (const [name, address] of Object.entries(hosts)) {
     if (Array.isArray(address) && address[0] === '0.0.0.0') delete hosts[name];
   }
@@ -546,9 +513,18 @@ function buildStashOverride({ cdn = false, settings = {}, dnsCn = null, dnsForei
     rules,
   };
 
+  let text = renderStoverride(config, { cdn, custom: isCustom });
+  if (cdn && !isCustom) {
+    const rawSha256 = stampSha256(
+      buildStashOverride({ cdn: false }).text,
+      RAW_HASH_FIELD,
+      'Stash Raw 配置必须且只能包含一个 Raw SHA-256 标识',
+    ).sha256;
+    text = stampStashText(text, { cdn: true, custom: false, rawSha256 });
+  }
   return {
-    config: JSON.parse(JSON.stringify(config)),
-    text: renderStoverride(config, { cdn }),
+    config: structuredClone(config),
+    text,
   };
 }
 

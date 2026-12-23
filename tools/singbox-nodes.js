@@ -4,13 +4,15 @@
  */
 'use strict';
 
+const net = require('node:net');
 const { load } = require('./build');
-const { rewriteDnsProviders } = require('./singbox-dns');
+const { DEFAULT_DNS_FOREIGN, DNS_FOREIGN_SERVERS, makeHttpsServer, rewriteDnsProviders } = require('./singbox-dns');
 const {
   collectReferencedDnsServers,
   collectReferencedRuleSets,
   domesticPrefixProviderNames,
   groupDnsTag,
+  normalizeMixedPort,
   preferFirst,
 } = require('./shared-utils');
 const sourceApi = load();
@@ -52,19 +54,9 @@ function parseBoolArg(value, fallback) {
   throw new Error(`无效布尔参数值：${value}`);
 }
 
-function parseOptionalInt(value) {
-  if (value === undefined || value === null || value === '' || value === false || value === 'false') return null;
-  if (value === '0' || value === 0) return 0;
-  const num = Number(value);
-  if (!Number.isInteger(num) || num < 1 || num > 65535) {
-    throw new Error(`无效端口号：${value}`);
-  }
-  return num;
-}
-
 function parseArgs(rawArgs = {}) {
   return {
-    mixedPort: parseOptionalInt(rawArgs.mixedPort),
+    mixedPort: normalizeMixedPort(rawArgs.mixedPort),
     allowLan: rawArgs.allowLan !== undefined ? parseBoolArg(rawArgs.allowLan, false) : undefined,
     ipv6: rawArgs.ipv6 !== undefined ? parseBoolArg(rawArgs.ipv6, true) : undefined,
     blockProxyQuic: rawArgs.blockProxyQuic !== undefined ? parseBoolArg(rawArgs.blockProxyQuic, false) : undefined,
@@ -94,25 +86,8 @@ function parseArgs(rawArgs = {}) {
   };
 }
 
-function stripInvisible(name) {
-  return typeof name === 'string' ? name.replace(INVISIBLE_CHARS_REGEX, '') : name;
-}
-
-function classifyNode(tag, cache = new Map(), matchName) {
-  if (cache.has(tag)) return cache.get(tag);
-  const matchableName = matchName ?? stripInvisible(tag);
-  const regions = [];
-  for (const region of REGION_DEFINITIONS) {
-    if (region.nameRegex.test(matchableName) || region.exactCodeRegex?.test(matchableName)) regions.push(region);
-  }
-  if (!regions.length && FLAG_REGEX.test(matchableName)) {
-    for (const region of REGION_DEFINITIONS) if (matchableName.includes(region.flag)) regions.push(region);
-  }
-  for (const region of RATE_DEFINITIONS) if (region.regex.test(matchableName)) regions.push(region);
-  for (const region of HOME_DEFINITIONS) if (region.regex.test(matchableName)) regions.push(region);
-  cache.set(tag, regions);
-  return regions;
-}
+const stripInvisible = sourceApi.stripInvisible;
+const classifyNode = sourceApi.classifyNode;
 
 function normalizeNode(outbound, cache = new Map(), matchName) {
   const originalTag = outbound.tag ?? outbound.name;
@@ -391,21 +366,43 @@ function buildProxyQuicBlockRule(config) {
   const bulkMap = {
     'Direct Bulk': 'direct_bulk',
   };
-  const directRuleSets = new Set(['cn']);
+  const directRuleSets = new Set();
   for (const ob of config.outbounds) {
     if (bulkMap[ob.tag] && ob.outbounds?.[0] === 'Direct') {
       directRuleSets.add(bulkMap[ob.tag]);
     }
   }
+  const hasDomesticCn = config.route.rules.some(
+    (rule) =>
+      rule.type === 'logical' &&
+      rule.mode === 'and' &&
+      Array.isArray(rule.rules) &&
+      rule.rules.some((sub) => Array.isArray(sub.rule_set) && sub.rule_set.includes('cn')),
+  );
   for (const rule of config.route.rules) {
     if (rule.outbound === 'Direct' && !rule.inbound && Array.isArray(rule.rule_set)) {
       for (const s of rule.rule_set) directRuleSets.add(s);
     }
   }
+  const quicCondition = hasDomesticCn
+    ? {
+        type: 'logical',
+        mode: 'or',
+        invert: true,
+        rules: [
+          ...(directRuleSets.size ? [{ rule_set: [...directRuleSets] }] : []),
+          {
+            type: 'logical',
+            mode: 'and',
+            rules: [{ rule_set: ['cn'] }, { rule_set: ['category-cn-expat', 'geolocation-!cn'], invert: true }],
+          },
+        ],
+      }
+    : { rule_set: [...directRuleSets], invert: true };
   return {
     type: 'logical',
     mode: 'and',
-    rules: [{ network: 'udp' }, { port: 443 }, { rule_set: [...directRuleSets], invert: true }],
+    rules: [{ network: 'udp' }, { port: 443 }, quicCondition],
     action: 'reject',
   };
 }
@@ -625,7 +622,7 @@ function rewriteDegradedGroup(config, groupTag) {
 }
 
 function injectSingboxNodes(template, rawOutbounds, rawArgs = {}) {
-  const config = JSON.parse(JSON.stringify(template));
+  const config = structuredClone(template);
   const opts = parseArgs(rawArgs);
   opts.matchNames = new Map();
   const cache = new Map();
@@ -705,28 +702,6 @@ function injectSingboxNodes(template, rawOutbounds, rawArgs = {}) {
   );
   const eligibleServiceRegions = selectRegionNames.filter((name) => SERVICE_REGION_NAMES.has(name));
 
-  const allByTag = new Map([...subscriptionNodes, ...customNodes, ...customEndpoints].map((node) => [node.tag, node]));
-  const udpMemo = new Map();
-  const outboundSupportsUdp = (node, visiting = new Set()) => {
-    if (!node) return false;
-    if (udpMemo.has(node.tag)) return udpMemo.get(node.tag);
-    if (visiting.has(node.tag)) return false;
-    if (node.type === 'http' || node.network === 'tcp') {
-      udpMemo.set(node.tag, false);
-      return false;
-    }
-    if (!node.detour) {
-      udpMemo.set(node.tag, true);
-      return true;
-    }
-    visiting.add(node.tag);
-    const upstream = allByTag.get(node.detour);
-    const supported = upstream ? outboundSupportsUdp(upstream, visiting) : true;
-    visiting.delete(node.tag);
-    udpMemo.set(node.tag, supported);
-    return supported;
-  };
-  const regionNodes = hasChain ? subscriptionNodes : [...subscriptionNodes, ...customNodes, ...customEndpoints];
   // Locate existing non-region, non-direct, non-placeholder policy groups in template order.
   const directTags = new Set(
     config.outbounds.filter((o) => o.type === 'direct' && o.tag !== TEMPLATE_PLACEHOLDER).map((o) => o.tag),
@@ -866,9 +841,44 @@ function injectSingboxNodes(template, rawOutbounds, rawArgs = {}) {
   }
 
   applyOverrides(config, opts);
+  if (hasChain && (customNodes.length || customEndpoints.length)) {
+    const needsChainDns =
+      customNodes.some((node) => typeof node.server === 'string' && node.server && net.isIP(node.server) === 0) ||
+      customEndpoints.some(
+        (ep) =>
+          Array.isArray(ep.peers) &&
+          ep.peers.some((peer) => typeof peer?.address === 'string' && peer.address && net.isIP(peer.address) === 0),
+      );
+    if (needsChainDns) {
+      if (!config.dns.servers.some((s) => s.tag === 'dns_chain_relay')) {
+        const primaryDefault = config.dns.servers.find((s) => s.tag === 'dns_default');
+        const spec = primaryDefault
+          ? { server: primaryDefault.server, server_name: primaryDefault.tls.server_name }
+          : DNS_FOREIGN_SERVERS[DEFAULT_DNS_FOREIGN[0]];
+        config.dns.servers.push(makeHttpsServer('dns_chain_relay', spec, 'Chain Relay'));
+      }
+      for (const node of customNodes) {
+        if (typeof node.server === 'string' && node.server && net.isIP(node.server) === 0) {
+          node.domain_resolver = 'dns_chain_relay';
+        }
+      }
+      for (const ep of customEndpoints) {
+        if (
+          Array.isArray(ep.peers) &&
+          ep.peers.some((peer) => typeof peer?.address === 'string' && peer.address && net.isIP(peer.address) === 0)
+        ) {
+          ep.domain_resolver = 'dns_chain_relay';
+        }
+      }
+    }
+  }
   syncQuicBlockRule(config, opts);
 
-  const usedDns = collectReferencedDnsServers(config.dns, config.endpoints, ['dns_cn']);
+  const usedDns = collectReferencedDnsServers(
+    config.dns,
+    [...config.outbounds, ...(config.endpoints || [])],
+    ['dns_cn'],
+  );
   config.dns.servers = config.dns.servers.filter((s) => usedDns.has(s.tag));
 
   const usedSets = collectReferencedRuleSets([config.route.rules, config.dns.rules]);

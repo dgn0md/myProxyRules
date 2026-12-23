@@ -640,6 +640,7 @@ test('injectSingboxNodes applies cross-platform CLI/GUI overrides and Chain Prox
   const quicRule = overridden.route.rules[quicRuleIndex];
   assert.ok(quicRule.rules.some((sub) => Array.isArray(sub.rule_set) && sub.invert === true));
   assert.ok(!quicRule.rules.some((sub) => sub.mode === 'or'));
+  assert.ok(!overridden.route.rule_set.some((rs) => rs.tag === 'cn'));
   assert.ok(!overridden.route.rules.some((r) => r.rule_set?.includes('geolocation-cn')));
   assert.ok(overridden.dns.rules.some((r) => r.rule_set?.includes('geolocation-cn')));
   const droppedDomesticPrefix = new Set([
@@ -1148,12 +1149,17 @@ test('injectSingboxNodes auto-rejects proxy UDP/443 when outbounds lack UDP supp
   }).config;
   validateSingboxConfig(allTcp, { strictDns: true });
   const globalRejectIdx = allTcp.route.rules.findIndex(
-    (r) => isQuicReject(r) && r.rules.some((sub) => sub.invert === true && Array.isArray(sub.rule_set)),
+    (r) => isQuicReject(r) && r.rules.some((sub) => sub.type === 'logical' && sub.mode === 'or' && sub.invert === true),
   );
   const protoDnsIdx = allTcp.route.rules.findIndex((r) => r.protocol === 'dns' && r.action === 'hijack-dns');
   assert.ok(protoDnsIdx >= 0 && globalRejectIdx === protoDnsIdx + 1);
-  const exemptSets = new Set(allTcp.route.rules[globalRejectIdx].rules.find((sub) => sub.invert).rule_set);
-  assert.ok(exemptSets.has('cn') && exemptSets.has('direct_bulk') && exemptSets.has('geolocation-cn'));
+  const orExempt = allTcp.route.rules[globalRejectIdx].rules.find((sub) => sub.mode === 'or' && sub.invert === true);
+  const exemptSets = new Set(orExempt.rules.find((sub) => Array.isArray(sub.rule_set)).rule_set);
+  assert.ok(exemptSets.has('direct_bulk') && exemptSets.has('geolocation-cn'));
+  assert.ok(
+    orExempt.rules.some((sub) => sub.mode === 'and' && sub.rules.some((r) => r.rule_set?.includes('cn'))),
+    'must exempt exact domestic_cn diff',
+  );
 
   // 3. Mixed subscription (HK UDP, US TCP-only): no global reject; targeted reject before restricted US-only groups.
   const mixedUdp = buildSingbox({
@@ -1421,8 +1427,110 @@ test('sing-box template includes Proxy Bulk selector, rule-set, foreign DNS, and
       rule.rules.some((sub) => sub.port === 443),
   );
   assert.ok(quicRule, 'Block Proxy QUIC rule must exist');
-  const invertSetRule = quicRule.rules.find((sub) => Array.isArray(sub.rule_set) && sub.invert === true);
-  assert.ok(invertSetRule && !invertSetRule.rule_set.includes('proxy_bulk_cdn'));
+  const orInvertRule = quicRule.rules.find((sub) => sub.type === 'logical' && sub.mode === 'or' && sub.invert === true);
+  assert.ok(orInvertRule, 'Block Proxy QUIC must invert OR(directSets, domestic_cn)');
+  const flatDirect = orInvertRule.rules.find((sub) => Array.isArray(sub.rule_set));
+  assert.ok(flatDirect && !flatDirect.rule_set.includes('proxy_bulk_cdn') && !flatDirect.rule_set.includes('cn'));
+  const domesticDiff = orInvertRule.rules.find(
+    (sub) => sub.type === 'logical' && sub.mode === 'and' && sub.rules.some((r) => r.rule_set?.includes('cn')),
+  );
+  assert.ok(domesticDiff, 'Block Proxy QUIC must exempt exact domestic_cn diff when Direct Domestic Services is on');
+
+  const noDomesticTpl = buildSingboxTemplate({
+    settings: { options: { 'Block Proxy QUIC': true, 'Direct Domestic Services': false } },
+  });
+  const noDomesticQuic = noDomesticTpl.route.rules.find(
+    (rule) =>
+      rule.type === 'logical' &&
+      rule.action === 'reject' &&
+      rule.rules.some((sub) => sub.network === 'udp') &&
+      rule.rules.some((sub) => sub.port === 443),
+  );
+  assert.ok(noDomesticQuic);
+  assert.ok(!noDomesticTpl.route.rule_set.some((rs) => rs.tag === 'cn'), 'cn must be pruned when domestic is off');
+
+  // Clash-format WireGuard in customProxies converts to native sing-box endpoint (F2)
+  const keyUs = 'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=';
+  const clashWg = buildSingbox({
+    settings: {
+      options: { 'Chain Proxy': true },
+      customProxies: [
+        {
+          name: 'US WG Landing',
+          type: 'wireguard',
+          server: 'wg.landing.example.com',
+          port: 2408,
+          ip: '172.16.0.2',
+          'private-key': keyUs,
+          'public-key': 'bmXOC+F1FxEMF9dyiK2H5/1SUtzH0JuVo51h2wPfgyo=',
+        },
+      ],
+    },
+    subscription: [
+      {
+        tag: 'JP 01',
+        type: 'shadowsocks',
+        server: '192.0.2.10',
+        server_port: 443,
+        method: 'aes-128-gcm',
+        password: 'pw',
+      },
+    ],
+  }).config;
+  const wgEndpoint = clashWg.endpoints.find((ep) => ep.tag.includes('US WG Landing'));
+  assert.ok(wgEndpoint, 'Clash WireGuard custom node must convert to sing-box endpoint');
+  assert.equal(wgEndpoint.detour, 'Chain Relay');
+  assert.equal(wgEndpoint.domain_resolver, 'dns_chain_relay');
+  assert.equal(clashWg.dns.servers.find((s) => s.tag === 'dns_chain_relay')?.detour, 'Chain Relay');
+
+  // Domain-based Chain Proxy outbound uses dns_chain_relay (R4)
+  const chainDomain = buildSingbox({
+    settings: {
+      options: { 'Chain Proxy': true },
+      customProxies: [
+        {
+          name: 'US SS Landing',
+          type: 'ss',
+          server: 'ss.landing.example.com',
+          port: 443,
+          cipher: 'aes-128-gcm',
+          password: 'pw',
+        },
+      ],
+    },
+    subscription: [
+      {
+        tag: 'JP 01',
+        type: 'shadowsocks',
+        server: '192.0.2.10',
+        server_port: 443,
+        method: 'aes-128-gcm',
+        password: 'pw',
+      },
+    ],
+    dnsForeign: ['quad9'],
+  }).config;
+  const ssLanding = chainDomain.outbounds.find((o) => o.tag.includes('US SS Landing'));
+  assert.equal(ssLanding.domain_resolver, 'dns_chain_relay');
+  assert.equal(chainDomain.dns.servers.find((s) => s.tag === 'dns_chain_relay')?.server, '9.9.9.9');
+
+  // Unsupported Shadowsocks cipher rejected (K2)
+  const badSsCipher = convertClashProxy({
+    name: 'Legacy SS',
+    type: 'ss',
+    server: '192.0.2.50',
+    port: 443,
+    cipher: 'rc4-md5',
+    password: 'pw',
+  });
+  assert.ok(badSsCipher.skipped && badSsCipher.skipped.includes('cipher'));
+
+  // Unified mixedPort validation (F4)
+  assert.equal(
+    buildSingboxTemplate({ mixedPort: 0 }).inbounds.some((ib) => ib.type === 'mixed'),
+    false,
+  );
+  assert.throws(() => buildSingboxTemplate({ mixedPort: 99999 }), /无效混合端口/);
 
   for (const [setName, outbound] of [
     ['overseas_games', 'Game Services'],

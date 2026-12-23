@@ -1,5 +1,54 @@
 'use strict';
 
+function normalizeMixedPort(value) {
+  if (value === undefined || value === null || value === '' || value === false || value === 'false') return null;
+  const num = typeof value === 'string' ? Number(value.trim()) : Number(value);
+  if (value === true || !Number.isInteger(num) || num < 0 || num > 65535) {
+    throw new Error(`无效混合端口：${value}`);
+  }
+  return num;
+}
+
+function buildGroupFilterConfig(api, options = api.ruleOptionsEnable) {
+  const definitions = new Map(
+    [...api.regionDefinitions, ...api.rateRegionDefinitions, ...api.homeRegionDefinitions].map((region) => [
+      region.name,
+      region,
+    ]),
+  );
+  const filterNonRegion = options['Filter Info Nodes'];
+  const announcements = filterNonRegion ? [api.announcementFilter.source] : [];
+  const softInfo = filterNonRegion ? [api.excludeFilter.source] : [];
+  const excludedRates = [];
+  if (options['Filter Low Rate']) excludedRates.push(api.rateRegionDefinitions[0].regex.source);
+  if (options['Filter High Rate']) excludedRates.push(api.rateRegionDefinitions[1].regex.source);
+  return { api, definitions, announcements, softInfo, excludedRates };
+}
+
+function applyProviderGroupFilters(group, baseName, filterCtx, extraExcludes = []) {
+  const { api, definitions, announcements, softInfo, excludedRates } = filterCtx;
+  const def = definitions.get(baseName);
+  if (def) group.filter = `(?i)${includeZeroWidthAbbreviations(regionFilterSource(def))}`;
+
+  const configuredExclude = group['exclude-filter']?.replace(/^\(\?i\)\(([\s\S]*)\)$/, '$1').replace(/^\(\?i\)/, '');
+  const regexExcludes = [...(configuredExclude ? [configuredExclude] : []), ...announcements, ...excludedRates];
+  if (baseName === 'Other') {
+    regexExcludes.push(...api.regionDefinitions.map(regionFilterSource));
+    regexExcludes.push(...softInfo);
+  } else if (baseName === 'Low Rate' || baseName === 'High Rate' || baseName === 'Residential') {
+    regexExcludes.push(...softInfo);
+  }
+  const excludes = [
+    ...(regexExcludes.length ? [includeZeroWidthAbbreviations(regexExcludes.join('|'))] : []),
+    ...extraExcludes,
+  ];
+  if (excludes.length) {
+    group['exclude-filter'] = `(?i)(${excludes.join('|')})`;
+  } else {
+    delete group['exclude-filter'];
+  }
+}
+
 function includeZeroWidthAbbreviations(source) {
   return source.replace(/\\b\(([A-Z]+(?:\|[A-Z]+)*)\)\\b/g, (_match, aliases) => {
     const variants = aliases.split('|').map((alias) => [...alias].join('\u200b*'));
@@ -65,7 +114,7 @@ function collectReferencedRuleSets(value, used = new Set()) {
   return used;
 }
 
-function collectReferencedDnsServers(dns, endpoints = [], baseSet = []) {
+function collectReferencedDnsServers(dns, dialTargets = [], baseSet = []) {
   const used = new Set(baseSet);
   if (dns?.final) used.add(dns.final);
   const walk = (node) => {
@@ -78,21 +127,24 @@ function collectReferencedDnsServers(dns, endpoints = [], baseSet = []) {
     if (Array.isArray(node.rules)) walk(node.rules);
   };
   walk(dns?.rules);
-  for (const endpoint of endpoints || []) {
+  for (const target of dialTargets || []) {
     const resolver =
-      typeof endpoint?.domain_resolver === 'string' ? endpoint.domain_resolver : endpoint?.domain_resolver?.server;
+      typeof target?.domain_resolver === 'string' ? target.domain_resolver : target?.domain_resolver?.server;
     if (resolver) used.add(resolver);
   }
   return used;
 }
 
 module.exports = {
+  applyProviderGroupFilters,
+  buildGroupFilterConfig,
   collectReferencedDnsServers,
   collectReferencedRuleSets,
   compileSeedConfig,
   domesticPrefixProviderNames,
   groupDnsTag,
   includeZeroWidthAbbreviations,
+  normalizeMixedPort,
   preferFirst,
   regionFilterSource,
 };

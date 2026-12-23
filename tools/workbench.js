@@ -14,6 +14,7 @@ const { load, build, optionDescriptions } = require('./build');
 const { buildSingbox } = require('./build-singbox');
 const { buildStashOverride } = require('./build-stash');
 const { buildCustomConcordScript, buildCustomMihomoScript } = require('./build-custom-script');
+const { normalizeMixedPort } = require('./shared-utils');
 const { DEFAULT_DNS_CN, DEFAULT_DNS_FOREIGN } = require('./singbox-dns');
 
 const PORT = 18847;
@@ -817,7 +818,7 @@ function createWorkbenchHandler({ fetcher = fetchSubscription } = {}) {
         customProxies: body.customProxies || [],
       };
       const cdn = Boolean(body.cdn);
-      const mixedPort = body.mixedPort == null || body.mixedPort === '' ? null : Number(body.mixedPort);
+      const mixedPort = normalizeMixedPort(body.mixedPort);
       const dnsCn = body.dnsCn ?? DEFAULT_DNS_CN;
       const dnsForeign = body.dnsForeign ?? DEFAULT_DNS_FOREIGN;
 
@@ -922,6 +923,7 @@ function createWorkbenchHandler({ fetcher = fetchSubscription } = {}) {
       if (targetId === 'stash-stoverride') {
         const result = buildStashOverride({
           cdn,
+          custom: true,
           settings,
           dnsCn,
           dnsForeign,

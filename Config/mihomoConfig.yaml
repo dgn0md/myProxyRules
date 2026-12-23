@@ -1,7 +1,7 @@
 # myProxyRules Mihomo 全量静态配置
 # 来源：最初基于 AIsouler/MyClash（commit 4861619be366c7bacabfed6d581bb8c450de1ca1），现由本项目独立维护。
 # 许可：MIT License；Copyright (c) 2026 dgn0md、AIsouler。
-# 最新 Raw SHA-256：3ae2054efb25cc323520ff283157f19be60eed23b1e86a2a4bf350efbb4c2502
+# 最新 Raw SHA-256：8b7beb27c93728a4cfc2f90e754b3240615fe9c50d00e52a7b57ec23910a46b7
 # Raw 配置：https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Config/mihomoConfig.yaml
 # CDN 配置：https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Config/mihomoConfig.cdn.yaml
 # 仅适用于 Mihomo。关闭客户端 DNS 覆写。第一次使用请填 proxy-providers.Subscription.url。
@@ -67,7 +67,7 @@ dns:
   ipv6: true
   use-hosts: true
   cache-algorithm: lru
-  cache-max-size: 1
+  cache-max-size: 1024
   use-system-hosts: false
   enhanced-mode: fake-ip
   fake-ip-range: 198.18.0.1/15
@@ -115,7 +115,7 @@ dns:
     rule-set:github,github_cdn_regex:
       - https://cloudflare-dns.com/dns-query#GitHub
       - https://dns.quad9.net/dns-query#GitHub
-    rule-set:overseas_games,overseas_games_cdn_regex:
+    rule-set:overseas_games_noncn,overseas_games_cdn_regex:
       - https://cloudflare-dns.com/dns-query#Game Services
       - https://dns.quad9.net/dns-query#Game Services
     rule-set:microsoft,microsoft_365:
@@ -145,7 +145,7 @@ dns:
     rule-set:pikpak,pikpak_cdn_regex:
       - https://cloudflare-dns.com/dns-query#PikPak
       - https://dns.quad9.net/dns-query#PikPak
-    rule-set:tracker,public_tracker:
+    rule-set:tracker_noncn,public_tracker_noncn:
       - https://cloudflare-dns.com/dns-query#BT/PT
       - https://dns.quad9.net/dns-query#BT/PT
     rule-set:spotify,spotify_cdn_regex:
@@ -154,7 +154,7 @@ dns:
     rule-set:cryptocurrency,crypto_custom:
       - https://cloudflare-dns.com/dns-query#Crypto
       - https://dns.quad9.net/dns-query#Crypto
-    rule-set:paypal,paypal_cdn_regex:
+    rule-set:paypal_noncn,paypal_cdn_regex:
       - https://cloudflare-dns.com/dns-query#PayPal
       - https://dns.quad9.net/dns-query#PayPal
     rule-set:patreon,patreon_cdn_regex:
@@ -2596,6 +2596,12 @@ rule-providers:
     behavior: classical
     url: https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Rules/overseas_games_cdn_regex.list
     path: ./ruleset/overseas_games_cdn_regex.list
+  overseas_games_noncn:
+    type: inline
+    format: text
+    behavior: classical
+    payload:
+      - AND,((RULE-SET,overseas_games),(NOT,((DOMAIN-SUFFIX,cn))))
   microsoft:
     type: http
     format: mrs
@@ -2795,6 +2801,18 @@ rule-providers:
     url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geosite/category-public-tracker.mrs
     path: ./ruleset/public_tracker.mrs
     path-in-bundle: geo/geosite/category-public-tracker.mrs
+  tracker_noncn:
+    type: inline
+    format: text
+    behavior: classical
+    payload:
+      - AND,((RULE-SET,tracker),(NOT,((DOMAIN-SUFFIX,cn))))
+  public_tracker_noncn:
+    type: inline
+    format: text
+    behavior: classical
+    payload:
+      - AND,((RULE-SET,public_tracker),(NOT,((DOMAIN-SUFFIX,cn))))
   spotify:
     type: http
     format: mrs
@@ -2848,6 +2866,12 @@ rule-providers:
     behavior: classical
     url: https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Rules/paypal_cdn_regex.list
     path: ./ruleset/paypal_cdn_regex.list
+  paypal_noncn:
+    type: inline
+    format: text
+    behavior: classical
+    payload:
+      - AND,((RULE-SET,paypal),(NOT,((DOMAIN-SUFFIX,cn))))
   patreon:
     type: http
     format: mrs
@@ -2993,9 +3017,7 @@ rules:
   - RULE-SET,apple_media_regex,Apple Services
   - AND,((NETWORK,UDP),(DST-PORT,443),(RULE-SET,apple_media_regex)),REJECT
   - RULE-SET,category-ads-all,AdBlock
-  - AND,((NETWORK,UDP),(DST-PORT,443),(RULE-SET,category-ads-all)),REJECT
   - RULE-SET,httpdns,AdBlock
-  - AND,((NETWORK,UDP),(DST-PORT,443),(RULE-SET,httpdns)),REJECT
   - RULE-SET,private,Direct
   - RULE-SET,proxy_bulk_cdn,Proxy Bulk
   - AND,((NETWORK,UDP),(DST-PORT,443),(RULE-SET,proxy_bulk_cdn)),REJECT
@@ -3020,8 +3042,8 @@ rules:
   - AND,((NETWORK,UDP),(DST-PORT,443),(RULE-SET,github)),REJECT
   - RULE-SET,github_cdn_regex,GitHub
   - AND,((NETWORK,UDP),(DST-PORT,443),(RULE-SET,github_cdn_regex)),REJECT
-  - AND,((RULE-SET,overseas_games),(NOT,((DOMAIN-SUFFIX,cn)))),Game Services
-  - AND,((NETWORK,UDP),(DST-PORT,443),(RULE-SET,overseas_games),(NOT,((DOMAIN-SUFFIX,cn)))),REJECT
+  - RULE-SET,overseas_games_noncn,Game Services
+  - AND,((NETWORK,UDP),(DST-PORT,443),(RULE-SET,overseas_games_noncn)),REJECT
   - RULE-SET,overseas_games_cdn_regex,Game Services
   - AND,((NETWORK,UDP),(DST-PORT,443),(RULE-SET,overseas_games_cdn_regex)),REJECT
   - RULE-SET,microsoft,Microsoft
@@ -3060,10 +3082,10 @@ rules:
   - AND,((NETWORK,UDP),(DST-PORT,443),(RULE-SET,pikpak)),REJECT
   - RULE-SET,pikpak_cdn_regex,PikPak
   - AND,((NETWORK,UDP),(DST-PORT,443),(RULE-SET,pikpak_cdn_regex)),REJECT
-  - AND,((RULE-SET,tracker),(NOT,((DOMAIN-SUFFIX,cn)))),BT/PT
-  - AND,((NETWORK,UDP),(DST-PORT,443),(RULE-SET,tracker),(NOT,((DOMAIN-SUFFIX,cn)))),REJECT
-  - AND,((RULE-SET,public_tracker),(NOT,((DOMAIN-SUFFIX,cn)))),BT/PT
-  - AND,((NETWORK,UDP),(DST-PORT,443),(RULE-SET,public_tracker),(NOT,((DOMAIN-SUFFIX,cn)))),REJECT
+  - RULE-SET,tracker_noncn,BT/PT
+  - AND,((NETWORK,UDP),(DST-PORT,443),(RULE-SET,tracker_noncn)),REJECT
+  - RULE-SET,public_tracker_noncn,BT/PT
+  - AND,((NETWORK,UDP),(DST-PORT,443),(RULE-SET,public_tracker_noncn)),REJECT
   - RULE-SET,spotify,Spotify
   - AND,((NETWORK,UDP),(DST-PORT,443),(RULE-SET,spotify)),REJECT
   - RULE-SET,spotify_cdn_regex,Spotify
@@ -3072,8 +3094,8 @@ rules:
   - AND,((NETWORK,UDP),(DST-PORT,443),(RULE-SET,cryptocurrency)),REJECT
   - RULE-SET,crypto_custom,Crypto
   - AND,((NETWORK,UDP),(DST-PORT,443),(RULE-SET,crypto_custom)),REJECT
-  - AND,((RULE-SET,paypal),(NOT,((DOMAIN-SUFFIX,cn)))),PayPal
-  - AND,((NETWORK,UDP),(DST-PORT,443),(RULE-SET,paypal),(NOT,((DOMAIN-SUFFIX,cn)))),REJECT
+  - RULE-SET,paypal_noncn,PayPal
+  - AND,((NETWORK,UDP),(DST-PORT,443),(RULE-SET,paypal_noncn)),REJECT
   - RULE-SET,paypal_cdn_regex,PayPal
   - AND,((NETWORK,UDP),(DST-PORT,443),(RULE-SET,paypal_cdn_regex)),REJECT
   - RULE-SET,patreon,Patreon

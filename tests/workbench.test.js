@@ -761,4 +761,11 @@ test('unified workbench schema and all 6 export targets', async () => {
   assert.equal(parsedStash.proxies.length, 1);
   assert.equal(parsedStash['proxy-groups'].find((g) => g.name === 'AI').proxies[0], '🇯🇵 Japan');
   assert.equal(parsedStash['proxy-groups'].find((g) => g.name === 'TikTok').proxies[0], '🇺🇸 United States');
+
+  // 5. Invalid mixedPort rejected consistently across targets (F4)
+  for (const target of ['singbox-json', 'mihomo-script', 'concord-script', 'mihomo-yaml', 'mihomo-provider']) {
+    const badPort = await requestWorkbench({ target, mixedPort: 99999 });
+    assert.equal(badPort.status, 400, `${target} must reject invalid mixedPort`);
+    assert.match(badPort.body.error, /无效混合端口/);
+  }
 });

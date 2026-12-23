@@ -7,7 +7,12 @@ const vm = require('node:vm');
 const YAML = require('yaml');
 const { EMPTY_SHA256 } = require('./artifact-sha');
 const { updateConfigSha256 } = require('./config-sha');
-const { compileSeedConfig, includeZeroWidthAbbreviations, regionFilterSource } = require('./shared-utils');
+const {
+  applyProviderGroupFilters,
+  buildGroupFilterConfig,
+  compileSeedConfig,
+  normalizeMixedPort,
+} = require('./shared-utils');
 const ROOT = path.resolve(__dirname, '..');
 const SCRIPT = path.join(ROOT, 'Script/mihomoScript.js');
 // Mihomo loads a standalone script. Select the bindings the static compiler also needs.
@@ -20,7 +25,8 @@ const EXPORT_SUFFIX = `
   proxyBulkGroup, usGroup, autoExcludeRegex,
   serviceRegionNames, directProxies, dialerProxyName, displayOrder, baseGroupSpecs,
   excludedServiceRegionNames, invisibleCharsRegex, flagRegex, rewriteSubscriptionServers,
-  groupDefaults, validateGroupDefaults, buildQuicBlockCondition
+  groupDefaults, validateGroupDefaults, buildQuicBlockCondition,
+  stripInvisible, classifyNode, normalizeNode
 };`;
 let compiled = null;
 
@@ -82,18 +88,7 @@ function buildProviderConfig(api, settings) {
   // Seeds are never serialized or dialed. Expanded-subscription mode instead uses actual node names.
   const { config: out, seedNames } = compileSeedConfig(api, 'mihomo-seed');
   out.proxies = out.proxies.filter((p) => !seedNames.has(p.name));
-  const definitions = new Map(
-    [...api.regionDefinitions, ...api.rateRegionDefinitions, ...api.homeRegionDefinitions].map((region) => [
-      region.name,
-      region,
-    ]),
-  );
-  const filterNonRegion = api.ruleOptionsEnable['Filter Info Nodes'];
-  const announcements = filterNonRegion ? [api.announcementFilter.source] : [];
-  const softInfo = filterNonRegion ? [api.excludeFilter.source] : [];
-  const excludedRates = [];
-  if (api.ruleOptionsEnable['Filter Low Rate']) excludedRates.push(api.rateRegionDefinitions[0].regex.source);
-  if (api.ruleOptionsEnable['Filter High Rate']) excludedRates.push(api.rateRegionDefinitions[1].regex.source);
+  const filterCtx = buildGroupFilterConfig(api, api.ruleOptionsEnable);
   for (const group of out['proxy-groups']) {
     const members = group.proxies || [];
     if (!members.some((p) => seedNames.has(p))) continue;
@@ -101,17 +96,7 @@ function buildProviderConfig(api, settings) {
     group['include-all-providers'] = true;
     group['exclude-type'] = 'DIRECT|REJECT|REMATCH|DNS';
     const baseName = group.name.replace(/-Auto$/, '');
-    const def = definitions.get(baseName);
-    if (def) group.filter = `(?i)${includeZeroWidthAbbreviations(regionFilterSource(def))}`;
-    const configuredExclude = group['exclude-filter']?.replace(/^\(\?i\)\(([\s\S]*)\)$/, '$1').replace(/^\(\?i\)/, '');
-    const excludes = [...(configuredExclude ? [configuredExclude] : []), ...announcements, ...excludedRates];
-    if (baseName === 'Other') {
-      excludes.push(...api.regionDefinitions.map(regionFilterSource));
-      excludes.push(...softInfo);
-    } else if (baseName === 'Low Rate' || baseName === 'High Rate' || baseName === 'Residential') {
-      excludes.push(...softInfo);
-    }
-    if (excludes.length) group['exclude-filter'] = `(?i)(${includeZeroWidthAbbreviations(excludes.join('|'))})`;
+    applyProviderGroupFilters(group, baseName, filterCtx);
     if (!group.proxies.length) delete group.proxies;
   }
   const provider = settings.subscription || {};
@@ -185,10 +170,10 @@ function renderYaml(config, api) {
   ].join('\n');
   const metadata = {
     options: { ...api.ruleOptionsEnable },
-    customProxies: JSON.parse(JSON.stringify(api.customNodes)),
-    groupDefaults: JSON.parse(JSON.stringify(api.groupDefaults)),
+    customProxies: structuredClone(api.customNodes),
+    groupDefaults: structuredClone(api.groupDefaults),
   };
-  const doc = new YAML.Document({ 'x-myProxyRules': metadata, ...JSON.parse(JSON.stringify(config)) });
+  const doc = new YAML.Document({ 'x-myProxyRules': metadata, ...structuredClone(config) });
   const options = doc.getIn(['x-myProxyRules', 'options'], true);
   for (const pair of options.items) pair.value.comment = ' ' + (descriptions[pair.key.value] || '');
   const comments = {
@@ -219,10 +204,11 @@ function applyMihomoDnsAndOverrides(
     DEFAULT_DNS_FOREIGN,
     normalizeDnsProviders,
   } = require('./singbox-dns');
-  if (mixedPort === 0) {
+  const normalizedPort = normalizeMixedPort(mixedPort);
+  if (normalizedPort === 0) {
     delete config['mixed-port'];
-  } else if (mixedPort != null) {
-    config['mixed-port'] = mixedPort;
+  } else if (normalizedPort != null) {
+    config['mixed-port'] = normalizedPort;
   }
   if (cdn && config['rule-providers']) {
     const rawPrefix = 'https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Rules/';
@@ -236,17 +222,9 @@ function applyMihomoDnsAndOverrides(
   }
   if (dnsCn !== null && dnsCn !== undefined) {
     const selectedCn = normalizeDnsProviders(dnsCn, DNS_CN_SERVERS, DEFAULT_DNS_CN, '国内 DoH');
-    const cnUrlMap = {
-      ali: 'https://dns.alidns.com/dns-query#DIRECT',
-      tencent: 'https://doh.pub/dns-query#DIRECT',
-    };
-    const bootstrapMap = {
-      ali: 'https://223.5.5.5/dns-query#DIRECT&name-cert-verify=dns.alidns.com',
-      tencent: 'https://1.12.12.12/dns-query#DIRECT&name-cert-verify=doh.pub',
-    };
-    const nextCn = selectedCn.map((k) => cnUrlMap[k]);
-    const oldCnSet = new Set(Object.values(cnUrlMap));
-    config.dns['default-nameserver'] = selectedCn.map((k) => bootstrapMap[k]);
+    const nextCn = selectedCn.map((k) => `${DNS_CN_SERVERS[k].dohUrl}#DIRECT`);
+    const oldCnSet = new Set(Object.values(DNS_CN_SERVERS).map((spec) => `${spec.dohUrl}#DIRECT`));
+    config.dns['default-nameserver'] = selectedCn.map((k) => DNS_CN_SERVERS[k].bootstrapUrl);
     config.dns['proxy-server-nameserver'] = [...nextCn];
     for (const [key, val] of Object.entries(config.dns['nameserver-policy'] || {})) {
       if (Array.isArray(val) && val.length && val.every((entry) => oldCnSet.has(entry))) {
@@ -256,22 +234,17 @@ function applyMihomoDnsAndOverrides(
   }
   if (dnsForeign !== null && dnsForeign !== undefined) {
     const selectedForeign = normalizeDnsProviders(dnsForeign, DNS_FOREIGN_SERVERS, DEFAULT_DNS_FOREIGN, '海外 DoH');
-    const foreignHostMap = {
-      cloudflare: 'https://cloudflare-dns.com/dns-query',
-      quad9: 'https://dns.quad9.net/dns-query',
-    };
+    const foreignUrls = Object.values(DNS_FOREIGN_SERVERS).map((spec) => spec.dohUrl);
     const rewriteForeignList = (list) => {
       if (!Array.isArray(list) || !list.length) return list;
       const sample = list[0];
       const hashIdx = typeof sample === 'string' ? sample.indexOf('#') : -1;
       const fragment = hashIdx !== -1 ? sample.slice(hashIdx) : '#Proxy';
       const isForeignList = list.every(
-        (entry) =>
-          typeof entry === 'string' &&
-          (entry.startsWith(foreignHostMap.cloudflare) || entry.startsWith(foreignHostMap.quad9)),
+        (entry) => typeof entry === 'string' && foreignUrls.some((url) => entry.startsWith(url)),
       );
       if (!isForeignList) return list;
-      return selectedForeign.map((k) => `${foreignHostMap[k]}${fragment}`);
+      return selectedForeign.map((k) => `${DNS_FOREIGN_SERVERS[k].dohUrl}${fragment}`);
     };
     config.dns.nameserver = rewriteForeignList(config.dns.nameserver);
     for (const policyField of ['nameserver-policy', 'proxy-server-nameserver-policy']) {
@@ -282,7 +255,7 @@ function applyMihomoDnsAndOverrides(
     if (selectedForeign.length) {
       for (const proxy of config.proxies || []) {
         if (proxy?.type === 'wireguard' && Array.isArray(proxy.dns)) {
-          proxy.dns = [selectedForeign[0] === 'quad9' ? 'https://9.9.9.9/dns-query' : 'https://1.1.1.1/dns-query'];
+          proxy.dns = [DNS_FOREIGN_SERVERS[selectedForeign[0]].ipDohUrl];
         }
       }
     }
@@ -294,7 +267,7 @@ function build({ settings = {}, subscription, cdn = false, mixedPort = null, dns
   applySettings(api, settings);
   const config = subscription ? api.main(subscription) : buildProviderConfig(api, settings);
   applyMihomoDnsAndOverrides(config, api, { cdn, mixedPort, dnsCn, dnsForeign });
-  return { config: JSON.parse(JSON.stringify(config)), text: renderYaml(config, api) };
+  return { config: structuredClone(config), text: renderYaml(config, api) };
 }
 function parseArgs(args) {
   const flags = {};

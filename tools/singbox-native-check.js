@@ -1,9 +1,11 @@
 'use strict';
 
 const fs = require('node:fs');
+const os = require('node:os');
 const path = require('node:path');
 const assert = require('node:assert/strict');
-const { spawnSync } = require('node:child_process');
+const { execFile } = require('node:child_process');
+const { promisify } = require('node:util');
 const { load: loadMihomoApi } = require('./build');
 const { ensureSingBox } = require('./singbox-bin');
 const { compileAll, listRuleFiles, listToRuleSetJson } = require('./compile-srs');
@@ -11,15 +13,32 @@ const { buildSingbox, buildSingboxTemplate, validateSingboxConfig } = require('.
 const { injectSingboxNodes } = require('./singbox-nodes');
 const platformPaths = require('./platform-paths');
 
-const ROOT = path.resolve(__dirname, '..');
+const execFileAsync = promisify(execFile);
 const LOCAL_TMP = platformPaths.temp;
 
-function assertSingBoxCheckPasses(bin, config, tempFile, label) {
+async function assertSingBoxCheckPasses(bin, config, tempFile, label) {
   fs.writeFileSync(tempFile, JSON.stringify(config, null, 2));
-  const res = spawnSync(bin, ['check', '-c', tempFile], { encoding: 'utf8', timeout: 30000 });
-  const output = `${res.stdout || ''}${res.stderr || ''}`;
-  assert.equal(res.status, 0, `${label}: sing-box check failed:\n${output}`);
+  let output = '';
+  try {
+    const res = await execFileAsync(bin, ['check', '-c', tempFile], { encoding: 'utf8', timeout: 30000 });
+    output = `${res.stdout || ''}${res.stderr || ''}`;
+  } catch (error) {
+    output = `${error.stdout || ''}${error.stderr || ''}${error.message || ''}`;
+    assert.fail(`${label}: sing-box check failed:\n${output}`);
+  }
   assert.ok(!/deprecated/i.test(output), `${label}: sing-box check emitted deprecation warning:\n${output}`);
+}
+
+async function runSingboxPool(items, workerFn) {
+  const concurrency = Math.min(os.availableParallelism(), 6, items.length);
+  let cursor = 0;
+  await Promise.all(
+    Array.from({ length: concurrency }, async (_, workerIndex) => {
+      while (cursor < items.length) {
+        await workerFn(items[cursor++], workerIndex);
+      }
+    }),
+  );
 }
 
 async function runNativeSingboxCheck(explicitBin = null) {
@@ -31,28 +50,30 @@ async function runNativeSingboxCheck(explicitBin = null) {
 
   try {
     // 1. Verify every compiled .srs rule-set decompiles cleanly with the pinned sing-box binary.
-    for (const entry of listRuleFiles()) {
+    const ruleEntries = listRuleFiles();
+    await runSingboxPool(ruleEntries, async (entry) => {
       const decFile = path.join(tempDir, `${entry.name}.decompiled.json`);
-      const res = spawnSync(bin, ['rule-set', 'decompile', entry.outPath, '-o', decFile], {
-        encoding: 'utf8',
-        timeout: 30000,
-      });
-      assert.equal(res.status, 0, `${entry.name}.srs decompile failed: ${res.stderr || res.stdout}`);
+      try {
+        await execFileAsync(bin, ['rule-set', 'decompile', entry.outPath, '-o', decFile], {
+          encoding: 'utf8',
+          timeout: 30000,
+        });
+      } catch (error) {
+        assert.fail(`${entry.name}.srs decompile failed: ${error.stderr || error.stdout || error.message}`);
+      }
       const parsed = JSON.parse(fs.readFileSync(decFile, 'utf8'));
       const source = listToRuleSetJson(entry.name, fs.readFileSync(entry.srcPath, 'utf8'));
       assert.equal(parsed.rules.length, source.rules.length, `${entry.name}.srs rule count mismatch`);
-    }
-    console.log(`sing-box .srs check: ${listRuleFiles().length} binary rule-sets verified via decompile`);
+    });
+    console.log(`sing-box .srs check: ${ruleEntries.length} binary rule-sets verified via decompile`);
 
-    const checkFile = path.join(tempDir, 'config.json');
-    let checked = 0;
+    const checkTasks = [];
 
     // 2. Raw & CDN templates.
     for (const cdn of [false, true]) {
       const tpl = buildSingboxTemplate({ cdn });
       validateSingboxConfig(tpl, { strictDns: true });
-      assertSingBoxCheckPasses(bin, tpl, checkFile, cdn ? 'template-cdn' : 'template-raw');
-      checked++;
+      checkTasks.push([cdn ? 'template-cdn' : 'template-raw', tpl]);
     }
 
     // 3. Every option toggle in ruleOptionsEnable.
@@ -73,8 +94,7 @@ async function runNativeSingboxCheck(explicitBin = null) {
       };
       const tpl = buildSingboxTemplate({ settings });
       validateSingboxConfig(tpl, { strictDns: key !== 'Strict DNS Check' || !value });
-      assertSingBoxCheckPasses(bin, tpl, checkFile, `option:${key}=${!value}`);
-      checked++;
+      checkTasks.push([`option:${key}=${!value}`, tpl]);
     }
 
     // 4. Injected and workbench-generated cross-platform scenarios.
@@ -324,11 +344,15 @@ async function runNativeSingboxCheck(explicitBin = null) {
 
     for (const [label, cfg] of scenarios) {
       validateSingboxConfig(cfg, { strictDns: true });
-      assertSingBoxCheckPasses(bin, cfg, checkFile, label);
-      checked++;
+      checkTasks.push([label, cfg]);
     }
 
-    console.log(`sing-box check: ${checked} configurations passed with 0 warnings`);
+    await runSingboxPool(checkTasks, async ([label, cfg], workerIndex) => {
+      const workerFile = path.join(tempDir, `config-${workerIndex}.json`);
+      await assertSingBoxCheckPasses(bin, cfg, workerFile, label);
+    });
+
+    console.log(`sing-box check: ${checkTasks.length} configurations passed with 0 warnings`);
   } finally {
     fs.rmSync(tempDir, { recursive: true, force: true });
   }

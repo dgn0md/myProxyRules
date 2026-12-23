@@ -408,7 +408,9 @@ async function run() {
       assert.ok(
         publicTrackerRoutes.some(
           (route) =>
-            (route.payload === 'public_tracker' || String(route.payload || '').includes('RuleSet,public_tracker')) &&
+            (route.payload === 'public_tracker_noncn' ||
+              route.payload === 'public_tracker' ||
+              String(route.payload || '').includes('RuleSet,public_tracker')) &&
             route.chains.includes('BT/PT'),
         ),
         'no supplemental public tracker snapshot member reached BT/PT',
@@ -447,10 +449,10 @@ async function run() {
         cases: [
           ['officecdn-microsoft-com.akamaized.net', 'Microsoft', 'microsoft'],
           ['epicgames-download1.akamaized.net', 'Game Services', 'overseas_games_cdn_regex'],
-          ['cache1-sha1.steamcontent.com', 'Game Services', '((RuleSet,overseas_games) && (NOT,(!(DomainSuffix,cn))))'],
-          ['cloudflare.epicgamescdn.com', 'Game Services', '((RuleSet,overseas_games) && (NOT,(!(DomainSuffix,cn))))'],
-          ['gog-cdn-fastly-cp77.gog.com', 'Game Services', '((RuleSet,overseas_games) && (NOT,(!(DomainSuffix,cn))))'],
-          ['download.cdp.bethesda.net', 'Game Services', '((RuleSet,overseas_games) && (NOT,(!(DomainSuffix,cn))))'],
+          ['cache1-sha1.steamcontent.com', 'Game Services', 'overseas_games_noncn'],
+          ['cloudflare.epicgamescdn.com', 'Game Services', 'overseas_games_noncn'],
+          ['gog-cdn-fastly-cp77.gog.com', 'Game Services', 'overseas_games_noncn'],
+          ['download.cdp.bethesda.net', 'Game Services', 'overseas_games_noncn'],
           ['dl-a10b-probe.mypikpak.com', 'PikPak', 'pikpak'],
         ],
       });

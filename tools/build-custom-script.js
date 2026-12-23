@@ -4,6 +4,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 const { load, applySettings } = require('./build');
+const { normalizeMixedPort } = require('./shared-utils');
 const {
   DNS_CN_SERVERS,
   DNS_FOREIGN_SERVERS,
@@ -83,14 +84,8 @@ function buildCustomOverrideScript(
   }
 
   if (selectedCn) {
-    const cnUrls = selectedCn.map((k) =>
-      k === 'ali' ? 'https://dns.alidns.com/dns-query#DIRECT' : 'https://doh.pub/dns-query#DIRECT',
-    );
-    const bootUrls = selectedCn.map((k) =>
-      k === 'ali'
-        ? 'https://223.5.5.5/dns-query#DIRECT&name-cert-verify=dns.alidns.com'
-        : 'https://1.12.12.12/dns-query#DIRECT&name-cert-verify=doh.pub',
-    );
+    const cnUrls = selectedCn.map((k) => `${DNS_CN_SERVERS[k].dohUrl}#DIRECT`);
+    const bootUrls = selectedCn.map((k) => DNS_CN_SERVERS[k].bootstrapUrl);
     source = source.replace(
       /^const domesticDns = \[[^\]]+\];$/m,
       () => `const domesticDns = ${JSON.stringify(cnUrls)};`,
@@ -102,22 +97,18 @@ function buildCustomOverrideScript(
   }
 
   if (selectedForeign) {
-    const foreignUrls = selectedForeign.map((k) =>
-      k === 'cloudflare' ? 'https://cloudflare-dns.com/dns-query#Proxy' : 'https://dns.quad9.net/dns-query#Proxy',
-    );
+    const foreignUrls = selectedForeign.map((k) => `${DNS_FOREIGN_SERVERS[k].dohUrl}#Proxy`);
     source = source.replace(
       /^const foreignDns = \[[^\]]+\];$/m,
       () => `const foreignDns = ${JSON.stringify(foreignUrls)};`,
     );
   }
 
-  if (mixedPort === 0) {
+  const normalizedPort = normalizeMixedPort(mixedPort);
+  if (normalizedPort === 0) {
     source = source.replace(/^\s*'mixed-port': 7890,\n/m, '');
-  } else if (mixedPort != null) {
-    if (!Number.isInteger(mixedPort) || mixedPort < 1 || mixedPort > 65535) {
-      throw new Error(`无效混合端口：${mixedPort}`);
-    }
-    source = source.replace("'mixed-port': 7890,", () => `'mixed-port': ${mixedPort},`);
+  } else if (normalizedPort != null) {
+    source = source.replace("'mixed-port': 7890,", () => `'mixed-port': ${normalizedPort},`);
   }
 
   const sandbox = {};

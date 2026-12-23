@@ -303,7 +303,7 @@ test('health checks use the Apple endpoint and require HTTP 200 in static and ex
       assert.equal(config['proxy-providers'].Subscription['health-check']['expected-status'], 200);
     }
     assert.equal(config.dns['cache-algorithm'], 'lru');
-    assert.equal(config.dns['cache-max-size'], 1);
+    assert.equal(config.dns['cache-max-size'], 1024);
     assert.equal(config['disable-keep-alive'], true);
   }
 });
@@ -1238,7 +1238,10 @@ test('global QUIC rejection covers Siri and preserves direct exceptions and DNS'
     assert.ok(!Object.hasOwn(config['rule-providers'], 'block_siri_quic'));
     const [payload] = providerPayload(config, 'block_foreign_quic');
     assert.ok(payload.startsWith('AND,((NETWORK,UDP),(DST-PORT,443),(NOT,'));
-    assert.ok(payload.includes('(RULE-SET,cn)'));
+    assert.ok(
+      payload.includes('(AND,((RULE-SET,cn),(NOT,((RULE-SET,category-cn-expat))),(NOT,((RULE-SET,geolocation-!cn)))))'),
+      'block_foreign_quic must exempt exact domestic_cn diff',
+    );
     for (const provider of ['direct_bulk'])
       assert.ok(payload.includes(`(RULE-SET,${provider})`), `missing QUIC exemption for ${provider}`);
     assert.ok(!payload.includes('apple_download_direct_cdn_regex'));
@@ -1272,6 +1275,8 @@ test('global QUIC rejection covers Siri and preserves direct exceptions and DNS'
       },
     }).config;
     assert.doesNotMatch(providerPayload(noDirectBulk, 'block_foreign_quic')[0], /direct_bulk/);
+    assert.doesNotMatch(providerPayload(noDirectBulk, 'block_foreign_quic')[0], /RULE-SET,cn\b/);
+    assert.equal(noDirectBulk['rule-providers'].cn, undefined);
 
     const siriOff = build({
       subscription,
@@ -1945,11 +1950,11 @@ test('domestic DNS policy covers explicit direct routes, geolocation-cn and defa
   const directBulkKey = policyKeyForRuleSet(config, 'direct_bulk');
   const domesticCdnKey = policyKeyForRuleSet(config, 'dns_domestic_cdn');
   assert.ok(keys.indexOf(directBulkKey) < keys.indexOf(policyKeyForRuleSet(config, 'apple_siri_domains')));
-  assert.ok(keys.indexOf(directBulkKey) < keys.indexOf(policyKeyForRuleSet(config, 'overseas_games')));
+  assert.ok(keys.indexOf(directBulkKey) < keys.indexOf(policyKeyForRuleSet(config, 'overseas_games_noncn')));
   assert.ok(keys.indexOf(directBulkKey) < keys.indexOf(policyKeyForRuleSet(config, 'microsoft')));
   assert.ok(keys.indexOf(directBulkKey) < keys.indexOf(policyKeyForRuleSet(config, 'pikpak')));
   assert.ok(
-    keys.indexOf(policyKeyForRuleSet(config, 'overseas_games')) <
+    keys.indexOf(policyKeyForRuleSet(config, 'overseas_games_noncn')) <
       keys.indexOf(policyKeyForRuleSet(config, 'microsoft')),
   );
   assert.ok(keys.indexOf(policyKeyForRuleSet(config, 'google')) < keys.indexOf(domesticCdnKey));
@@ -1960,7 +1965,7 @@ test('domestic DNS policy covers explicit direct routes, geolocation-cn and defa
       keys.indexOf(policyKeyForRuleSet(config, 'geolocation-cn')),
   );
   assert.ok(
-    keys.indexOf(policyKeyForRuleSet(config, 'overseas_games')) <
+    keys.indexOf(policyKeyForRuleSet(config, 'overseas_games_noncn')) <
       keys.indexOf(policyKeyForRuleSet(config, 'geolocation-cn')),
   );
   for (const provider of [
@@ -2493,13 +2498,11 @@ test('public service endpoints and supplemental Tracker provider preserve scoped
     for (const [provider, group, entry, fallback] of additions) {
       if (entry) assert.ok(providerPayload(config, provider).includes(entry));
       const specific = config.rules.findIndex(
-        (rule) =>
-          rule === `RULE-SET,${provider},${group}` ||
-          rule === `AND,((RULE-SET,${provider}),(NOT,((DOMAIN-SUFFIX,cn)))),${group}`,
+        (rule) => rule === `RULE-SET,${provider},${group}` || rule === `RULE-SET,${provider}_noncn,${group}`,
       );
       const general = config.rules.findIndex((rule) => rule.startsWith(`RULE-SET,${fallback},`));
       assert.ok(specific >= 0 && specific < general, `${provider} must precede ${fallback}`);
-      assert.ok(policyForRuleSet(config, provider));
+      assert.ok(policyForRuleSet(config, provider) || policyForRuleSet(config, `${provider}_noncn`));
     }
     assert.equal(config['rule-providers'].public_tracker.type, 'http');
     assert.ok(
@@ -2507,10 +2510,13 @@ test('public service endpoints and supplemental Tracker provider preserve scoped
         config['rule-providers'].public_tracker.interval <= 93600,
     );
     assert.match(config['rule-providers'].public_tracker.url, /\/category-public-tracker\.mrs$/);
-    assert.ok(config.rules.includes('AND,((RULE-SET,tracker),(NOT,((DOMAIN-SUFFIX,cn)))),BT/PT'));
-    assert.ok(config.rules.includes('AND,((RULE-SET,public_tracker),(NOT,((DOMAIN-SUFFIX,cn)))),BT/PT'));
-    assert.ok(config.rules.includes('AND,((RULE-SET,overseas_games),(NOT,((DOMAIN-SUFFIX,cn)))),Game Services'));
-    assert.ok(config.rules.includes('AND,((RULE-SET,paypal),(NOT,((DOMAIN-SUFFIX,cn)))),PayPal'));
+    assert.ok(config.rules.includes('RULE-SET,tracker_noncn,BT/PT'));
+    assert.ok(config.rules.includes('RULE-SET,public_tracker_noncn,BT/PT'));
+    assert.ok(config.rules.includes('RULE-SET,overseas_games_noncn,Game Services'));
+    assert.ok(config.rules.includes('RULE-SET,paypal_noncn,PayPal'));
+    assert.deepEqual(providerPayload(config, 'overseas_games_noncn'), [
+      'AND,((RULE-SET,overseas_games),(NOT,((DOMAIN-SUFFIX,cn))))',
+    ]);
     assert.ok(!providerPayload(config, 'microsoft_365').some((entry) => /azure-apim|globalsign/.test(entry)));
     assert.ok(!providerPayload(config, 'crypto_custom').some((entry) => entry.startsWith('+.')));
   }
@@ -2714,7 +2720,7 @@ test('anti-DNS-leak hardening blocks DoT/DoQ 853, Firefox DoH canary, aligns STU
     assert.ok(!config['proxy-groups'].some((g) => g.name === '负载均衡' || g.type === 'load-balance'));
     assert.equal(config['disable-keep-alive'], true);
     assert.equal(config.dns['cache-algorithm'], 'lru');
-    assert.equal(config.dns['cache-max-size'], 1);
+    assert.equal(config.dns['cache-max-size'], 1024);
     assert.equal(config.sniffer['override-destination'], true);
     assert.ok(!config.dns['fake-ip-filter'].includes('rule-set:googlefcm'));
     assert.equal(config.dns['nameserver-policy']['use-application-dns.net'], 'rcode://name_error');
@@ -2744,7 +2750,7 @@ test('anti-DNS-leak hardening blocks DoT/DoQ 853, Firefox DoH canary, aligns STU
           'RULE-SET,apple_siri_domains,Siri AI',
           'RULE-SET,category-ads-all,AdBlock',
           'RULE-SET,microsoft_cn,Direct',
-          'AND,((RULE-SET,overseas_games),(NOT,((DOMAIN-SUFFIX,cn)))),Game Services',
+          'RULE-SET,overseas_games_noncn,Game Services',
           'RULE-SET,microsoft,Microsoft',
           'RULE-SET,pikpak,PikPak',
         ],
@@ -2769,9 +2775,17 @@ test('anti-DNS-leak hardening blocks DoT/DoQ 853, Firefox DoH canary, aligns STU
       assert.equal(disabled['rule-providers'][providerName], undefined);
       assert.equal(policyForRuleSet(disabled, providerName), undefined);
     }
-    assert.ok(config.rules.includes('AND,((RULE-SET,tracker),(NOT,((DOMAIN-SUFFIX,cn)))),BT/PT'));
+    assert.ok(config.rules.includes('RULE-SET,tracker_noncn,BT/PT'));
     assert.ok(config.rules.includes('RULE-SET,category-ads-all,AdBlock'));
     assert.ok(config.rules.includes('RULE-SET,httpdns,AdBlock'));
+    assert.ok(
+      !config.rules.some(
+        (rule) =>
+          rule === 'AND,((NETWORK,UDP),(DST-PORT,443),(RULE-SET,category-ads-all)),REJECT' ||
+          rule === 'AND,((NETWORK,UDP),(DST-PORT,443),(RULE-SET,httpdns)),REJECT',
+      ),
+      'AdBlock must not receive redundant UDP/443 REJECT fallbacks',
+    );
     assert.equal(policyForRuleSet(config, 'httpdns'), 'rcode://name_error');
     assert.ok(config.rules.includes('RULE-SET,openai_ip,AI,no-resolve'));
     assert.ok(config.rules.includes('RULE-SET,dns_domestic_cdn,Direct'));
@@ -2995,8 +3009,72 @@ test('Chain Proxy rejects removed Cloudflare WARP switch and dnsForeign rewrites
   assert.deepEqual(relayPolicy, ['https://dns.quad9.net/dns-query#Chain Relay']);
 
   const quicPayload = customConfig['rule-providers'].block_foreign_quic.payload[0];
-  assert.ok(quicPayload.includes('(RULE-SET,cn)'));
+  assert.ok(
+    quicPayload.includes(
+      '(AND,((RULE-SET,cn),(NOT,((RULE-SET,category-cn-expat))),(NOT,((RULE-SET,geolocation-!cn)))))',
+    ),
+  );
   assert.ok(!quicPayload.includes('RULE-SET,domestic_cn'), 'block_foreign_quic must omit redundant domestic_cn');
+
+  // Airport WireGuard plaintext DNS/routing fields stripped without failing strict DNS check (R5)
+  const airportWgConfig = build({
+    subscription: {
+      proxies: [
+        proxy('US 01'),
+        {
+          name: 'US WG Airport',
+          type: 'wireguard',
+          server: '198.51.100.20',
+          port: 51820,
+          ip: '172.16.0.2',
+          'private-key': 'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=',
+          'public-key': 'bmXOC+F1FxEMF9dyiK2H5/1SUtzH0JuVo51h2wPfgyo=',
+          dns: ['1.1.1.1'],
+          'remote-dns-resolve': true,
+          'interface-name': 'eth0',
+          'routing-mark': 100,
+        },
+      ],
+    },
+  }).config;
+  const wgNode = airportWgConfig.proxies.find((p) => p.name.includes('US WG Airport'));
+  assert.ok(wgNode);
+  assert.equal(wgNode.dns, undefined);
+  assert.equal(wgNode['remote-dns-resolve'], undefined);
+  assert.equal(wgNode['interface-name'], undefined);
+  assert.equal(wgNode['routing-mark'], undefined);
+
+  // Implicit ECH TLS node retains SNI when hosts rewrites domain to IP (K3)
+  const echConfig = build({
+    subscription: {
+      dns: { listen: '127.0.0.1:53', 'proxy-server-nameserver': ['127.0.0.1:53'] },
+      hosts: { 'ech-node.example.test': '192.0.2.88' },
+      proxies: [
+        {
+          name: 'US ECH',
+          type: 'vless',
+          server: 'ech-node.example.test',
+          port: 443,
+          uuid: '11111111-1111-1111-1111-111111111111',
+          'ech-opts': { enable: true },
+        },
+      ],
+    },
+  }).config;
+  const echNode = echConfig.proxies.find((p) => p.name.includes('US ECH'));
+  assert.equal(echNode.server, '192.0.2.88');
+  assert.equal(echNode.servername, 'ech-node.example.test');
+
+  // allowDirect group defaulted to Direct uses domestic DoH (R6); non-bulk Apple keeps Siri AI DNS
+  const directEmbyConfig = build({
+    subscription: clean(),
+    settings: { groupDefaults: { Emby: 'Direct', 'Apple Services': 'Direct' } },
+  }).config;
+  assert.deepEqual(policyForRuleSet(directEmbyConfig, 'emby'), domesticDnsResolvers);
+  assert.deepEqual(policyForRuleSet(directEmbyConfig, 'apple'), siriDnsResolvers);
+
+  // Invalid mixedPort rejected consistently (F4)
+  assert.throws(() => build({ mixedPort: 99999 }), /无效混合端口/);
 });
 
 test('Proxy Bulk defaults to proxied overseas CDN group with non-control-plane media domains', () => {

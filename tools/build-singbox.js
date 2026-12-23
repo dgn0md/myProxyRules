@@ -11,6 +11,7 @@ const {
   collectReferencedRuleSets,
   domesticPrefixProviderNames,
   groupDnsTag,
+  normalizeMixedPort,
   preferFirst,
 } = require('./shared-utils');
 const {
@@ -272,6 +273,7 @@ function buildTemplateOutbounds(api, options, active) {
     ...(includeNodes ? [TEMPLATE_PLACEHOLDER] : []),
   ];
 
+  const activeSet = new Set(active);
   const policyGroups = [];
   let chainPlaced = false;
   const placeChainOutbounds = () => {
@@ -279,7 +281,7 @@ function buildTemplateOutbounds(api, options, active) {
     chainPlaced = true;
     policyGroups.push(...chainOutbounds);
   };
-  for (const spec of api.displayOrder.filter((item) => active.includes(item))) {
+  for (const spec of api.displayOrder.filter((item) => activeSet.has(item))) {
     if (spec.members === 'block') continue; // AdBlock uses route action: "reject" in sing-box 1.12+
     if (spec.members !== 'nodes') placeChainOutbounds();
     let members;
@@ -368,8 +370,9 @@ function collectRuleSetMap(api, active, { cdn = false } = {}) {
   });
   for (const [name, provider] of Object.entries(api.appleGeneralProviders)) register(name, provider);
 
+  const activeSet = new Set(active);
   for (const spec of api.displayOrder) {
-    const isActive = active.includes(spec);
+    const isActive = activeSet.has(spec);
     if (isActive) {
       for (const [name, provider] of Object.entries(spec.earlyDomains || {})) register(name, provider);
       for (const [name, provider] of Object.entries(spec.domains || {})) register(name, provider);
@@ -524,16 +527,31 @@ function collectSingboxRoutes(api, options, active) {
     const bulkExceptions = api.bulkServiceSpecs
       .filter((spec) => enabled.has(spec) && groupFirst.get(spec.name) === 'Direct')
       .map((spec) => spec.bulkProvider);
-    const directRuleSets = new Set(['cn', ...bulkExceptions]);
+    const directRuleSets = new Set(bulkExceptions);
     for (const rule of bodyRules) {
       if (rule.outbound === 'Direct' && !rule.inbound && Array.isArray(rule.rule_set)) {
         for (const setName of rule.rule_set) directRuleSets.add(setName);
       }
     }
+    const quicCondition = domestic
+      ? {
+          type: 'logical',
+          mode: 'or',
+          invert: true,
+          rules: [
+            ...(directRuleSets.size ? [{ rule_set: [...directRuleSets] }] : []),
+            {
+              type: 'logical',
+              mode: 'and',
+              rules: [{ rule_set: ['cn'] }, { rule_set: ['category-cn-expat', 'geolocation-!cn'], invert: true }],
+            },
+          ],
+        }
+      : { rule_set: [...directRuleSets], invert: true };
     rules.push({
       type: 'logical',
       mode: 'and',
-      rules: [{ network: 'udp' }, { port: 443 }, { rule_set: [...directRuleSets], invert: true }],
+      rules: [{ network: 'udp' }, { port: 443 }, quicCondition],
       action: 'reject',
     });
   }
@@ -681,7 +699,7 @@ function buildIsomorphicHybridDns(
     if (!enabled.has(spec) || spec.members === 'block') continue;
     const entries = Object.entries(spec.domains || {});
     if (!entries.length) continue;
-    const targetTags = spec.localDns ? cnGroup.tags : addGroupServers(spec.name);
+    const targetTags = spec.localDns || spec.first === 'Direct' ? cnGroup.tags : addGroupServers(spec.name);
     if (spec.excludeCn) {
       flushPhaseBBatch();
       const domainSets = entries.filter(([, p]) => p?.behavior === 'domain').map(([k]) => k);
@@ -884,12 +902,17 @@ function validateSingboxConfig(config, { strictDns = true } = {}) {
     if (!config.route?.default_domain_resolver || !dnsTags.has(config.route.default_domain_resolver)) {
       throw new Error('严格 DNS 校验：route.default_domain_resolver 必须指向有效加密 DNS');
     }
+    const dnsServerMap = new Map((config.dns?.servers || []).map((s) => [s.tag, s]));
     for (const outbound of config.outbounds || []) {
       if (outbound.domain_resolver === undefined) continue;
       const resolverTag =
         typeof outbound.domain_resolver === 'string' ? outbound.domain_resolver : outbound.domain_resolver?.server;
-      if (resolverTag !== 'dns_cn') {
-        throw new Error(`严格 DNS 校验：outbound ${outbound.tag} 的 domain_resolver 必须指向 dns_cn`);
+      const isChainRelayDns =
+        outbound.detour === 'Chain Relay' && dnsServerMap.get(resolverTag)?.detour === 'Chain Relay';
+      if (resolverTag !== 'dns_cn' && !isChainRelayDns) {
+        throw new Error(
+          `严格 DNS 校验：outbound ${outbound.tag} 的 domain_resolver 必须指向 dns_cn 或 Chain Relay 加密 DNS`,
+        );
       }
     }
     for (const endpoint of config.endpoints || []) {
@@ -897,14 +920,15 @@ function validateSingboxConfig(config, { strictDns = true } = {}) {
       const resolverTag =
         typeof endpoint.domain_resolver === 'string' ? endpoint.domain_resolver : endpoint.domain_resolver?.server;
       if (resolverTag === 'dns_cn') continue;
-      const server = (config.dns?.servers || []).find((s) => s.tag === resolverTag);
+      const server = dnsServerMap.get(resolverTag);
+      if (endpoint.detour === 'Chain Relay' && server?.detour === 'Chain Relay') continue;
       const allIpPeers =
         Array.isArray(endpoint.peers) &&
         endpoint.peers.length > 0 &&
         endpoint.peers.every((peer) => net.isIP(String(peer?.address || '')) !== 0);
       if (!server || server.detour !== endpoint.tag || !allIpPeers) {
         throw new Error(
-          `严格 DNS 校验：endpoint ${endpoint.tag} 的 domain_resolver 必须指向 dns_cn 或仅含 IP peer 的同出口加密 DNS`,
+          `严格 DNS 校验：endpoint ${endpoint.tag} 的 domain_resolver 必须指向 dns_cn、Chain Relay 或仅含 IP peer 的同出口加密 DNS`,
         );
       }
     }
@@ -939,9 +963,10 @@ function buildSingboxTemplate({
   mixedPort = null,
   dnsCn = DEFAULT_DNS_CN,
   dnsForeign = DEFAULT_DNS_FOREIGN,
+  api: providedApi = null,
 } = {}) {
-  const api = loadMihomoApi();
-  applySettings(api, settings);
+  const api = providedApi || loadMihomoApi();
+  if (!providedApi) applySettings(api, settings);
   applyGroupDefaults(api, settings.groupDefaults);
 
   const options = api.ruleOptionsEnable;
@@ -967,15 +992,13 @@ function buildSingboxTemplate({
         },
       ]
     : [];
-  if (mixedPort != null) {
-    if (!Number.isInteger(mixedPort) || mixedPort < 1 || mixedPort > 65535) {
-      throw new Error(`无效 mixedPort：${mixedPort}`);
-    }
+  const normalizedPort = normalizeMixedPort(mixedPort);
+  if (normalizedPort != null && normalizedPort !== 0) {
     inbounds.push({
       tag: 'mixed-in',
       type: 'mixed',
       listen: allowLan ? '::' : '127.0.0.1',
-      listen_port: mixedPort,
+      listen_port: normalizedPort,
     });
   }
 
@@ -983,7 +1006,7 @@ function buildSingboxTemplate({
   const routes = collectSingboxRoutes(api, options, active);
   const dns = buildIsomorphicHybridDns(api, options, active, { dnsCn, dnsForeign });
 
-  const usedDnsServers = collectReferencedDnsServers(dns, endpoints, ['dns_cn']);
+  const usedDnsServers = collectReferencedDnsServers(dns, [...outbounds, ...endpoints], ['dns_cn']);
   dns.servers = dns.servers.filter((server) => usedDnsServers.has(server.tag));
 
   const ruleSetMap = collectRuleSetMap(api, active, { cdn });
@@ -1029,12 +1052,12 @@ function buildSingbox({
   sources = null,
   skipUnsupportedNodes = false,
 } = {}) {
-  const template = buildSingboxTemplate({ settings, cdn, mixedPort, dnsCn, dnsForeign });
+  const api = loadMihomoApi();
+  applySettings(api, settings);
+  const template = buildSingboxTemplate({ settings, cdn, mixedPort, dnsCn, dnsForeign, api });
   if (!subscription && !sources) {
     return { config: template, text: JSON.stringify(template, null, 2) + '\n', skipped: [] };
   }
-  const api = loadMihomoApi();
-  applySettings(api, settings);
   const opts = api.ruleOptionsEnable;
   const { injectSingboxNodes } = require('./singbox-nodes');
 
@@ -1082,7 +1105,7 @@ function buildSingbox({
       else customOutbounds.push(entry);
       continue;
     }
-    const unsupported = unsupportedField(entry);
+    const unsupported = unsupportedField(entry, { allowWireGuard: true });
     if (unsupported) {
       const error = new Error('自定义节点包含无法转换的字段');
       error.issues = [{ source: '自定义节点', reason: `无法保留节点字段：${unsupported}`, node: entry }];
@@ -1133,14 +1156,25 @@ function buildSingbox({
       if (selected) actualDefaults[group] = selected;
     }
   }
-  if (warnings.some(({ group, selected }) => selected && group === 'Direct Bulk')) {
+  const allowDirectGroupNames = new Set(api.displayOrder.filter((spec) => spec.allowDirect).map((spec) => spec.name));
+  if (
+    warnings.some(
+      ({ group, requested, selected }) =>
+        selected &&
+        allowDirectGroupNames.has(group) &&
+        (group === 'Direct Bulk' || requested === 'Direct' || selected === 'Direct'),
+    )
+  ) {
     const correctedSettings = { ...settings, groupDefaults: actualDefaults };
+    const correctedApi = loadMihomoApi();
+    applySettings(correctedApi, correctedSettings);
     const corrected = buildSingboxTemplate({
       settings: correctedSettings,
       cdn,
       mixedPort,
       dnsCn,
       dnsForeign,
+      api: correctedApi,
     });
     config = injectSingboxNodes(corrected, rawNodes, { ...injectOptions, defaultOutbounds: actualDefaults });
   }

@@ -414,6 +414,15 @@ async function verifyDnsWhitelist({ binary, rulesDir, temp, snapshotReader }) {
               ['routing-probe.msftidentity.com', true],
               ['production-copilot-host-centralus-02.webpubsub.azure.com', false],
               ['productionresultssa30.blob.core.windows.net', false],
+              [
+                'paypal.com.cn',
+                options['Direct Domestic Services'] !== false || geolocationCn.matches('paypal.com.cn'),
+              ],
+              ['csgo.com.cn', options['Direct Domestic Services'] !== false || geolocationCn.matches('csgo.com.cn')],
+              [
+                'www.sjtu.edu.cn',
+                options['Direct Domestic Services'] !== false || geolocationCn.matches('www.sjtu.edu.cn'),
+              ],
             ];
         for (const [host, shouldUseDomestic] of cases) {
           for (const type of ['A', 'AAAA']) {

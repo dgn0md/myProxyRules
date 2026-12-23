@@ -46,8 +46,9 @@ function writeCdnConfig({ check = false } = {}) {
 function cli(args) {
   if (args.length > 1 || (args.length === 1 && args[0] !== '--check'))
     throw new Error('用法：node tools/build-cdn-config.js [--check]');
-  const { rawSha256, cdnSha256 } = writeCdnConfig({ check: args[0] === '--check' });
-  console.log(`Generated CDN YAML (Raw ${rawSha256}; CDN ${cdnSha256})`);
+  const check = args[0] === '--check';
+  const { rawSha256, cdnSha256 } = writeCdnConfig({ check });
+  console.log(`${check ? 'Verified' : 'Generated'} CDN YAML (Raw ${rawSha256}; CDN ${cdnSha256})`);
 }
 
 if (require.main === module) {

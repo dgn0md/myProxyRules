@@ -1,11 +1,15 @@
 'use strict';
 
 const fs = require('node:fs');
+const os = require('node:os');
 const path = require('node:path');
-const { spawnSync } = require('node:child_process');
+const { execFile, spawnSync } = require('node:child_process');
+const { promisify } = require('node:util');
 const { readList } = require('./mcc-ip');
 const { ensureSingBox, sha256 } = require('./singbox-bin');
 const platformPaths = require('./platform-paths');
+
+const execFileAsync = promisify(execFile);
 
 const ROOT = path.resolve(__dirname, '..');
 const RULES_DIR = path.join(ROOT, 'Rules');
@@ -111,6 +115,27 @@ function compileJsonToSrs(singBoxBin, jsonObj, outPath) {
   }
 }
 
+async function compileJsonToSrsAsync(singBoxBin, jsonObj, outPath) {
+  fs.mkdirSync(LOCAL_TMP, { recursive: true });
+  const tempDir = fs.mkdtempSync(path.join(LOCAL_TMP, 'srs-compile-'));
+  try {
+    const jsonPath = path.join(tempDir, 'rule.json');
+    fs.writeFileSync(jsonPath, JSON.stringify(jsonObj, null, 2) + '\n', 'utf8');
+    try {
+      await execFileAsync(singBoxBin, ['rule-set', 'compile', jsonPath, '-o', outPath], {
+        encoding: 'utf8',
+        timeout: 30000,
+      });
+    } catch (error) {
+      throw new Error(
+        `sing-box rule-set compile failed for ${path.basename(outPath)}: ${error.stderr || error.stdout || error.message}`,
+      );
+    }
+  } finally {
+    fs.rmSync(tempDir, { recursive: true, force: true });
+  }
+}
+
 async function compileAll({ check = false, singBoxBin = null } = {}) {
   const bin = singBoxBin || (await ensureSingBox());
   const entries = listRuleFiles();
@@ -119,28 +144,34 @@ async function compileAll({ check = false, singBoxBin = null } = {}) {
   fs.mkdirSync(LOCAL_TMP, { recursive: true });
   const workDir = fs.mkdtempSync(path.join(LOCAL_TMP, 'srs-work-'));
   try {
-    const expectedNames = new Set();
-    for (const entry of entries) {
-      expectedNames.add(`${entry.name}.srs`);
-      const text = fs.readFileSync(entry.srcPath, 'utf8');
-      const ruleSetJson = listToRuleSetJson(entry.name, text);
-      const compiledTmp = path.join(workDir, `${entry.name}.srs`);
-      compileJsonToSrs(bin, ruleSetJson, compiledTmp);
-      const compiledBytes = fs.readFileSync(compiledTmp);
+    const expectedNames = new Set(entries.map((entry) => `${entry.name}.srs`));
+    const concurrency = Math.min(os.availableParallelism(), 6, entries.length);
+    let cursor = 0;
+    await Promise.all(
+      Array.from({ length: concurrency }, async () => {
+        while (cursor < entries.length) {
+          const entry = entries[cursor++];
+          const text = fs.readFileSync(entry.srcPath, 'utf8');
+          const ruleSetJson = listToRuleSetJson(entry.name, text);
+          const compiledTmp = path.join(workDir, `${entry.name}.srs`);
+          await compileJsonToSrsAsync(bin, ruleSetJson, compiledTmp);
+          const compiledBytes = fs.readFileSync(compiledTmp);
 
-      if (check) {
-        if (!fs.existsSync(entry.outPath)) {
-          throw new Error(`Missing compiled rule-set: Rules/sing-box/${entry.name}.srs`);
+          if (check) {
+            if (!fs.existsSync(entry.outPath)) {
+              throw new Error(`Missing compiled rule-set: Rules/sing-box/${entry.name}.srs`);
+            }
+            const existingBytes = fs.readFileSync(entry.outPath);
+            if (sha256(existingBytes) !== sha256(compiledBytes)) {
+              throw new Error(`Stale compiled rule-set: Rules/sing-box/${entry.name}.srs; run ./tools/npmw run build`);
+            }
+          } else {
+            fs.mkdirSync(SRS_DIR, { recursive: true });
+            fs.writeFileSync(entry.outPath, compiledBytes);
+          }
         }
-        const existingBytes = fs.readFileSync(entry.outPath);
-        if (sha256(existingBytes) !== sha256(compiledBytes)) {
-          throw new Error(`Stale compiled rule-set: Rules/sing-box/${entry.name}.srs; run ./tools/npmw run build`);
-        }
-      } else {
-        fs.mkdirSync(SRS_DIR, { recursive: true });
-        fs.writeFileSync(entry.outPath, compiledBytes);
-      }
-    }
+      }),
+    );
 
     if (fs.existsSync(SRS_DIR)) {
       const extras = fs.readdirSync(SRS_DIR).filter((file) => !expectedNames.has(file));

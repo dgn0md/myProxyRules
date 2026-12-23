@@ -39,10 +39,10 @@ flowchart LR
 
 | 接入方式 | 适用客户端 | 节点与更新机制 | 入口 |
 | --- | --- | --- | --- |
-| **Mihomo 脚本覆写** | 最新稳定版 Mihomo（支持 `main(config)`） | 订阅更新时执行脚本，处理实际节点与受限 `hosts` | [Raw](https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Script/mihomoScript.js) · [CDN](https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Script/mihomoScript.cdn.js) |
-| **Concord 脚本覆写** | 最新 `concord-net/concord`（如 FlClash v0.9.6+） | 同源派生脚本；原生 `smart`、顶层展开 QUIC 规则 | [Raw](https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Script/concordScript.js) · [CDN](https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Script/concordScript.cdn.js) |
-| **Mihomo 静态配置** | 支持 `proxy-providers` 的 Mihomo 内核 | HTTP provider 拉取订阅；生成期不读取远端节点与 `hosts` | [Raw](https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Config/mihomoConfig.yaml) · [CDN](https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Config/mihomoConfig.cdn.yaml) |
-| **Stash 覆写** | 最新 Stash（支持 `.stoverride`） | 叠加现有订阅，`#!replace` 替换 DNS/策略组/规则 | [Raw](https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Config/myProxyRules.stoverride) · [CDN](https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Config/myProxyRules.cdn.stoverride) |
+| **Mihomo 脚本覆写** | 最新稳定版 Mihomo（支持 `main(config)`） | 订阅更新时执行脚本，处理实际节点与受限 `hosts`；CDN 副本仅脚本本体走 CDN，内部规则集仍指向 Raw | [Raw](https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Script/mihomoScript.js) · [CDN](https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Script/mihomoScript.cdn.js) |
+| **Concord 脚本覆写** | 最新 `concord-net/concord`（如 FlClash v0.9.6+） | 同源派生脚本；原生 `smart`、顶层展开 QUIC 规则；CDN 副本仅脚本本体走 CDN | [Raw](https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Script/concordScript.js) · [CDN](https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Script/concordScript.cdn.js) |
+| **Mihomo 静态配置** | 支持 `proxy-providers` 的 Mihomo 内核 | HTTP provider 拉取订阅；生成期不读取远端节点与 `hosts`；CDN 副本仅配置本体走 CDN | [Raw](https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Config/mihomoConfig.yaml) · [CDN](https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Config/mihomoConfig.cdn.yaml) |
+| **Stash 覆写** | 最新 Stash（支持 `.stoverride`） | 叠加现有订阅，`#!replace` 替换 DNS/策略组/规则；保留 Raw/CDN SHA-256 校验行 | [Raw](https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Config/myProxyRules.stoverride) · [CDN](https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Config/myProxyRules.cdn.stoverride) |
 | **本地配置工作台** | macOS / Windows（含 sing-box `1.14+`） | 本机合并多订阅、定制开关/DoH/落地节点，导出 6 种格式 | [工作台指南](docs/sing-box.md) |
 | **本地 CLI 展开** | 自定义开关或离线展开订阅 | 直接解析本地订阅 YAML 并展开节点与 `hosts` | [配置模式](docs/feature-matrix.md#配置模式) |
 
@@ -87,7 +87,7 @@ flowchart LR
 | 查询类别 | 默认解析路径 |
 | --- | --- |
 | 加密 DNS 引导 / 代理节点域名 | 阿里/腾讯 IP DoH（引导）；阿里/腾讯 DoH `#DIRECT`（节点域名） |
-| 链式落地节点域名（`Chain Proxy` 开启） | Cloudflare / Quad9 HTTPS DoH `#Chain Relay`（Mihomo / Concord） |
+| 链式落地节点域名（`Chain Proxy` 开启） | Cloudflare / Quad9 HTTPS DoH 经 `Chain Relay`（Mihomo / Concord / sing-box；IP 节点不生成） |
 | 显式直连、国内集合、默认直连的 `Direct Bulk` | 阿里/腾讯 DoH |
 | `Microsoft` / `Google FCM` 指定集合 | 阿里/腾讯 DoH（代理连接在 Fake-IP 下由远端继续解析） |
 | 代理服务组 / 非传输类 Apple 域名 | 跟随对应服务组 DoH 出口（非传输类 Apple 经 `Siri AI`，无候选返回 `name_error`） |

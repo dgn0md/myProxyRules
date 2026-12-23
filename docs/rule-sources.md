@@ -20,7 +20,8 @@ flowchart TD
   S10 --> S11["11. Final 默认出口"]
 ```
 
-- 代理路由后均附带同条件 UDP/443 拒绝回退；开启 `Block Proxy QUIC` 时拒绝代理 QUIC 并豁免直连与生成期首项为 `Direct` 的 `Direct Bulk`。
+- 代理路由后均附带同条件 UDP/443 拒绝回退（不含 `AdBlock`）；开启 `Block Proxy QUIC` 时拒绝代理 QUIC 并豁免直连、生成期首项为 `Direct` 的 `Direct Bulk` 及开启国内直连时的精确 `domestic_cn` 差集。
+- `Game Services`、`BT/PT`、`PayPal` 在 Mihomo/Concord 通过内联 `*_noncn` 差集（`AND NOT DOMAIN-SUFFIX,cn`）同步约束路由与 DNS；Stash 顶层展开为 `AND` 规则，其 `nameserver-policy` 受限于仅接受 `behavior: domain` 集。
 - DNS 匹配顺序见 [DNS 分工](dns-whitelist.md#dns-policy-匹配顺序)。
 
 ## 上游与参考来源

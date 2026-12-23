@@ -36,7 +36,7 @@ flowchart LR
 | **1. 启动（Windows）** | 双击 `tools/Start-Workbench.cmd`（保持窗口打开，`Ctrl+C` 停止） |
 | **2. 打开页面** | 浏览器访问 `http://127.0.0.1:18847/`（仅本机可访问） |
 | **3. 添加订阅** | 添加一个或多个 HTTPS 订阅或本地 YAML，按需启停来源；同名节点保留并标注来源 |
-| **4. 调整配置** | 设置服务开关、默认出口、mixed 端口（关闭 `Allow LAN` 监听 `127.0.0.1`，开启监听 `::`）；国内默认阿里+腾讯 DoH，海外默认无 ECS Cloudflare+Quad9 DoH |
+| **4. 调整配置** | 设置服务开关、默认出口、自定义节点（面板常驻显示，随 `Chain Proxy` 切换 `Custom Nodes` / `Chain Exit` 说明与默认出口候选）、mixed 端口（关闭 `Allow LAN` 监听 `127.0.0.1`，开启监听 `::`；仅允许 `0` 或 `1–65535` 整数）；国内默认阿里+腾讯 DoH，海外默认无 ECS Cloudflare+Quad9 DoH |
 | **5. 生成与导入** | 点击生成并下载；SFI 可通过 AirDrop / 文件导入，SFM 直接导入本地文件。订阅更新时回到页面重新生成导入 |
 
 > [!IMPORTANT]
@@ -47,7 +47,7 @@ flowchart LR
 | 类别 | 当前行为 |
 | --- | --- |
 | **失败与跳过** | 订阅拉取失败、YAML 无效或无可用节点时中止更新并保留上一份配置；默认开启**跳过无法转换的节点**（跳过问题节点及依赖链并展示告警，关闭则遇错即停，CLI 用 `--skip-unsupported`） |
-| **支持协议** | `ss`、`vmess`、`vless`、`trojan`、`hysteria2`、`tuic`、`anytls`、`hysteria`、`socks5`、`http`（含兼容的 `udp`、`mport`、`ech-opts`、`disable-sni`、uTLS `fingerprint`、`xudp`、VLESS `encryption: none`；sing-box 1.14 不支持证书 SHA-256 `fingerprint` 固定） |
+| **支持协议** | `ss`（含 AEAD / 2022 / `none` 加密白名单）、`vmess`、`vless`、`trojan`、`hysteria2`、`tuic`、`anytls`、`hysteria`、`socks5`、`http`（含兼容的 `udp`、`mport`、`ech-opts`、`disable-sni`、uTLS `fingerprint`、`xudp`、VLESS `encryption: none`；自定义节点支持自动转换 Clash 格式 `wireguard` 为原生 sing-box `endpoint`；sing-box 1.14 不支持证书 SHA-256 `fingerprint` 固定） |
 | **订阅隔离** | 仅读取节点与符合 Mihomo 受限改写条件的 `hosts`；机场自带 DNS、策略组与规则不进入输出 |
 | **路由与嗅探** | `53` 劫持与 `853` 拦截前置；其余流量限定 `http`/`tls`/`quic`/`dns` 的 `100ms` 嗅探；代理出口完全不支持 UDP 且 `Block Proxy QUIC` 关闭时自动补 UDP/443 `reject` |
 | **TUN / 缓存 / 测速** | `mtu: 1500`、`udp_timeout: 2m`、`prefer_ipv4`/`prefer_ipv6` `fallback_delay: 150ms`；`cache_file` 关闭 `store_fakeip`；规则集约 `24h` 错峰更新；单节点地区省略 `*-Auto`，`urltest` `idle_timeout: 15m` |

@@ -1,13 +1,39 @@
 'use strict';
 
 const DNS_CN_SERVERS = {
-  ali: { server: '223.5.5.5', server_name: 'dns.alidns.com' },
-  tencent: { server: '1.12.12.12', server_name: 'doh.pub' },
+  ali: {
+    server: '223.5.5.5',
+    server_name: 'dns.alidns.com',
+    dohUrl: 'https://dns.alidns.com/dns-query',
+    bootstrapUrl: 'https://223.5.5.5/dns-query#DIRECT&name-cert-verify=dns.alidns.com',
+    bootstrapIps: ['https://223.5.5.5/dns-query', 'https://223.6.6.6/dns-query'],
+    cidrs: ['223.5.5.5/32', '223.6.6.6/32'],
+  },
+  tencent: {
+    server: '1.12.12.12',
+    server_name: 'doh.pub',
+    dohUrl: 'https://doh.pub/dns-query',
+    bootstrapUrl: 'https://1.12.12.12/dns-query#DIRECT&name-cert-verify=doh.pub',
+    bootstrapIps: ['https://1.12.12.12/dns-query', 'https://120.53.53.53/dns-query'],
+    cidrs: ['1.12.12.12/32', '120.53.53.53/32'],
+  },
 };
 
 const DNS_FOREIGN_SERVERS = {
-  cloudflare: { server: '1.1.1.1', server_name: 'cloudflare-dns.com' },
-  quad9: { server: '9.9.9.9', server_name: 'dns.quad9.net' },
+  cloudflare: {
+    server: '1.1.1.1',
+    server_name: 'cloudflare-dns.com',
+    dohUrl: 'https://cloudflare-dns.com/dns-query',
+    ipDohUrl: 'https://1.1.1.1/dns-query',
+    cidrs: ['1.1.1.1/32', '1.0.0.1/32'],
+  },
+  quad9: {
+    server: '9.9.9.9',
+    server_name: 'dns.quad9.net',
+    dohUrl: 'https://dns.quad9.net/dns-query',
+    ipDohUrl: 'https://9.9.9.9/dns-query',
+    cidrs: ['9.9.9.9/32', '149.112.112.112/32'],
+  },
 };
 
 const DEFAULT_DNS_CN = ['ali', 'tencent'];
@@ -136,6 +162,10 @@ function rewriteDnsProviders(config, { dnsCn, dnsForeign } = {}) {
       groups.push({ kind: 'other', server });
       continue;
     }
+    if (server.tag === 'dns_chain_relay') {
+      groups.push({ kind: 'chain_relay', baseTag: 'dns_chain_relay', detour: server.detour, server });
+      continue;
+    }
     if (server.tag === 'dns_cn' || (cnGroup && server.tag.startsWith('dns_cn_'))) {
       if (!cnGroup) {
         cnGroup = { kind: 'cn', baseTag: 'dns_cn', detour: undefined, oldTags: [], servers: [] };
@@ -171,6 +201,12 @@ function rewriteDnsProviders(config, { dnsCn, dnsForeign } = {}) {
   for (const group of groups) {
     if (group.kind === 'fakeip' || group.kind === 'other') {
       newServers.push(group.server);
+    } else if (group.kind === 'chain_relay') {
+      if (foreignProviders) {
+        newServers.push(makeHttpsServer(group.baseTag, DNS_FOREIGN_SERVERS[foreignProviders[0]], group.detour));
+      } else {
+        newServers.push(group.server);
+      }
     } else if (group.kind === 'cn') {
       if (cnProviders) {
         const built = buildDnsServerGroup(group.baseTag, cnProviders, DNS_CN_SERVERS);

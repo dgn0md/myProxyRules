@@ -1,7 +1,7 @@
 'use strict';
 
 const { createHash } = require('node:crypto');
-const { convertClashSubscription } = require('./clash-to-singbox');
+const { SS_METHODS, convertClashSubscription } = require('./clash-to-singbox');
 const { classifyNode, REGION_DEFINITIONS, RATE_DEFINITIONS, stripInvisible } = require('./singbox-nodes');
 
 // Refuse fields we cannot faithfully map; otherwise a node can look valid while losing transport semantics.
@@ -75,6 +75,21 @@ const PROTOCOL_FIELDS = {
   hysteria: ['ports', 'mport', 'up', 'down', 'obfs', 'auth-str', 'auth_str', 'udp', ...TLS_FIELDS],
   socks5: ['username', 'password', 'udp'],
   http: ['username', 'password', 'udp', ...TLS_FIELDS],
+  wireguard: [
+    'ip',
+    'ipv6',
+    'private-key',
+    'privateKey',
+    'private_key',
+    'public-key',
+    'publicKey',
+    'public_key',
+    'mtu',
+    'reserved',
+    'udp',
+    'remote-dns-resolve',
+    'dns',
+  ],
 };
 const NESTED_FIELDS = {
   'reality-opts': ['public-key', 'short-id'],
@@ -102,9 +117,9 @@ function hasMeaningfulTlsOption(field, value) {
   return true;
 }
 
-function unsupportedField(proxy) {
+function unsupportedField(proxy, { allowWireGuard = false } = {}) {
   const type = String(proxy.type || '').toLowerCase();
-  if (type === 'wireguard') return 'wireguard（请使用自定义节点配置）';
+  if (type === 'wireguard' && !allowWireGuard) return 'wireguard（请使用自定义节点配置）';
   const fields = PROTOCOL_FIELDS[type];
   if (!fields) return null;
   const allowed = new Set([...COMMON_FIELDS, ...fields]);
@@ -123,7 +138,12 @@ function unsupportedField(proxy) {
   ) {
     return 'password（缺失或类型无效）';
   }
-  if (type === 'ss' && (typeof proxy.cipher !== 'string' || !proxy.cipher)) return 'cipher（缺失或类型无效）';
+  if (type === 'ss') {
+    if (typeof proxy.cipher !== 'string' || !proxy.cipher) return 'cipher（缺失或类型无效）';
+    if (!SS_METHODS.has(proxy.cipher.toLowerCase())) {
+      return `cipher（sing-box 1.14 不支持 Shadowsocks 加密方式 ${proxy.cipher}）`;
+    }
+  }
   if (type === 'anytls' && proxy.udp === false) return 'udp（anytls 不支持禁用 UDP）';
   if (type === 'http' && proxy.udp === true) return 'udp（http 不支持 UDP）';
   if (
@@ -231,6 +251,10 @@ function mergeSubscriptions(sources, api, options, { qualifyNames = true, skipUn
       sourceIssues++;
     }
     let validOutbounds = converted.outbounds;
+    const proxyByName = new Map();
+    for (const proxy of skipUnsupportedNodes ? candidateProxies : proxies) {
+      if (proxy?.name && !proxyByName.has(proxy.name)) proxyByName.set(proxy.name, proxy);
+    }
     if (skipUnsupportedNodes) {
       let pruned = true;
       while (pruned) {
@@ -238,13 +262,14 @@ function mergeSubscriptions(sources, api, options, { qualifyNames = true, skipUn
         const counts = new Map();
         for (const outbound of validOutbounds) counts.set(outbound.tag, (counts.get(outbound.tag) || 0) + 1);
         const byTag = new Map(validOutbounds.map((outbound) => [outbound.tag, outbound]));
+        const checked = new Set();
         const next = [];
         for (const outbound of validOutbounds) {
           if (outbound.detour && counts.get(outbound.detour) !== 1) {
             issues.push({
               source: source.label,
               reason: '链式中转节点已跳过、不存在或名称不唯一',
-              node: candidateProxies.find((proxy) => proxy?.name === outbound.tag) || outbound,
+              node: proxyByName.get(outbound.tag) || outbound,
             });
             sourceIssues++;
             pruned = true;
@@ -253,7 +278,7 @@ function mergeSubscriptions(sources, api, options, { qualifyNames = true, skipUn
           const visited = new Set();
           let current = outbound;
           let cyclic = false;
-          while (current?.detour && counts.get(current.tag) === 1) {
+          while (current?.detour && counts.get(current.tag) === 1 && !checked.has(current.tag)) {
             if (visited.has(current.tag)) {
               cyclic = true;
               break;
@@ -265,12 +290,14 @@ function mergeSubscriptions(sources, api, options, { qualifyNames = true, skipUn
             issues.push({
               source: source.label,
               reason: '链式中转存在循环',
-              node: candidateProxies.find((proxy) => proxy?.name === outbound.tag) || outbound,
+              node: proxyByName.get(outbound.tag) || outbound,
             });
             sourceIssues++;
             pruned = true;
             continue;
           }
+          for (const tag of visited) checked.add(tag);
+          checked.add(outbound.tag);
           next.push(outbound);
         }
         validOutbounds = next;
@@ -286,25 +313,33 @@ function mergeSubscriptions(sources, api, options, { qualifyNames = true, skipUn
           issues.push({
             source: source.label,
             reason: '链式中转节点不存在或名称不唯一',
-            node: proxies.find((proxy) => proxy?.name === outbound.tag),
+            node: proxyByName.get(outbound.tag),
           });
         }
       }
       const byTag = new Map(validOutbounds.map((outbound) => [outbound.tag, outbound]));
+      const checked = new Set();
       for (const outbound of validOutbounds) {
         const visited = new Set();
         let current = outbound;
-        while (current?.detour && counts.get(current.tag) === 1) {
+        let cyclic = false;
+        while (current?.detour && counts.get(current.tag) === 1 && !checked.has(current.tag)) {
           if (visited.has(current.tag)) {
-            issues.push({
-              source: source.label,
-              reason: '链式中转存在循环',
-              node: proxies.find((proxy) => proxy?.name === outbound.tag),
-            });
+            cyclic = true;
             break;
           }
           visited.add(current.tag);
           current = byTag.get(current.detour);
+        }
+        if (cyclic) {
+          issues.push({
+            source: source.label,
+            reason: '链式中转存在循环',
+            node: proxyByName.get(outbound.tag),
+          });
+        } else {
+          for (const tag of visited) checked.add(tag);
+          checked.add(outbound.tag);
         }
       }
       if (!validOutbounds.length && !converted.failures.length) {

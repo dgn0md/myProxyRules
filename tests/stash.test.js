@@ -6,7 +6,11 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { spawnSync } = require('node:child_process');
 const YAML = require('yaml');
+const { stampSha256 } = require('../tools/artifact-sha');
 const { buildStashOverride, extractDomainPayloadFromList } = require('../tools/build-stash');
+
+const RAW_HASH_FIELD = /^([ \t]*# 最新 Raw SHA-256：)[0-9a-f]{64}$/gm;
+const CDN_HASH_FIELD = /^([ \t]*# 缓存 CDN SHA-256：)[0-9a-f]{64}$/gm;
 
 const ROOT = path.resolve(__dirname, '..');
 const RAW_FILE = path.join(ROOT, 'Config/myProxyRules.stoverride');
@@ -26,6 +30,7 @@ function compilePcreForTest(pattern) {
 }
 
 test('Stash .stoverride Raw and CDN artifacts match buildStashOverride output and parse cleanly', () => {
+  let rawSha256;
   for (const [filePath, cdn] of [
     [RAW_FILE, false],
     [CDN_FILE, true],
@@ -33,6 +38,16 @@ test('Stash .stoverride Raw and CDN artifacts match buildStashOverride output an
     const text = fs.readFileSync(filePath, 'utf8');
     const built = buildStashOverride({ cdn });
     assert.equal(text, built.text, `${path.basename(filePath)} is out of date`);
+    if (!cdn) {
+      rawSha256 = stampSha256(text, RAW_HASH_FIELD, 'missing raw sha').sha256;
+      assert.match(text, new RegExp(`# 最新 Raw SHA-256：${rawSha256}`));
+      assert.doesNotMatch(text, /# 缓存 CDN SHA-256：/);
+    } else {
+      const cdnSha256 = stampSha256(text, CDN_HASH_FIELD, 'missing cdn sha').sha256;
+      assert.match(text, new RegExp(`# 最新 Raw SHA-256：${rawSha256}`));
+      assert.match(text, new RegExp(`# 缓存 CDN SHA-256：${cdnSha256}`));
+      assert.notEqual(rawSha256, cdnSha256);
+    }
 
     const doc = YAML.parseDocument(text, { uniqueKeys: true });
     assert.equal(doc.errors.length, 0, `${path.basename(filePath)} YAML errors: ${doc.errors[0]?.message}`);
@@ -191,6 +206,14 @@ test('Stash routing pins DoH endpoints before body rules and strips Mihomo-speci
     ),
     'must emit domestic_cn as a native Stash logical rule',
   );
+  assert.ok(
+    rules.includes('AND,((RULE-SET,overseas_games),(NOT,((DOMAIN-SUFFIX,cn)))),Game Services'),
+    'must expand *_noncn inline providers to top-level AND rules in Stash',
+  );
+  assert.ok(
+    rules.includes('AND,((RULE-SET,paypal),(NOT,((DOMAIN-SUFFIX,cn)))),PayPal'),
+    'must expand paypal_noncn inline provider to top-level AND rule in Stash',
+  );
 });
 
 test('Stash proxy-groups graph is valid, clean, and safe under include-all / exclude-filter', () => {
@@ -269,6 +292,8 @@ test('Stash rule-providers are pruned, clean, and rewrite URLs in CDN mode', () 
   const raw = buildStashOverride({ cdn: false }).config;
   const cdn = buildStashOverride({ cdn: true }).config;
   assert.equal(Object.hasOwn(raw['rule-providers'], 'domestic_cn'), false, 'must prune inline domestic_cn provider');
+  assert.equal(Object.hasOwn(raw['rule-providers'], 'overseas_games_noncn'), false, 'must prune *_noncn provider');
+  assert.equal(Object.hasOwn(raw['rule-providers'], 'paypal_noncn'), false, 'must prune *_noncn provider');
 
   for (const [name, provider] of Object.entries(raw['rule-providers'])) {
     assert.equal(Object.hasOwn(provider, 'path'), false, `${name} must not have path`);
@@ -353,6 +378,22 @@ test('Stash custom override supports #!append custom WireGuard proxies, groupDef
   assert.deepEqual(parsed.dns.nameserver, ['https://dns.quad9.net/dns-query']);
   assert.deepEqual(parsed.dns['proxy-server-nameserver'], ['https://doh.pub/dns-query']);
   assert.equal(Object.hasOwn(parsed.hosts, '+.mcdn.bilivideo.com'), false);
+  assert.match(built.text, /导出模式：myProxyRules 本地工作台自定义配置/);
+  assert.doesNotMatch(built.text, /最新 Raw SHA-256：/);
+
+  const directDefaultBuilt = buildStashOverride({
+    custom: true,
+    settings: { groupDefaults: { Emby: 'Direct', 'Apple Services': 'Direct' } },
+  });
+  const directDefaultParsed = YAML.parse(directDefaultBuilt.text);
+  assert.deepEqual(directDefaultParsed.dns['nameserver-policy']['rule-set:emby'], [
+    'https://dns.alidns.com/dns-query',
+    'https://doh.pub/dns-query',
+  ]);
+  assert.deepEqual(directDefaultParsed.dns['nameserver-policy']['rule-set:apple'], [
+    'https://cloudflare-dns.com/dns-query',
+    'https://dns.quad9.net/dns-query',
+  ]);
 });
 
 test('Stash Block Proxy QUIC emits top-level AND rule without classical nesting and anchors chainedExclude safely', () => {
@@ -368,6 +409,10 @@ test('Stash Block Proxy QUIC emits top-level AND rule without classical nesting 
   assert.equal(Object.hasOwn(parsed['rule-providers'], 'block_foreign_quic'), false);
   const quicRule = parsed.rules.find((r) => r.startsWith('AND,((NETWORK,UDP),(DST-PORT,443),(NOT,'));
   assert.ok(quicRule && quicRule.endsWith(',REJECT,pre-matching'));
+  assert.ok(
+    quicRule.includes('(AND,((RULE-SET,cn),(NOT,((RULE-SET,category-cn-expat))),(NOT,((RULE-SET,geolocation-!cn)))))'),
+    'Stash QUIC rule must exempt exact domestic_cn diff',
+  );
   assert.equal(
     Object.hasOwn(parsed.hosts, '+.mcdn.bilivideo.com'),
     false,

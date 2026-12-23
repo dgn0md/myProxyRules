@@ -32,8 +32,12 @@ on:
       - tools/clash-to-singbox.js
       - tools/singbox-nodes.js
       - tools/singbox-subscriptions.js
+      - tools/singbox-dns.js
+      - tools/build-custom-script.js
+      - tools/platform-paths.js
+      - tools/runtime-isolation.js
+      - tools/rule-inventory.js
       - tools/workbench.js
-      - tools/warp-parser.js
       - tools/start-workbench-windows.ps1
       - tools/Start-Workbench.cmd
       - tools/Start-Workbench.command

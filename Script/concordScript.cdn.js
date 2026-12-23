@@ -4,11 +4,11 @@
  * 来源：最初基于 AIsouler/MyClash（commit 4861619be366c7bacabfed6d581bb8c450de1ca1），现由本项目独立维护。
  * 许可：MIT License；Copyright (c) 2026 dgn0md、AIsouler。
  *
- * 最新 Raw SHA-256：8df6571512053fa380f7664a4813666066018ded8dfe7d48077f92d4117b25f5
+ * 最新 Raw SHA-256：e2293ffbc9e95c7e73ae0625d1c72030f2d348a3e2adebef090a2ec661683377
  * Raw 脚本：https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Script/concordScript.js
  * CDN 脚本：https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Script/concordScript.cdn.js
  *
- * 缓存 CDN SHA-256：ee38504fc2d1aa41a343d81fa248dd4450b8218bf63db3cbdc3cfdbb8ad24c3e
+ * 缓存 CDN SHA-256：a34859a6cae1affbdf33cf1819111ffe0e0a750b765bb645559d8756ad6db911
  */
 
 // --- 客户端选项和节点设置 ---
@@ -938,9 +938,15 @@ function prepareNodes(subscription, classificationCache = new Map()) {
       if (!isRegionProxy && excludeFilter.test(matchableName)) continue;
     }
 
-    const sanitizedRaw = Object.hasOwn(rawProxy, '__classificationName')
-      ? (({ __classificationName, ...rest }) => rest)(rawProxy)
-      : rawProxy;
+    const untrustedKeys =
+      type === 'wireguard'
+        ? ['__classificationName', 'interface-name', 'routing-mark', 'dns', 'remote-dns-resolve']
+        : ['__classificationName', 'interface-name', 'routing-mark'];
+    let sanitizedRaw = rawProxy;
+    if (untrustedKeys.some((key) => Object.hasOwn(rawProxy, key))) {
+      sanitizedRaw = { ...rawProxy };
+      for (const key of untrustedKeys) delete sanitizedRaw[key];
+    }
     const normalized = normalizeNode(ensureVmessCipher(sanitizedRaw), classificationCache, matchableName);
     let name = canonicalNames.get(normalized.name);
     if (name === undefined) {
@@ -1228,7 +1234,9 @@ function collectServiceRules(active) {
     if (excludeCn) {
       for (const [key, provider] of Object.entries(domains ?? {})) {
         if (provider?.behavior === 'domain') {
-          bucket.push(`AND,((RULE-SET,${key}),(NOT,((DOMAIN-SUFFIX,cn)))),${name}`);
+          const nonCnKey = `${key}_noncn`;
+          providers[nonCnKey] = inlineClassicalProvider([`AND,((RULE-SET,${key}),(NOT,((DOMAIN-SUFFIX,cn))))`]);
+          bucket.push(`RULE-SET,${nonCnKey},${name}`);
         } else {
           bucket.push(`RULE-SET,${key},${name}`);
         }
@@ -1564,7 +1572,7 @@ function rewriteNodeHosts(proxies, hosts) {
       const usesTls =
         tlsAlwaysTypes.has(type) ||
         ((servernameTypes.has(type) || type === 'http') &&
-          (proxy.tls === true || Boolean(proxy['reality-opts']?.['public-key'])));
+          (proxy.tls === true || Boolean(proxy['reality-opts']?.['public-key']) || Boolean(proxy['ech-opts']?.enable)));
       if (usesTls) {
         if (servernameTypes.has(type)) updated.servername = originalServer;
         else updated.sni = originalServer;
@@ -1605,7 +1613,7 @@ function buildDnsAndHosts(defaultNameserverGroup) {
     ipv6: true,
     'use-hosts': true,
     'cache-algorithm': 'lru',
-    'cache-max-size': 1,
+    'cache-max-size': 1024,
     'use-system-hosts': true,
     'enhanced-mode': 'fake-ip',
     'fake-ip-range': '198.18.0.1/15',
@@ -1849,8 +1857,9 @@ function buildRoutes(config, options, plan, active) {
 
 function addUdp443Fallbacks(config, routes) {
   // Mihomo 在出口不支持 UDP 时会继续匹配。紧跟同条件的 UDP/443 拒绝规则，防止流量落入后续直连。
+  const blockGroups = new Set(serviceSpecs.filter((spec) => spec.members === 'block').map(({ name }) => name));
   const proxyTargets = new Set([
-    ...config['proxy-groups'].map(({ name }) => name),
+    ...config['proxy-groups'].filter(({ name }) => !blockGroups.has(name)).map(({ name }) => name),
     ...config.proxies.filter(({ type }) => type !== 'dns' && type !== 'direct').map(({ name }) => name),
   ]);
   const udp443RejectFallback = (rule, target, noResolve) => {
@@ -1899,7 +1908,9 @@ function buildQuicBlockCondition(groups, routes, active) {
     .filter((spec) => enabled.has(spec) && directGroups.has(spec.name))
     .map(({ bulkProvider }) => `RULE-SET,${bulkProvider}`);
   const rawExceptions = [
-    'RULE-SET,cn',
+    ...(routes.includes('RULE-SET,domestic_cn,Direct')
+      ? ['AND,((RULE-SET,cn),(NOT,((RULE-SET,category-cn-expat))),(NOT,((RULE-SET,geolocation-!cn))))']
+      : []),
     ...bulkExceptions,
     ...routes
       .filter((rule) => directTarget.test(rule) && rule !== 'RULE-SET,domestic_cn,Direct')
@@ -1973,7 +1984,12 @@ function applyDnsPolicies(config) {
   }
   const groupByName = new Map(groups.map((group) => [group.name, group]));
   const dnsForRoute = (dnsEgressGroupName) => {
-    if (dnsEgressGroupName === 'Direct') return [...domesticDns];
+    if (
+      dnsEgressGroupName === 'Direct' ||
+      (dnsEgressGroupName !== siriGroup && groupByName.get(dnsEgressGroupName)?.proxies?.[0] === 'Direct')
+    ) {
+      return [...domesticDns];
+    }
     const proxies = groupByName.get(dnsEgressGroupName)?.proxies;
     if (proxies?.length && proxies.every((proxy) => rejectTargets.has(proxy))) {
       return 'rcode://name_error';

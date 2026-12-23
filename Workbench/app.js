@@ -237,15 +237,42 @@
     renderSources();
   });
 
+  function hasCustomNodes() {
+    const raw = String(state.customNodes || '').trim();
+    if (!raw) return false;
+    try {
+      const parsed = JSON.parse(raw);
+      return Array.isArray(parsed) && parsed.length > 0;
+    } catch {
+      return false;
+    }
+  }
+
   function dynamicGroupChoices(group) {
-    const chainChoices = state.options['Chain Proxy'] ? ['Chain Exit', 'Proxy-Auto'] : [];
-    return [...group.choices, ...chainChoices];
+    if (state.options['Chain Proxy']) {
+      return [...group.choices, 'Chain Exit', 'Proxy-Auto'];
+    }
+    if (hasCustomNodes() && !group.siriOnly) {
+      return [...group.choices, 'Custom Nodes'];
+    }
+    return [...group.choices];
   }
 
   function syncCustomNodesPanel() {
     const panel = $('#custom-nodes-panel');
     if (!panel) return;
-    panel.hidden = !Boolean(state.options['Chain Proxy']);
+    panel.hidden = false;
+    const title = $('#custom-nodes-title');
+    const desc = $('#custom-nodes-desc');
+    const chainOn = Boolean(state.options['Chain Proxy']);
+    if (title) {
+      title.textContent = chainOn ? '自定义落地节点（Chain Exit）' : '自定义节点（Custom Nodes）';
+    }
+    if (desc) {
+      desc.textContent = chainOn
+        ? '已开启 Chain Proxy，请填写一个或多个落地节点；所有节点会自动通过 Chain Relay 策略组中转（无需手写 dialer-proxy / detour）。'
+        : '当前未开启 Chain Proxy，填写的节点将作为独立 Custom Nodes 组提供给各策略组选择（关闭 Chain Proxy 不会清空已填节点）。';
+    }
   }
 
   function renderOptions() {
@@ -364,6 +391,7 @@
     syncSkipUnsupported();
     save();
   });
+  let hadCustomNodes = hasCustomNodes();
   for (const [id, key] of [
     ['mixed-port', 'mixedPort'],
     ['cdn', 'cdn'],
@@ -374,6 +402,13 @@
     const update = () => {
       state[key] = input.value;
       save();
+      if (id === 'custom-nodes') {
+        const nowHasCustomNodes = hasCustomNodes();
+        if (nowHasCustomNodes !== hadCustomNodes) {
+          hadCustomNodes = nowHasCustomNodes;
+          renderOptions();
+        }
+      }
     };
     input.addEventListener('input', update);
     input.addEventListener('change', update);

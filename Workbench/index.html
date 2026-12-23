@@ -171,13 +171,16 @@
               </div>
               <div id="node-options"></div>
             </div>
-            <div class="panel" id="custom-nodes-panel" hidden>
+            <div class="panel" id="custom-nodes-panel">
               <div class="panel-heading">
                 <div>
-                  <h2>自定义落地节点（Chain Proxy）</h2>
-                  <p>
-                    已开启 <code>Chain Proxy</code>，请填写一个或多个落地节点；所有节点会自动通过
-                    <code>Chain Relay</code> 策略组中转（无需手写 <code>dialer-proxy</code> / <code>detour</code>）。
+                  <h2 id="custom-nodes-title">自定义节点（Custom Nodes）</h2>
+                  <p id="custom-nodes-desc">
+                    当前未开启 <code>Chain Proxy</code>，填写的节点将作为独立
+                    <code>Custom Nodes</code> 组提供给各策略组选择。开启
+                    <code>Chain Proxy</code> 后，所有节点将作为落地节点经 <code>Chain Relay</code> 中转（<code
+                      >Chain Exit</code
+                    >）。
                   </p>
                 </div>
               </div>
