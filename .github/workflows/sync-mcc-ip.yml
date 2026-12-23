@@ -60,7 +60,7 @@ jobs:
           ref: ${{ needs.windows-collector.outputs.base_sha }}
       - uses: actions/setup-node@v7
         with:
-          node-version: '26.15.1'
+          node-version-file: '.node-version'
           cache: npm
       - name: Merge validated host addresses
         id: merge
@@ -77,6 +77,9 @@ jobs:
           else
             echo 'changed=true' >> "$GITHUB_OUTPUT"
           fi
+      - name: Install pinned npm
+        if: steps.merge.outputs.changed == 'true'
+        run: npm install -g "npm@$(cat .npm-version)" --ignore-scripts --no-audit --no-fund
       - name: Install locked dependencies
         if: steps.merge.outputs.changed == 'true'
         run: npm ci

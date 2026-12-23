@@ -27,8 +27,10 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-node@v7
         with:
-          node-version: '26.15.1'
+          node-version-file: '.node-version'
           cache: npm
+      - name: Install pinned npm
+        run: npm install -g "npm@$(cat .npm-version)" --ignore-scripts --no-audit --no-fund
       - run: npm ci
       - name: Sync SVG files and upstream notices
         run: |

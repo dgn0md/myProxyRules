@@ -4,7 +4,7 @@
  * 来源：最初基于 AIsouler/MyClash（commit 4861619be366c7bacabfed6d581bb8c450de1ca1），现由本项目独立维护。
  * 许可：MIT License；Copyright (c) 2026 dgn0md、AIsouler。
  *
- * 最新 Raw SHA-256：e2293ffbc9e95c7e73ae0625d1c72030f2d348a3e2adebef090a2ec661683377
+ * 最新 Raw SHA-256：e308e71d344ebff14a24066f21d9d8b18cb9b6a1a7f0aba5ea783f57bc77cd5c
  * Raw 脚本：https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Script/concordScript.js
  * CDN 脚本：https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Script/concordScript.cdn.js
  */
@@ -169,7 +169,7 @@ const repoRuleSetBaseUrl = 'https://raw.githubusercontent.com/dgn0md/myProxyRule
 
 // 定义地区策略组。regex 只使用 Mihomo Go regexp 支持的语法；
 // nameRegex 用于名称文字与国旗冲突时选择正确国旗；exactCodeRegex 用于区分大小写的短国家码（避免 in/id/no 等英文词误匹配）。
-function defineRegion(name, flag, nameRegex, icon = `${iconBaseUrl}common/World_Map.svg`, exactCodeRegex = null) {
+function defineRegion(name, flag, nameRegex, icon = `${iconBaseUrl}common/Global.svg`, exactCodeRegex = null) {
   return {
     name,
     flag,
@@ -1063,7 +1063,7 @@ function buildRegionGroups(filteredProxies, customProxies, classificationCache =
     .flatMap((r) => regionGroupEntries(r.name, r.icon, membersByRegion[r.name]));
 
   if (otherProxies.length > 0) {
-    regionGroups.push(...regionGroupEntries('Other', `${iconBaseUrl}common/World_Map.svg`, otherProxies));
+    regionGroups.push(...regionGroupEntries('Other', `${iconBaseUrl}common/Global.svg`, otherProxies));
   }
 
   return regionGroups;

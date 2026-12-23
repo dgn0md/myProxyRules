@@ -1,10 +1,10 @@
 # myProxyRules Mihomo 全量静态配置
 # 来源：最初基于 AIsouler/MyClash（commit 4861619be366c7bacabfed6d581bb8c450de1ca1），现由本项目独立维护。
 # 许可：MIT License；Copyright (c) 2026 dgn0md、AIsouler。
-# 最新 Raw SHA-256：8b7beb27c93728a4cfc2f90e754b3240615fe9c50d00e52a7b57ec23910a46b7
+# 最新 Raw SHA-256：7f1eb810dcd6574012283b28fda6b205ab47610f3c50dc5f65709c5fa8385ea6
 # Raw 配置：https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Config/mihomoConfig.yaml
 # CDN 配置：https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Config/mihomoConfig.cdn.yaml
-# 缓存 CDN SHA-256：ca16d3dfc3bcea6401b9efc5f1ba38b79176eb1230ae2e7a14271f81d35588fd
+# 缓存 CDN SHA-256：74fa79af74b9136d63d392536a72ed0cc024419aa0883ea2e5ab52e5a8f47670
 # 仅适用于 Mihomo。关闭客户端 DNS 覆写。第一次使用请填 proxy-providers.Subscription.url。
 # 此 YAML 的开关由生成器读取，Mihomo 不执行 x-myProxyRules。修改开关并推送后由 GitHub Actions 重新生成。
 # 机场非节点设置不会继承；需处理实际节点与节点 hosts 映射时使用 --subscription .local/subscription.yaml。
@@ -2351,7 +2351,7 @@ proxy-groups:
     empty-fallback: REJECT
     type: select
     name: Other
-    icon: https://fastly.jsdelivr.net/gh/dgn0md/myProxyRules@main/Icons/svg/common/World_Map.svg
+    icon: https://fastly.jsdelivr.net/gh/dgn0md/myProxyRules@main/Icons/svg/common/Global.svg
     proxies:
       - Other-Auto
     hidden: false
