@@ -9,6 +9,7 @@
 | **独立维护与署名** | `myProxyRules` 独立演进；依 MIT 许可保留最初来源（AIsouler/MyClash，`4861619be366c7bacabfed6d581bb8c450de1ca1`）与版权声明 |
 | **唯一功能源** | `Script/mihomoScript.js` 统一定义开关、分组、正则与路由顺序，同源派生四端配置；`x-myProxyRules` 仅构建器读取，未知键名/非布尔值直接报错 |
 | **最新稳定版唯一适配** | 仅适配 Mihomo、Concord（`concord-net/concord`）、sing-box `1.14+`、Stash 最新稳定版内核与当前架构；严禁兼容层、别名映射、迁移分支或静默降级 |
+| **做事前先升级** | 开始开发、维护或规则/脚本修改前，先核查并将支持内核（`tools/mihomo.lock.json`、`tools/sing-box.lock.json` 及 Concord/Stash 最新稳定契约）与测试验证环境（`.node-version` Active LTS、`.npm-version`、`devDependencies`、`tools/bootstrap-local-environment.sh`、`tools/start-workbench-windows.ps1`、CI 工作流 Actions）升级至最新稳定版，仅接受官方源并严格核验 SHA-256 摘要（官方不可达或遇破坏性变更时说明原因并确认，禁接受未校验镜像哈希或静默降级） |
 | **自动化构建** | Concord、Mihomo、Stash、`Rules/sing-box/*.srs` 与 sing-box 模板均经门禁生成；脚本、Mihomo 与 Stash 产物保留 Raw/CDN SHA-256 |
 | **图标规范** | 引用 `Icons/svg` 中 Qure-Style-SVG 原素材，不修改素材、不删被引用图标、保留版权声明，不补回 CDN 域名直连规则 |
 

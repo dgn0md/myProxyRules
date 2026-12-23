@@ -74,7 +74,7 @@ jobs:
     permissions:
       contents: read
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
       - name: Verify local Windows setup and workbench
         shell: powershell
         run: ./tools/start-workbench-windows.ps1 -Verify
@@ -90,7 +90,7 @@ jobs:
     permissions:
       contents: read
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
       - name: Verify the collector on Windows PowerShell 5.1
         shell: powershell
         run: ./tests/mcc-collector.test.ps1
@@ -102,11 +102,11 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-node@v6
+      - uses: actions/setup-node@v7
         with:
-          node-version: '24.19.0'
+          node-version: '26.15.1'
           cache: npm
 
       - run: npm ci

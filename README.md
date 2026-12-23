@@ -26,7 +26,7 @@ flowchart LR
 
 | 能力维度 | 核心机制 |
 | --- | --- |
-| **单源四端同构** | 锁定校验内核 `Mihomo v1.19.35`、`sing-box v1.14.9`；Concord 使用原生 `smart` 与顶层 QUIC 规则；构建器与工作台严格校验标准开关名与布尔值 |
+| **单源四端同构** | 锁定校验内核 `Mihomo v1.19.35`、`sing-box v1.14.10`；Concord 使用原生 `smart` 与顶层 QUIC 规则；构建器与工作台严格校验标准开关名与布尔值 |
 | **订阅隔离与节点整理** | 仅读取节点信息（及受限条件下的 `hosts` 改写），隔离机场 DNS/规则/策略组/控制面；公告过滤、补旗、去重、地区/倍率/家宽归类、保留 TLS SNI、防环路与冗余 RTT |
 | **数据面 / 控制面分离** | `Direct Bulk` 承接 Apple/Microsoft/Games/PikPak 纯数据面与 MCC IP；`Proxy Bulk` 承接必须走代理的非控制面媒体/下载 CDN（不含 `Direct`） |
 | **精细 Apple 与跨组边界** | 四端统一 `apple_proxy_custom`、`apple_tv`、`apple_media_regex`、`apple`、`apple_cdn_regex`；`Game Services` 先于 `Microsoft`，并对 `Game Services`/`BT/PT`/`PayPal` 排除 `.cn` |

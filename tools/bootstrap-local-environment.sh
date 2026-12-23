@@ -11,17 +11,17 @@ case "$SYSTEM:$ARCH" in
   Darwin:arm64)
     PLATFORM=darwin-arm64
     NODE_ARCHIVE="node-v$NODE_VERSION-darwin-arm64.tar.xz"
-    NODE_SHA256=3f1cf157479c1480352083105e13faf9d008ede98e7e157746b6df940d197b94
+    NODE_SHA256=6c0bb15defe2f5ce840456c1fbb47a9e53a5783ae6a6da0014b73bb81f0d2d20
     ;;
   Darwin:x86_64)
     PLATFORM=darwin-x64
     NODE_ARCHIVE="node-v$NODE_VERSION-darwin-x64.tar.xz"
-    NODE_SHA256=d35e95230f46f6f0751df497c56622c6735e05d5e1fb1630996a005b9d328fe4
+    NODE_SHA256=ebe87985d5839d0a8e44eadaab59b7beb8c06e5f76edd492c3f00c4859311fc9
     ;;
   Linux:x86_64)
     PLATFORM=linux-x64
     NODE_ARCHIVE="node-v$NODE_VERSION-linux-x64.tar.xz"
-    NODE_SHA256=14b342e71204f811bde6153be8e04b62aef63c236fef92b55f9c83154b409647
+    NODE_SHA256=382e7f8a496c242fcfa2063d23d7904cb5b0629a6cb059e26548f047511e41ae
     ;;
   *)
     echo "本地工具链暂不支持 $SYSTEM/$ARCH" >&2

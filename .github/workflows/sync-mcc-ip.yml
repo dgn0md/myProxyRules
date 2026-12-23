@@ -34,7 +34,7 @@ jobs:
     outputs:
       base_sha: ${{ steps.base.outputs.sha }}
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
         with:
           ref: main
       - name: Record the tested base commit
@@ -55,12 +55,12 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
         with:
           ref: ${{ needs.windows-collector.outputs.base_sha }}
-      - uses: actions/setup-node@v6
+      - uses: actions/setup-node@v7
         with:
-          node-version: '24.19.0'
+          node-version: '26.15.1'
           cache: npm
       - name: Merge validated host addresses
         id: merge

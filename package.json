@@ -2,10 +2,10 @@
   "name": "myproxyrules",
   "version": "1.0.0",
   "private": true,
-  "packageManager": "npm@11.17.0",
+  "packageManager": "npm@12.2.3",
   "engines": {
-    "node": "24.19.0",
-    "npm": "11.17.0"
+    "node": "26.15.1",
+    "npm": "12.2.3"
   },
   "scripts": {
     "build": "node tools/build-concord-script.js && node tools/build.js && node tools/build-cdn-config.js && node tools/compile-srs.js && node tools/build-singbox.js && node tools/build-cdn-singbox.js && node tools/build-stash.js && node tools/build-stash.js --cdn",
@@ -18,7 +18,7 @@
   },
   "devDependencies": {
     "espree": "11.2.0",
-    "prettier": "3.10.1",
+    "prettier": "3.10.3",
     "quickjs-emscripten": "0.32.0",
     "yaml": "2.9.1"
   }

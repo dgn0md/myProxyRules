@@ -12,11 +12,11 @@ foreach ($Directory in @($Local, $Modules)) {
 }
 $NodeVersion = (Get-Content -Raw '.node-version').Trim()
 $NpmVersion = (Get-Content -Raw '.npm-version').Trim()
-if ($NodeVersion -ne '24.19.0') { throw 'Node 版本没有对应的 Windows 锁定摘要，请更新启动脚本。' }
+if ($NodeVersion -ne '26.15.1') { throw 'Node 版本没有对应的 Windows 锁定摘要，请更新启动脚本。' }
 $Cpu = if ($env:PROCESSOR_ARCHITEW6432) { $env:PROCESSOR_ARCHITEW6432 } else { $env:PROCESSOR_ARCHITECTURE }
 switch ($Cpu) {
-    'AMD64' { $Platform = 'win-x64'; $Expected = '57f71ab3652e797d84acddc79c81cc9ff1c6ddb2a1974cdb83f00fee9bff4c73' }
-    'ARM64' { $Platform = 'win-arm64'; $Expected = '8502f4a50b458d4cc38ed8f2001556c2cd239d464920f74017926ccb1e1c157f' }
+    'AMD64' { $Platform = 'win-x64'; $Expected = 'd2547f11d5f9b9d227c73ae32ce7c47ea9acfdf1fe77421268909c5e0c37de1e' }
+    'ARM64' { $Platform = 'win-arm64'; $Expected = '41319cc1ed09ff2ec785fcc23343867d03e9479c5ebed3546a7fa50fb220729a' }
     default { throw "不支持此 Windows 处理器：$Cpu" }
 }
 $Toolchain = Join-Path $Local 'toolchain'
