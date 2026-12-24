@@ -594,6 +594,20 @@ textarea {
 .export-target-box .hint-line {
   padding: 8px 2px 0;
 }
+.preset-panel {
+  text-align: left;
+}
+.preset-actions {
+  justify-content: flex-start;
+  margin-top: 12px;
+}
+.preset-status {
+  padding: 12px 2px 0;
+  margin: 0;
+}
+.preset-status.error {
+  color: #bd444d;
+}
 .bottom-bar {
   position: fixed;
   bottom: 0;

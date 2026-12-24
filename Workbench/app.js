@@ -47,6 +47,7 @@
     options: stored.options && typeof stored.options === 'object' ? stored.options : {},
     groupDefaults: stored.groupDefaults && typeof stored.groupDefaults === 'object' ? stored.groupDefaults : {},
     target: typeof stored.target === 'string' && stored.target ? stored.target : 'singbox-json',
+    targets: Array.isArray(stored.targets) ? stored.targets : [],
     dnsCn: restoreDnsSelection(stored.dnsCn, VALID_DNS_CN, DNS_CN_DEFAULT),
     dnsForeign: restoreDnsSelection(stored.dnsForeign, VALID_DNS_FOREIGN, DNS_FOREIGN_DEFAULT),
     mixedPort: stored.mixedPort || '',
@@ -193,9 +194,13 @@
         file.accept = '.yaml,.yml,.json,text/yaml,text/plain,application/json';
         const hint = node('p', 'hint-line wide', '');
         const updateHint = () => {
-          hint.textContent = files.has(source.id)
-            ? `已选择：${files.get(source.id).name}（重新打开页面后需重新选择）`
-            : '';
+          if (files.has(source.id)) {
+            hint.textContent = `已选择：${files.get(source.id).name}（重新打开页面后需重新选择）`;
+          } else if (source.file) {
+            hint.textContent = `已记录本地预设路径（CLI 导出可直接读取；网页端生成需重新选择文件）`;
+          } else {
+            hint.textContent = '';
+          }
           hint.hidden = !hint.textContent;
         };
         updateHint();
@@ -351,6 +356,7 @@
     save();
     renderOptions();
   });
+  const dnsSyncers = [];
   function bindDnsGroup(id, key) {
     const checkboxes = [...document.querySelectorAll(`#${id} input[type="checkbox"]`)];
     const sync = () => {
@@ -364,6 +370,7 @@
       });
     };
     sync();
+    dnsSyncers.push(sync);
     checkboxes.forEach((box) => {
       box.addEventListener('change', () => {
         const next = checkboxes.filter((item) => item.checked).map((item) => item.value);
@@ -596,6 +603,190 @@
       });
     }
   }
+  const presetStatus = $('#preset-status');
+  function setPresetStatus(text, isError = false) {
+    if (!presetStatus) return;
+    presetStatus.className = isError ? 'hint-line preset-status error' : 'hint-line preset-status';
+    presetStatus.textContent = text;
+  }
+  function buildPresetPayload() {
+    let customProxies = [];
+    if (state.customNodes.trim()) {
+      try {
+        customProxies = JSON.parse(state.customNodes);
+      } catch {
+        throw new Error('自定义节点必须是有效的 JSON 数组');
+      }
+    }
+    if (!Array.isArray(customProxies)) throw new Error('自定义节点必须是 JSON 数组');
+    const rawMixed = String(state.mixedPort ?? '').trim();
+    let mixedPort = null;
+    if (rawMixed !== '') {
+      const portNum = Number(rawMixed);
+      if (!Number.isInteger(portNum) || portNum < 1 || portNum > 65535) {
+        throw new Error('本地混合端口必须是 1 至 65535 的整数');
+      }
+      mixedPort = portNum;
+    }
+    const validTargets = schema ? new Set(schema.targets.map((item) => item.id)) : null;
+    const savedTargets = Array.isArray(state.targets)
+      ? state.targets.filter((id) => !validTargets || validTargets.has(id))
+      : [];
+    const targets = savedTargets.length ? [...savedTargets] : [state.target];
+    if (!targets.includes(state.target)) targets.unshift(state.target);
+    return {
+      targets,
+      cdn: state.cdn === 'cdn',
+      mixedPort,
+      dnsCn: state.dnsCn,
+      dnsForeign: state.dnsForeign,
+      skipUnsupportedNodes: state.skipUnsupportedNodes,
+      sources: state.sources.map((source) => ({
+        id: source.id,
+        label: source.label || '',
+        kind: source.kind === 'file' ? 'file' : 'url',
+        ...(source.kind === 'file' ? { file: source.file || '' } : { url: source.url || '' }),
+        enabled: source.enabled !== false,
+      })),
+      options: state.options,
+      groupDefaults: state.groupDefaults,
+      customProxies,
+    };
+  }
+  function applyLoadedPreset(raw) {
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+      throw new Error('预设 JSON 必须是对象');
+    }
+    const incoming = raw['x-myProxyRules'] && typeof raw['x-myProxyRules'] === 'object' ? raw['x-myProxyRules'] : raw;
+    if (Array.isArray(incoming.sources)) {
+      files.clear();
+      state.sources = incoming.sources.map((source, index) => ({
+        id: typeof source.id === 'string' && source.id.trim() ? source.id : crypto.randomUUID(),
+        label: String(source.label || `订阅 ${index + 1}`),
+        kind: source.kind === 'file' ? 'file' : 'url',
+        ...(source.kind === 'file'
+          ? { file: typeof source.file === 'string' ? source.file : '' }
+          : { url: typeof source.url === 'string' ? source.url : '' }),
+        enabled: source.enabled !== false,
+      }));
+      if (!state.sources.length) state.sources.push(newSource());
+    }
+    if (incoming.options && typeof incoming.options === 'object' && !Array.isArray(incoming.options)) {
+      state.options = { ...incoming.options };
+    }
+    if (
+      incoming.groupDefaults &&
+      typeof incoming.groupDefaults === 'object' &&
+      !Array.isArray(incoming.groupDefaults)
+    ) {
+      state.groupDefaults = { ...incoming.groupDefaults };
+    }
+    if (Array.isArray(incoming.targets)) {
+      state.targets = incoming.targets.filter((id) => typeof id === 'string' && id.trim());
+    }
+    if (typeof incoming.target === 'string' && incoming.target.trim()) {
+      state.target = incoming.target.trim();
+    } else if (state.targets.length) {
+      state.target = state.targets[0];
+    }
+    state.dnsCn = restoreDnsSelection(incoming.dnsCn, VALID_DNS_CN, DNS_CN_DEFAULT);
+    state.dnsForeign = restoreDnsSelection(incoming.dnsForeign, VALID_DNS_FOREIGN, DNS_FOREIGN_DEFAULT);
+    state.mixedPort = incoming.mixedPort === null || incoming.mixedPort === undefined ? '' : String(incoming.mixedPort);
+    state.cdn = incoming.cdn === true || incoming.cdn === 'cdn' ? 'cdn' : 'raw';
+    if (Array.isArray(incoming.customProxies)) {
+      state.customNodes = incoming.customProxies.length ? JSON.stringify(incoming.customProxies, null, 2) : '';
+    } else if (typeof incoming.customNodes === 'string') {
+      state.customNodes = incoming.customNodes;
+    }
+    if (incoming.skipUnsupportedNodes !== undefined) {
+      state.skipUnsupportedNodes = Boolean(incoming.skipUnsupportedNodes);
+    }
+    if (schema && !schema.targets.some((t) => t.id === state.target)) {
+      state.target = 'singbox-json';
+    }
+    targetSelect.value = state.target;
+    $('#mixed-port').value = state.mixedPort;
+    $('#cdn').value = state.cdn;
+    $('#custom-nodes').value = state.customNodes;
+    hadCustomNodes = hasCustomNodes();
+    dnsSyncers.forEach((sync) => sync());
+    syncSkipUnsupported();
+    renderSources();
+    renderOptions();
+    updateTargetHint();
+    save();
+  }
+  const loadLocalBtn = $('#preset-load-local');
+  const saveLocalBtn = $('#preset-save-local');
+  const importJsonBtn = $('#preset-import-json');
+  const exportJsonBtn = $('#preset-export-json');
+  const presetFileInput = $('#preset-file-input');
+  if (loadLocalBtn) {
+    loadLocalBtn.addEventListener('click', async () => {
+      try {
+        const response = await fetch('/api/profile', {
+          headers: { 'x-myproxy-request': '1' },
+        });
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || '读取本地预设失败');
+        if (!data.exists) {
+          setPresetStatus('尚未创建 .local/profile.yaml，可先点击「保存到 .local」。', true);
+          return;
+        }
+        applyLoadedPreset(data.profile);
+        setPresetStatus('已从 .local/profile.yaml 载入预设。');
+      } catch (error) {
+        setPresetStatus(error.message || '读取本地预设失败', true);
+      }
+    });
+  }
+  if (saveLocalBtn) {
+    saveLocalBtn.addEventListener('click', async () => {
+      try {
+        const payload = buildPresetPayload();
+        const response = await fetch('/api/profile', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json', 'x-myproxy-request': '1' },
+          body: JSON.stringify(payload),
+        });
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || '保存本地预设失败');
+        setPresetStatus('已保存到 .local/profile.yaml（权限 0600），可直接运行 ./tools/npmw run export:local。');
+      } catch (error) {
+        setPresetStatus(error.message || '保存本地预设失败', true);
+      }
+    });
+  }
+  if (exportJsonBtn) {
+    exportJsonBtn.addEventListener('click', () => {
+      try {
+        const payload = buildPresetPayload();
+        downloadFile(JSON.stringify(payload, null, 2) + '\n', 'myproxyrules-preset.json', 'application/json');
+        setPresetStatus('已导出 JSON 预设备份（可能含订阅地址与节点凭证，请勿公开分享）。');
+      } catch (error) {
+        setPresetStatus(error.message || '导出预设失败', true);
+      }
+    });
+  }
+  if (importJsonBtn && presetFileInput) {
+    importJsonBtn.addEventListener('click', () => {
+      presetFileInput.value = '';
+      presetFileInput.click();
+    });
+    presetFileInput.addEventListener('change', async () => {
+      const file = presetFileInput.files?.[0];
+      if (!file) return;
+      try {
+        if (file.size > 2 * 1024 * 1024) throw new Error('预设文件超过 2 MB 上限');
+        const parsed = JSON.parse(await file.text());
+        applyLoadedPreset(parsed);
+        setPresetStatus('已导入 JSON 预设并保存到当前浏览器。');
+      } catch (error) {
+        setPresetStatus(error.message || '导入预设失败，请确认是有效的 JSON 文件', true);
+      }
+    });
+  }
+
   document.querySelectorAll('[data-generate]').forEach((button) => button.addEventListener('click', generate));
   $('#download-last').disabled = !lastExport;
   $('#download-last').addEventListener('click', () => {

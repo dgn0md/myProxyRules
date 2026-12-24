@@ -40,7 +40,24 @@ flowchart LR
 | **5. 生成与导入** | 点击生成并下载；SFI 可通过 AirDrop / 文件导入，SFM 直接导入本地文件。订阅更新时回到页面重新生成导入 |
 
 > [!IMPORTANT]
-> 订阅与最后一次配置保存在浏览器 `localStorage`（本地文件刷新后需重选），服务端不保存订阅文件或日志。生成配置与截图可能含节点凭证，禁止提交或公开分享。
+> 订阅与最后一次配置保存在浏览器 `localStorage`（本地文件刷新后需重选），服务端默认不保存订阅文件或日志。如需跨浏览器/命令行复用，可在「生成与导出 → 本地私有预设」将配置保存至 `.local/profile.yaml`（权限 `0600`）或导出 JSON 备份；生成配置与截图可能含节点凭证，禁止提交或公开分享。
+
+## 命令行一键导出（复用 `.local/profile.yaml` 与订阅缓存）
+
+```sh
+# 1. 初始化私有预设模板（仅本机使用，.local/ 已被 .gitignore 忽略）
+./tools/npmw run export:local -- --init
+
+# 2. 按预设批量导出到 .local/out/（默认复用 .local/cache/subscriptions/ 缓存，权限 0600）
+./tools/npmw run export:local
+
+# 3. 需要拉取最新订阅时加 --refresh；临时只出某几端可加 --target
+./tools/npmw run export:local -- --refresh
+./tools/npmw run export:local -- --target mihomo-script,concord-script
+```
+
+- 仅导出 `mihomo-script` / `concord-script` / `stash-stoverride` / `mihomo-provider` 时不拉取订阅节点。
+- 预设可与工作台「从 `.local` 读取 / 保存到 `.local`」双向同步，也可在工作台通过「导入 / 导出预设 JSON」备份恢复。
 
 ## 兼容性与内核参数
 

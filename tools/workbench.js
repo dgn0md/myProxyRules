@@ -16,6 +16,12 @@ const { buildStashOverride } = require('./build-stash');
 const { buildCustomConcordScript, buildCustomMihomoScript } = require('./build-custom-script');
 const { normalizeMixedPort } = require('./shared-utils');
 const { DEFAULT_DNS_CN, DEFAULT_DNS_FOREIGN } = require('./singbox-dns');
+const {
+  DEFAULT_PROFILE_PATH,
+  loadLocalProfile,
+  profileToWorkbenchState,
+  saveLocalProfile,
+} = require('./local-profile');
 
 const PORT = 18847;
 const MAX_REQUEST = 24 * 1024 * 1024;
@@ -761,7 +767,138 @@ function sanitizeIssueList(issues) {
   }));
 }
 
-function createWorkbenchHandler({ fetcher = fetchSubscription } = {}) {
+async function generateExportTarget(body, { fetcher = fetchSubscription } = {}) {
+  const targetId = String(body.target || 'singbox-json');
+  const targetSpec = TARGET_MAP.get(targetId);
+  if (!targetSpec) {
+    throw new Error(`不支持的导出格式：${targetId}`);
+  }
+  const settings = {
+    options: body.options || {},
+    groupDefaults: body.groupDefaults || {},
+    customProxies: body.customProxies || [],
+  };
+  const cdn = Boolean(body.cdn);
+  const mixedPort = normalizeMixedPort(body.mixedPort);
+  const dnsCn = body.dnsCn ?? DEFAULT_DNS_CN;
+  const dnsForeign = body.dnsForeign ?? DEFAULT_DNS_FOREIGN;
+
+  if (targetId === 'singbox-json') {
+    const sources = Array.isArray(body.resolvedSources)
+      ? body.resolvedSources
+      : await resolveInputSources(body.sources, fetcher);
+    const result = buildSingbox({
+      settings,
+      sources,
+      cdn,
+      mixedPort,
+      dnsCn,
+      dnsForeign,
+      skipUnsupportedNodes: Boolean(body.skipUnsupportedNodes),
+    });
+    return {
+      target: targetSpec.id,
+      filename: targetSpec.filename,
+      mimeType: targetSpec.mimeType,
+      text: result.text,
+      config: result.config,
+      warnings: result.warnings,
+      skipped: sanitizeIssueList(result.skipped || []),
+    };
+  }
+
+  if (targetId === 'mihomo-script' || targetId === 'concord-script') {
+    const builder = targetId === 'concord-script' ? buildCustomConcordScript : buildCustomMihomoScript;
+    const text = builder({
+      settings,
+      cdn,
+      mixedPort,
+      dnsCn,
+      dnsForeign,
+    });
+    return {
+      target: targetSpec.id,
+      filename: targetSpec.filename,
+      mimeType: targetSpec.mimeType,
+      text,
+      warnings: [],
+      skipped: [],
+    };
+  }
+
+  if (targetId === 'mihomo-yaml') {
+    const sources = Array.isArray(body.resolvedSources)
+      ? body.resolvedSources
+      : await resolveInputSources(body.sources, fetcher);
+    const api = load();
+    const subscription = mergeMihomoSources(sources, api);
+    const result = build({
+      settings,
+      subscription,
+      cdn,
+      mixedPort,
+      dnsCn,
+      dnsForeign,
+    });
+    return {
+      target: targetSpec.id,
+      filename: targetSpec.filename,
+      mimeType: targetSpec.mimeType,
+      text: result.text,
+      warnings: [],
+      skipped: [],
+    };
+  }
+
+  if (targetId === 'mihomo-provider') {
+    const providerUrls = (Array.isArray(body.sources) ? body.sources : [])
+      .filter((source) => source && source.kind !== 'file' && typeof source.url === 'string' && source.url.trim())
+      .map((source, index) => {
+        validateSubscriptionUrl(source.url.trim());
+        return {
+          name: String(source.label || `Subscription_${index + 1}`).trim(),
+          url: source.url.trim(),
+        };
+      });
+    const providerSettings = {
+      ...settings,
+      ...(providerUrls.length ? { subscriptions: providerUrls } : {}),
+    };
+    const result = build({
+      settings: providerSettings,
+      cdn,
+      mixedPort,
+      dnsCn,
+      dnsForeign,
+    });
+    return {
+      target: targetSpec.id,
+      filename: targetSpec.filename,
+      mimeType: targetSpec.mimeType,
+      text: result.text,
+      warnings: [],
+      skipped: [],
+    };
+  }
+
+  const result = buildStashOverride({
+    cdn,
+    custom: true,
+    settings,
+    dnsCn,
+    dnsForeign,
+  });
+  return {
+    target: targetSpec.id,
+    filename: targetSpec.filename,
+    mimeType: targetSpec.mimeType,
+    text: result.text,
+    warnings: [],
+    skipped: [],
+  };
+}
+
+function createWorkbenchHandler({ fetcher = fetchSubscription, profilePath = DEFAULT_PROFILE_PATH } = {}) {
   return async (request, response) => {
     const host = request.headers.host || '';
     const port = request.socket.localPort;
@@ -793,6 +930,44 @@ function createWorkbenchHandler({ fetcher = fetchSubscription } = {}) {
       sendJson(response, 200, schema());
       return;
     }
+    if (route === '/api/profile') {
+      if (request.headers['x-myproxy-request'] !== '1') {
+        sendJson(response, 403, { error: '请求来源不允许' });
+        return;
+      }
+      if (request.method === 'GET') {
+        try {
+          const profile = loadLocalProfile(profilePath);
+          if (!profile) {
+            sendJson(response, 200, { exists: false });
+            return;
+          }
+          sendJson(response, 200, { exists: true, profile: profileToWorkbenchState(profile) });
+        } catch (error) {
+          sendJson(response, 400, { error: error.message || '读取本地预设失败' });
+        }
+        return;
+      }
+      if (request.method === 'POST') {
+        if (
+          request.headers.origin !== origin ||
+          !String(request.headers['content-type']).startsWith('application/json')
+        ) {
+          sendJson(response, 403, { error: '请求来源不允许' });
+          return;
+        }
+        try {
+          const body = await readBody(request);
+          const profile = saveLocalProfile(body, profilePath);
+          sendJson(response, 200, { saved: true, profile: profileToWorkbenchState(profile) });
+        } catch (error) {
+          sendJson(response, 400, { error: error.message || '保存本地预设失败' });
+        }
+        return;
+      }
+      sendJson(response, 405, { error: '不支持的请求方法' });
+      return;
+    }
     if (request.method !== 'POST' || route !== '/api/generate') {
       sendJson(response, 404, { error: '请求不存在' });
       return;
@@ -807,137 +982,8 @@ function createWorkbenchHandler({ fetcher = fetchSubscription } = {}) {
     }
     try {
       const body = await readBody(request);
-      const targetId = String(body.target || 'singbox-json');
-      const targetSpec = TARGET_MAP.get(targetId);
-      if (!targetSpec) {
-        throw new Error(`不支持的导出格式：${targetId}`);
-      }
-      const settings = {
-        options: body.options || {},
-        groupDefaults: body.groupDefaults || {},
-        customProxies: body.customProxies || [],
-      };
-      const cdn = Boolean(body.cdn);
-      const mixedPort = normalizeMixedPort(body.mixedPort);
-      const dnsCn = body.dnsCn ?? DEFAULT_DNS_CN;
-      const dnsForeign = body.dnsForeign ?? DEFAULT_DNS_FOREIGN;
-
-      if (targetId === 'singbox-json') {
-        const sources = await resolveInputSources(body.sources, fetcher);
-        const result = buildSingbox({
-          settings,
-          sources,
-          cdn,
-          mixedPort,
-          dnsCn,
-          dnsForeign,
-          skipUnsupportedNodes: Boolean(body.skipUnsupportedNodes),
-        });
-        sendJson(response, 200, {
-          target: targetSpec.id,
-          filename: targetSpec.filename,
-          mimeType: targetSpec.mimeType,
-          text: result.text,
-          config: result.config,
-          warnings: result.warnings,
-          skipped: sanitizeIssueList(result.skipped || []),
-        });
-        return;
-      }
-
-      if (targetId === 'mihomo-script' || targetId === 'concord-script') {
-        const builder = targetId === 'concord-script' ? buildCustomConcordScript : buildCustomMihomoScript;
-        const text = builder({
-          settings,
-          cdn,
-          mixedPort,
-          dnsCn,
-          dnsForeign,
-        });
-        sendJson(response, 200, {
-          target: targetSpec.id,
-          filename: targetSpec.filename,
-          mimeType: targetSpec.mimeType,
-          text,
-          warnings: [],
-          skipped: [],
-        });
-        return;
-      }
-
-      if (targetId === 'mihomo-yaml') {
-        const sources = await resolveInputSources(body.sources, fetcher);
-        const api = load();
-        const subscription = mergeMihomoSources(sources, api);
-        const result = build({
-          settings,
-          subscription,
-          cdn,
-          mixedPort,
-          dnsCn,
-          dnsForeign,
-        });
-        sendJson(response, 200, {
-          target: targetSpec.id,
-          filename: targetSpec.filename,
-          mimeType: targetSpec.mimeType,
-          text: result.text,
-          warnings: [],
-          skipped: [],
-        });
-        return;
-      }
-
-      if (targetId === 'mihomo-provider') {
-        const providerUrls = (Array.isArray(body.sources) ? body.sources : [])
-          .filter((source) => source && source.kind !== 'file' && typeof source.url === 'string' && source.url.trim())
-          .map((source, index) => {
-            validateSubscriptionUrl(source.url.trim());
-            return {
-              name: String(source.label || `Subscription_${index + 1}`).trim(),
-              url: source.url.trim(),
-            };
-          });
-        const providerSettings = {
-          ...settings,
-          ...(providerUrls.length ? { subscriptions: providerUrls } : {}),
-        };
-        const result = build({
-          settings: providerSettings,
-          cdn,
-          mixedPort,
-          dnsCn,
-          dnsForeign,
-        });
-        sendJson(response, 200, {
-          target: targetSpec.id,
-          filename: targetSpec.filename,
-          mimeType: targetSpec.mimeType,
-          text: result.text,
-          warnings: [],
-          skipped: [],
-        });
-        return;
-      }
-
-      if (targetId === 'stash-stoverride') {
-        const result = buildStashOverride({
-          cdn,
-          custom: true,
-          settings,
-          dnsCn,
-          dnsForeign,
-        });
-        const warnings = [];
-        sendJson(response, 200, {
-          target: targetSpec.id,
-          filename: targetSpec.filename,
-          mimeType: targetSpec.mimeType,
-          text: result.text,
-          warnings,
-          skipped: [],
-        });
-      }
+      const output = await generateExportTarget(body, { fetcher });
+      sendJson(response, 200, output);
     } catch (error) {
       sendJson(response, 400, {
         error: error.message || '生成失败',
@@ -970,12 +1016,14 @@ module.exports = {
   createWorkbenchServer,
   detectSystemProxy,
   fetchSubscription,
+  generateExportTarget,
   isFakeIpAddress,
   isPublicAddress,
   mergeMihomoSources,
   parseMacProxy,
   parseSubscription,
   parseWindowsProxy,
+  resolveInputSources,
   resolveProxyForUrl,
   schema,
   PORT,

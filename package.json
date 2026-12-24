@@ -14,7 +14,8 @@
     "native:setup": "node tools/native-workspace.js",
     "native:check": "node tools/native-workspace.js --check",
     "diagnose": "node tools/native-workspace.js --diagnose",
-    "native:refresh-rules": "node tools/native-workspace.js --refresh-rules"
+    "native:refresh-rules": "node tools/native-workspace.js --refresh-rules",
+    "export:local": "node tools/export-local.js"
   },
   "devDependencies": {
     "espree": "11.2.0",

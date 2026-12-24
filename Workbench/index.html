@@ -279,6 +279,28 @@
                 订阅地址与上次有效配置保存在当前浏览器本地存储，清除站点数据可删除；生成文件与诊断详情可能包含节点凭证，请勿公开分享。
               </p>
             </div>
+            <div class="panel preset-panel">
+              <div class="panel-heading">
+                <div>
+                  <h2>本地私有预设</h2>
+                  <p>
+                    保存或读取 <code>.local/profile.yaml</code>（与
+                    <code>./tools/npmw run export:local</code> 共享订阅地址、<code>Chain Exit</code
+                    >、开关与默认出口），或导入导出 JSON 预设备份。
+                  </p>
+                </div>
+              </div>
+              <div class="actions preset-actions">
+                <button class="button secondary" type="button" id="preset-load-local">从 .local 读取</button>
+                <button class="button secondary" type="button" id="preset-save-local">保存到 .local</button>
+                <button class="button secondary" type="button" id="preset-import-json">导入预设 JSON</button>
+                <button class="button secondary" type="button" id="preset-export-json">导出预设 JSON</button>
+                <input id="preset-file-input" type="file" accept=".json,application/json" hidden />
+              </div>
+              <p id="preset-status" class="hint-line preset-status" aria-live="polite">
+                预设仅保存在本机 .local/ 或你下载的文件中，不会上传云端。
+              </p>
+            </div>
           </section>
         </div>
         <footer class="bottom-bar">
