@@ -19,7 +19,7 @@
 | --- | --- |
 | **动态集合优先** | 优先复用 Bett Rules / Sukka / Blackmatrix7；独立维护规则统一放入 `Rules/*.list` 并编译为 `Rules/sing-box/*.srs`；仅动态聚合（`domestic_cn`、`block_foreign_quic`）保留内联/原生 `logical` |
 | **完善现有规则** | 按实测域名调整时优先完善现有脚本、规则集或正则，避免为单一域名新建脚本或正则 |
-| **统一开关与分组** | `Direct Domestic Services` 统一控制 `geolocation-cn` 与 `domestic_cn`（`cn AND NOT category-cn-expat AND NOT geolocation-!cn`）；`dns_domestic_cdn` 常驻独立；`Direct Bulk`（含 `mcc_ip`）默认 `Direct`；`Proxy Bulk` 默认优先 `Proxy-Auto`/`Proxy`（不含 `Direct`、走海外 DoH、不豁免 QUIC 拦截） |
+| **统一开关与分组** | `Direct Domestic Services` 统一控制 `geolocation-cn` 与 `domestic_cn`（`cn AND NOT category-cn-expat AND NOT geolocation-!cn`）；`dns_domestic_cdn` 常驻独立；`Direct Bulk`（含 `mcc_ip`）默认 `Direct`；`Proxy Bulk` 默认优先 `Proxy-Auto`（不含 `Direct`、走海外 DoH、不豁免 QUIC 拦截）；所有服务组均取消 `Proxy`，前置 `Proxy-Auto`、`Auto (ex CN,HK)`（启用 `Chain Proxy` 时其后紧随 `Chain Exit`）并展示全部地区组 |
 | **客户端直连更新** | 客户端每 `86400s` 直连更新上游；仓库不筛选、合并或重发布上游成员；校验快照仅留 `.local/` |
 | **精简无用接口** | 移除死代码、无用导出与占位包装；跨目标共用逻辑抽为共享模块 |
 | **精确例外门槛** | 新增例外须说明原因、边界、优先级与回归依据 |
@@ -32,8 +32,8 @@
 | **严格加密 DNS** | 拒绝 `system`/`dhcp`、明文 UDP/TCP、`skip-cert-verify` 与私有明文解析；禁止静默回退；发布配置默认不启外部控制 API、不自动下载 Web UI |
 | **防泄漏与内核栈** | 接管 TCP/UDP 53、`DST-PORT,853,REJECT`、`use-application-dns.net` 返回 `rcode://name_error`；代理路由后同条件拒绝不支持的 UDP/443 回退（不含 `AdBlock`）；保持 `sniffer.override-destination: true`、`dns.cache-algorithm: lru`、`cache-max-size: 1024`、`disable-keep-alive: true` |
 | **无环路与契约校验** | 校验多跳 `dialer-proxy`/`detour` 无环与 UDP 链路、节点 `hosts` 改 IP 时保留 TLS SNI、Concord/Stash 顶层展开逻辑规则、Stash 清理冗余 `0.0.0.0` `hosts` 探测、剔除废弃字段 |
-| **Apple 分流边界** | 固定为 `Direct Bulk`（默认 `Direct`）、`Siri AI`（开关 `Apple Intelligence`，默认 `🇺🇸 United States`，无候选 `REJECT`）、`Apple Services`（默认 `🇺🇸 United States`，可选 `Direct`）；国区切客户端直连模式；不以整个 Apple、Cloudflare 或 `17/8` 代替精细分流 |
-| **国内、STUN 与默认顺序** | 前置直连与 `dns_domestic_cdn` 后依次匹配 `geolocation-cn`、`domestic_cn` → `category-stun`（`Proxy`，Google STUN 归 `Google`）→ `geolocation-!cn`；`Microsoft`/`Google FCM` 首项 `Proxy`（`microsoft_cn` 默认直连）；`Google`/`AI`/`TikTok`/`Meta`/`Siri AI` 首项 `🇺🇸 United States`；`Game Services`/`BT/PT`/`PayPal` 以 `*_noncn`（`AND NOT DOMAIN-SUFFIX,cn`）同步约束路由与 DNS；IP 固定 `apple_ip` → `private_ip` → `mcc_ip`（仅无域名 TCP/80 → `Direct Bulk`）→ 服务 IP → `cn_ip`（均 `no-resolve`） |
+| **Apple 分流边界** | 固定为 `Direct Bulk`（默认 `Direct`）、`Siri AI`（开关 `Apple Intelligence`，默认 `🇺🇸 United States`，含双自动组与全部地区组）、`Apple Services`（默认 `🇺🇸 United States`，可选 `Direct`）；国区切客户端直连模式；不以整个 Apple、Cloudflare 或 `17/8` 代替精细分流 |
+| **国内、STUN 与默认顺序** | 前置直连与 `dns_domestic_cdn` 后依次匹配 `geolocation-cn`、`domestic_cn` → `category-stun`（`Proxy`，Google STUN 归 `Google`）→ `geolocation-!cn`；`Microsoft`/`Google FCM` 首项 `Proxy-Auto`（`microsoft_cn` 默认直连）；`Google`/`AI`/`TikTok`/`Meta`/`Siri AI` 首项 `🇺🇸 United States`；`Game Services`/`BT/PT`/`PayPal` 以 `*_noncn`（`AND NOT DOMAIN-SUFFIX,cn`）同步约束路由与 DNS；IP 固定 `apple_ip` → `private_ip` → `mcc_ip`（仅无域名 TCP/80 → `Direct Bulk`）→ 服务 IP → `cn_ip`（均 `no-resolve`） |
 
 ### DNS 解析分工
 
@@ -42,7 +42,7 @@
 | 加密 DNS 引导（`default-nameserver`） | 阿里/腾讯 IP DoH |
 | 代理节点域名引导 | 阿里/腾讯 DoH `#DIRECT` |
 | 显式直连、`Direct Bulk` 或默认首项为 `Direct` 的可直连服务组、`dns_domestic_cdn`、`geolocation-cn`、`domestic_cn`、`Microsoft`/`Google FCM` 本地解析 | 阿里/腾讯 DoH |
-| 代理服务组（含 `Proxy Bulk` 与非传输类 Apple 域） | 跟随对应服务组出口（无合格 `Siri AI` 候选返回 `rcode://name_error`） |
+| 代理服务组（含 `Proxy Bulk` 与非传输类 Apple 域） | 跟随对应服务组出口 |
 | 普通默认查询与海外加密 DNS | 无 ECS 双 DoH（Cloudflare + Quad9，HTTPS/TCP；禁默认 `dns.google`、`dns11.quad9.net`），经 `#Auto (ex CN,HK)`（关闭时 `#Proxy`） |
 
 仅因 IP 兜底直连的查询不切换国内 DNS，不配置 `direct-nameserver`。

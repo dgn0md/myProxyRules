@@ -1,7 +1,7 @@
 # myProxyRules Mihomo 全量静态配置
 # 来源：最初基于 AIsouler/MyClash（commit 4861619be366c7bacabfed6d581bb8c450de1ca1），现由本项目独立维护。
 # 许可：MIT License；Copyright (c) 2026 dgn0md、AIsouler。
-# 最新 Raw SHA-256：7f1eb810dcd6574012283b28fda6b205ab47610f3c50dc5f65709c5fa8385ea6
+# 最新 Raw SHA-256：8dc477fae37bb48d239918b535a4e97f2cd70c2b452c3ba2b968833a0d23dc47
 # Raw 配置：https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Config/mihomoConfig.yaml
 # CDN 配置：https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Config/mihomoConfig.cdn.yaml
 # 仅适用于 Mihomo。关闭客户端 DNS 覆写。第一次使用请填 proxy-providers.Subscription.url。
@@ -260,6 +260,7 @@ proxy-groups:
       - Proxy
       - Manual
       - Auto (ex CN,HK)
+      - Proxy-Auto
       - Direct Bulk
       - Proxy Bulk
       - Siri AI
@@ -356,6 +357,7 @@ proxy-groups:
     name: Proxy
     proxies:
       - Auto (ex CN,HK)
+      - Proxy-Auto
       - 🇭🇰 Hong Kong
       - 🇯🇵 Japan
       - 🇺🇸 United States
@@ -417,13 +419,27 @@ proxy-groups:
     url: https://www.apple.com/library/test/success.html
     max-failed-times: 3
     empty-fallback: REJECT
+    type: url-test
+    expected-status: 200
+    interval: 600
+    lazy: true
+    tolerance: 50
+    exclude-type: DIRECT|REJECT|REMATCH|DNS
+    icon: https://fastly.jsdelivr.net/gh/dgn0md/myProxyRules@main/Icons/svg/common/Auto.svg
+    hidden: true
+    name: Proxy-Auto
+    include-all-providers: true
+    exclude-filter: (?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z]+(\/\S*)?))
+  - timeout: 5000
+    url: https://www.apple.com/library/test/success.html
+    max-failed-times: 3
+    empty-fallback: REJECT
     type: select
     name: Direct Bulk
     icon: https://fastly.jsdelivr.net/gh/dgn0md/myProxyRules@main/Icons/svg/common/Download.svg
     proxies:
       - Direct
-      - Proxy
-      - Manual
+      - Proxy-Auto
       - Auto (ex CN,HK)
       - 🇭🇰 Hong Kong
       - 🇯🇵 Japan
@@ -455,6 +471,7 @@ proxy-groups:
       - High Rate
       - Residential
       - Other
+      - Manual
   - timeout: 5000
     url: https://www.apple.com/library/test/success.html
     max-failed-times: 3
@@ -463,8 +480,7 @@ proxy-groups:
     name: Proxy Bulk
     icon: https://fastly.jsdelivr.net/gh/dgn0md/myProxyRules@main/Icons/svg/common/Media.svg
     proxies:
-      - Proxy
-      - Manual
+      - Proxy-Auto
       - Auto (ex CN,HK)
       - 🇭🇰 Hong Kong
       - 🇯🇵 Japan
@@ -496,6 +512,7 @@ proxy-groups:
       - High Rate
       - Residential
       - Other
+      - Manual
   - timeout: 5000
     url: https://www.apple.com/library/test/success.html
     max-failed-times: 3
@@ -505,6 +522,9 @@ proxy-groups:
     icon: https://fastly.jsdelivr.net/gh/dgn0md/myProxyRules@main/Icons/svg/common/Apple.svg
     proxies:
       - 🇺🇸 United States
+      - Proxy-Auto
+      - Auto (ex CN,HK)
+      - 🇭🇰 Hong Kong
       - 🇯🇵 Japan
       - 🇸🇬 Singapore
       - 🇹🇼 Taiwan
@@ -518,6 +538,7 @@ proxy-groups:
       - 🇫🇷 France
       - 🇳🇱 Netherlands
       - 🇪🇸 Spain
+      - 🇷🇺 Russia
       - 🇺🇦 Ukraine
       - 🇹🇷 Turkey
       - 🇳🇴 Norway
@@ -528,6 +549,11 @@ proxy-groups:
       - 🇻🇳 Vietnam
       - 🇹🇭 Thailand
       - 🇲🇾 Malaysia
+      - Low Rate
+      - High Rate
+      - Residential
+      - Other
+      - Manual
   - timeout: 5000
     url: https://www.apple.com/library/test/success.html
     max-failed-times: 3
@@ -537,8 +563,7 @@ proxy-groups:
     icon: https://fastly.jsdelivr.net/gh/dgn0md/myProxyRules@main/Icons/svg/common/Apple.svg
     proxies:
       - 🇺🇸 United States
-      - Proxy
-      - Manual
+      - Proxy-Auto
       - Auto (ex CN,HK)
       - 🇭🇰 Hong Kong
       - 🇯🇵 Japan
@@ -569,6 +594,7 @@ proxy-groups:
       - High Rate
       - Residential
       - Other
+      - Manual
       - Direct
   - timeout: 5000
     url: https://www.apple.com/library/test/success.html
@@ -578,8 +604,7 @@ proxy-groups:
     name: Google FCM
     icon: https://fastly.jsdelivr.net/gh/dgn0md/myProxyRules@main/Icons/svg/common/FCM.svg
     proxies:
-      - Proxy
-      - Manual
+      - Proxy-Auto
       - Auto (ex CN,HK)
       - 🇭🇰 Hong Kong
       - 🇯🇵 Japan
@@ -611,6 +636,7 @@ proxy-groups:
       - High Rate
       - Residential
       - Other
+      - Manual
       - Direct
   - timeout: 5000
     url: https://www.apple.com/library/test/success.html
@@ -620,8 +646,7 @@ proxy-groups:
     name: YouTube
     icon: https://fastly.jsdelivr.net/gh/dgn0md/myProxyRules@main/Icons/svg/common/YouTube.svg
     proxies:
-      - Proxy
-      - Manual
+      - Proxy-Auto
       - Auto (ex CN,HK)
       - 🇭🇰 Hong Kong
       - 🇯🇵 Japan
@@ -653,6 +678,7 @@ proxy-groups:
       - High Rate
       - Residential
       - Other
+      - Manual
   - timeout: 5000
     url: https://www.apple.com/library/test/success.html
     max-failed-times: 3
@@ -662,6 +688,9 @@ proxy-groups:
     icon: https://fastly.jsdelivr.net/gh/dgn0md/myProxyRules@main/Icons/svg/common/ChatGPT.svg
     proxies:
       - 🇺🇸 United States
+      - Proxy-Auto
+      - Auto (ex CN,HK)
+      - 🇭🇰 Hong Kong
       - 🇯🇵 Japan
       - 🇸🇬 Singapore
       - 🇹🇼 Taiwan
@@ -675,6 +704,7 @@ proxy-groups:
       - 🇫🇷 France
       - 🇳🇱 Netherlands
       - 🇪🇸 Spain
+      - 🇷🇺 Russia
       - 🇺🇦 Ukraine
       - 🇹🇷 Turkey
       - 🇳🇴 Norway
@@ -685,6 +715,11 @@ proxy-groups:
       - 🇻🇳 Vietnam
       - 🇹🇭 Thailand
       - 🇲🇾 Malaysia
+      - Low Rate
+      - High Rate
+      - Residential
+      - Other
+      - Manual
   - timeout: 5000
     url: https://www.apple.com/library/test/success.html
     max-failed-times: 3
@@ -694,6 +729,9 @@ proxy-groups:
     icon: https://fastly.jsdelivr.net/gh/dgn0md/myProxyRules@main/Icons/svg/common/Google.svg
     proxies:
       - 🇺🇸 United States
+      - Proxy-Auto
+      - Auto (ex CN,HK)
+      - 🇭🇰 Hong Kong
       - 🇯🇵 Japan
       - 🇸🇬 Singapore
       - 🇹🇼 Taiwan
@@ -707,6 +745,7 @@ proxy-groups:
       - 🇫🇷 France
       - 🇳🇱 Netherlands
       - 🇪🇸 Spain
+      - 🇷🇺 Russia
       - 🇺🇦 Ukraine
       - 🇹🇷 Turkey
       - 🇳🇴 Norway
@@ -717,6 +756,11 @@ proxy-groups:
       - 🇻🇳 Vietnam
       - 🇹🇭 Thailand
       - 🇲🇾 Malaysia
+      - Low Rate
+      - High Rate
+      - Residential
+      - Other
+      - Manual
   - timeout: 5000
     url: https://www.apple.com/library/test/success.html
     max-failed-times: 3
@@ -725,8 +769,7 @@ proxy-groups:
     name: GitHub
     icon: https://fastly.jsdelivr.net/gh/dgn0md/myProxyRules@main/Icons/svg/common/GitHub.svg
     proxies:
-      - Proxy
-      - Manual
+      - Proxy-Auto
       - Auto (ex CN,HK)
       - 🇭🇰 Hong Kong
       - 🇯🇵 Japan
@@ -758,6 +801,7 @@ proxy-groups:
       - High Rate
       - Residential
       - Other
+      - Manual
   - timeout: 5000
     url: https://www.apple.com/library/test/success.html
     max-failed-times: 3
@@ -766,8 +810,7 @@ proxy-groups:
     name: Game Services
     icon: https://fastly.jsdelivr.net/gh/dgn0md/myProxyRules@main/Icons/svg/common/Game.svg
     proxies:
-      - Proxy
-      - Manual
+      - Proxy-Auto
       - Auto (ex CN,HK)
       - 🇭🇰 Hong Kong
       - 🇯🇵 Japan
@@ -799,6 +842,7 @@ proxy-groups:
       - High Rate
       - Residential
       - Other
+      - Manual
       - Direct
   - timeout: 5000
     url: https://www.apple.com/library/test/success.html
@@ -808,8 +852,7 @@ proxy-groups:
     name: Microsoft
     icon: https://fastly.jsdelivr.net/gh/dgn0md/myProxyRules@main/Icons/svg/common/Microsoft.svg
     proxies:
-      - Proxy
-      - Manual
+      - Proxy-Auto
       - Auto (ex CN,HK)
       - 🇭🇰 Hong Kong
       - 🇯🇵 Japan
@@ -841,6 +884,7 @@ proxy-groups:
       - High Rate
       - Residential
       - Other
+      - Manual
       - Direct
   - timeout: 5000
     url: https://www.apple.com/library/test/success.html
@@ -850,8 +894,7 @@ proxy-groups:
     name: Telegram
     icon: https://fastly.jsdelivr.net/gh/dgn0md/myProxyRules@main/Icons/svg/common/Telegram.svg
     proxies:
-      - Proxy
-      - Manual
+      - Proxy-Auto
       - Auto (ex CN,HK)
       - 🇭🇰 Hong Kong
       - 🇯🇵 Japan
@@ -883,6 +926,7 @@ proxy-groups:
       - High Rate
       - Residential
       - Other
+      - Manual
   - timeout: 5000
     url: https://www.apple.com/library/test/success.html
     max-failed-times: 3
@@ -892,6 +936,9 @@ proxy-groups:
     icon: https://fastly.jsdelivr.net/gh/dgn0md/myProxyRules@main/Icons/svg/common/TikTok.svg
     proxies:
       - 🇺🇸 United States
+      - Proxy-Auto
+      - Auto (ex CN,HK)
+      - 🇭🇰 Hong Kong
       - 🇯🇵 Japan
       - 🇸🇬 Singapore
       - 🇹🇼 Taiwan
@@ -905,6 +952,7 @@ proxy-groups:
       - 🇫🇷 France
       - 🇳🇱 Netherlands
       - 🇪🇸 Spain
+      - 🇷🇺 Russia
       - 🇺🇦 Ukraine
       - 🇹🇷 Turkey
       - 🇳🇴 Norway
@@ -915,6 +963,11 @@ proxy-groups:
       - 🇻🇳 Vietnam
       - 🇹🇭 Thailand
       - 🇲🇾 Malaysia
+      - Low Rate
+      - High Rate
+      - Residential
+      - Other
+      - Manual
   - timeout: 5000
     url: https://www.apple.com/library/test/success.html
     max-failed-times: 3
@@ -923,8 +976,7 @@ proxy-groups:
     name: X (Twitter)
     icon: https://fastly.jsdelivr.net/gh/dgn0md/myProxyRules@main/Icons/svg/common/X.svg
     proxies:
-      - Proxy
-      - Manual
+      - Proxy-Auto
       - Auto (ex CN,HK)
       - 🇭🇰 Hong Kong
       - 🇯🇵 Japan
@@ -956,6 +1008,7 @@ proxy-groups:
       - High Rate
       - Residential
       - Other
+      - Manual
   - timeout: 5000
     url: https://www.apple.com/library/test/success.html
     max-failed-times: 3
@@ -965,6 +1018,9 @@ proxy-groups:
     icon: https://fastly.jsdelivr.net/gh/dgn0md/myProxyRules@main/Icons/svg/common/Meta.svg
     proxies:
       - 🇺🇸 United States
+      - Proxy-Auto
+      - Auto (ex CN,HK)
+      - 🇭🇰 Hong Kong
       - 🇯🇵 Japan
       - 🇸🇬 Singapore
       - 🇹🇼 Taiwan
@@ -978,6 +1034,7 @@ proxy-groups:
       - 🇫🇷 France
       - 🇳🇱 Netherlands
       - 🇪🇸 Spain
+      - 🇷🇺 Russia
       - 🇺🇦 Ukraine
       - 🇹🇷 Turkey
       - 🇳🇴 Norway
@@ -988,6 +1045,11 @@ proxy-groups:
       - 🇻🇳 Vietnam
       - 🇹🇭 Thailand
       - 🇲🇾 Malaysia
+      - Low Rate
+      - High Rate
+      - Residential
+      - Other
+      - Manual
   - timeout: 5000
     url: https://www.apple.com/library/test/success.html
     max-failed-times: 3
@@ -996,8 +1058,7 @@ proxy-groups:
     name: Line
     icon: https://fastly.jsdelivr.net/gh/dgn0md/myProxyRules@main/Icons/svg/common/Line.svg
     proxies:
-      - Proxy
-      - Manual
+      - Proxy-Auto
       - Auto (ex CN,HK)
       - 🇭🇰 Hong Kong
       - 🇯🇵 Japan
@@ -1029,6 +1090,7 @@ proxy-groups:
       - High Rate
       - Residential
       - Other
+      - Manual
   - timeout: 5000
     url: https://www.apple.com/library/test/success.html
     max-failed-times: 3
@@ -1037,8 +1099,7 @@ proxy-groups:
     name: Netflix
     icon: https://fastly.jsdelivr.net/gh/dgn0md/myProxyRules@main/Icons/svg/common/Netflix.svg
     proxies:
-      - Proxy
-      - Manual
+      - Proxy-Auto
       - Auto (ex CN,HK)
       - 🇭🇰 Hong Kong
       - 🇯🇵 Japan
@@ -1070,6 +1131,7 @@ proxy-groups:
       - High Rate
       - Residential
       - Other
+      - Manual
   - timeout: 5000
     url: https://www.apple.com/library/test/success.html
     max-failed-times: 3
@@ -1078,8 +1140,7 @@ proxy-groups:
     name: Emby
     icon: https://fastly.jsdelivr.net/gh/dgn0md/myProxyRules@main/Icons/svg/common/Emby.svg
     proxies:
-      - Proxy
-      - Manual
+      - Proxy-Auto
       - Auto (ex CN,HK)
       - 🇭🇰 Hong Kong
       - 🇯🇵 Japan
@@ -1111,6 +1172,7 @@ proxy-groups:
       - High Rate
       - Residential
       - Other
+      - Manual
       - Direct
   - timeout: 5000
     url: https://www.apple.com/library/test/success.html
@@ -1120,8 +1182,7 @@ proxy-groups:
     name: PikPak
     icon: https://fastly.jsdelivr.net/gh/dgn0md/myProxyRules@main/Icons/svg/common/PikPak.svg
     proxies:
-      - Proxy
-      - Manual
+      - Proxy-Auto
       - Auto (ex CN,HK)
       - 🇭🇰 Hong Kong
       - 🇯🇵 Japan
@@ -1153,6 +1214,7 @@ proxy-groups:
       - High Rate
       - Residential
       - Other
+      - Manual
       - Direct
   - timeout: 5000
     url: https://www.apple.com/library/test/success.html
@@ -1162,8 +1224,7 @@ proxy-groups:
     name: BT/PT
     icon: https://fastly.jsdelivr.net/gh/dgn0md/myProxyRules@main/Icons/svg/common/QBittorrent.svg
     proxies:
-      - Proxy
-      - Manual
+      - Proxy-Auto
       - Auto (ex CN,HK)
       - 🇭🇰 Hong Kong
       - 🇯🇵 Japan
@@ -1195,6 +1256,7 @@ proxy-groups:
       - High Rate
       - Residential
       - Other
+      - Manual
       - Direct
   - timeout: 5000
     url: https://www.apple.com/library/test/success.html
@@ -1204,8 +1266,7 @@ proxy-groups:
     name: Spotify
     icon: https://fastly.jsdelivr.net/gh/dgn0md/myProxyRules@main/Icons/svg/common/Spotify.svg
     proxies:
-      - Proxy
-      - Manual
+      - Proxy-Auto
       - Auto (ex CN,HK)
       - 🇭🇰 Hong Kong
       - 🇯🇵 Japan
@@ -1237,6 +1298,7 @@ proxy-groups:
       - High Rate
       - Residential
       - Other
+      - Manual
       - Direct
   - timeout: 5000
     url: https://www.apple.com/library/test/success.html
@@ -1247,8 +1309,7 @@ proxy-groups:
     icon: https://fastly.jsdelivr.net/gh/dgn0md/myProxyRules@main/Icons/svg/common/Bitcoin.svg
     proxies:
       - 🇯🇵 Japan
-      - Proxy
-      - Manual
+      - Proxy-Auto
       - Auto (ex CN,HK)
       - 🇭🇰 Hong Kong
       - 🇺🇸 United States
@@ -1279,6 +1340,7 @@ proxy-groups:
       - High Rate
       - Residential
       - Other
+      - Manual
   - timeout: 5000
     url: https://www.apple.com/library/test/success.html
     max-failed-times: 3
@@ -1288,8 +1350,7 @@ proxy-groups:
     icon: https://fastly.jsdelivr.net/gh/dgn0md/myProxyRules@main/Icons/svg/common/PayPal.svg
     proxies:
       - 🇺🇸 United States
-      - Proxy
-      - Manual
+      - Proxy-Auto
       - Auto (ex CN,HK)
       - 🇭🇰 Hong Kong
       - 🇯🇵 Japan
@@ -1320,6 +1381,7 @@ proxy-groups:
       - High Rate
       - Residential
       - Other
+      - Manual
   - timeout: 5000
     url: https://www.apple.com/library/test/success.html
     max-failed-times: 3
@@ -1329,8 +1391,7 @@ proxy-groups:
     icon: https://fastly.jsdelivr.net/gh/dgn0md/myProxyRules@main/Icons/svg/common/Patreon.svg
     proxies:
       - 🇭🇰 Hong Kong
-      - Proxy
-      - Manual
+      - Proxy-Auto
       - Auto (ex CN,HK)
       - 🇯🇵 Japan
       - 🇺🇸 United States
@@ -1361,6 +1422,7 @@ proxy-groups:
       - High Rate
       - Residential
       - Other
+      - Manual
   - timeout: 5000
     url: https://www.apple.com/library/test/success.html
     max-failed-times: 3
@@ -1370,8 +1432,7 @@ proxy-groups:
     icon: https://fastly.jsdelivr.net/gh/dgn0md/myProxyRules@main/Icons/svg/common/EHentai.svg
     proxies:
       - 🇺🇸 United States
-      - Proxy
-      - Manual
+      - Proxy-Auto
       - Auto (ex CN,HK)
       - 🇭🇰 Hong Kong
       - 🇯🇵 Japan
@@ -1402,6 +1463,7 @@ proxy-groups:
       - High Rate
       - Residential
       - Other
+      - Manual
       - Direct
   - timeout: 5000
     url: https://www.apple.com/library/test/success.html
@@ -1423,6 +1485,8 @@ proxy-groups:
     proxies:
       - Proxy
       - Direct
+      - Proxy-Auto
+      - Auto (ex CN,HK)
       - 🇭🇰 Hong Kong
       - 🇯🇵 Japan
       - 🇺🇸 United States

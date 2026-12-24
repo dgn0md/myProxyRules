@@ -385,7 +385,10 @@ function runIntegrationTests(h, api, fx, loadScript, scriptFile) {
   h.test('Region Auto Groups=false → 无自动选择组', () =>
     withOptions(api, { 'Region Auto Groups': false }, () => {
       const out = api.main(fx.minimalSubscription());
-      h.assert(!out['proxy-groups'].some((g) => g.name.endsWith('-Auto')), '不应有自动选择组');
+      h.assert(
+        !out['proxy-groups'].some((g) => g.name.endsWith('-Auto') && g.name !== 'Proxy-Auto'),
+        '不应有地区自动选择组',
+      );
       h.assert(groupByName(out['proxy-groups'], '🇭🇰 Hong Kong'), '香港组仍应存在');
     }),
   );
@@ -409,14 +412,15 @@ function runIntegrationTests(h, api, fx, loadScript, scriptFile) {
       h.assertEqual(groupByName(out['proxy-groups'], '🇭🇰 Hong Kong').hidden, true);
     }),
   );
-  h.test('All Nodes in Service Groups=true → AI 仍只提供允许的地区组', () =>
+  h.test('All Nodes in Service Groups=true → AI 同样提供双自动组与全部地区组', () =>
     withOptions(api, { 'All Nodes in Service Groups': true }, () => {
       const out = api.main(fx.minimalSubscription());
       h.assertDeep(
-        groupByName(out['proxy-groups'], 'AI').proxies,
-        ['🇺🇸 United States', '🇯🇵 Japan'],
-        'AI 组只提供非香港地区组且美国优先',
+        groupByName(out['proxy-groups'], 'AI').proxies.slice(0, 5),
+        ['🇺🇸 United States', 'Proxy-Auto', 'Auto (ex CN,HK)', '🇭🇰 Hong Kong', '🇯🇵 Japan'],
+        'AI 组默认美国优先，其次为 Proxy-Auto、Auto (ex CN,HK) 及全部地区组',
       );
+      h.assert(groupByName(out['proxy-groups'], 'AI').proxies.includes('🇭🇰 香港 A'), '应包含节点');
     }),
   );
   h.test('关闭 AI 分流组 → 移除组/规则/规则集', () =>

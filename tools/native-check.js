@@ -388,10 +388,10 @@ async function run() {
       assert.equal(proxies['Apple Services'].now, '🇺🇸 United States');
       assert.equal(proxies['Siri AI'].now, '🇺🇸 United States');
       assert.equal(proxies['Direct Bulk'].now, 'Direct');
-      assert.equal(proxies['Proxy Bulk'].now, 'Proxy');
+      assert.equal(proxies['Proxy Bulk'].now, 'Proxy-Auto');
       assert.ok(!proxies['Proxy Bulk'].all.includes('Direct'), 'Proxy Bulk must not include Direct');
-      assert.equal(proxies.Microsoft.now, 'Proxy');
-      assert.equal(proxies['Google FCM'].now, 'Proxy');
+      assert.equal(proxies.Microsoft.now, 'Proxy-Auto');
+      assert.equal(proxies['Google FCM'].now, 'Proxy-Auto');
       assert.equal(proxies.Google.now, '🇺🇸 United States');
       assert.equal(proxies.AI.now, '🇺🇸 United States');
       assert.equal(proxies.TikTok.now, '🇺🇸 United States');

@@ -127,8 +127,8 @@ test('bulk default fallback rebuilds DNS and reports actual choice', () => {
     settings: { groupDefaults: { 'Direct Bulk': '🇺🇸 United States' } },
   });
   const bulk = config.outbounds.find((outbound) => outbound.tag === 'Direct Bulk');
-  assert.equal(bulk.default, 'Proxy');
-  assert.ok(warnings.some((warning) => warning.group === 'Direct Bulk' && warning.selected === 'Proxy'));
+  assert.equal(bulk.default, 'Proxy-Auto');
+  assert.ok(warnings.some((warning) => warning.group === 'Direct Bulk' && warning.selected === 'Proxy-Auto'));
   assert.ok(
     config.dns.rules.some((rule) => rule.rule_set?.includes('direct_bulk') && rule.server === 'dns_direct_bulk'),
   );
@@ -216,7 +216,7 @@ test('expanded mixed inbound keeps the requested LAN binding in both input modes
 });
 
 test('overlapping DNS sets follow first route even with a proxied bulk default or an unavailable region', () => {
-  const settings = { groupDefaults: { 'Direct Bulk': 'Proxy' } };
+  const settings = { groupDefaults: { 'Direct Bulk': 'Proxy-Auto' } };
   const input = source('a', 'A', '192.0.2.10');
   input.subscription.proxies = [{ ...input.subscription.proxies[0], name: 'HK Relay' }];
   const { config } = buildSingbox({ sources: [input], settings });
@@ -238,8 +238,8 @@ test('overlapping DNS sets follow first route even with a proxied bulk default o
     assert.equal(resolve(['direct_bulk', 'apple_icloud_content'], type), expectedBulk('dns_direct_bulk'));
     assert.equal(resolve(['direct_bulk', 'microsoft_cn'], type), expectedBulk('dns_direct_bulk'));
     assert.equal(resolve(['direct_bulk', 'fakeip_filter'], type), 'dns_direct_bulk');
-    assert.equal(resolve(['ai_custom', 'microsoft'], type), 'NXDOMAIN');
-    assert.equal(resolve(['apple_proxy_custom', 'httpdns', 'microsoft'], type), 'NXDOMAIN');
+    assert.equal(resolve(['ai_custom', 'microsoft'], type), expectedBulk('dns_ai'));
+    assert.equal(resolve(['apple_proxy_custom', 'httpdns', 'microsoft'], type), expectedBulk('dns_siri'));
   }
 
   // Default (Direct) domestic & bulk sets also use unified Fake-IP for A/AAAA, short-circuit HTTPS/SVCB, and keep dns_cn for fakeip_filter/TXT.
@@ -461,7 +461,7 @@ test('real-world Clash node fields, disabled group defaults, and invalid customP
     sources: [{ id: 'a', label: 'A', subscription: realWorldSub }],
     settings: {
       options: { YouTube: false },
-      groupDefaults: { YouTube: 'Proxy' },
+      groupDefaults: { YouTube: 'Proxy-Auto' },
     },
   });
   assert.equal(warnings.length, 0);

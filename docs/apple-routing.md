@@ -11,7 +11,7 @@ flowchart TD
   A["Apple 流量"] --> B{"纯数据面下载/上传?"}
   B -->|是| B1["Direct Bulk (默认 Direct, 国内 DoH)"]
   B -->|否| C{"Siri / PCC / 中继 / 控制面?"}
-  C -->|是| C1["Siri AI (免 Fake-IP, 优先 US, 无候选 REJECT)"]
+  C -->|是| C1["Siri AI (免 Fake-IP, 优先 US, 含双自动组与全部地区组)"]
   C -->|否| D{"精确产品域 / Apple TV?"}
   D -->|是| D1["Apple Services (先于 AdBlock)"]
   D -->|否| E["AdBlock 过滤后 → 通用 apple / apple_cdn_regex / apple_ip → Apple Services"]
@@ -22,7 +22,7 @@ flowchart TD
 | 策略组 | 默认选择 | 范围 |
 | --- | --- | --- |
 | `Direct Bulk` | `Direct` | Apple 分段覆盖系统更新、App Store、Apple 媒体传输及限定 iCloud 数据面；可手选代理 |
-| `Siri AI` | 优先美国地区组 | Siri、Apple Intelligence、PCC、中继、国际 iCloud 与配置端点；无合格候选时 `REJECT`（`Chain Proxy` 开启时含 `Chain Exit` / `Proxy-Auto`） |
+| `Siri AI` | 优先美国地区组 | Siri、Apple Intelligence、PCC、中继、国际 iCloud 与配置端点；含 `Proxy-Auto`、`Auto (ex CN,HK)` 与全部地区组（`Chain Proxy` 开启时 `Chain Exit` 紧随双自动组、位于地区组前） |
 | `Apple Services` | 优先美国地区组 | Apple 产品入口、通用 Apple 域名及 `apple_ip` 兜底；可选 `Direct`，无美国候选回退 `Proxy` |
 
 > [!NOTE]
@@ -49,7 +49,7 @@ flowchart TD
 | 项目 | 行为 |
 | --- | --- |
 | **大流量组 DNS** | 生成期首项为 `Direct` 时走阿里/腾讯 DoH；运行期切换不重写 policy |
-| **其他 Apple 域名 DNS** | 统一经 `Siri AI` 出口；无合格候选返回 `name_error` |
+| **其他 Apple 域名 DNS** | 统一经 `Siri AI` 出口 |
 | **路由优先级** | `Direct Bulk` → `Siri AI` → Apple 精确产品域 → `AdBlock` → 通用 Apple 兜底 → 国内规则 |
 | **Fake-IP** | `Siri AI` 精确规则免 Fake-IP；`Direct Bulk` 与 `Apple Services` 不因此豁免 |
 | **UDP/443（QUIC）** | 默认放行支持 UDP 的代理（不支持时同条件拒绝）；开启 `Block Proxy QUIC` 时按生成期首项决定 `Direct Bulk` 豁免 |

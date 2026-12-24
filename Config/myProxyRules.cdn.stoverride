@@ -1,10 +1,10 @@
 # myProxyRules Stash 覆写配置（CDN 版）
 # 项目地址：dgn0md/myProxyRules
 # 许可：MIT License；Copyright (c) 2026 dgn0md。
-# 最新 Raw SHA-256：91db6a3de2096f67eef111577c3841b0e4066697e1e8d7e43d1b719a9737fd8d
+# 最新 Raw SHA-256：67bd5a7e1e43a5c66079d4f90542af90e82c3d5b820a2ee4c65a1613348b2620
 # Raw 覆写：https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Config/myProxyRules.stoverride
 # CDN 覆写：https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Config/myProxyRules.cdn.stoverride
-# 缓存 CDN SHA-256：8790945f5ea61a9a065b18f78047a16da21c7d4845b50349d1ffef1a7b00f92e
+# 缓存 CDN SHA-256：b6f7f4a7d81dd90e83d2bb94077fb88a09c267cc0d9256d1d1ffddc69de400f6
 # 仅适用于 Stash，直接叠加在已有订阅上使用；完全替换订阅原 hosts / dns / proxy-groups / rule-providers / rules。
 # 本覆写启用 dns.follow-rule: true 并将 DoH 端点路由前置，不提供本地命令行或开关编译能力。
 
@@ -200,6 +200,7 @@ proxy-groups: #!replace
     name: Proxy
     proxies:
       - Auto (ex CN,HK)
+      - Proxy-Auto
       - 🇭🇰 Hong Kong
       - 🇯🇵 Japan
       - 🇺🇸 United States
@@ -244,12 +245,20 @@ proxy-groups: #!replace
     name: Auto (ex CN,HK)
     exclude-filter: '(?i)(🇭🇰|香港|\b(H​*K|H​*K​*G)\b|hong\s*kong|🇨🇳|大陆|内地|\b(C​*N|C​*H​*N|P​*R​*C)\b|\bChina\b|\bMainland\b|(官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z]+(\/\S*)?))'
     include-all: true
+  - url: https://www.apple.com/library/test/success.html
+    type: url-test
+    interval: 600
+    lazy: true
+    tolerance: 50
+    hidden: true
+    name: Proxy-Auto
+    include-all: true
+    exclude-filter: '(?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z]+(\/\S*)?))'
   - type: select
     name: Direct Bulk
     proxies:
       - Direct
-      - Proxy
-      - Manual
+      - Proxy-Auto
       - Auto (ex CN,HK)
       - 🇭🇰 Hong Kong
       - 🇯🇵 Japan
@@ -281,11 +290,11 @@ proxy-groups: #!replace
       - High Rate
       - Residential
       - Other
+      - Manual
   - type: select
     name: Proxy Bulk
     proxies:
-      - Proxy
-      - Manual
+      - Proxy-Auto
       - Auto (ex CN,HK)
       - 🇭🇰 Hong Kong
       - 🇯🇵 Japan
@@ -317,10 +326,14 @@ proxy-groups: #!replace
       - High Rate
       - Residential
       - Other
+      - Manual
   - type: select
     name: Siri AI
     proxies:
       - 🇺🇸 United States
+      - Proxy-Auto
+      - Auto (ex CN,HK)
+      - 🇭🇰 Hong Kong
       - 🇯🇵 Japan
       - 🇸🇬 Singapore
       - 🇹🇼 Taiwan
@@ -334,6 +347,7 @@ proxy-groups: #!replace
       - 🇫🇷 France
       - 🇳🇱 Netherlands
       - 🇪🇸 Spain
+      - 🇷🇺 Russia
       - 🇺🇦 Ukraine
       - 🇹🇷 Turkey
       - 🇳🇴 Norway
@@ -344,12 +358,16 @@ proxy-groups: #!replace
       - 🇻🇳 Vietnam
       - 🇹🇭 Thailand
       - 🇲🇾 Malaysia
+      - Low Rate
+      - High Rate
+      - Residential
+      - Other
+      - Manual
   - type: select
     name: Apple Services
     proxies:
       - 🇺🇸 United States
-      - Proxy
-      - Manual
+      - Proxy-Auto
       - Auto (ex CN,HK)
       - 🇭🇰 Hong Kong
       - 🇯🇵 Japan
@@ -380,12 +398,12 @@ proxy-groups: #!replace
       - High Rate
       - Residential
       - Other
+      - Manual
       - Direct
   - type: select
     name: Google FCM
     proxies:
-      - Proxy
-      - Manual
+      - Proxy-Auto
       - Auto (ex CN,HK)
       - 🇭🇰 Hong Kong
       - 🇯🇵 Japan
@@ -417,12 +435,12 @@ proxy-groups: #!replace
       - High Rate
       - Residential
       - Other
+      - Manual
       - Direct
   - type: select
     name: YouTube
     proxies:
-      - Proxy
-      - Manual
+      - Proxy-Auto
       - Auto (ex CN,HK)
       - 🇭🇰 Hong Kong
       - 🇯🇵 Japan
@@ -454,10 +472,14 @@ proxy-groups: #!replace
       - High Rate
       - Residential
       - Other
+      - Manual
   - type: select
     name: AI
     proxies:
       - 🇺🇸 United States
+      - Proxy-Auto
+      - Auto (ex CN,HK)
+      - 🇭🇰 Hong Kong
       - 🇯🇵 Japan
       - 🇸🇬 Singapore
       - 🇹🇼 Taiwan
@@ -471,6 +493,7 @@ proxy-groups: #!replace
       - 🇫🇷 France
       - 🇳🇱 Netherlands
       - 🇪🇸 Spain
+      - 🇷🇺 Russia
       - 🇺🇦 Ukraine
       - 🇹🇷 Turkey
       - 🇳🇴 Norway
@@ -481,10 +504,18 @@ proxy-groups: #!replace
       - 🇻🇳 Vietnam
       - 🇹🇭 Thailand
       - 🇲🇾 Malaysia
+      - Low Rate
+      - High Rate
+      - Residential
+      - Other
+      - Manual
   - type: select
     name: Google
     proxies:
       - 🇺🇸 United States
+      - Proxy-Auto
+      - Auto (ex CN,HK)
+      - 🇭🇰 Hong Kong
       - 🇯🇵 Japan
       - 🇸🇬 Singapore
       - 🇹🇼 Taiwan
@@ -498,6 +529,7 @@ proxy-groups: #!replace
       - 🇫🇷 France
       - 🇳🇱 Netherlands
       - 🇪🇸 Spain
+      - 🇷🇺 Russia
       - 🇺🇦 Ukraine
       - 🇹🇷 Turkey
       - 🇳🇴 Norway
@@ -508,11 +540,15 @@ proxy-groups: #!replace
       - 🇻🇳 Vietnam
       - 🇹🇭 Thailand
       - 🇲🇾 Malaysia
+      - Low Rate
+      - High Rate
+      - Residential
+      - Other
+      - Manual
   - type: select
     name: GitHub
     proxies:
-      - Proxy
-      - Manual
+      - Proxy-Auto
       - Auto (ex CN,HK)
       - 🇭🇰 Hong Kong
       - 🇯🇵 Japan
@@ -544,11 +580,11 @@ proxy-groups: #!replace
       - High Rate
       - Residential
       - Other
+      - Manual
   - type: select
     name: Game Services
     proxies:
-      - Proxy
-      - Manual
+      - Proxy-Auto
       - Auto (ex CN,HK)
       - 🇭🇰 Hong Kong
       - 🇯🇵 Japan
@@ -580,12 +616,12 @@ proxy-groups: #!replace
       - High Rate
       - Residential
       - Other
+      - Manual
       - Direct
   - type: select
     name: Microsoft
     proxies:
-      - Proxy
-      - Manual
+      - Proxy-Auto
       - Auto (ex CN,HK)
       - 🇭🇰 Hong Kong
       - 🇯🇵 Japan
@@ -617,12 +653,12 @@ proxy-groups: #!replace
       - High Rate
       - Residential
       - Other
+      - Manual
       - Direct
   - type: select
     name: Telegram
     proxies:
-      - Proxy
-      - Manual
+      - Proxy-Auto
       - Auto (ex CN,HK)
       - 🇭🇰 Hong Kong
       - 🇯🇵 Japan
@@ -654,10 +690,14 @@ proxy-groups: #!replace
       - High Rate
       - Residential
       - Other
+      - Manual
   - type: select
     name: TikTok
     proxies:
       - 🇺🇸 United States
+      - Proxy-Auto
+      - Auto (ex CN,HK)
+      - 🇭🇰 Hong Kong
       - 🇯🇵 Japan
       - 🇸🇬 Singapore
       - 🇹🇼 Taiwan
@@ -671,6 +711,7 @@ proxy-groups: #!replace
       - 🇫🇷 France
       - 🇳🇱 Netherlands
       - 🇪🇸 Spain
+      - 🇷🇺 Russia
       - 🇺🇦 Ukraine
       - 🇹🇷 Turkey
       - 🇳🇴 Norway
@@ -681,11 +722,15 @@ proxy-groups: #!replace
       - 🇻🇳 Vietnam
       - 🇹🇭 Thailand
       - 🇲🇾 Malaysia
+      - Low Rate
+      - High Rate
+      - Residential
+      - Other
+      - Manual
   - type: select
     name: X (Twitter)
     proxies:
-      - Proxy
-      - Manual
+      - Proxy-Auto
       - Auto (ex CN,HK)
       - 🇭🇰 Hong Kong
       - 🇯🇵 Japan
@@ -717,10 +762,14 @@ proxy-groups: #!replace
       - High Rate
       - Residential
       - Other
+      - Manual
   - type: select
     name: Meta
     proxies:
       - 🇺🇸 United States
+      - Proxy-Auto
+      - Auto (ex CN,HK)
+      - 🇭🇰 Hong Kong
       - 🇯🇵 Japan
       - 🇸🇬 Singapore
       - 🇹🇼 Taiwan
@@ -734,6 +783,7 @@ proxy-groups: #!replace
       - 🇫🇷 France
       - 🇳🇱 Netherlands
       - 🇪🇸 Spain
+      - 🇷🇺 Russia
       - 🇺🇦 Ukraine
       - 🇹🇷 Turkey
       - 🇳🇴 Norway
@@ -744,11 +794,15 @@ proxy-groups: #!replace
       - 🇻🇳 Vietnam
       - 🇹🇭 Thailand
       - 🇲🇾 Malaysia
+      - Low Rate
+      - High Rate
+      - Residential
+      - Other
+      - Manual
   - type: select
     name: Line
     proxies:
-      - Proxy
-      - Manual
+      - Proxy-Auto
       - Auto (ex CN,HK)
       - 🇭🇰 Hong Kong
       - 🇯🇵 Japan
@@ -780,11 +834,11 @@ proxy-groups: #!replace
       - High Rate
       - Residential
       - Other
+      - Manual
   - type: select
     name: Netflix
     proxies:
-      - Proxy
-      - Manual
+      - Proxy-Auto
       - Auto (ex CN,HK)
       - 🇭🇰 Hong Kong
       - 🇯🇵 Japan
@@ -816,11 +870,11 @@ proxy-groups: #!replace
       - High Rate
       - Residential
       - Other
+      - Manual
   - type: select
     name: Emby
     proxies:
-      - Proxy
-      - Manual
+      - Proxy-Auto
       - Auto (ex CN,HK)
       - 🇭🇰 Hong Kong
       - 🇯🇵 Japan
@@ -852,12 +906,12 @@ proxy-groups: #!replace
       - High Rate
       - Residential
       - Other
+      - Manual
       - Direct
   - type: select
     name: PikPak
     proxies:
-      - Proxy
-      - Manual
+      - Proxy-Auto
       - Auto (ex CN,HK)
       - 🇭🇰 Hong Kong
       - 🇯🇵 Japan
@@ -889,12 +943,12 @@ proxy-groups: #!replace
       - High Rate
       - Residential
       - Other
+      - Manual
       - Direct
   - type: select
     name: BT/PT
     proxies:
-      - Proxy
-      - Manual
+      - Proxy-Auto
       - Auto (ex CN,HK)
       - 🇭🇰 Hong Kong
       - 🇯🇵 Japan
@@ -926,12 +980,12 @@ proxy-groups: #!replace
       - High Rate
       - Residential
       - Other
+      - Manual
       - Direct
   - type: select
     name: Spotify
     proxies:
-      - Proxy
-      - Manual
+      - Proxy-Auto
       - Auto (ex CN,HK)
       - 🇭🇰 Hong Kong
       - 🇯🇵 Japan
@@ -963,13 +1017,13 @@ proxy-groups: #!replace
       - High Rate
       - Residential
       - Other
+      - Manual
       - Direct
   - type: select
     name: Crypto
     proxies:
       - 🇯🇵 Japan
-      - Proxy
-      - Manual
+      - Proxy-Auto
       - Auto (ex CN,HK)
       - 🇭🇰 Hong Kong
       - 🇺🇸 United States
@@ -1000,12 +1054,12 @@ proxy-groups: #!replace
       - High Rate
       - Residential
       - Other
+      - Manual
   - type: select
     name: PayPal
     proxies:
       - 🇺🇸 United States
-      - Proxy
-      - Manual
+      - Proxy-Auto
       - Auto (ex CN,HK)
       - 🇭🇰 Hong Kong
       - 🇯🇵 Japan
@@ -1036,12 +1090,12 @@ proxy-groups: #!replace
       - High Rate
       - Residential
       - Other
+      - Manual
   - type: select
     name: Patreon
     proxies:
       - 🇭🇰 Hong Kong
-      - Proxy
-      - Manual
+      - Proxy-Auto
       - Auto (ex CN,HK)
       - 🇯🇵 Japan
       - 🇺🇸 United States
@@ -1072,12 +1126,12 @@ proxy-groups: #!replace
       - High Rate
       - Residential
       - Other
+      - Manual
   - type: select
     name: EHentai
     proxies:
       - 🇺🇸 United States
-      - Proxy
-      - Manual
+      - Proxy-Auto
       - Auto (ex CN,HK)
       - 🇭🇰 Hong Kong
       - 🇯🇵 Japan
@@ -1108,6 +1162,7 @@ proxy-groups: #!replace
       - High Rate
       - Residential
       - Other
+      - Manual
       - Direct
   - type: select
     name: AdBlock
@@ -1120,6 +1175,8 @@ proxy-groups: #!replace
     proxies:
       - Proxy
       - Direct
+      - Proxy-Auto
+      - Auto (ex CN,HK)
       - 🇭🇰 Hong Kong
       - 🇯🇵 Japan
       - 🇺🇸 United States

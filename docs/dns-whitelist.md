@@ -39,7 +39,7 @@ flowchart LR
 | 显式直连、国内集合、生成期首项为 `Direct` 的 `Direct Bulk` / 可直连服务组 | 阿里/腾讯 DoH |
 | `Microsoft` / `Google FCM` 指定集合 | 阿里/腾讯 DoH（`Game Services` 先于 `Microsoft`，防止游戏域与 Steam Azure Blob 误走国内 DoH） |
 | 其他代理服务组（含 `Proxy Bulk`） | Cloudflare / Quad9 HTTPS DoH，跟随对应策略组 |
-| 非下载/上传传输类 Apple 域名 | 经 `Siri AI` 组；无合格候选返回 `name_error` |
+| 非下载/上传传输类 Apple 域名 | 经 `Siri AI` 组 |
 | 其他普通查询 | Cloudflare / Quad9 HTTPS DoH（无 ECS），经 `Auto (ex CN,HK)` / `Proxy` |
 | 私网 / 拦截集合 | 私网 `rcode://success`；广告、HTTPDNS、DoH 探测 `rcode://name_error` |
 
@@ -48,7 +48,7 @@ flowchart LR
 | 策略组 | 默认首项 | DNS 行为 | 运行期切换影响 |
 | --- | --- | --- | --- |
 | `Direct Bulk` | `Direct` | 生成期首项为 `Direct` 时走阿里/腾讯 DoH；否则随目标组出口 | 切换代理后 Fake-IP 由远端解析；`fakeip_filter` 与非 `A`/`AAAA` 不动态重写 |
-| `Proxy Bulk` | `Proxy-Auto` / `Proxy` | 无 `Direct`，固定经 Cloudflare / Quad9 HTTPS DoH（`#Proxy Bulk`） | 不受 `Block Proxy QUIC` 豁免 |
+| `Proxy Bulk` | `Proxy-Auto` | 无 `Direct`，固定经 Cloudflare / Quad9 HTTPS DoH（`#Proxy Bulk`） | 不受 `Block Proxy QUIC` 豁免 |
 
 ## DNS policy 匹配顺序
 

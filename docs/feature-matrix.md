@@ -9,13 +9,13 @@
 | 策略组 | 默认选择 | 用途 |
 | --- | --- | --- |
 | `Direct Bulk` | `Direct` | Apple / Microsoft / 海外游戏 / PikPak 纯数据面域及 MCC IP；可手选代理 |
-| `Proxy Bulk` | `Proxy-Auto` / `Proxy` | 海外非控制面媒体/下载 CDN（不含 `Direct`、不豁免 QUIC）；遇地区校验异常可手选对应地区 |
-| `Siri AI` | 优先 `🇺🇸 United States` | 仅合格地区候选（`Chain Proxy` 开启时另加 `Chain Exit` / `Proxy-Auto`）；无候选时 `REJECT` |
-| `Apple Services` | 优先 `🇺🇸 United States` | Apple 产品及通用服务与 `apple_ip` 兜底；可选 `Direct`，无美国候选回退 `Proxy` |
-| `Google`、`AI`、`TikTok`、`Meta` | 优先 `🇺🇸 United States` | 仅合格地区候选（`Chain Proxy` 开启时另加 `Chain Exit` / `Proxy-Auto`）；无候选时 `REJECT` |
+| `Proxy Bulk` | `Proxy-Auto` | 海外非控制面媒体/下载 CDN（不含 `Direct`、不豁免 QUIC）；遇地区校验异常可手选对应地区 |
+| `Siri AI` | 优先 `🇺🇸 United States` | 含 `Proxy-Auto`、`Auto (ex CN,HK)` 与全部地区组（`Chain Proxy` 开启时 `Chain Exit` 紧随双自动组、位于地区组前） |
+| `Apple Services` | 优先 `🇺🇸 United States` | Apple 产品及通用服务与 `apple_ip` 兜底；可选 `Direct`，无美国候选回退 `Proxy-Auto` |
+| `Google`、`AI`、`TikTok`、`Meta` | 优先 `🇺🇸 United States` | 含 `Proxy-Auto`、`Auto (ex CN,HK)` 与全部地区组（不含 `Proxy`） |
 | `Crypto` / `PayPal` / `Patreon` / `EHentai` | 分别优先 日本 / 美国 / 香港 / 美国 | 对应服务域名及 CDN（`EHentai` 可选 `Direct`） |
-| `Proxy` | `Auto (ex CN,HK)` | 按名称排除大陆与香港节点，保留台湾节点；无测速候选时省略该组 |
-| `Microsoft`、`Google FCM` | `Proxy` | 指定集合走国内 DoH，`microsoft_cn` 前置直连 |
+| `Proxy` | `Auto (ex CN,HK)` | 按名称排除大陆与香港节点，保留台湾节点；无测速候选时回退 `Proxy-Auto` |
+| `Microsoft`、`Google FCM` | `Proxy-Auto` | 指定集合走国内 DoH，`microsoft_cn` 前置直连 |
 
 `Direct Bulk` 与 `Proxy Bulk` 的 DNS 行为见 [DNS 分工](dns-whitelist.md#大流量组-dns)。
 
@@ -47,7 +47,7 @@
 | `Direct Domestic Services` | 控制 `geolocation-cn` 路由、`domestic_cn` 路由与对应 DNS policy；关闭时保留 `geolocation-cn` 的 DNS policy；不控制 Apple、`Direct Bulk`、`Proxy Bulk` 或 `dns_domestic_cdn` |
 | `Apple Intelligence` | 对应 `Siri AI` 策略组；关闭时移除 Siri 专用路由，通用 Apple 域名仍经 `Siri AI` 解析 |
 | `Block Proxy QUIC` | 开启时拒绝代理 UDP/443，豁免生成期首项为 `Direct` 的 `Direct Bulk` 及开启国内直连时的精确 `domestic_cn` 差集（关闭国内直连时不再保留或豁免 `cn`）；关闭时出口不支持 UDP 仍同条件拒绝（不含 `AdBlock`） |
-| `Chain Proxy` | `Chain Relay` 可选 `Proxy-Auto`、`Auto (ex CN,HK)` 与各地区组；落地节点不进入地区组防成环；`Chain Exit` 与 `Proxy-Auto` 加入服务组（不含 `Manual`/`Auto`/`AdBlock`）；域名型落地节点经 `Chain Relay` 的加密 DoH 解析 |
+| `Chain Proxy` | `Chain Relay` 可选 `Proxy-Auto`、`Auto (ex CN,HK)` 与全部地区组；落地节点不进入地区组防成环；`Chain Exit` 紧随 `Proxy-Auto`、`Auto (ex CN,HK)` 并位于地区组之前（不含 `Manual`/`Auto`/`AdBlock`）；域名型落地节点经 `Chain Relay` 的加密 DoH 解析 |
 | 服务组开关 | 关闭组仅移除专用路由；必须代理的服务 IP（如 `openai_ip`/`telegram_ip`/`twitter_ip`/`google_ip`）继续走 `Proxy` |
 | 节点处理 | 公告过滤、补旗、去重、VMess 缺失 `cipher` 补 `auto`、消解节点与组重名、修复 `dialer-proxy`；IPv4/IPv6 偏好同时开启时不生效 |
 | 订阅隔离与控制面 | 只处理节点与受限 `hosts`；默认不启用外部控制 API、不下载 Web UI；`bind-address: *`（暴露局域网由 `Allow LAN` 决定） |

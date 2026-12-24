@@ -4,11 +4,11 @@
  * 来源：最初基于 AIsouler/MyClash（commit 4861619be366c7bacabfed6d581bb8c450de1ca1），现由本项目独立维护。
  * 许可：MIT License；Copyright (c) 2026 dgn0md、AIsouler。
  *
- * 最新 Raw SHA-256：e308e71d344ebff14a24066f21d9d8b18cb9b6a1a7f0aba5ea783f57bc77cd5c
+ * 最新 Raw SHA-256：a510d7289c13227fd16a4f04a406564096a689ae2b47e89a9a80d03df6a2cdfd
  * Raw 脚本：https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Script/concordScript.js
  * CDN 脚本：https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Script/concordScript.cdn.js
  *
- * 缓存 CDN SHA-256：8f557029f6e33acdcf8132ce33abb341f38b02cbe13f58ebac6b2c9da52bf16e
+ * 缓存 CDN SHA-256：26df538d91ac2d991dc8204b95d8f65e2ba438315a18d3f93cbaca92ca7e8a58
  */
 
 // --- 客户端选项和节点设置 ---
@@ -1154,35 +1154,26 @@ function validateGroupDefaults(defaults, options, customGroupName = null) {
   if (!defaults || typeof defaults !== 'object' || Array.isArray(defaults)) {
     throw new Error('groupDefaults 必须为策略组到默认出口的对象');
   }
-  const chainEnabled = Boolean(options['Chain Proxy']);
-  const chainOptionNames = chainEnabled && customGroupName ? [customGroupName, proxyAutoGroup] : [];
-  const regions = regionDefinitions.map((r) => r.name);
+  const autoOptions = [proxyAutoGroup, ...(options[autoGroup] ? [autoGroup] : [])];
+  const allRegions = [
+    ...regionDefinitions.map((r) => r.name),
+    ...(options['Rate Node Groups'] ? rateRegionDefinitions.map((r) => r.name) : []),
+    ...(options['Residential Node Group'] ? homeRegionDefinitions.map((r) => r.name) : []),
+    'Other',
+  ];
 
   for (const [name, selected] of Object.entries(defaults)) {
     const spec = displayOrderByName.get(name);
     if (!spec || spec.members === 'nodes' || spec.members === 'block') {
       throw new Error(`不支持设置默认出口的策略组：${name}`);
     }
-    let allowed;
-    if (name === siriGroup) {
-      allowed = [...serviceRegionNames, ...chainOptionNames];
-    } else if (spec.members === 'regions') {
-      allowed = [
-        ...serviceRegionNames,
-        ...(customGroupName ? [customGroupName] : []),
-        ...(chainOptionNames.length ? [proxyAutoGroup] : []),
-      ];
-    } else {
-      allowed = [
-        'Proxy',
-        'Manual',
-        autoGroup,
-        ...(customGroupName ? [customGroupName] : []),
-        ...(chainOptionNames.length ? [proxyAutoGroup] : []),
-        ...regions,
-        ...(spec.allowDirect ? ['Direct'] : []),
-      ];
-    }
+    const allowed = [
+      ...autoOptions,
+      ...(options.Manual ? ['Manual'] : []),
+      ...(customGroupName ? [customGroupName] : []),
+      ...allRegions,
+      ...(spec.allowDirect ? ['Direct'] : []),
+    ];
     if (typeof selected !== 'string' || !allowed.includes(selected)) {
       throw new Error(`策略组 ${name} 不允许默认出口 ${selected}`);
     }
@@ -1254,15 +1245,8 @@ function preferFirst(members, first) {
   return members.includes(first) ? [first, ...members.filter((name) => name !== first)] : members;
 }
 
-function restrictedMembers(groups) {
-  const candidates = groups
-    .filter(({ name, type }) => type === 'select' && serviceRegionNames.has(name))
-    .map(({ name }) => name);
-  return candidates.length ? candidates : ['REJECT'];
-}
-
 /**
- * 组装服务选择器与 GLOBAL，按服务要求限制地区、开放全部节点或提供拒绝候选。
+ * 组装服务选择器与 GLOBAL；所有服务组首位默认提供 Proxy-Auto 与 Auto (ex CN,HK)，并展示全部地区组。
  */
 function buildPolicyGroups(filteredProxies, regionGroups, customGroup, active, options, defaults = groupDefaults) {
   const includeNodes = options['All Nodes in Service Groups'];
@@ -1275,31 +1259,23 @@ function buildPolicyGroups(filteredProxies, regionGroups, customGroup, active, o
   const subscriptionNames = filteredProxies.map((p) => p.name);
   const allNodeNames = [...subscriptionNames, ...customProxyNames];
   const selectGroupNames = regionGroups.filter((g) => g.type === 'select').map((g) => g.name);
-  const regions = restrictedMembers(regionGroups);
   const baseGroupNames = active.filter((spec) => spec.members === 'nodes').map(({ name }) => name);
   const customGroupNames = customGroup ? [customGroup.name] : [];
 
   const hasAutoGroup = baseGroupNames.includes(autoGroup);
+  const autoOptions = [proxyAutoGroup, ...(hasAutoGroup ? [autoGroup] : [])];
   const chainActive = chainEnabled && customGroup;
-  // 链式代理启用时，Chain Exit 与 Proxy-Auto 作为默认出口候选加入所有策略组。
-  const chainOptionNames = chainActive ? [customGroup.name, proxyAutoGroup] : [];
-  const proxyAutoEntry = chainActive
-    ? {
-        ...urlTestBaseOption,
-        name: proxyAutoGroup,
-        proxies: subscriptionNames,
-      }
-    : null;
+  const proxyAutoEntry = {
+    ...urlTestBaseOption,
+    name: proxyAutoGroup,
+    proxies: subscriptionNames,
+  };
 
   const chainGroup = chainActive
     ? {
         ...selectBaseOption,
         name: dialerProxyName,
-        proxies: [
-          proxyAutoGroup,
-          ...(hasAutoGroup ? [autoGroup] : []),
-          ...regions.filter((member) => !rejectTargets.has(member)),
-        ],
+        proxies: [...autoOptions, ...selectGroupNames],
         icon: `${iconBaseUrl}common/Bypass.svg`,
       }
     : null;
@@ -1308,45 +1284,44 @@ function buildPolicyGroups(filteredProxies, regionGroups, customGroup, active, o
     ...selectBaseOption,
     name: 'Proxy',
     proxies: preferFirst(
-      [...selectGroupNames, ...baseGroupNames, ...customGroupNames, ...(chainActive ? [proxyAutoGroup] : [])],
-      autoGroup,
+      [
+        ...autoOptions,
+        ...(chainActive ? customGroupNames : []),
+        ...selectGroupNames,
+        ...(!chainActive ? customGroupNames : []),
+        ...baseGroupNames.filter((name) => name !== autoGroup),
+      ],
+      hasAutoGroup ? autoGroup : proxyAutoGroup,
     ),
     icon: `${iconBaseUrl}common/Proxy.svg`,
   });
 
   const serviceMembers = [
-    'Proxy',
-    ...customGroupNames,
-    ...(chainActive ? [proxyAutoGroup] : []),
-    ...baseGroupNames,
+    ...autoOptions,
+    ...(chainActive ? customGroupNames : []),
     ...selectGroupNames,
+    ...(!chainActive ? customGroupNames : []),
+    ...baseGroupNames.filter((name) => name !== autoGroup),
     ...(includeNodes ? allNodeNames : []),
   ];
 
-  let chainPlaced = false;
-  const placeChainGroups = () => {
-    if (chainPlaced || !chainGroup) return;
-    chainPlaced = true;
-    policyGroups.push(chainGroup, customGroup, proxyAutoEntry);
+  let autoAndChainPlaced = false;
+  const placeAutoAndChainGroups = () => {
+    if (autoAndChainPlaced) return;
+    autoAndChainPlaced = true;
+    if (chainGroup) policyGroups.push(chainGroup, customGroup, proxyAutoEntry);
+    else policyGroups.push(proxyAutoEntry);
   };
 
   const activeSet = new Set(active);
   for (const { name, members, base = selectBaseOption, allowDirect, exclude, first, icon } of displayOrder.filter(
     (spec) => activeSet.has(spec),
   )) {
-    if (members !== 'nodes') placeChainGroups();
+    if (members !== 'nodes') placeAutoAndChainGroups();
     let candidates;
     if (members === 'nodes') {
       const pool = chainEnabled && name === autoGroup ? subscriptionNames : allNodeNames;
       candidates = pool.filter((node) => !exclude?.test(stripInvisible(node)));
-    } else if (members === 'regions') {
-      if (name === siriGroup) {
-        candidates = [...regions, ...chainOptionNames];
-      } else {
-        const baseRegions = regions.filter((member) => !rejectTargets.has(member));
-        const combined = [...baseRegions, ...customGroupNames, ...(chainActive ? [proxyAutoGroup] : [])];
-        candidates = combined.length ? combined : ['REJECT'];
-      }
     } else if (members === 'block') {
       candidates = ['REJECT', 'REJECT-DROP', 'PASS'];
     } else {
@@ -1362,12 +1337,19 @@ function buildPolicyGroups(filteredProxies, regionGroups, customGroup, active, o
       ...(exclude && { 'exclude-filter': `(?i)(${exclude.source})` }),
     });
   }
-  placeChainGroups();
+  placeAutoAndChainGroups();
 
   policyGroups.push({
     ...selectBaseOption,
     name: 'Final',
-    proxies: ['Proxy', 'Direct', ...selectGroupNames, ...chainOptionNames],
+    proxies: [
+      'Proxy',
+      'Direct',
+      ...autoOptions,
+      ...(chainActive ? customGroupNames : []),
+      ...selectGroupNames,
+      ...(!chainActive ? customGroupNames : []),
+    ],
     icon: `${iconBaseUrl}common/Stack.svg`,
   });
 
@@ -1972,13 +1954,22 @@ function applyDnsPolicies(config) {
     [...providerTargets.keys()].some((name) => appleDnsProviders.has(name)) &&
     !groups.some((group) => group.name === siriGroup)
   ) {
-    // 链式代理启用时，DNS 专用 Siri 组同样提供 Chain Exit / Proxy-Auto 出口。
-    const chainOptions = ['Chain Exit', proxyAutoGroup].filter((name) => groups.some((group) => group.name === name));
+    const autoOptions = [proxyAutoGroup, ...(groups.some((group) => group.name === autoGroup) ? [autoGroup] : [])];
+    const knownRegionNames = new Set([...allRegionDefinitions.map((r) => r.name), 'Other']);
+    const selectRegions = groups
+      .filter((group) => group.type === 'select' && knownRegionNames.has(group.name))
+      .map((group) => group.name);
+    const chainExitOptions = groups.some((group) => group.name === 'Chain Exit') ? ['Chain Exit'] : [];
+    const customOnlyOptions = groups.some((group) => group.name === 'Custom Nodes') ? ['Custom Nodes'] : [];
+    const manualOptions = groups.some((group) => group.name === 'Manual') ? ['Manual'] : [];
     groups.splice(1, 0, {
       ...selectBaseOption,
       name: siriGroup,
       icon: appleIcon,
-      proxies: preferFirst([...restrictedMembers(groups), ...chainOptions], usGroup),
+      proxies: preferFirst(
+        [...autoOptions, ...chainExitOptions, ...selectRegions, ...customOnlyOptions, ...manualOptions],
+        usGroup,
+      ),
     });
     groups[0].proxies.push(siriGroup);
   }

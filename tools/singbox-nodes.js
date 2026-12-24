@@ -20,9 +20,6 @@ const TEMPLATE_PLACEHOLDER = '__TEMPLATE_PLACEHOLDER__';
 const AUTO_GROUP = sourceApi.autoGroup;
 const SIRI_GROUP = sourceApi.siriGroup;
 const US_GROUP = sourceApi.usGroup;
-const RESTRICTED_SERVICE_GROUPS = new Set(
-  sourceApi.displayOrder.filter((spec) => spec.members === 'regions').map((spec) => spec.name),
-);
 const ALLOW_DIRECT_GROUPS = new Set(sourceApi.displayOrder.filter((spec) => spec.allowDirect).map((spec) => spec.name));
 const DEFAULT_PREFERENCES = Object.fromEntries(sourceApi.displayOrder.map((spec) => [spec.name, spec.first ?? null]));
 const INVISIBLE_CHARS_REGEX = sourceApi.invisibleCharsRegex;
@@ -700,7 +697,6 @@ function injectSingboxNodes(template, rawOutbounds, rawArgs = {}) {
     opts,
     cache,
   );
-  const eligibleServiceRegions = selectRegionNames.filter((name) => SERVICE_REGION_NAMES.has(name));
 
   // Locate existing non-region, non-direct, non-placeholder policy groups in template order.
   const directTags = new Set(
@@ -713,17 +709,19 @@ function injectSingboxNodes(template, rawOutbounds, rawArgs = {}) {
   );
   const activeBaseTags = baseGroupTags.filter((tag) => tag !== AUTO_GROUP || autoNodeTags.length > 0);
   const hasAuto = activeBaseTags.includes(AUTO_GROUP);
+  const autoOptions = [sourceApi.proxyAutoGroup, ...(hasAuto ? [AUTO_GROUP] : [])];
+  const manualOnly = activeBaseTags.filter((tag) => tag !== AUTO_GROUP);
 
   const customGroupTag = customTags.length ? (hasChain ? 'Chain Exit' : 'Custom Nodes') : null;
   const customGroupNames = customGroupTag ? [customGroupTag] : [];
-  const chainOptionNames = hasChain && customTags.length ? ['Chain Exit', 'Proxy-Auto'] : [];
+  const chainActive = hasChain && customTags.length > 0;
 
   const serviceMembers = [
-    'Proxy',
-    ...customGroupNames,
-    ...(chainOptionNames.length ? ['Proxy-Auto'] : []),
-    ...activeBaseTags,
+    ...autoOptions,
+    ...(chainActive ? customGroupNames : []),
     ...selectRegionNames,
+    ...(!chainActive ? customGroupNames : []),
+    ...manualOnly,
     ...(opts.allNodesInServiceGroups ? allNodeTags : []),
   ];
 
@@ -749,26 +747,25 @@ function injectSingboxNodes(template, rawOutbounds, rawArgs = {}) {
     }
     if (ob.tag === 'Chain Relay') {
       if (hasChain && customTags.length) {
-        const relayMembers = ['Proxy-Auto', ...(hasAuto ? [AUTO_GROUP] : []), ...eligibleServiceRegions];
+        const relayMembers = [...autoOptions, ...selectRegionNames];
         preservedOutbounds.push({ ...ob, outbounds: relayMembers, default: relayMembers[0] });
       }
       continue;
     }
     if (ob.tag === 'Proxy-Auto') {
-      if (hasChain && customTags.length) {
-        preservedOutbounds.push({ ...ob, outbounds: subscriptionTags });
-      }
+      preservedOutbounds.push({ ...ob, outbounds: subscriptionTags });
       continue;
     }
     if (ob.tag === 'Proxy') {
       const members = preferFirst(
         [
+          ...autoOptions,
+          ...(chainActive ? customGroupNames : []),
           ...selectRegionNames,
-          ...activeBaseTags,
-          ...customGroupNames,
-          ...(chainOptionNames.length ? ['Proxy-Auto'] : []),
+          ...(!chainActive ? customGroupNames : []),
+          ...manualOnly,
         ],
-        hasAuto ? AUTO_GROUP : null,
+        hasAuto ? AUTO_GROUP : sourceApi.proxyAutoGroup,
       );
       preservedOutbounds.push({ ...ob, outbounds: members, default: members[0] });
       continue;
@@ -784,22 +781,14 @@ function injectSingboxNodes(template, rawOutbounds, rawArgs = {}) {
       continue;
     }
     if (ob.tag === 'Final') {
-      const members = ['Proxy', 'Direct', ...selectRegionNames, ...chainOptionNames];
-      preservedOutbounds.push({ ...ob, outbounds: members, default: members[0] });
-      continue;
-    }
-    if (RESTRICTED_SERVICE_GROUPS.has(ob.tag)) {
-      let combined;
-      if (ob.tag === SIRI_GROUP) {
-        combined = [...eligibleServiceRegions, ...chainOptionNames];
-      } else {
-        combined = [...eligibleServiceRegions, ...customGroupNames, ...(chainOptionNames.length ? ['Proxy-Auto'] : [])];
-      }
-      if (!combined.length) {
-        degradedGroups.push(ob.tag);
-        continue;
-      }
-      const members = preferFirst(combined, opts.defaultOutbounds[ob.tag] ?? DEFAULT_PREFERENCES[ob.tag]);
+      const members = [
+        'Proxy',
+        'Direct',
+        ...autoOptions,
+        ...(chainActive ? customGroupNames : []),
+        ...selectRegionNames,
+        ...(!chainActive ? customGroupNames : []),
+      ];
       preservedOutbounds.push({ ...ob, outbounds: members, default: members[0] });
       continue;
     }

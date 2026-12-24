@@ -207,20 +207,29 @@ function buildTemplateOutbounds(api, options, active) {
   }
   makeRegionPair('Other');
 
-  const eligibleServiceRegions = selectRegionNames.filter((name) => api.serviceRegionNames.has(name));
   const baseGroupSpecs = active.filter((spec) => spec.members === 'nodes');
   const baseGroupNames = baseGroupSpecs.map((spec) => spec.name);
   const hasAuto = baseGroupNames.includes(api.autoGroup);
+  const autoOptions = [api.proxyAutoGroup, ...(hasAuto ? [api.autoGroup] : [])];
 
   const customGroupName = chainEnabled ? 'Chain Exit' : 'Custom Nodes';
+  const proxyAutoOutbound = {
+    tag: api.proxyAutoGroup,
+    type: 'urltest',
+    outbounds: [TEMPLATE_PLACEHOLDER],
+    url: healthUrl,
+    interval: '10m',
+    tolerance: 50,
+    idle_timeout: '15m',
+  };
   const chainOutbounds =
     chainEnabled && api.customNodes.length
       ? [
           {
             tag: api.dialerProxyName,
             type: 'selector',
-            outbounds: ['Proxy-Auto', ...(hasAuto ? [api.autoGroup] : []), ...eligibleServiceRegions],
-            default: 'Proxy-Auto',
+            outbounds: [...autoOptions, ...selectRegionNames],
+            default: autoOptions[0],
           },
           {
             tag: 'Chain Exit',
@@ -228,15 +237,7 @@ function buildTemplateOutbounds(api, options, active) {
             outbounds: [TEMPLATE_PLACEHOLDER],
             default: TEMPLATE_PLACEHOLDER,
           },
-          {
-            tag: 'Proxy-Auto',
-            type: 'urltest',
-            outbounds: [TEMPLATE_PLACEHOLDER],
-            url: healthUrl,
-            interval: '10m',
-            tolerance: 50,
-            idle_timeout: '15m',
-          },
+          proxyAutoOutbound,
         ]
       : [];
   const customOutbounds =
@@ -251,11 +252,18 @@ function buildTemplateOutbounds(api, options, active) {
         ]
       : [];
   const customGroupNames = api.customNodes.length ? [customGroupName] : [];
-  const chainOptionNames = chainOutbounds.length ? [customGroupName, 'Proxy-Auto'] : [];
+  const chainActive = chainOutbounds.length > 0;
+  const manualOnly = baseGroupNames.filter((name) => name !== api.autoGroup);
 
   const proxyOutboundsList = preferFirst(
-    [...selectRegionNames, ...baseGroupNames, ...customGroupNames, ...(chainOutbounds.length ? ['Proxy-Auto'] : [])],
-    api.autoGroup,
+    [
+      ...autoOptions,
+      ...(chainActive ? customGroupNames : []),
+      ...selectRegionNames,
+      ...(!chainActive ? customGroupNames : []),
+      ...manualOnly,
+    ],
+    hasAuto ? api.autoGroup : api.proxyAutoGroup,
   );
   const proxyGroup = {
     tag: 'Proxy',
@@ -265,34 +273,29 @@ function buildTemplateOutbounds(api, options, active) {
   };
 
   const serviceMembers = [
-    'Proxy',
-    ...customGroupNames,
-    ...(chainOutbounds.length ? ['Proxy-Auto'] : []),
-    ...baseGroupNames,
+    ...autoOptions,
+    ...(chainActive ? customGroupNames : []),
     ...selectRegionNames,
+    ...(!chainActive ? customGroupNames : []),
+    ...manualOnly,
     ...(includeNodes ? [TEMPLATE_PLACEHOLDER] : []),
   ];
 
   const activeSet = new Set(active);
   const policyGroups = [];
-  let chainPlaced = false;
-  const placeChainOutbounds = () => {
-    if (chainPlaced || !chainOutbounds.length) return;
-    chainPlaced = true;
-    policyGroups.push(...chainOutbounds);
+  let autoAndChainPlaced = false;
+  const placeAutoAndChainOutbounds = () => {
+    if (autoAndChainPlaced) return;
+    autoAndChainPlaced = true;
+    if (chainOutbounds.length) policyGroups.push(...chainOutbounds);
+    else policyGroups.push(proxyAutoOutbound);
   };
   for (const spec of api.displayOrder.filter((item) => activeSet.has(item))) {
     if (spec.members === 'block') continue; // AdBlock uses route action: "reject" in sing-box 1.12+
-    if (spec.members !== 'nodes') placeChainOutbounds();
+    if (spec.members !== 'nodes') placeAutoAndChainOutbounds();
     let members;
     if (spec.members === 'nodes') {
       members = [TEMPLATE_PLACEHOLDER];
-    } else if (spec.members === 'regions') {
-      if (spec.name === api.siriGroup) {
-        members = [...eligibleServiceRegions, ...chainOptionNames];
-      } else {
-        members = [...eligibleServiceRegions, ...customGroupNames, ...(chainOptionNames.length ? ['Proxy-Auto'] : [])];
-      }
     } else {
       members = spec.allowDirect ? [...serviceMembers, 'Direct'] : [...serviceMembers];
     }
@@ -316,11 +319,20 @@ function buildTemplateOutbounds(api, options, active) {
       });
     }
   }
-  placeChainOutbounds();
+  placeAutoAndChainOutbounds();
 
   // Keep Siri AI selector when Apple Intelligence route is disabled so non-bulk Apple DNS can route via Siri AI.
   if (!policyGroups.some((g) => g.tag === api.siriGroup)) {
-    const siriMembers = preferFirst([...eligibleServiceRegions, ...chainOptionNames], api.usGroup);
+    const siriMembers = preferFirst(
+      [
+        ...autoOptions,
+        ...(chainActive ? customGroupNames : []),
+        ...selectRegionNames,
+        ...(!chainActive ? customGroupNames : []),
+        ...manualOnly,
+      ],
+      api.usGroup,
+    );
     policyGroups.splice(Math.min(2, policyGroups.length), 0, {
       tag: api.siriGroup,
       type: 'selector',
@@ -329,7 +341,14 @@ function buildTemplateOutbounds(api, options, active) {
     });
   }
 
-  const finalMembers = ['Proxy', 'Direct', ...selectRegionNames, ...chainOptionNames];
+  const finalMembers = [
+    'Proxy',
+    'Direct',
+    ...autoOptions,
+    ...(chainActive ? customGroupNames : []),
+    ...selectRegionNames,
+    ...(!chainActive ? customGroupNames : []),
+  ];
   const finalGroup = {
     tag: 'Final',
     type: 'selector',

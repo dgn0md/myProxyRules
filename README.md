@@ -76,9 +76,9 @@ flowchart LR
 | --- | --- | --- | --- |
 | 核心出口 | `Proxy` | `Auto (ex CN,HK)` | 排除大陆与香港节点，保留台湾节点 |
 | 大流量直连 | `Direct Bulk` | `Direct` | Apple / Microsoft / Games / PikPak 纯数据面域及 MCC IP |
-| 大流量代理 | `Proxy Bulk` | `Proxy-Auto` / `Proxy` | 代理媒体/下载 CDN，不含 `Direct`；异常时可手选对应地区 |
-| Apple 服务 | `Siri AI` / `Apple Services` | 优先 `🇺🇸 United States` | `Siri AI` 无候选时 `REJECT`；`Apple Services` 可选 `Direct` |
-| 受限服务组 | `Google`、`AI`、`TikTok`、`Meta` | 优先 `🇺🇸 United States` | 仅使用合格地区候选；无候选时拒绝 |
+| 大流量代理 | `Proxy Bulk` | `Proxy-Auto` | 代理媒体/下载 CDN，不含 `Direct`；异常时可手选对应地区 |
+| Apple 服务 | `Siri AI` / `Apple Services` | 优先 `🇺🇸 United States` | 均含 `Proxy-Auto`、`Auto (ex CN,HK)` 与全部地区组；`Apple Services` 可选 `Direct` |
+| 其他海外服务组 | `Google`、`AI`、`TikTok`、`Meta` 等 | 优先 `🇺🇸 United States` / `Proxy-Auto` | 所有服务组均前置 `Proxy-Auto` 与 `Auto (ex CN,HK)`（不含 `Proxy`）并展示全部地区组 |
 | 常规服务组 | `Game Services`、`Microsoft`、`Google FCM` 等 | `Proxy` 或对应地区 | 完整列表见[功能与默认值](docs/feature-matrix.md) |
 | 广告拦截 | `AdBlock` | `REJECT` | 拦截上游广告与 HTTPDNS 集合 |
 

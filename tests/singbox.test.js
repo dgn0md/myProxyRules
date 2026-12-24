@@ -512,7 +512,7 @@ test('traffic announcements with region codes do not displace a real UK node', (
   assert.ok(!uk.outbounds.some((tag) => /Remaining|Traffic|Expire/i.test(tag)));
 });
 
-test('injectSingboxNodes degrades restricted groups and Auto cleanly on HK-only subscription', () => {
+test('injectSingboxNodes keeps service groups active with Proxy-Auto and all regions on HK-only subscription', () => {
   const template = buildSingboxTemplate();
   const hkOnly = [{ tag: 'HK 01', type: 'shadowsocks', server: '192.0.2.10', server_port: 443 }];
   const config = singboxNodes.injectSingboxNodes(template, hkOnly);
@@ -520,9 +520,13 @@ test('injectSingboxNodes degrades restricted groups and Auto cleanly on HK-only 
 
   const tags = new Set(config.outbounds.map((o) => o.tag));
   assert.ok(!tags.has('Auto (ex CN,HK)'));
-  for (const restricted of ['Siri AI', 'Google', 'AI', 'TikTok', 'Meta']) {
-    assert.ok(!tags.has(restricted), `${restricted} should be removed when no eligible region exists`);
-    assert.ok(!config.route.rules.some((r) => r.outbound === restricted));
+  assert.ok(tags.has('Proxy-Auto'));
+  for (const name of ['Siri AI', 'Google', 'AI', 'TikTok', 'Meta']) {
+    const group = config.outbounds.find((o) => o.tag === name);
+    assert.ok(group, `${name} should stay active with Proxy-Auto and HK region`);
+    assert.equal(group.default, 'Proxy-Auto');
+    assert.ok(group.outbounds.includes('🇭🇰 Hong Kong'));
+    assert.ok(!group.outbounds.includes('Proxy'));
   }
 
   // dns_default and dns_default_quad9 fall back to Proxy when Auto is empty
@@ -530,13 +534,11 @@ test('injectSingboxNodes degrades restricted groups and Auto cleanly on HK-only 
   assert.equal(defaultDns.length, 2);
   for (const server of defaultDns) assert.equal(server.detour, 'Proxy');
 
-  // Siri and restricted DNS rules degraded to predefined NXDOMAIN and removed from Phase B fakeip rule
-  assert.ok(!config.dns.servers.some((s) => s.tag.startsWith('dns_siri')));
-  assert.ok(!config.dns.servers.some((s) => s.tag.startsWith('dns_ai')));
+  // Siri and service DNS rules continue routing through their selectors
+  assert.ok(config.dns.servers.some((s) => s.tag.startsWith('dns_siri')));
+  assert.ok(config.dns.servers.some((s) => s.tag.startsWith('dns_ai')));
   const siriDnsRule = config.dns.rules.find((r) => r.rule_set?.includes('apple_siri_domains'));
-  assert.equal(siriDnsRule.action, 'predefined');
-  assert.equal(siriDnsRule.rcode, 'NXDOMAIN');
-  assert.equal(siriDnsRule.server, undefined);
+  assert.ok(siriDnsRule.server?.startsWith('dns_siri'));
 
   const phaseBFakeipRuleSets = new Set(
     config.dns.rules
@@ -557,12 +559,9 @@ test('injectSingboxNodes degrades restricted groups and Auto cleanly on HK-only 
       )
       .flatMap((r) => r.rules.find((sub) => sub.rule_set && !sub.invert).rule_set),
   );
-  for (const degradedSet of ['apple_icloud_content', 'apple', 'ai', 'google', 'tiktok', 'meta']) {
-    assert.ok(!phaseBFakeipRuleSets.has(degradedSet), `${degradedSet} must not route to dns_fakeip when degraded`);
-    assert.ok(
-      !phaseBHttpsRuleSets.has(degradedSet),
-      `${degradedSet} must not short-circuit HTTPS/SVCB to NOERROR when degraded`,
-    );
+  for (const activeSet of ['apple_icloud_content', 'apple', 'ai', 'google', 'tiktok', 'meta']) {
+    assert.ok(phaseBFakeipRuleSets.has(activeSet), `${activeSet} must stay in Phase B fakeip when active`);
+    assert.ok(phaseBHttpsRuleSets.has(activeSet), `${activeSet} must stay in Phase B HTTPS/SVCB NOERROR when active`);
   }
 });
 
@@ -591,7 +590,7 @@ test('injectSingboxNodes applies cross-platform CLI/GUI overrides and Chain Prox
   assert.ok(config.outbounds.some((o) => o.tag === 'Chain Exit'));
   assert.ok(relay);
   assert.ok(proxyAuto);
-  assert.deepEqual(relay.outbounds, ['Proxy-Auto']);
+  assert.deepEqual(relay.outbounds, ['Proxy-Auto', '🇭🇰 Hong Kong']);
   assert.deepEqual(proxyAuto.outbounds, ['🇭🇰 HK Relay']);
   const outboundTags = config.outbounds.map((o) => o.tag);
   assert.equal(outboundTags.indexOf('Chain Exit'), outboundTags.indexOf('Chain Relay') + 1);
@@ -1161,7 +1160,7 @@ test('injectSingboxNodes auto-rejects proxy UDP/443 when outbounds lack UDP supp
     'must exempt exact domestic_cn diff',
   );
 
-  // 3. Mixed subscription (HK UDP, US TCP-only): no global reject; targeted reject before restricted US-only groups.
+  // 3. Mixed subscription (HK UDP, US TCP-only): Proxy-Auto spans both UDP and TCP nodes, so no all-TCP reject rule is added.
   const mixedUdp = buildSingbox({
     subscription: {
       proxies: [
@@ -1182,9 +1181,7 @@ test('injectSingboxNodes auto-rejects proxy UDP/443 when outbounds lack UDP supp
   assert.ok(!mixedUdp.route.rules.some((r) => isQuicReject(r) && r.rules.some((sub) => sub.invert === true)));
   const aiIdx = mixedUdp.route.rules.findIndex((r) => r.outbound === 'AI' && r.rule_set?.includes('ai'));
   assert.ok(aiIdx > 0);
-  const aiReject = mixedUdp.route.rules[aiIdx - 1];
-  assert.ok(isQuicReject(aiReject));
-  assert.deepEqual(aiReject.rules.find((sub) => Array.isArray(sub.rule_set)).rule_set, ['ai', 'ai_custom']);
+  assert.ok(!isQuicReject(mixedUdp.route.rules[aiIdx - 1]));
   const ytIdx = mixedUdp.route.rules.findIndex((r) => r.outbound === 'YouTube');
   assert.ok(!isQuicReject(mixedUdp.route.rules[ytIdx - 1]));
 });
@@ -1255,6 +1252,11 @@ test('sing-box custom WireGuard conversion, Chain Proxy defaults, and endpoint c
     assert.equal(chainConfig.outbounds.find((o) => o.tag === tag).default, target, `${tag} 默认出口应为 ${target}`);
   }
   assert.equal(chainConfig.outbounds.find((o) => o.tag.includes('US Landing')).detour, 'Chain Relay');
+  assert.deepEqual(chainConfig.outbounds.find((o) => o.tag === 'Proxy Bulk').outbounds.slice(0, 3), [
+    'Proxy-Auto',
+    'Auto (ex CN,HK)',
+    'Chain Exit',
+  ]);
 
   // The same options pass groupDefaults validation when generating a full config.
   const chainedDefaults = buildSingbox({
@@ -1396,7 +1398,7 @@ test('sing-box template includes Proxy Bulk selector, rule-set, foreign DNS, and
   assert.ok(proxyBulk, 'Proxy Bulk selector must exist');
   assert.equal(proxyBulk.type, 'selector');
   assert.ok(!proxyBulk.outbounds.includes('Direct'), 'Proxy Bulk must not include Direct');
-  assert.equal(proxyBulk.default, 'Proxy');
+  assert.equal(proxyBulk.default, 'Proxy-Auto');
 
   const rs = tpl.route.rule_set.find((item) => item.tag === 'proxy_bulk_cdn');
   assert.ok(rs, 'proxy_bulk_cdn rule_set must exist');

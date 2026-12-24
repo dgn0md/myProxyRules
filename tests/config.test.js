@@ -376,17 +376,11 @@ test('mainland/Hong Kong auto-select group excludes those labels and keeps Taiwa
     'EHentai',
     appleProxyGroup,
   ];
-  for (const name of serviceGroupsWithGeneralCandidates) {
-    assert.ok(
-      staticConfig['proxy-groups'].find((entry) => entry.name === name).proxies.includes(autoGroup),
-      `${name} should offer the replacement auto-select group`,
-    );
-  }
-  for (const name of ['Google', 'AI', 'TikTok', 'Meta', siriAiGroup]) {
-    assert.ok(
-      !staticConfig['proxy-groups'].find((entry) => entry.name === name).proxies.includes(autoGroup),
-      `${name} should retain its restricted regional candidates`,
-    );
+  for (const name of [...serviceGroupsWithGeneralCandidates, 'Google', 'AI', 'TikTok', 'Meta', siriAiGroup]) {
+    const group = staticConfig['proxy-groups'].find((entry) => entry.name === name);
+    assert.ok(group.proxies.includes('Proxy-Auto'), `${name} should include Proxy-Auto`);
+    assert.ok(group.proxies.includes(autoGroup), `${name} should include ${autoGroup}`);
+    assert.ok(!group.proxies.includes('Proxy'), `${name} should no longer include Proxy`);
   }
 
   const disabled = build({ settings: { options: { [autoGroup]: false } } }).config;
@@ -643,8 +637,8 @@ test('Apple download direct, Siri, and AppleProxy precede advertising and genera
   assert.equal(products.proxies[0], '🇺🇸 United States');
   assert.ok(products.proxies.includes('Direct'));
   assert.equal(config['proxy-groups'].find((g) => g.name === appleBulkDirectGroup).proxies[0], 'Direct');
-  assert.equal(config['proxy-groups'].find((g) => g.name === 'Microsoft').proxies[0], 'Proxy');
-  assert.equal(config['proxy-groups'].find((g) => g.name === 'Google FCM').proxies[0], 'Proxy');
+  assert.equal(config['proxy-groups'].find((g) => g.name === 'Microsoft').proxies[0], 'Proxy-Auto');
+  assert.equal(config['proxy-groups'].find((g) => g.name === 'Google FCM').proxies[0], 'Proxy-Auto');
   assert.ok(config.rules.includes(`RULE-SET,apple_ip,${appleProxyGroup},no-resolve`));
   assert.ok(
     rules.indexOf(`RULE-SET,apple_ip,${appleProxyGroup},no-resolve`) <
@@ -1175,7 +1169,7 @@ test('expanded HK-only subscription uses a live Proxy default when the automatic
   const { config } = build({ subscription });
   assertPolicyGraph(config);
   assert.ok(!config['proxy-groups'].some((group) => group.name === autoGroup));
-  assert.equal(config['proxy-groups'].find((group) => group.name === 'Proxy').proxies[0], '🇭🇰 Hong Kong');
+  assert.equal(config['proxy-groups'].find((group) => group.name === 'Proxy').proxies[0], 'Proxy-Auto');
   assert.ok(config.dns.nameserver.every((server) => dnsRouteFor(server) === 'Proxy'));
   const withCustom = build({ subscription, settings: { customProxies: [proxy('US Relay')] } }).config;
   assert.equal(withCustom['proxy-groups'].find((group) => group.name === 'Proxy').proxies[0], autoGroup);
@@ -1767,9 +1761,13 @@ test('Active Apple DNS policies retain the Siri selector with Siri and AppleProx
   assert.deepEqual(policyForRuleSet(config, 'direct_bulk'), domesticDnsResolvers);
   assertPolicyGraph(config);
 });
-test('Apple download direct retains domestic DNS while proxy Apple routes fail closed when no eligible Siri region exists', () => {
+test('Apple download direct retains domestic DNS while proxy Apple routes follow Siri AI with auto and all region groups on HK-only subscription', () => {
   const config = build({ subscription: { proxies: [proxy('香港 测试')] } }).config;
-  assert.deepEqual(config['proxy-groups'].find((group) => group.name === siriAiGroup).proxies, ['REJECT']);
+  assert.deepEqual(config['proxy-groups'].find((group) => group.name === siriAiGroup).proxies, [
+    'Proxy-Auto',
+    '🇭🇰 Hong Kong',
+    'Manual',
+  ]);
   assert.equal(config['proxy-groups'].find((group) => group.name === appleBulkDirectGroup).proxies[0], 'Direct');
   assert.deepEqual(policyForRuleSet(config, 'direct_bulk'), domesticDnsResolvers, 'direct_bulk');
   for (const provider of [
@@ -1780,7 +1778,10 @@ test('Apple download direct retains domestic DNS while proxy Apple routes fail c
     'apple_siri_regex',
     'apple_proxy_custom',
   ]) {
-    assert.equal(policyForRuleSet(config, provider), 'rcode://name_error', provider);
+    assert.ok(
+      policyForRuleSet(config, provider)?.every((dns) => dnsRouteFor(dns) === siriAiGroup),
+      provider,
+    );
   }
 });
 test('strict DNS validates every generated upstream field', () => {
@@ -1837,7 +1838,12 @@ test('AppleFlow PCC and Siri endpoints use the eligible selector with US default
     assert.ok(providerPayload(config, 'apple_siri_domains').includes(domain), `missing real-IP Siri domain ${domain}`);
   }
   for (const name of ['AI', siriAiGroup]) {
-    assert.deepEqual(config['proxy-groups'].find((group) => group.name === name).proxies, ['🇺🇸 United States']);
+    assert.deepEqual(config['proxy-groups'].find((group) => group.name === name).proxies, [
+      '🇺🇸 United States',
+      'Proxy-Auto',
+      autoGroup,
+      'Manual',
+    ]);
   }
   assert.equal(config['proxy-groups'].find((group) => group.name === appleProxyGroup).proxies[0], '🇺🇸 United States');
   const usGroup = config['proxy-groups'].find((group) => group.name === '🇺🇸 United States');
@@ -1850,21 +1856,21 @@ test('AppleFlow PCC and Siri endpoints use the eligible selector with US default
   );
 });
 
-test('region-restricted service routes fail closed when no eligible country candidate exists', () => {
+test('service groups provide both auto groups and all regions even when no US candidate exists', () => {
   const subscription = { proxies: [{ ...clean().proxies[0], name: 'Unlabelled node' }] };
   const config = build({ subscription }).config;
   assert.ok(!config['proxy-groups'].some((group) => group.name === '🇺🇸 United States'));
   for (const name of ['AI', siriAiGroup]) {
     const group = config['proxy-groups'].find((entry) => entry.name === name);
-    assert.deepEqual(group.proxies, ['REJECT']);
+    assert.deepEqual(group.proxies, ['Proxy-Auto', autoGroup, 'Other', 'Manual']);
   }
   const products = config['proxy-groups'].find((group) => group.name === appleProxyGroup);
   assert.ok(products);
-  assert.equal(products.proxies[0], 'Proxy');
+  assert.equal(products.proxies[0], 'Proxy-Auto');
   assert.ok(products.proxies.includes('Direct'));
 });
 
-test('AI, Google, TikTok, Meta and Siri AI expose only eligible country groups and default to US', () => {
+test('AI, Google, TikTok, Meta and Siri AI expose both auto groups and all country groups and default to US', () => {
   const subscription = {
     proxies: [
       '香港节点',
@@ -1878,15 +1884,19 @@ test('AI, Google, TikTok, Meta and Siri AI expose only eligible country groups a
     ].map((name) => proxy(name)),
   };
   const serviceNames = ['AI', 'Google', 'TikTok', 'Meta', siriAiGroup];
-  const allowed = new Set(['🇯🇵 Japan', '🇺🇸 United States', '🇸🇬 Singapore', '🇹🇼 Taiwan']);
+  const expectedPrefix = ['🇺🇸 United States', 'Proxy-Auto', autoGroup];
+  const expectedRegions = ['🇭🇰 Hong Kong', '🇯🇵 Japan', '🇺🇸 United States', '🇸🇬 Singapore', '🇹🇼 Taiwan', 'Other'];
 
   const config = build({ subscription }).config;
   const groups = new Map(config['proxy-groups'].map((group) => [group.name, group]));
   for (const name of serviceNames) {
     const group = groups.get(name);
     assert.ok(group, `missing ${name}`);
-    assert.deepEqual(new Set(group.proxies), allowed, `${name} should expose only eligible country groups`);
-    assert.equal(group.proxies[0], '🇺🇸 United States', `${name} should default to the US`);
+    assert.deepEqual(group.proxies.slice(0, 3), expectedPrefix, `${name} should start with US then auto groups`);
+    assert.ok(!group.proxies.includes('Proxy'), `${name} must not include Proxy`);
+    for (const region of expectedRegions) {
+      assert.ok(group.proxies.includes(region), `${name} should expose ${region}`);
+    }
   }
 
   for (const [provider, target] of [
@@ -3092,7 +3102,7 @@ test('Proxy Bulk defaults to proxied overseas CDN group with non-control-plane m
   const proxyBulk = baseConfig['proxy-groups'].find((item) => item.name === 'Proxy Bulk');
   assert.ok(proxyBulk, 'Proxy Bulk group must exist by default');
   assert.ok(!proxyBulk.proxies.includes('Direct'), 'Proxy Bulk must not offer Direct');
-  assert.equal(proxyBulk.proxies[0], 'Proxy');
+  assert.equal(proxyBulk.proxies[0], 'Proxy-Auto');
 
   const ruleIndex = (needle) => baseConfig.rules.findIndex((rule) => rule.startsWith(needle));
   const bulkIdx = ruleIndex('RULE-SET,proxy_bulk_cdn,Proxy Bulk');
@@ -3120,8 +3130,7 @@ test('Proxy Bulk defaults to proxied overseas CDN group with non-control-plane m
     settings: { options: { 'Chain Proxy': true }, customProxies },
   }).config;
   const chainBulk = chainConfig['proxy-groups'].find((item) => item.name === 'Proxy Bulk');
-  assert.equal(chainBulk.proxies[0], 'Proxy-Auto');
-  assert.ok(chainBulk.proxies.includes('Chain Exit'));
+  assert.deepEqual(chainBulk.proxies.slice(0, 3), ['Proxy-Auto', autoGroup, 'Chain Exit']);
 
   const chainOverride = build({
     subscription: clean(),

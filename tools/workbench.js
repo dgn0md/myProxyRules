@@ -524,20 +524,18 @@ function schema() {
       .map((spec) => ({
         name: spec.name,
         option: spec.option || spec.name,
-        first: spec.first || 'Proxy',
+        first: spec.first || api.proxyAutoGroup,
         siriOnly: spec.name === api.siriGroup,
-        restricted: spec.members === 'regions',
+        restricted: false,
         allowDirect: Boolean(spec.allowDirect),
-        choices:
-          spec.members === 'regions'
-            ? [...api.serviceRegionNames]
-            : [
-                'Proxy',
-                'Manual',
-                api.autoGroup,
-                ...api.regionDefinitions.map((region) => region.name),
-                ...(spec.allowDirect ? ['Direct'] : []),
-              ],
+        choices: [
+          api.proxyAutoGroup,
+          api.autoGroup,
+          ...api.allRegionDefinitions.map((region) => region.name),
+          'Other',
+          'Manual',
+          ...(spec.allowDirect ? ['Direct'] : []),
+        ],
       })),
     targets: EXPORT_TARGETS,
   };

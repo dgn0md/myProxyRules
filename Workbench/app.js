@@ -255,9 +255,9 @@
 
   function dynamicGroupChoices(group) {
     if (state.options['Chain Proxy']) {
-      return [...group.choices, 'Chain Exit', 'Proxy-Auto'];
+      return [...group.choices, 'Chain Exit'];
     }
-    if (hasCustomNodes() && !group.siriOnly) {
+    if (hasCustomNodes()) {
       return [...group.choices, 'Custom Nodes'];
     }
     return [...group.choices];

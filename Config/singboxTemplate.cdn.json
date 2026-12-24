@@ -3583,6 +3583,7 @@
       "type": "selector",
       "outbounds": [
         "Auto (ex CN,HK)",
+        "Proxy-Auto",
         "🇭🇰 Hong Kong",
         "🇯🇵 Japan",
         "🇺🇸 United States",
@@ -3637,12 +3638,22 @@
       "idle_timeout": "15m"
     },
     {
+      "tag": "Proxy-Auto",
+      "type": "urltest",
+      "outbounds": [
+        "__TEMPLATE_PLACEHOLDER__"
+      ],
+      "url": "https://www.apple.com/library/test/success.html",
+      "interval": "10m",
+      "tolerance": 50,
+      "idle_timeout": "15m"
+    },
+    {
       "tag": "Direct Bulk",
       "type": "selector",
       "outbounds": [
         "Direct",
-        "Proxy",
-        "Manual",
+        "Proxy-Auto",
         "Auto (ex CN,HK)",
         "🇭🇰 Hong Kong",
         "🇯🇵 Japan",
@@ -3673,7 +3684,8 @@
         "Low Rate",
         "High Rate",
         "Residential",
-        "Other"
+        "Other",
+        "Manual"
       ],
       "default": "Direct"
     },
@@ -3681,8 +3693,7 @@
       "tag": "Proxy Bulk",
       "type": "selector",
       "outbounds": [
-        "Proxy",
-        "Manual",
+        "Proxy-Auto",
         "Auto (ex CN,HK)",
         "🇭🇰 Hong Kong",
         "🇯🇵 Japan",
@@ -3713,15 +3724,19 @@
         "Low Rate",
         "High Rate",
         "Residential",
-        "Other"
+        "Other",
+        "Manual"
       ],
-      "default": "Proxy"
+      "default": "Proxy-Auto"
     },
     {
       "tag": "Siri AI",
       "type": "selector",
       "outbounds": [
         "🇺🇸 United States",
+        "Proxy-Auto",
+        "Auto (ex CN,HK)",
+        "🇭🇰 Hong Kong",
         "🇯🇵 Japan",
         "🇸🇬 Singapore",
         "🇹🇼 Taiwan",
@@ -3735,6 +3750,7 @@
         "🇫🇷 France",
         "🇳🇱 Netherlands",
         "🇪🇸 Spain",
+        "🇷🇺 Russia",
         "🇺🇦 Ukraine",
         "🇹🇷 Turkey",
         "🇳🇴 Norway",
@@ -3744,7 +3760,12 @@
         "🇵🇭 Philippines",
         "🇻🇳 Vietnam",
         "🇹🇭 Thailand",
-        "🇲🇾 Malaysia"
+        "🇲🇾 Malaysia",
+        "Low Rate",
+        "High Rate",
+        "Residential",
+        "Other",
+        "Manual"
       ],
       "default": "🇺🇸 United States"
     },
@@ -3753,8 +3774,7 @@
       "type": "selector",
       "outbounds": [
         "🇺🇸 United States",
-        "Proxy",
-        "Manual",
+        "Proxy-Auto",
         "Auto (ex CN,HK)",
         "🇭🇰 Hong Kong",
         "🇯🇵 Japan",
@@ -3785,6 +3805,7 @@
         "High Rate",
         "Residential",
         "Other",
+        "Manual",
         "Direct"
       ],
       "default": "🇺🇸 United States"
@@ -3793,8 +3814,7 @@
       "tag": "Google FCM",
       "type": "selector",
       "outbounds": [
-        "Proxy",
-        "Manual",
+        "Proxy-Auto",
         "Auto (ex CN,HK)",
         "🇭🇰 Hong Kong",
         "🇯🇵 Japan",
@@ -3826,16 +3846,16 @@
         "High Rate",
         "Residential",
         "Other",
+        "Manual",
         "Direct"
       ],
-      "default": "Proxy"
+      "default": "Proxy-Auto"
     },
     {
       "tag": "YouTube",
       "type": "selector",
       "outbounds": [
-        "Proxy",
-        "Manual",
+        "Proxy-Auto",
         "Auto (ex CN,HK)",
         "🇭🇰 Hong Kong",
         "🇯🇵 Japan",
@@ -3866,15 +3886,19 @@
         "Low Rate",
         "High Rate",
         "Residential",
-        "Other"
+        "Other",
+        "Manual"
       ],
-      "default": "Proxy"
+      "default": "Proxy-Auto"
     },
     {
       "tag": "AI",
       "type": "selector",
       "outbounds": [
         "🇺🇸 United States",
+        "Proxy-Auto",
+        "Auto (ex CN,HK)",
+        "🇭🇰 Hong Kong",
         "🇯🇵 Japan",
         "🇸🇬 Singapore",
         "🇹🇼 Taiwan",
@@ -3888,6 +3912,7 @@
         "🇫🇷 France",
         "🇳🇱 Netherlands",
         "🇪🇸 Spain",
+        "🇷🇺 Russia",
         "🇺🇦 Ukraine",
         "🇹🇷 Turkey",
         "🇳🇴 Norway",
@@ -3897,7 +3922,12 @@
         "🇵🇭 Philippines",
         "🇻🇳 Vietnam",
         "🇹🇭 Thailand",
-        "🇲🇾 Malaysia"
+        "🇲🇾 Malaysia",
+        "Low Rate",
+        "High Rate",
+        "Residential",
+        "Other",
+        "Manual"
       ],
       "default": "🇺🇸 United States"
     },
@@ -3906,6 +3936,9 @@
       "type": "selector",
       "outbounds": [
         "🇺🇸 United States",
+        "Proxy-Auto",
+        "Auto (ex CN,HK)",
+        "🇭🇰 Hong Kong",
         "🇯🇵 Japan",
         "🇸🇬 Singapore",
         "🇹🇼 Taiwan",
@@ -3919,6 +3952,7 @@
         "🇫🇷 France",
         "🇳🇱 Netherlands",
         "🇪🇸 Spain",
+        "🇷🇺 Russia",
         "🇺🇦 Ukraine",
         "🇹🇷 Turkey",
         "🇳🇴 Norway",
@@ -3928,7 +3962,12 @@
         "🇵🇭 Philippines",
         "🇻🇳 Vietnam",
         "🇹🇭 Thailand",
-        "🇲🇾 Malaysia"
+        "🇲🇾 Malaysia",
+        "Low Rate",
+        "High Rate",
+        "Residential",
+        "Other",
+        "Manual"
       ],
       "default": "🇺🇸 United States"
     },
@@ -3936,8 +3975,7 @@
       "tag": "GitHub",
       "type": "selector",
       "outbounds": [
-        "Proxy",
-        "Manual",
+        "Proxy-Auto",
         "Auto (ex CN,HK)",
         "🇭🇰 Hong Kong",
         "🇯🇵 Japan",
@@ -3968,16 +4006,16 @@
         "Low Rate",
         "High Rate",
         "Residential",
-        "Other"
+        "Other",
+        "Manual"
       ],
-      "default": "Proxy"
+      "default": "Proxy-Auto"
     },
     {
       "tag": "Game Services",
       "type": "selector",
       "outbounds": [
-        "Proxy",
-        "Manual",
+        "Proxy-Auto",
         "Auto (ex CN,HK)",
         "🇭🇰 Hong Kong",
         "🇯🇵 Japan",
@@ -4009,16 +4047,16 @@
         "High Rate",
         "Residential",
         "Other",
+        "Manual",
         "Direct"
       ],
-      "default": "Proxy"
+      "default": "Proxy-Auto"
     },
     {
       "tag": "Microsoft",
       "type": "selector",
       "outbounds": [
-        "Proxy",
-        "Manual",
+        "Proxy-Auto",
         "Auto (ex CN,HK)",
         "🇭🇰 Hong Kong",
         "🇯🇵 Japan",
@@ -4050,16 +4088,16 @@
         "High Rate",
         "Residential",
         "Other",
+        "Manual",
         "Direct"
       ],
-      "default": "Proxy"
+      "default": "Proxy-Auto"
     },
     {
       "tag": "Telegram",
       "type": "selector",
       "outbounds": [
-        "Proxy",
-        "Manual",
+        "Proxy-Auto",
         "Auto (ex CN,HK)",
         "🇭🇰 Hong Kong",
         "🇯🇵 Japan",
@@ -4090,15 +4128,19 @@
         "Low Rate",
         "High Rate",
         "Residential",
-        "Other"
+        "Other",
+        "Manual"
       ],
-      "default": "Proxy"
+      "default": "Proxy-Auto"
     },
     {
       "tag": "TikTok",
       "type": "selector",
       "outbounds": [
         "🇺🇸 United States",
+        "Proxy-Auto",
+        "Auto (ex CN,HK)",
+        "🇭🇰 Hong Kong",
         "🇯🇵 Japan",
         "🇸🇬 Singapore",
         "🇹🇼 Taiwan",
@@ -4112,6 +4154,7 @@
         "🇫🇷 France",
         "🇳🇱 Netherlands",
         "🇪🇸 Spain",
+        "🇷🇺 Russia",
         "🇺🇦 Ukraine",
         "🇹🇷 Turkey",
         "🇳🇴 Norway",
@@ -4121,7 +4164,12 @@
         "🇵🇭 Philippines",
         "🇻🇳 Vietnam",
         "🇹🇭 Thailand",
-        "🇲🇾 Malaysia"
+        "🇲🇾 Malaysia",
+        "Low Rate",
+        "High Rate",
+        "Residential",
+        "Other",
+        "Manual"
       ],
       "default": "🇺🇸 United States"
     },
@@ -4129,8 +4177,7 @@
       "tag": "X (Twitter)",
       "type": "selector",
       "outbounds": [
-        "Proxy",
-        "Manual",
+        "Proxy-Auto",
         "Auto (ex CN,HK)",
         "🇭🇰 Hong Kong",
         "🇯🇵 Japan",
@@ -4161,15 +4208,19 @@
         "Low Rate",
         "High Rate",
         "Residential",
-        "Other"
+        "Other",
+        "Manual"
       ],
-      "default": "Proxy"
+      "default": "Proxy-Auto"
     },
     {
       "tag": "Meta",
       "type": "selector",
       "outbounds": [
         "🇺🇸 United States",
+        "Proxy-Auto",
+        "Auto (ex CN,HK)",
+        "🇭🇰 Hong Kong",
         "🇯🇵 Japan",
         "🇸🇬 Singapore",
         "🇹🇼 Taiwan",
@@ -4183,6 +4234,7 @@
         "🇫🇷 France",
         "🇳🇱 Netherlands",
         "🇪🇸 Spain",
+        "🇷🇺 Russia",
         "🇺🇦 Ukraine",
         "🇹🇷 Turkey",
         "🇳🇴 Norway",
@@ -4192,7 +4244,12 @@
         "🇵🇭 Philippines",
         "🇻🇳 Vietnam",
         "🇹🇭 Thailand",
-        "🇲🇾 Malaysia"
+        "🇲🇾 Malaysia",
+        "Low Rate",
+        "High Rate",
+        "Residential",
+        "Other",
+        "Manual"
       ],
       "default": "🇺🇸 United States"
     },
@@ -4200,8 +4257,7 @@
       "tag": "Line",
       "type": "selector",
       "outbounds": [
-        "Proxy",
-        "Manual",
+        "Proxy-Auto",
         "Auto (ex CN,HK)",
         "🇭🇰 Hong Kong",
         "🇯🇵 Japan",
@@ -4232,16 +4288,16 @@
         "Low Rate",
         "High Rate",
         "Residential",
-        "Other"
+        "Other",
+        "Manual"
       ],
-      "default": "Proxy"
+      "default": "Proxy-Auto"
     },
     {
       "tag": "Netflix",
       "type": "selector",
       "outbounds": [
-        "Proxy",
-        "Manual",
+        "Proxy-Auto",
         "Auto (ex CN,HK)",
         "🇭🇰 Hong Kong",
         "🇯🇵 Japan",
@@ -4272,16 +4328,16 @@
         "Low Rate",
         "High Rate",
         "Residential",
-        "Other"
+        "Other",
+        "Manual"
       ],
-      "default": "Proxy"
+      "default": "Proxy-Auto"
     },
     {
       "tag": "Emby",
       "type": "selector",
       "outbounds": [
-        "Proxy",
-        "Manual",
+        "Proxy-Auto",
         "Auto (ex CN,HK)",
         "🇭🇰 Hong Kong",
         "🇯🇵 Japan",
@@ -4313,16 +4369,16 @@
         "High Rate",
         "Residential",
         "Other",
+        "Manual",
         "Direct"
       ],
-      "default": "Proxy"
+      "default": "Proxy-Auto"
     },
     {
       "tag": "PikPak",
       "type": "selector",
       "outbounds": [
-        "Proxy",
-        "Manual",
+        "Proxy-Auto",
         "Auto (ex CN,HK)",
         "🇭🇰 Hong Kong",
         "🇯🇵 Japan",
@@ -4354,16 +4410,16 @@
         "High Rate",
         "Residential",
         "Other",
+        "Manual",
         "Direct"
       ],
-      "default": "Proxy"
+      "default": "Proxy-Auto"
     },
     {
       "tag": "BT/PT",
       "type": "selector",
       "outbounds": [
-        "Proxy",
-        "Manual",
+        "Proxy-Auto",
         "Auto (ex CN,HK)",
         "🇭🇰 Hong Kong",
         "🇯🇵 Japan",
@@ -4395,16 +4451,16 @@
         "High Rate",
         "Residential",
         "Other",
+        "Manual",
         "Direct"
       ],
-      "default": "Proxy"
+      "default": "Proxy-Auto"
     },
     {
       "tag": "Spotify",
       "type": "selector",
       "outbounds": [
-        "Proxy",
-        "Manual",
+        "Proxy-Auto",
         "Auto (ex CN,HK)",
         "🇭🇰 Hong Kong",
         "🇯🇵 Japan",
@@ -4436,17 +4492,17 @@
         "High Rate",
         "Residential",
         "Other",
+        "Manual",
         "Direct"
       ],
-      "default": "Proxy"
+      "default": "Proxy-Auto"
     },
     {
       "tag": "Crypto",
       "type": "selector",
       "outbounds": [
         "🇯🇵 Japan",
-        "Proxy",
-        "Manual",
+        "Proxy-Auto",
         "Auto (ex CN,HK)",
         "🇭🇰 Hong Kong",
         "🇺🇸 United States",
@@ -4476,7 +4532,8 @@
         "Low Rate",
         "High Rate",
         "Residential",
-        "Other"
+        "Other",
+        "Manual"
       ],
       "default": "🇯🇵 Japan"
     },
@@ -4485,88 +4542,7 @@
       "type": "selector",
       "outbounds": [
         "🇺🇸 United States",
-        "Proxy",
-        "Manual",
-        "Auto (ex CN,HK)",
-        "🇭🇰 Hong Kong",
-        "🇯🇵 Japan",
-        "🇸🇬 Singapore",
-        "🇹🇼 Taiwan",
-        "🇰🇷 South Korea",
-        "🇦🇺 Australia",
-        "🇮🇩 Indonesia",
-        "🇮🇳 India",
-        "🇨🇦 Canada",
-        "🇩🇪 Germany",
-        "🇬🇧 United Kingdom",
-        "🇫🇷 France",
-        "🇳🇱 Netherlands",
-        "🇪🇸 Spain",
-        "🇷🇺 Russia",
-        "🇺🇦 Ukraine",
-        "🇹🇷 Turkey",
-        "🇳🇴 Norway",
-        "🇨🇭 Switzerland",
-        "🇸🇪 Sweden",
-        "🇮🇪 Ireland",
-        "🇵🇭 Philippines",
-        "🇻🇳 Vietnam",
-        "🇹🇭 Thailand",
-        "🇲🇾 Malaysia",
-        "Low Rate",
-        "High Rate",
-        "Residential",
-        "Other"
-      ],
-      "default": "🇺🇸 United States"
-    },
-    {
-      "tag": "Patreon",
-      "type": "selector",
-      "outbounds": [
-        "🇭🇰 Hong Kong",
-        "Proxy",
-        "Manual",
-        "Auto (ex CN,HK)",
-        "🇯🇵 Japan",
-        "🇺🇸 United States",
-        "🇸🇬 Singapore",
-        "🇹🇼 Taiwan",
-        "🇰🇷 South Korea",
-        "🇦🇺 Australia",
-        "🇮🇩 Indonesia",
-        "🇮🇳 India",
-        "🇨🇦 Canada",
-        "🇩🇪 Germany",
-        "🇬🇧 United Kingdom",
-        "🇫🇷 France",
-        "🇳🇱 Netherlands",
-        "🇪🇸 Spain",
-        "🇷🇺 Russia",
-        "🇺🇦 Ukraine",
-        "🇹🇷 Turkey",
-        "🇳🇴 Norway",
-        "🇨🇭 Switzerland",
-        "🇸🇪 Sweden",
-        "🇮🇪 Ireland",
-        "🇵🇭 Philippines",
-        "🇻🇳 Vietnam",
-        "🇹🇭 Thailand",
-        "🇲🇾 Malaysia",
-        "Low Rate",
-        "High Rate",
-        "Residential",
-        "Other"
-      ],
-      "default": "🇭🇰 Hong Kong"
-    },
-    {
-      "tag": "EHentai",
-      "type": "selector",
-      "outbounds": [
-        "🇺🇸 United States",
-        "Proxy",
-        "Manual",
+        "Proxy-Auto",
         "Auto (ex CN,HK)",
         "🇭🇰 Hong Kong",
         "🇯🇵 Japan",
@@ -4597,6 +4573,87 @@
         "High Rate",
         "Residential",
         "Other",
+        "Manual"
+      ],
+      "default": "🇺🇸 United States"
+    },
+    {
+      "tag": "Patreon",
+      "type": "selector",
+      "outbounds": [
+        "🇭🇰 Hong Kong",
+        "Proxy-Auto",
+        "Auto (ex CN,HK)",
+        "🇯🇵 Japan",
+        "🇺🇸 United States",
+        "🇸🇬 Singapore",
+        "🇹🇼 Taiwan",
+        "🇰🇷 South Korea",
+        "🇦🇺 Australia",
+        "🇮🇩 Indonesia",
+        "🇮🇳 India",
+        "🇨🇦 Canada",
+        "🇩🇪 Germany",
+        "🇬🇧 United Kingdom",
+        "🇫🇷 France",
+        "🇳🇱 Netherlands",
+        "🇪🇸 Spain",
+        "🇷🇺 Russia",
+        "🇺🇦 Ukraine",
+        "🇹🇷 Turkey",
+        "🇳🇴 Norway",
+        "🇨🇭 Switzerland",
+        "🇸🇪 Sweden",
+        "🇮🇪 Ireland",
+        "🇵🇭 Philippines",
+        "🇻🇳 Vietnam",
+        "🇹🇭 Thailand",
+        "🇲🇾 Malaysia",
+        "Low Rate",
+        "High Rate",
+        "Residential",
+        "Other",
+        "Manual"
+      ],
+      "default": "🇭🇰 Hong Kong"
+    },
+    {
+      "tag": "EHentai",
+      "type": "selector",
+      "outbounds": [
+        "🇺🇸 United States",
+        "Proxy-Auto",
+        "Auto (ex CN,HK)",
+        "🇭🇰 Hong Kong",
+        "🇯🇵 Japan",
+        "🇸🇬 Singapore",
+        "🇹🇼 Taiwan",
+        "🇰🇷 South Korea",
+        "🇦🇺 Australia",
+        "🇮🇩 Indonesia",
+        "🇮🇳 India",
+        "🇨🇦 Canada",
+        "🇩🇪 Germany",
+        "🇬🇧 United Kingdom",
+        "🇫🇷 France",
+        "🇳🇱 Netherlands",
+        "🇪🇸 Spain",
+        "🇷🇺 Russia",
+        "🇺🇦 Ukraine",
+        "🇹🇷 Turkey",
+        "🇳🇴 Norway",
+        "🇨🇭 Switzerland",
+        "🇸🇪 Sweden",
+        "🇮🇪 Ireland",
+        "🇵🇭 Philippines",
+        "🇻🇳 Vietnam",
+        "🇹🇭 Thailand",
+        "🇲🇾 Malaysia",
+        "Low Rate",
+        "High Rate",
+        "Residential",
+        "Other",
+        "Manual",
         "Direct"
       ],
       "default": "🇺🇸 United States"
@@ -4607,6 +4664,8 @@
       "outbounds": [
         "Proxy",
         "Direct",
+        "Proxy-Auto",
+        "Auto (ex CN,HK)",
         "🇭🇰 Hong Kong",
         "🇯🇵 Japan",
         "🇺🇸 United States",
