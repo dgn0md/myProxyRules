@@ -4,22 +4,31 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const ROOT = path.resolve(__dirname, '..');
+const PLATFORM_DIR_RE = /^(darwin|linux|win32)-(x64|arm64)$/;
+const LEGACY_NPM_ENTRIES = new Set(['etc', 'node_modules', 'package.json', 'package-lock.json']);
+const LEGACY_NPM_CACHE_ENTRIES = new Set(['_cacache', '_logs', '_npx', '_update-notifier-last-checked']);
 
 function isSymlink(target) {
   return fs.lstatSync(target, { throwIfNoEntry: false })?.isSymbolicLink() === true;
 }
 
-function assertSafeDir(localRoot, dir) {
-  if (isSymlink(localRoot) || isSymlink(dir)) {
+function assertSafeDir(baseRoot, dir, label = '.local') {
+  if (isSymlink(baseRoot) || isSymlink(dir)) {
     throw new Error(`Refusing to clean linked directory: ${dir}`);
   }
   if (!fs.existsSync(dir)) return false;
-  const resolvedLocal = fs.realpathSync(localRoot);
+  const resolvedBase = fs.realpathSync(baseRoot);
   const resolvedDir = fs.realpathSync(dir);
-  if (resolvedDir !== resolvedLocal && !resolvedDir.startsWith(resolvedLocal + path.sep)) {
-    throw new Error(`Refusing to clean path outside .local: ${dir}`);
+  if (resolvedDir !== resolvedBase && !resolvedDir.startsWith(resolvedBase + path.sep)) {
+    throw new Error(`Refusing to clean path outside ${label}: ${dir}`);
   }
   return true;
+}
+
+function hasPlatformSubdir(dir) {
+  return fs
+    .readdirSync(dir, { withFileTypes: true })
+    .some((entry) => entry.isDirectory() && PLATFORM_DIR_RE.test(entry.name));
 }
 
 function entrySizeBytes(target) {
@@ -66,93 +75,137 @@ function isStalePlatformDownload(name, platform, mihomoLock, singBoxLock) {
 function collectStaleTargets(root, options = {}) {
   const toolchainOnly = options.toolchainOnly === true;
   const local = path.join(root, '.local');
+  const nodeModules = path.join(root, 'node_modules');
   if (isSymlink(local)) throw new Error(`Refusing to clean linked directory: ${local}`);
-  if (!fs.existsSync(local)) return [];
+  if (isSymlink(nodeModules)) throw new Error(`Refusing to clean linked directory: ${nodeModules}`);
 
-  const { nodeVersion, mihomoLock, singBoxLock } = readLocks(root);
   const targets = [];
 
-  const toolchainDir = path.join(local, 'toolchain');
-  if (assertSafeDir(local, toolchainDir)) {
-    for (const entry of fs.readdirSync(toolchainDir, { withFileTypes: true })) {
-      if (entry.isDirectory() && isLegacyNodeEntry(entry.name, nodeVersion, false)) {
-        targets.push(path.join(toolchainDir, entry.name));
-      }
-    }
-    const toolchainDownloads = path.join(toolchainDir, 'downloads');
-    if (assertSafeDir(local, toolchainDownloads)) {
-      for (const entry of fs.readdirSync(toolchainDownloads, { withFileTypes: true })) {
-        if (entry.isFile() && isLegacyNodeEntry(entry.name, nodeVersion, true)) {
-          targets.push(path.join(toolchainDownloads, entry.name));
+  if (fs.existsSync(local)) {
+    const { nodeVersion, mihomoLock, singBoxLock } = readLocks(root);
+
+    const toolchainDir = path.join(local, 'toolchain');
+    if (assertSafeDir(local, toolchainDir)) {
+      for (const entry of fs.readdirSync(toolchainDir, { withFileTypes: true })) {
+        if (entry.isDirectory() && isLegacyNodeEntry(entry.name, nodeVersion, false)) {
+          targets.push(path.join(toolchainDir, entry.name));
         }
       }
-    }
-  }
-
-  const tmpDir = path.join(local, 'tmp');
-  if (assertSafeDir(local, tmpDir)) {
-    for (const entry of fs.readdirSync(tmpDir, { withFileTypes: true })) {
-      if (entry.isDirectory() && /^win-(x64|arm64)$/.test(entry.name)) {
-        const candidate = path.join(tmpDir, entry.name);
-        if (assertSafeDir(local, candidate) && fs.readdirSync(candidate).length === 0) {
-          targets.push(candidate);
+      const toolchainDownloads = path.join(toolchainDir, 'downloads');
+      if (assertSafeDir(local, toolchainDownloads)) {
+        for (const entry of fs.readdirSync(toolchainDownloads, { withFileTypes: true })) {
+          if (entry.isFile() && isLegacyNodeEntry(entry.name, nodeVersion, true)) {
+            targets.push(path.join(toolchainDownloads, entry.name));
+          }
         }
       }
-    }
-  }
-
-  if (toolchainOnly) return targets;
-
-  const nativeDir = path.join(local, 'native');
-  if (assertSafeDir(local, nativeDir)) {
-    for (const [sub, expectedVersion, legacyFlatBins] of [
-      ['mihomo', mihomoLock.version, new Set(['mihomo', 'mihomo.exe'])],
-      ['sing-box', singBoxLock.version, new Set(['sing-box', 'sing-box.exe'])],
-    ]) {
-      const kernelDir = path.join(nativeDir, sub);
-      if (!assertSafeDir(local, kernelDir)) continue;
-      for (const entry of fs.readdirSync(kernelDir, { withFileTypes: true })) {
-        if (!entry.isDirectory()) continue;
-        if (isStaleNativeVersionDir(entry.name, expectedVersion)) {
-          targets.push(path.join(kernelDir, entry.name));
-        } else if (entry.name === `v${expectedVersion}`) {
-          const currentVersionDir = path.join(kernelDir, entry.name);
-          if (!assertSafeDir(local, currentVersionDir)) continue;
-          for (const child of fs.readdirSync(currentVersionDir, { withFileTypes: true })) {
-            if (child.isFile() && legacyFlatBins.has(child.name)) {
-              // Legacy pre-platform-isolation binary directly under v<version>/.
-              targets.push(path.join(currentVersionDir, child.name));
-            }
+      const toolchainNpm = path.join(toolchainDir, 'npm');
+      if (assertSafeDir(local, toolchainNpm) && hasPlatformSubdir(toolchainNpm)) {
+        for (const entry of fs.readdirSync(toolchainNpm, { withFileTypes: true })) {
+          if (!entry.isSymbolicLink() && LEGACY_NPM_ENTRIES.has(entry.name)) {
+            targets.push(path.join(toolchainNpm, entry.name));
           }
         }
       }
     }
 
-    const nativeDownloads = path.join(nativeDir, 'downloads');
-    if (assertSafeDir(local, nativeDownloads)) {
-      for (const entry of fs.readdirSync(nativeDownloads, { withFileTypes: true })) {
-        const entryPath = path.join(nativeDownloads, entry.name);
-        if (entry.isFile()) {
-          // Legacy pre-platform-isolation archive at downloads root.
-          targets.push(entryPath);
-        } else if (entry.isDirectory() && assertSafeDir(local, entryPath)) {
-          for (const fileEntry of fs.readdirSync(entryPath, { withFileTypes: true })) {
-            if (fileEntry.isFile() && isStalePlatformDownload(fileEntry.name, entry.name, mihomoLock, singBoxLock)) {
-              targets.push(path.join(entryPath, fileEntry.name));
+    const npmCacheDir = path.join(local, 'npm-cache');
+    if (assertSafeDir(local, npmCacheDir) && hasPlatformSubdir(npmCacheDir)) {
+      for (const entry of fs.readdirSync(npmCacheDir, { withFileTypes: true })) {
+        if (!entry.isSymbolicLink() && LEGACY_NPM_CACHE_ENTRIES.has(entry.name)) {
+          targets.push(path.join(npmCacheDir, entry.name));
+        }
+      }
+    }
+
+    const tmpDir = path.join(local, 'tmp');
+    if (assertSafeDir(local, tmpDir)) {
+      for (const entry of fs.readdirSync(tmpDir, { withFileTypes: true })) {
+        if (entry.isDirectory() && /^win-(x64|arm64)$/.test(entry.name)) {
+          const candidate = path.join(tmpDir, entry.name);
+          if (assertSafeDir(local, candidate) && fs.readdirSync(candidate).length === 0) {
+            targets.push(candidate);
+          }
+        }
+      }
+    }
+
+    if (!toolchainOnly) {
+      const nativeDir = path.join(local, 'native');
+      if (assertSafeDir(local, nativeDir)) {
+        for (const [sub, expectedVersion, legacyFlatBins] of [
+          ['mihomo', mihomoLock.version, new Set(['mihomo', 'mihomo.exe'])],
+          ['sing-box', singBoxLock.version, new Set(['sing-box', 'sing-box.exe'])],
+        ]) {
+          const kernelDir = path.join(nativeDir, sub);
+          if (!assertSafeDir(local, kernelDir)) continue;
+          for (const entry of fs.readdirSync(kernelDir, { withFileTypes: true })) {
+            if (!entry.isDirectory()) continue;
+            if (isStaleNativeVersionDir(entry.name, expectedVersion)) {
+              targets.push(path.join(kernelDir, entry.name));
+            } else if (entry.name === `v${expectedVersion}`) {
+              const currentVersionDir = path.join(kernelDir, entry.name);
+              if (!assertSafeDir(local, currentVersionDir)) continue;
+              for (const child of fs.readdirSync(currentVersionDir, { withFileTypes: true })) {
+                if (child.isFile() && legacyFlatBins.has(child.name)) {
+                  // Legacy pre-platform-isolation binary directly under v<version>/.
+                  targets.push(path.join(currentVersionDir, child.name));
+                }
+              }
             }
+          }
+        }
+
+        const nativeDownloads = path.join(nativeDir, 'downloads');
+        if (assertSafeDir(local, nativeDownloads)) {
+          for (const entry of fs.readdirSync(nativeDownloads, { withFileTypes: true })) {
+            const entryPath = path.join(nativeDownloads, entry.name);
+            if (entry.isFile()) {
+              // Legacy pre-platform-isolation archive at downloads root.
+              targets.push(entryPath);
+            } else if (entry.isDirectory() && assertSafeDir(local, entryPath)) {
+              for (const fileEntry of fs.readdirSync(entryPath, { withFileTypes: true })) {
+                if (
+                  fileEntry.isFile() &&
+                  isStalePlatformDownload(fileEntry.name, entry.name, mihomoLock, singBoxLock)
+                ) {
+                  targets.push(path.join(entryPath, fileEntry.name));
+                }
+              }
+            }
+          }
+        }
+      }
+
+      const rulesDir = path.join(local, 'rules');
+      if (assertSafeDir(local, rulesDir)) {
+        for (const entry of fs.readdirSync(rulesDir, { withFileTypes: true })) {
+          if (entry.isFile()) {
+            // Legacy pre-platform-isolation flat rule snapshot at rules root.
+            targets.push(path.join(rulesDir, entry.name));
           }
         }
       }
     }
   }
 
-  const rulesDir = path.join(local, 'rules');
-  if (assertSafeDir(local, rulesDir)) {
-    for (const entry of fs.readdirSync(rulesDir, { withFileTypes: true })) {
-      if (entry.isFile()) {
-        // Legacy pre-platform-isolation flat rule snapshot at rules root.
-        targets.push(path.join(rulesDir, entry.name));
+  const platformModulesDir = path.join(nodeModules, '.platform');
+  if (
+    assertSafeDir(nodeModules, nodeModules, 'node_modules') &&
+    assertSafeDir(nodeModules, platformModulesDir, 'node_modules') &&
+    hasPlatformSubdir(platformModulesDir)
+  ) {
+    for (const entry of fs.readdirSync(nodeModules, { withFileTypes: true })) {
+      if (
+        entry.isSymbolicLink() ||
+        entry.name === '.platform' ||
+        entry.name === '.DS_Store' ||
+        entry.name.startsWith('myproxy-isolation-')
+      ) {
+        continue;
       }
+      // Legacy pre-platform-isolation dependency directly under node_modules/.
+      targets.push(path.join(nodeModules, entry.name));
     }
   }
 
@@ -162,12 +215,18 @@ function collectStaleTargets(root, options = {}) {
 function cleanStaleLocal(options = {}) {
   const root = options.root || ROOT;
   const local = path.join(root, '.local');
+  const nodeModules = path.join(root, 'node_modules');
   const targets = collectStaleTargets(root, options);
   let removed = 0;
   let freedBytes = 0;
   for (const target of targets) {
     if (isSymlink(target)) continue;
-    assertSafeDir(local, path.dirname(target));
+    const isNodeModulesTarget = target.startsWith(nodeModules + path.sep);
+    assertSafeDir(
+      isNodeModulesTarget ? nodeModules : local,
+      path.dirname(target),
+      isNodeModulesTarget ? 'node_modules' : '.local',
+    );
     freedBytes += entrySizeBytes(target);
     fs.rmSync(target, { recursive: true, force: true });
     removed += 1;

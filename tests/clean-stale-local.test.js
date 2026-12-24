@@ -50,6 +50,7 @@ function makeFixture() {
   write(path.join(root, '.local', 'toolchain', 'downloads', 'node-v26.15.1-win-x64.zip'), 'ok');
   write(path.join(root, '.local', 'toolchain', 'downloads', 'node-v24.19.0-win-x64.zip.part'), 'partial');
   write(path.join(root, '.local', 'toolchain', 'npm', 'win32-x64', 'package.json'), '{}');
+  write(path.join(root, '.local', 'toolchain', 'npm', 'darwin-arm64', 'node_modules', 'npm', 'package.json'), '{}');
   write(path.join(root, '.local', 'native', 'mihomo', 'v1.19.35', 'darwin-arm64', 'mihomo'), 'ok');
   write(path.join(root, '.local', 'native', 'mihomo', 'v1.19.35', 'linux-x64', 'mihomo'), 'ok');
   write(path.join(root, '.local', 'native', 'sing-box', 'v1.14.10', 'darwin-arm64', 'sing-box'), 'ok');
@@ -72,6 +73,9 @@ function makeFixture() {
   write(path.join(root, '.local', 'private', 'keep.txt'), 'secret');
   write(path.join(root, '.local', 'home', 'win32-x64', 'keep.txt'), 'home');
   write(path.join(root, '.local', 'npm-cache', 'win32-x64', 'keep.txt'), 'cache');
+  write(path.join(root, '.local', 'npm-cache', 'darwin-arm64', '_cacache', 'index-v5', 'keep'), 'cache');
+  write(path.join(root, 'node_modules', '.platform', 'darwin-arm64', 'node_modules', 'yaml', 'index.js'), 'ok');
+  write(path.join(root, 'node_modules', 'myproxy-isolation-keep', 'index.js'), 'ok');
   fs.mkdirSync(path.join(root, '.local', 'tmp', 'win-arm64'), { recursive: true });
   write(path.join(root, '.local', 'tmp', 'win-x64', 'active.tmp'), 'busy');
 
@@ -82,6 +86,17 @@ function makeFixture() {
   write(path.join(root, '.local', 'toolchain', 'downloads', 'node-v24.19.0-darwin-arm64.tar.xz'), 'old');
   write(path.join(root, '.local', 'toolchain', 'downloads', 'node-v24.19.0-linux-x64.tar.xz'), 'old');
   write(path.join(root, '.local', 'toolchain', 'downloads', 'node-v24.19.0-win-x64.zip'), 'old');
+  write(path.join(root, '.local', 'toolchain', 'npm', 'etc', 'npmrc'), '');
+  write(path.join(root, '.local', 'toolchain', 'npm', 'node_modules', 'npm', 'package.json'), '{}');
+  write(path.join(root, '.local', 'toolchain', 'npm', 'package.json'), '{}');
+  write(path.join(root, '.local', 'toolchain', 'npm', 'package-lock.json'), '{}');
+  write(path.join(root, '.local', 'npm-cache', '_cacache', 'index-v5', 'old'), 'old');
+  write(path.join(root, '.local', 'npm-cache', '_logs', 'old.log'), 'old');
+  write(path.join(root, '.local', 'npm-cache', '_update-notifier-last-checked'), '');
+  write(path.join(root, 'node_modules', '.bin', 'prettier'), 'old');
+  write(path.join(root, 'node_modules', '.package-lock.json'), '{}');
+  write(path.join(root, 'node_modules', '@jitl', 'pkg', 'index.js'), 'old');
+  write(path.join(root, 'node_modules', 'prettier', 'index.js'), 'old');
   write(path.join(root, '.local', 'native', 'mihomo', 'v1.19.34', 'linux-x64', 'mihomo'), 'old');
   write(path.join(root, '.local', 'native', 'mihomo', 'v1.19.35', 'mihomo'), 'flat');
   write(path.join(root, '.local', 'native', 'sing-box', 'v1.14.9', 'win32-x64', 'sing-box.exe'), 'old');
@@ -104,7 +119,7 @@ test('cleanStaleLocal removes stale versions and legacy flat files while preserv
   const root = makeFixture();
   try {
     const result = cleanStaleLocal({ root });
-    assert.equal(result.removed, 18);
+    assert.equal(result.removed, 29);
     assert.ok(result.freedBytes > 0);
 
     // Kept
@@ -118,6 +133,7 @@ test('cleanStaleLocal removes stale versions and legacy flat files while preserv
       '.local/toolchain/downloads/node-v26.15.1-win-x64.zip',
       '.local/toolchain/downloads/node-v24.19.0-win-x64.zip.part',
       '.local/toolchain/npm/win32-x64/package.json',
+      '.local/toolchain/npm/darwin-arm64/node_modules/npm/package.json',
       '.local/native/mihomo/v1.19.35/darwin-arm64/mihomo',
       '.local/native/mihomo/v1.19.35/linux-x64/mihomo',
       '.local/native/sing-box/v1.14.10/darwin-arm64/sing-box',
@@ -134,6 +150,9 @@ test('cleanStaleLocal removes stale versions and legacy flat files while preserv
       '.local/private/keep.txt',
       '.local/home/win32-x64/keep.txt',
       '.local/npm-cache/win32-x64/keep.txt',
+      '.local/npm-cache/darwin-arm64/_cacache/index-v5/keep',
+      'node_modules/.platform/darwin-arm64/node_modules/yaml/index.js',
+      'node_modules/myproxy-isolation-keep/index.js',
       '.local/tmp/win-x64/active.tmp',
     ]) {
       assert.equal(fs.existsSync(path.join(root, rel)), true, `expected kept: ${rel}`);
@@ -147,6 +166,17 @@ test('cleanStaleLocal removes stale versions and legacy flat files while preserv
       '.local/toolchain/downloads/node-v24.19.0-darwin-arm64.tar.xz',
       '.local/toolchain/downloads/node-v24.19.0-linux-x64.tar.xz',
       '.local/toolchain/downloads/node-v24.19.0-win-x64.zip',
+      '.local/toolchain/npm/etc',
+      '.local/toolchain/npm/node_modules',
+      '.local/toolchain/npm/package.json',
+      '.local/toolchain/npm/package-lock.json',
+      '.local/npm-cache/_cacache',
+      '.local/npm-cache/_logs',
+      '.local/npm-cache/_update-notifier-last-checked',
+      'node_modules/.bin',
+      'node_modules/.package-lock.json',
+      'node_modules/@jitl',
+      'node_modules/prettier',
       '.local/native/mihomo/v1.19.34',
       '.local/native/mihomo/v1.19.35/mihomo',
       '.local/native/sing-box/v1.14.9',
@@ -173,10 +203,32 @@ test('cleanStaleLocal --toolchain-only leaves native kernels and rules untouched
     const targets = collectStaleTargets(root, { toolchainOnly: true }).map((p) => path.relative(root, p));
     assert.ok(targets.some((p) => p.includes('node-v24.19.0-win-x64')));
     assert.ok(targets.some((p) => p.includes('win-arm64')));
+    assert.ok(targets.some((p) => p === path.join('.local', 'toolchain', 'npm', 'node_modules')));
+    assert.ok(targets.some((p) => p === path.join('.local', 'npm-cache', '_cacache')));
+    assert.ok(targets.some((p) => p === path.join('node_modules', 'prettier')));
     assert.equal(
       targets.some((p) => p.includes('native') || p.includes('rules')),
       false,
     );
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('cleanStaleLocal keeps legacy npm, cache, and root node_modules until platform dirs exist', () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'myproxy-stale-pre-'));
+  try {
+    write(path.join(root, '.node-version'), '26.15.1\n');
+    write(path.join(root, 'tools', 'mihomo.lock.json'), JSON.stringify({ version: '1.19.35', platforms: {} }));
+    write(path.join(root, 'tools', 'sing-box.lock.json'), JSON.stringify({ version: '1.14.10', platforms: {} }));
+    write(path.join(root, '.local', 'toolchain', 'npm', 'package.json'), '{}');
+    write(path.join(root, '.local', 'npm-cache', '_cacache', 'index'), 'old');
+    write(path.join(root, 'node_modules', 'prettier', 'index.js'), 'old');
+    const result = cleanStaleLocal({ root });
+    assert.equal(result.removed, 0);
+    assert.equal(fs.existsSync(path.join(root, '.local', 'toolchain', 'npm', 'package.json')), true);
+    assert.equal(fs.existsSync(path.join(root, '.local', 'npm-cache', '_cacache', 'index')), true);
+    assert.equal(fs.existsSync(path.join(root, 'node_modules', 'prettier', 'index.js')), true);
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
   }
@@ -187,6 +239,18 @@ test('cleanStaleLocal refuses symlinked .local directory', { skip: process.platf
   const outside = fs.mkdtempSync(path.join(os.tmpdir(), 'myproxy-stale-out-'));
   try {
     fs.symlinkSync(outside, path.join(root, '.local'));
+    assert.throws(() => cleanStaleLocal({ root }), /Refusing to clean linked directory/);
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+    fs.rmSync(outside, { recursive: true, force: true });
+  }
+});
+
+test('cleanStaleLocal refuses symlinked node_modules directory', { skip: process.platform === 'win32' }, () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'myproxy-stale-nm-link-'));
+  const outside = fs.mkdtempSync(path.join(os.tmpdir(), 'myproxy-stale-nm-out-'));
+  try {
+    fs.symlinkSync(outside, path.join(root, 'node_modules'));
     assert.throws(() => cleanStaleLocal({ root }), /Refusing to clean linked directory/);
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
