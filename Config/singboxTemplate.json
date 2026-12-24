@@ -3855,8 +3855,8 @@
       "tag": "YouTube",
       "type": "selector",
       "outbounds": [
-        "Proxy-Auto",
         "Auto (ex CN,HK)",
+        "Proxy-Auto",
         "🇭🇰 Hong Kong",
         "🇯🇵 Japan",
         "🇺🇸 United States",
@@ -3889,7 +3889,7 @@
         "Other",
         "Manual"
       ],
-      "default": "Proxy-Auto"
+      "default": "Auto (ex CN,HK)"
     },
     {
       "tag": "AI",
@@ -3975,8 +3975,8 @@
       "tag": "GitHub",
       "type": "selector",
       "outbounds": [
-        "Proxy-Auto",
         "Auto (ex CN,HK)",
+        "Proxy-Auto",
         "🇭🇰 Hong Kong",
         "🇯🇵 Japan",
         "🇺🇸 United States",
@@ -4009,14 +4009,14 @@
         "Other",
         "Manual"
       ],
-      "default": "Proxy-Auto"
+      "default": "Auto (ex CN,HK)"
     },
     {
       "tag": "Game Services",
       "type": "selector",
       "outbounds": [
-        "Proxy-Auto",
         "Auto (ex CN,HK)",
+        "Proxy-Auto",
         "🇭🇰 Hong Kong",
         "🇯🇵 Japan",
         "🇺🇸 United States",
@@ -4050,14 +4050,14 @@
         "Manual",
         "Direct"
       ],
-      "default": "Proxy-Auto"
+      "default": "Auto (ex CN,HK)"
     },
     {
       "tag": "Microsoft",
       "type": "selector",
       "outbounds": [
-        "Proxy-Auto",
         "Auto (ex CN,HK)",
+        "Proxy-Auto",
         "🇭🇰 Hong Kong",
         "🇯🇵 Japan",
         "🇺🇸 United States",
@@ -4091,14 +4091,14 @@
         "Manual",
         "Direct"
       ],
-      "default": "Proxy-Auto"
+      "default": "Auto (ex CN,HK)"
     },
     {
       "tag": "Telegram",
       "type": "selector",
       "outbounds": [
-        "Proxy-Auto",
         "Auto (ex CN,HK)",
+        "Proxy-Auto",
         "🇭🇰 Hong Kong",
         "🇯🇵 Japan",
         "🇺🇸 United States",
@@ -4131,7 +4131,7 @@
         "Other",
         "Manual"
       ],
-      "default": "Proxy-Auto"
+      "default": "Auto (ex CN,HK)"
     },
     {
       "tag": "TikTok",
@@ -4177,8 +4177,8 @@
       "tag": "X (Twitter)",
       "type": "selector",
       "outbounds": [
-        "Proxy-Auto",
         "Auto (ex CN,HK)",
+        "Proxy-Auto",
         "🇭🇰 Hong Kong",
         "🇯🇵 Japan",
         "🇺🇸 United States",
@@ -4211,7 +4211,7 @@
         "Other",
         "Manual"
       ],
-      "default": "Proxy-Auto"
+      "default": "Auto (ex CN,HK)"
     },
     {
       "tag": "Meta",
@@ -4257,8 +4257,8 @@
       "tag": "Line",
       "type": "selector",
       "outbounds": [
-        "Proxy-Auto",
         "Auto (ex CN,HK)",
+        "Proxy-Auto",
         "🇭🇰 Hong Kong",
         "🇯🇵 Japan",
         "🇺🇸 United States",
@@ -4291,14 +4291,14 @@
         "Other",
         "Manual"
       ],
-      "default": "Proxy-Auto"
+      "default": "Auto (ex CN,HK)"
     },
     {
       "tag": "Netflix",
       "type": "selector",
       "outbounds": [
-        "Proxy-Auto",
         "Auto (ex CN,HK)",
+        "Proxy-Auto",
         "🇭🇰 Hong Kong",
         "🇯🇵 Japan",
         "🇺🇸 United States",
@@ -4331,7 +4331,7 @@
         "Other",
         "Manual"
       ],
-      "default": "Proxy-Auto"
+      "default": "Auto (ex CN,HK)"
     },
     {
       "tag": "Emby",
@@ -4378,8 +4378,8 @@
       "tag": "PikPak",
       "type": "selector",
       "outbounds": [
-        "Proxy-Auto",
         "Auto (ex CN,HK)",
+        "Proxy-Auto",
         "🇭🇰 Hong Kong",
         "🇯🇵 Japan",
         "🇺🇸 United States",
@@ -4413,14 +4413,14 @@
         "Manual",
         "Direct"
       ],
-      "default": "Proxy-Auto"
+      "default": "Auto (ex CN,HK)"
     },
     {
       "tag": "BT/PT",
       "type": "selector",
       "outbounds": [
-        "Proxy-Auto",
         "Auto (ex CN,HK)",
+        "Proxy-Auto",
         "🇭🇰 Hong Kong",
         "🇯🇵 Japan",
         "🇺🇸 United States",
@@ -4454,14 +4454,14 @@
         "Manual",
         "Direct"
       ],
-      "default": "Proxy-Auto"
+      "default": "Auto (ex CN,HK)"
     },
     {
       "tag": "Spotify",
       "type": "selector",
       "outbounds": [
-        "Proxy-Auto",
         "Auto (ex CN,HK)",
+        "Proxy-Auto",
         "🇭🇰 Hong Kong",
         "🇯🇵 Japan",
         "🇺🇸 United States",
@@ -4495,7 +4495,7 @@
         "Manual",
         "Direct"
       ],
-      "default": "Proxy-Auto"
+      "default": "Auto (ex CN,HK)"
     },
     {
       "tag": "Crypto",
@@ -4581,9 +4581,9 @@
       "tag": "Patreon",
       "type": "selector",
       "outbounds": [
-        "🇭🇰 Hong Kong",
-        "Proxy-Auto",
         "Auto (ex CN,HK)",
+        "Proxy-Auto",
+        "🇭🇰 Hong Kong",
         "🇯🇵 Japan",
         "🇺🇸 United States",
         "🇸🇬 Singapore",
@@ -4615,7 +4615,7 @@
         "Other",
         "Manual"
       ],
-      "default": "🇭🇰 Hong Kong"
+      "default": "Auto (ex CN,HK)"
     },
     {
       "tag": "EHentai",

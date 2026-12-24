@@ -88,7 +88,9 @@ function domesticPrefixProviderNames(api) {
 }
 
 function preferFirst(members, first) {
-  return first && members.includes(first) ? [first, ...members.filter((name) => name !== first)] : [...members];
+  const list = Array.isArray(first) ? first : [first];
+  const target = list.find((name) => name && members.includes(name));
+  return target ? [target, ...members.filter((name) => name !== target)] : [...members];
 }
 
 function groupDnsTag(groupName) {

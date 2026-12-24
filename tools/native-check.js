@@ -390,7 +390,7 @@ async function run() {
       assert.equal(proxies['Direct Bulk'].now, 'Direct');
       assert.equal(proxies['Proxy Bulk'].now, 'Proxy-Auto');
       assert.ok(!proxies['Proxy Bulk'].all.includes('Direct'), 'Proxy Bulk must not include Direct');
-      assert.equal(proxies.Microsoft.now, 'Proxy-Auto');
+      assert.equal(proxies.Microsoft.now, 'Auto (ex CN,HK)');
       assert.equal(proxies['Google FCM'].now, 'Proxy-Auto');
       assert.equal(proxies.Google.now, '🇺🇸 United States');
       assert.equal(proxies.AI.now, '🇺🇸 United States');

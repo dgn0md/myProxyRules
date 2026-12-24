@@ -637,7 +637,7 @@ test('Apple download direct, Siri, and AppleProxy precede advertising and genera
   assert.equal(products.proxies[0], '🇺🇸 United States');
   assert.ok(products.proxies.includes('Direct'));
   assert.equal(config['proxy-groups'].find((g) => g.name === appleBulkDirectGroup).proxies[0], 'Direct');
-  assert.equal(config['proxy-groups'].find((g) => g.name === 'Microsoft').proxies[0], 'Proxy-Auto');
+  assert.equal(config['proxy-groups'].find((g) => g.name === 'Microsoft').proxies[0], autoGroup);
   assert.equal(config['proxy-groups'].find((g) => g.name === 'Google FCM').proxies[0], 'Proxy-Auto');
   assert.ok(config.rules.includes(`RULE-SET,apple_ip,${appleProxyGroup},no-resolve`));
   assert.ok(
@@ -1862,11 +1862,11 @@ test('service groups provide both auto groups and all regions even when no US ca
   assert.ok(!config['proxy-groups'].some((group) => group.name === '🇺🇸 United States'));
   for (const name of ['AI', siriAiGroup]) {
     const group = config['proxy-groups'].find((entry) => entry.name === name);
-    assert.deepEqual(group.proxies, ['Proxy-Auto', autoGroup, 'Other', 'Manual']);
+    assert.deepEqual(group.proxies, [autoGroup, 'Proxy-Auto', 'Other', 'Manual']);
   }
   const products = config['proxy-groups'].find((group) => group.name === appleProxyGroup);
   assert.ok(products);
-  assert.equal(products.proxies[0], 'Proxy-Auto');
+  assert.equal(products.proxies[0], autoGroup);
   assert.ok(products.proxies.includes('Direct'));
 });
 
@@ -2872,6 +2872,42 @@ test('Chain Proxy exposes Chain Exit and Proxy-Auto to every policy group, inclu
     assert.equal(groupMap.get(name).proxies[0], target, `${name} 默认出口应为 ${target}`);
   }
   assert.ok(groupMap.has('Chain Relay'));
+});
+
+test('Chain Proxy smart defaults and multi-level region fallbacks respect service restrictions', () => {
+  const fullSub = {
+    proxies: ['US 01', 'JP 01', 'SG 01', 'TW 01', 'HK 01'].map((name) => proxy(name)),
+  };
+  const customProxies = [{ name: 'US Landing', type: 'socks5', server: '198.51.100.10', port: 1080 }];
+  const chainConfig = build({
+    subscription: fullSub,
+    settings: { options: { 'Chain Proxy': true }, customProxies },
+  }).config;
+  const chainMap = new Map(chainConfig['proxy-groups'].map((g) => [g.name, g.proxies[0]]));
+  for (const name of ['AI', siriAiGroup, 'Google', 'TikTok', 'Meta', 'PayPal', 'X (Twitter)']) {
+    assert.equal(chainMap.get(name), 'Chain Exit', `${name} should default to Chain Exit`);
+  }
+  assert.equal(chainMap.get('Crypto'), '🇯🇵 Japan');
+  assert.equal(chainMap.get('Apple Services'), '🇺🇸 United States');
+  assert.equal(chainMap.get('EHentai'), '🇺🇸 United States');
+  assert.equal(chainMap.get('Microsoft'), autoGroup);
+  assert.equal(chainMap.get('GitHub'), autoGroup);
+  assert.equal(chainMap.get('Patreon'), autoGroup);
+  assert.equal(chainMap.get('BT/PT'), autoGroup);
+  assert.equal(chainMap.get('Proxy Bulk'), 'Proxy-Auto');
+  assert.equal(chainMap.get('Google FCM'), 'Proxy-Auto');
+  assert.equal(chainMap.get('Emby'), 'Proxy-Auto');
+  assert.equal(chainMap.get('Direct Bulk'), 'Direct');
+
+  // Without JP, Crypto falls back to Singapore before Taiwan/Auto/US.
+  const noJp = build({ subscription: { proxies: ['US 01', 'SG 01', 'TW 01', 'HK 01'].map((n) => proxy(n)) } }).config;
+  assert.equal(noJp['proxy-groups'].find((g) => g.name === 'Crypto').proxies[0], '🇸🇬 Singapore');
+  const noJpSg = build({ subscription: { proxies: ['US 01', 'TW 01', 'HK 01'].map((n) => proxy(n)) } }).config;
+  assert.equal(noJpSg['proxy-groups'].find((g) => g.name === 'Crypto').proxies[0], '🇹🇼 Taiwan');
+  // Without US, restricted services fall back to Auto (ex CN,HK) rather than Proxy-Auto.
+  const noUs = build({ subscription: { proxies: ['HK 01', 'TW 01'].map((n) => proxy(n)) } }).config;
+  assert.equal(noUs['proxy-groups'].find((g) => g.name === 'AI').proxies[0], autoGroup);
+  assert.equal(noUs['proxy-groups'].find((g) => g.name === 'TikTok').proxies[0], autoGroup);
 });
 
 test('Chain Relay resolves landing node domains through the relay group', () => {

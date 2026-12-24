@@ -525,6 +525,7 @@ function schema() {
         name: spec.name,
         option: spec.option || spec.name,
         first: spec.first || api.proxyAutoGroup,
+        chainDefault: spec.chainDefault === 'exit' ? 'Chain Exit' : null,
         siriOnly: spec.name === api.siriGroup,
         restricted: false,
         allowDirect: Boolean(spec.allowDirect),

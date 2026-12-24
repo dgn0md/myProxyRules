@@ -1,10 +1,10 @@
 # myProxyRules Stash 覆写配置（CDN 版）
 # 项目地址：dgn0md/myProxyRules
 # 许可：MIT License；Copyright (c) 2026 dgn0md。
-# 最新 Raw SHA-256：67bd5a7e1e43a5c66079d4f90542af90e82c3d5b820a2ee4c65a1613348b2620
+# 最新 Raw SHA-256：fa43ebed424164b6db46f1dbf46e1176718b0946934ff0b7fa08893f3adbeaf3
 # Raw 覆写：https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Config/myProxyRules.stoverride
 # CDN 覆写：https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Config/myProxyRules.cdn.stoverride
-# 缓存 CDN SHA-256：b6f7f4a7d81dd90e83d2bb94077fb88a09c267cc0d9256d1d1ffddc69de400f6
+# 缓存 CDN SHA-256：e734e4e38ee6ba4f356bf609a058c6f778f56949893369cf3b4f10c4866f4928
 # 仅适用于 Stash，直接叠加在已有订阅上使用；完全替换订阅原 hosts / dns / proxy-groups / rule-providers / rules。
 # 本覆写启用 dns.follow-rule: true 并将 DoH 端点路由前置，不提供本地命令行或开关编译能力。
 
@@ -440,8 +440,8 @@ proxy-groups: #!replace
   - type: select
     name: YouTube
     proxies:
-      - Proxy-Auto
       - Auto (ex CN,HK)
+      - Proxy-Auto
       - 🇭🇰 Hong Kong
       - 🇯🇵 Japan
       - 🇺🇸 United States
@@ -548,8 +548,8 @@ proxy-groups: #!replace
   - type: select
     name: GitHub
     proxies:
-      - Proxy-Auto
       - Auto (ex CN,HK)
+      - Proxy-Auto
       - 🇭🇰 Hong Kong
       - 🇯🇵 Japan
       - 🇺🇸 United States
@@ -584,8 +584,8 @@ proxy-groups: #!replace
   - type: select
     name: Game Services
     proxies:
-      - Proxy-Auto
       - Auto (ex CN,HK)
+      - Proxy-Auto
       - 🇭🇰 Hong Kong
       - 🇯🇵 Japan
       - 🇺🇸 United States
@@ -621,8 +621,8 @@ proxy-groups: #!replace
   - type: select
     name: Microsoft
     proxies:
-      - Proxy-Auto
       - Auto (ex CN,HK)
+      - Proxy-Auto
       - 🇭🇰 Hong Kong
       - 🇯🇵 Japan
       - 🇺🇸 United States
@@ -658,8 +658,8 @@ proxy-groups: #!replace
   - type: select
     name: Telegram
     proxies:
-      - Proxy-Auto
       - Auto (ex CN,HK)
+      - Proxy-Auto
       - 🇭🇰 Hong Kong
       - 🇯🇵 Japan
       - 🇺🇸 United States
@@ -730,8 +730,8 @@ proxy-groups: #!replace
   - type: select
     name: X (Twitter)
     proxies:
-      - Proxy-Auto
       - Auto (ex CN,HK)
+      - Proxy-Auto
       - 🇭🇰 Hong Kong
       - 🇯🇵 Japan
       - 🇺🇸 United States
@@ -802,8 +802,8 @@ proxy-groups: #!replace
   - type: select
     name: Line
     proxies:
-      - Proxy-Auto
       - Auto (ex CN,HK)
+      - Proxy-Auto
       - 🇭🇰 Hong Kong
       - 🇯🇵 Japan
       - 🇺🇸 United States
@@ -838,8 +838,8 @@ proxy-groups: #!replace
   - type: select
     name: Netflix
     proxies:
-      - Proxy-Auto
       - Auto (ex CN,HK)
+      - Proxy-Auto
       - 🇭🇰 Hong Kong
       - 🇯🇵 Japan
       - 🇺🇸 United States
@@ -911,8 +911,8 @@ proxy-groups: #!replace
   - type: select
     name: PikPak
     proxies:
-      - Proxy-Auto
       - Auto (ex CN,HK)
+      - Proxy-Auto
       - 🇭🇰 Hong Kong
       - 🇯🇵 Japan
       - 🇺🇸 United States
@@ -948,8 +948,8 @@ proxy-groups: #!replace
   - type: select
     name: BT/PT
     proxies:
-      - Proxy-Auto
       - Auto (ex CN,HK)
+      - Proxy-Auto
       - 🇭🇰 Hong Kong
       - 🇯🇵 Japan
       - 🇺🇸 United States
@@ -985,8 +985,8 @@ proxy-groups: #!replace
   - type: select
     name: Spotify
     proxies:
-      - Proxy-Auto
       - Auto (ex CN,HK)
+      - Proxy-Auto
       - 🇭🇰 Hong Kong
       - 🇯🇵 Japan
       - 🇺🇸 United States
@@ -1094,9 +1094,9 @@ proxy-groups: #!replace
   - type: select
     name: Patreon
     proxies:
-      - 🇭🇰 Hong Kong
-      - Proxy-Auto
       - Auto (ex CN,HK)
+      - Proxy-Auto
+      - 🇭🇰 Hong Kong
       - 🇯🇵 Japan
       - 🇺🇸 United States
       - 🇸🇬 Singapore

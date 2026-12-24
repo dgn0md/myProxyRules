@@ -1,10 +1,10 @@
 # myProxyRules Mihomo 全量静态配置
 # 来源：最初基于 AIsouler/MyClash（commit 4861619be366c7bacabfed6d581bb8c450de1ca1），现由本项目独立维护。
 # 许可：MIT License；Copyright (c) 2026 dgn0md、AIsouler。
-# 最新 Raw SHA-256：8dc477fae37bb48d239918b535a4e97f2cd70c2b452c3ba2b968833a0d23dc47
+# 最新 Raw SHA-256：d1e5573d9cd9d62bafdb52c12569ad0cd82cd0eb23fc6e07049ad3be07c062a4
 # Raw 配置：https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Config/mihomoConfig.yaml
 # CDN 配置：https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Config/mihomoConfig.cdn.yaml
-# 缓存 CDN SHA-256：ba943a20214c895ee50404aef5fb3d6336c5dc9136bed91d7dbd97863b11d051
+# 缓存 CDN SHA-256：bc2927c66eb511d602f0c7b863221b7fb71ecc900cb978071c5f7790b2efb3fd
 # 仅适用于 Mihomo。关闭客户端 DNS 覆写。第一次使用请填 proxy-providers.Subscription.url。
 # 此 YAML 的开关由生成器读取，Mihomo 不执行 x-myProxyRules。修改开关并推送后由 GitHub Actions 重新生成。
 # 机场非节点设置不会继承；需处理实际节点与节点 hosts 映射时使用 --subscription .local/subscription.yaml。
@@ -647,8 +647,8 @@ proxy-groups:
     name: YouTube
     icon: https://fastly.jsdelivr.net/gh/dgn0md/myProxyRules@main/Icons/svg/common/YouTube.svg
     proxies:
-      - Proxy-Auto
       - Auto (ex CN,HK)
+      - Proxy-Auto
       - 🇭🇰 Hong Kong
       - 🇯🇵 Japan
       - 🇺🇸 United States
@@ -770,8 +770,8 @@ proxy-groups:
     name: GitHub
     icon: https://fastly.jsdelivr.net/gh/dgn0md/myProxyRules@main/Icons/svg/common/GitHub.svg
     proxies:
-      - Proxy-Auto
       - Auto (ex CN,HK)
+      - Proxy-Auto
       - 🇭🇰 Hong Kong
       - 🇯🇵 Japan
       - 🇺🇸 United States
@@ -811,8 +811,8 @@ proxy-groups:
     name: Game Services
     icon: https://fastly.jsdelivr.net/gh/dgn0md/myProxyRules@main/Icons/svg/common/Game.svg
     proxies:
-      - Proxy-Auto
       - Auto (ex CN,HK)
+      - Proxy-Auto
       - 🇭🇰 Hong Kong
       - 🇯🇵 Japan
       - 🇺🇸 United States
@@ -853,8 +853,8 @@ proxy-groups:
     name: Microsoft
     icon: https://fastly.jsdelivr.net/gh/dgn0md/myProxyRules@main/Icons/svg/common/Microsoft.svg
     proxies:
-      - Proxy-Auto
       - Auto (ex CN,HK)
+      - Proxy-Auto
       - 🇭🇰 Hong Kong
       - 🇯🇵 Japan
       - 🇺🇸 United States
@@ -895,8 +895,8 @@ proxy-groups:
     name: Telegram
     icon: https://fastly.jsdelivr.net/gh/dgn0md/myProxyRules@main/Icons/svg/common/Telegram.svg
     proxies:
-      - Proxy-Auto
       - Auto (ex CN,HK)
+      - Proxy-Auto
       - 🇭🇰 Hong Kong
       - 🇯🇵 Japan
       - 🇺🇸 United States
@@ -977,8 +977,8 @@ proxy-groups:
     name: X (Twitter)
     icon: https://fastly.jsdelivr.net/gh/dgn0md/myProxyRules@main/Icons/svg/common/X.svg
     proxies:
-      - Proxy-Auto
       - Auto (ex CN,HK)
+      - Proxy-Auto
       - 🇭🇰 Hong Kong
       - 🇯🇵 Japan
       - 🇺🇸 United States
@@ -1059,8 +1059,8 @@ proxy-groups:
     name: Line
     icon: https://fastly.jsdelivr.net/gh/dgn0md/myProxyRules@main/Icons/svg/common/Line.svg
     proxies:
-      - Proxy-Auto
       - Auto (ex CN,HK)
+      - Proxy-Auto
       - 🇭🇰 Hong Kong
       - 🇯🇵 Japan
       - 🇺🇸 United States
@@ -1100,8 +1100,8 @@ proxy-groups:
     name: Netflix
     icon: https://fastly.jsdelivr.net/gh/dgn0md/myProxyRules@main/Icons/svg/common/Netflix.svg
     proxies:
-      - Proxy-Auto
       - Auto (ex CN,HK)
+      - Proxy-Auto
       - 🇭🇰 Hong Kong
       - 🇯🇵 Japan
       - 🇺🇸 United States
@@ -1183,8 +1183,8 @@ proxy-groups:
     name: PikPak
     icon: https://fastly.jsdelivr.net/gh/dgn0md/myProxyRules@main/Icons/svg/common/PikPak.svg
     proxies:
-      - Proxy-Auto
       - Auto (ex CN,HK)
+      - Proxy-Auto
       - 🇭🇰 Hong Kong
       - 🇯🇵 Japan
       - 🇺🇸 United States
@@ -1225,8 +1225,8 @@ proxy-groups:
     name: BT/PT
     icon: https://fastly.jsdelivr.net/gh/dgn0md/myProxyRules@main/Icons/svg/common/QBittorrent.svg
     proxies:
-      - Proxy-Auto
       - Auto (ex CN,HK)
+      - Proxy-Auto
       - 🇭🇰 Hong Kong
       - 🇯🇵 Japan
       - 🇺🇸 United States
@@ -1267,8 +1267,8 @@ proxy-groups:
     name: Spotify
     icon: https://fastly.jsdelivr.net/gh/dgn0md/myProxyRules@main/Icons/svg/common/Spotify.svg
     proxies:
-      - Proxy-Auto
       - Auto (ex CN,HK)
+      - Proxy-Auto
       - 🇭🇰 Hong Kong
       - 🇯🇵 Japan
       - 🇺🇸 United States
@@ -1391,9 +1391,9 @@ proxy-groups:
     name: Patreon
     icon: https://fastly.jsdelivr.net/gh/dgn0md/myProxyRules@main/Icons/svg/common/Patreon.svg
     proxies:
-      - 🇭🇰 Hong Kong
-      - Proxy-Auto
       - Auto (ex CN,HK)
+      - Proxy-Auto
+      - 🇭🇰 Hong Kong
       - 🇯🇵 Japan
       - 🇺🇸 United States
       - 🇸🇬 Singapore

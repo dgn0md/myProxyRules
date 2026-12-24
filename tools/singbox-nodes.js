@@ -21,7 +21,15 @@ const AUTO_GROUP = sourceApi.autoGroup;
 const SIRI_GROUP = sourceApi.siriGroup;
 const US_GROUP = sourceApi.usGroup;
 const ALLOW_DIRECT_GROUPS = new Set(sourceApi.displayOrder.filter((spec) => spec.allowDirect).map((spec) => spec.name));
-const DEFAULT_PREFERENCES = Object.fromEntries(sourceApi.displayOrder.map((spec) => [spec.name, spec.first ?? null]));
+const DEFAULT_PREFERENCES = Object.fromEntries(
+  sourceApi.displayOrder.map((spec) => [
+    spec.name,
+    [...(spec.first ? [spec.first] : []), ...(spec.fallbackFirsts || [])],
+  ]),
+);
+const CHAIN_EXIT_DEFAULTS = new Set(
+  sourceApi.displayOrder.filter((spec) => spec.chainDefault === 'exit').map((spec) => spec.name),
+);
 const INVISIBLE_CHARS_REGEX = sourceApi.invisibleCharsRegex;
 const FLAG_REGEX = sourceApi.flagRegex;
 const ANNOUNCEMENT_FILTER = sourceApi.announcementFilter;
@@ -795,7 +803,13 @@ function injectSingboxNodes(template, rawOutbounds, rawArgs = {}) {
 
     const allowDirect = ALLOW_DIRECT_GROUPS.has(ob.tag) || ob.outbounds?.includes('Direct');
     const rawMembers = allowDirect ? [...serviceMembers, 'Direct'] : [...serviceMembers];
-    const members = preferFirst(rawMembers, opts.defaultOutbounds[ob.tag] ?? DEFAULT_PREFERENCES[ob.tag]);
+    const preferred = Object.hasOwn(opts.defaultOutbounds, ob.tag)
+      ? [opts.defaultOutbounds[ob.tag]]
+      : [
+          ...(chainActive && CHAIN_EXIT_DEFAULTS.has(ob.tag) ? [customGroupTag] : []),
+          ...(DEFAULT_PREFERENCES[ob.tag] || []),
+        ];
+    const members = preferFirst(rawMembers, preferred);
     preservedOutbounds.push({ ...ob, outbounds: members, default: members[0] });
   }
 

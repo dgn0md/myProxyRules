@@ -4,7 +4,7 @@
  * 来源：最初基于 AIsouler/MyClash（commit 4861619be366c7bacabfed6d581bb8c450de1ca1），现由本项目独立维护。
  * 许可：MIT License；Copyright (c) 2026 dgn0md、AIsouler。
  *
- * 最新 Raw SHA-256：a510d7289c13227fd16a4f04a406564096a689ae2b47e89a9a80d03df6a2cdfd
+ * 最新 Raw SHA-256：ec316d14173efe36ab4194f87f801d1afa8af365c3f3cf935e319fc765d983f3
  * Raw 脚本：https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Script/concordScript.js
  * CDN 脚本：https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Script/concordScript.cdn.js
  */
@@ -508,6 +508,7 @@ const bulkServiceSpecs = [
     name: proxyBulkGroup,
     bulkProvider: 'proxy_bulk_cdn',
     first: proxyAutoGroup,
+    fallbackFirsts: [autoGroup],
     allowDirect: false,
     icon: `${iconBaseUrl}common/Media.svg`,
   },
@@ -520,6 +521,8 @@ const bulkServiceSpecs = [
 const serviceSpecs = [
   {
     name: 'Google FCM',
+    first: proxyAutoGroup,
+    fallbackFirsts: [autoGroup],
     allowDirect: true,
     localDns: true,
     domains: {
@@ -531,6 +534,8 @@ const serviceSpecs = [
   },
   {
     name: 'YouTube',
+    first: autoGroup,
+    fallbackFirsts: [proxyAutoGroup],
     domains: { youtube: geositeProvider('youtube') },
     icon: `${iconBaseUrl}common/YouTube.svg`,
   },
@@ -538,6 +543,8 @@ const serviceSpecs = [
     name: 'AI',
     members: 'regions',
     first: usGroup,
+    fallbackFirsts: [autoGroup, proxyAutoGroup],
+    chainDefault: 'exit',
     domains: {
       ai: geositeProvider('category-ai-!cn', 'ai'),
       // 补充 category-ai-!cn 尚未收录的海外 AI 域名及 Cloudflare/Azure/Google AI CDN CNAME 正则
@@ -550,6 +557,8 @@ const serviceSpecs = [
     name: 'Google',
     members: 'regions',
     first: usGroup,
+    fallbackFirsts: [autoGroup, proxyAutoGroup],
+    chainDefault: 'exit',
     domains: {
       google: geositeProvider('google'),
     },
@@ -558,6 +567,8 @@ const serviceSpecs = [
   },
   {
     name: 'GitHub',
+    first: autoGroup,
+    fallbackFirsts: [proxyAutoGroup],
     domains: {
       github: geositeProvider('github'),
       github_cdn_regex: repoRuleProvider('github_cdn_regex'),
@@ -566,6 +577,8 @@ const serviceSpecs = [
   },
   {
     name: 'Game Services',
+    first: autoGroup,
+    fallbackFirsts: [proxyAutoGroup],
     allowDirect: true,
     excludeCn: true,
     domains: {
@@ -576,6 +589,8 @@ const serviceSpecs = [
   },
   {
     name: 'Microsoft',
+    first: autoGroup,
+    fallbackFirsts: [proxyAutoGroup],
     allowDirect: true,
     localDns: true,
     domains: {
@@ -588,6 +603,8 @@ const serviceSpecs = [
   },
   {
     name: 'Telegram',
+    first: autoGroup,
+    fallbackFirsts: [proxyAutoGroup],
     domains: {
       telegram: geositeProvider('telegram'),
       telegram_cdn_regex: repoRuleProvider('telegram_cdn_regex'),
@@ -599,6 +616,8 @@ const serviceSpecs = [
     name: 'TikTok',
     members: 'regions',
     first: usGroup,
+    fallbackFirsts: [autoGroup, proxyAutoGroup],
+    chainDefault: 'exit',
     domains: {
       tiktok: geositeProvider('tiktok'),
       tiktok_custom: repoRuleProvider('tiktok_custom'),
@@ -608,6 +627,9 @@ const serviceSpecs = [
   },
   {
     name: 'X (Twitter)',
+    first: autoGroup,
+    fallbackFirsts: [proxyAutoGroup],
+    chainDefault: 'exit',
     domains: {
       twitter: geositeProvider('twitter'),
       twitter_cdn_regex: repoRuleProvider('twitter_cdn_regex'),
@@ -619,6 +641,8 @@ const serviceSpecs = [
     name: 'Meta',
     members: 'regions',
     first: usGroup,
+    fallbackFirsts: [autoGroup, proxyAutoGroup],
+    chainDefault: 'exit',
     domains: {
       meta: geositeProvider('meta'),
       meta_cdn_regex: repoRuleProvider('meta_cdn_regex'),
@@ -628,6 +652,8 @@ const serviceSpecs = [
   },
   {
     name: 'Line',
+    first: autoGroup,
+    fallbackFirsts: [proxyAutoGroup],
     domains: {
       line: geositeProvider('line'),
       line_cdn_regex: repoRuleProvider('line_cdn_regex'),
@@ -636,6 +662,8 @@ const serviceSpecs = [
   },
   {
     name: 'Netflix',
+    first: autoGroup,
+    fallbackFirsts: [proxyAutoGroup],
     domains: {
       netflix: geositeProvider('netflix'),
       netflix_cdn_regex: repoRuleProvider('netflix_cdn_regex'),
@@ -645,6 +673,8 @@ const serviceSpecs = [
   },
   {
     name: 'Emby',
+    first: proxyAutoGroup,
+    fallbackFirsts: [autoGroup],
     allowDirect: true,
     domains: {
       emby: geositeProvider('category-emby', 'emby'),
@@ -654,6 +684,8 @@ const serviceSpecs = [
   },
   {
     name: 'PikPak',
+    first: autoGroup,
+    fallbackFirsts: [proxyAutoGroup],
     allowDirect: true,
     domains: {
       pikpak: geositeProvider('pikpak'),
@@ -663,6 +695,8 @@ const serviceSpecs = [
   },
   {
     name: 'BT/PT',
+    first: autoGroup,
+    fallbackFirsts: [proxyAutoGroup],
     allowDirect: true,
     excludeCn: true,
     domains: {
@@ -673,6 +707,8 @@ const serviceSpecs = [
   },
   {
     name: 'Spotify',
+    first: autoGroup,
+    fallbackFirsts: [proxyAutoGroup],
     allowDirect: true,
     domains: {
       spotify: geositeProvider('spotify'),
@@ -684,6 +720,7 @@ const serviceSpecs = [
   {
     name: 'Crypto',
     first: '🇯🇵 Japan',
+    fallbackFirsts: ['🇸🇬 Singapore', '🇹🇼 Taiwan', autoGroup, proxyAutoGroup],
     domains: {
       cryptocurrency: geositeProvider('category-cryptocurrency', 'cryptocurrency'),
       // Bybit 地区 API 端点与主流交易所 CDN CNAME 正则
@@ -694,6 +731,8 @@ const serviceSpecs = [
   {
     name: 'PayPal',
     first: usGroup,
+    fallbackFirsts: [autoGroup, proxyAutoGroup],
+    chainDefault: 'exit',
     excludeCn: true,
     domains: {
       paypal: geositeProvider('paypal'),
@@ -703,7 +742,8 @@ const serviceSpecs = [
   },
   {
     name: 'Patreon',
-    first: '🇭🇰 Hong Kong',
+    first: autoGroup,
+    fallbackFirsts: [proxyAutoGroup],
     domains: {
       patreon: geositeProvider('patreon'),
       patreon_cdn_regex: repoRuleProvider('patreon_cdn_regex'),
@@ -714,6 +754,7 @@ const serviceSpecs = [
     name: 'EHentai',
     allowDirect: true,
     first: usGroup,
+    fallbackFirsts: [autoGroup, proxyAutoGroup],
     domains: {
       ehentai: geositeProvider('ehentai'),
       ehentai_cdn_regex: repoRuleProvider('ehentai_cdn_regex'),
@@ -744,6 +785,8 @@ const appleSpecs = [
     option: 'Apple Intelligence',
     members: 'regions',
     first: usGroup,
+    fallbackFirsts: [autoGroup, proxyAutoGroup],
+    chainDefault: 'exit',
     icon: appleIcon,
     earlyDomains: {
       apple_siri_domains: baseRuleProviders.apple_siri_domains,
@@ -756,6 +799,7 @@ const appleSpecs = [
   {
     name: appleProxyGroup,
     first: usGroup,
+    fallbackFirsts: [autoGroup, proxyAutoGroup],
     allowDirect: true,
     icon: appleIcon,
     earlyDomains: {
@@ -1238,9 +1282,11 @@ function collectServiceRules(active) {
   return { providers, blockRules, earlyBulkRules, bulkRules, serviceRules, appleIp, mccIp, serviceIp };
 }
 
-/** 首项是初次加载的默认选择。没有该候选时保留原顺序。 */
+/** 首项是初次加载的默认选择。支持按优先级数组回退，全部缺失时保留原顺序。 */
 function preferFirst(members, first) {
-  return members.includes(first) ? [first, ...members.filter((name) => name !== first)] : members;
+  const list = Array.isArray(first) ? first : [first];
+  const target = list.find((name) => name && members.includes(name));
+  return target ? [target, ...members.filter((name) => name !== target)] : members;
 }
 
 /**
@@ -1312,9 +1358,17 @@ function buildPolicyGroups(filteredProxies, regionGroups, customGroup, active, o
   };
 
   const activeSet = new Set(active);
-  for (const { name, members, base = selectBaseOption, allowDirect, exclude, first, icon } of displayOrder.filter(
-    (spec) => activeSet.has(spec),
-  )) {
+  for (const {
+    name,
+    members,
+    base = selectBaseOption,
+    allowDirect,
+    exclude,
+    first,
+    fallbackFirsts,
+    chainDefault,
+    icon,
+  } of displayOrder.filter((spec) => activeSet.has(spec))) {
     if (members !== 'nodes') placeAutoAndChainGroups();
     let candidates;
     if (members === 'nodes') {
@@ -1326,7 +1380,13 @@ function buildPolicyGroups(filteredProxies, regionGroups, customGroup, active, o
       candidates = allowDirect ? [...serviceMembers, 'Direct'] : [...serviceMembers];
     }
 
-    const defaultTarget = Object.hasOwn(defaults, name) ? defaults[name] : first;
+    const defaultTarget = Object.hasOwn(defaults, name)
+      ? defaults[name]
+      : [
+          ...(chainActive && chainDefault === 'exit' ? [customGroup.name] : []),
+          ...(first ? [first] : []),
+          ...(fallbackFirsts || []),
+        ];
     policyGroups.push({
       ...base,
       name,
@@ -1966,7 +2026,7 @@ function applyDnsPolicies(config) {
       icon: appleIcon,
       proxies: preferFirst(
         [...autoOptions, ...chainExitOptions, ...selectRegions, ...customOnlyOptions, ...manualOptions],
-        usGroup,
+        [...(chainExitOptions.length ? ['Chain Exit'] : []), usGroup, autoGroup, proxyAutoGroup],
       ),
     });
     groups[0].proxies.push(siriGroup);

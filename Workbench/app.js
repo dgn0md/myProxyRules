@@ -302,9 +302,10 @@
           delete state.groupDefaults[group.name];
           save();
         }
+        const effectiveDefault = state.options['Chain Proxy'] && group.chainDefault ? group.chainDefault : group.first;
         const select = makeSelect(
           choices.map((choice) => [choice, choice]),
-          state.groupDefaults[group.name] || group.first,
+          state.groupDefaults[group.name] || effectiveDefault,
         );
         select.disabled = !optionValue(option);
         top.append(
@@ -316,7 +317,7 @@
         );
         card.append(top, node('p', '', option.description));
         select.addEventListener('change', () => {
-          if (select.value === group.first) delete state.groupDefaults[group.name];
+          if (select.value === effectiveDefault) delete state.groupDefaults[group.name];
           else state.groupDefaults[group.name] = select.value;
           save();
         });

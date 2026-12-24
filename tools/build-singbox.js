@@ -81,7 +81,10 @@ function applyGroupDefaults(api, groupDefaults = {}) {
   api.validateGroupDefaults(mergedDefaults, api.ruleOptionsEnable, customGroupName);
   const displayByName = new Map(api.displayOrder.map((item) => [item.name, item]));
   for (const [name, selected] of Object.entries(mergedDefaults)) {
-    displayByName.get(name).first = selected;
+    const spec = displayByName.get(name);
+    spec.first = selected;
+    spec.fallbackFirsts = [];
+    delete spec.chainDefault;
   }
 }
 
@@ -299,7 +302,12 @@ function buildTemplateOutbounds(api, options, active) {
     } else {
       members = spec.allowDirect ? [...serviceMembers, 'Direct'] : [...serviceMembers];
     }
-    const ordered = preferFirst(members, spec.first);
+    const defaultTarget = [
+      ...(chainActive && spec.chainDefault === 'exit' ? [customGroupName] : []),
+      ...(spec.first ? [spec.first] : []),
+      ...(spec.fallbackFirsts || []),
+    ];
+    const ordered = preferFirst(members, defaultTarget);
     if (spec.name === api.autoGroup) {
       policyGroups.push({
         tag: spec.name,
@@ -331,7 +339,7 @@ function buildTemplateOutbounds(api, options, active) {
         ...(!chainActive ? customGroupNames : []),
         ...manualOnly,
       ],
-      api.usGroup,
+      [...(chainActive ? [customGroupName] : []), api.usGroup, api.autoGroup, api.proxyAutoGroup],
     );
     policyGroups.splice(Math.min(2, policyGroups.length), 0, {
       tag: api.siriGroup,
