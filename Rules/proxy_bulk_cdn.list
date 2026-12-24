@@ -1,6 +1,6 @@
 # myProxyRules 自维护海外非控制面大流量媒体/下载 CDN 规则集（必须走代理）
 # 覆盖 X (Twitter) 视频/图片下载、Meta 媒体 CDN、TikTok 视频/直播 CDN、GitHub 大文件/容器/产物下载，以及 Google 纯数据面存储/下载域。
-# 严格排除上传/控制面/鉴权/静态 UI/遥测域（upload.twitter.com、upload.x.com、ton.twimg.com、static.cdninstagram.com、api*.tiktokv.com、tiktokapis.com、github.com、api.github.com、accounts/mail/drive.google.com、gvt2.com 等）。
+# 严格排除上传/控制面/鉴权/静态 UI/遥测域（upload.twitter.com、upload.x.com、ton.twimg.com、static.cdninstagram.com、static.whatsapp.net、api*.tiktokv.com、tiktokapis.com、github.com、api.github.com、accounts/mail/drive.google.com、gvt2.com 等）。
 
 # X (Twitter) 媒体下载 CDN
 DOMAIN,video.twimg.com
@@ -8,7 +8,11 @@ DOMAIN,pbs.twimg.com
 AND,((DOMAIN-REGEX,^(?:video|pbs)-[a-z0-9-]+\.twimg\.com$),(NOT,((DOMAIN-REGEX,(?:^|[.-])(?:api|auth|log|mon|login|oauth|token|upload)(?:[.-]|$)))))
 AND,((DOMAIN-REGEX,^(?:video|pbs)(?:-[a-z0-9-]+)?\.twimg\.com\.(?:cdn\.cloudflare\.net|akamaized\.net|edgekey\.net|edgesuite\.net|akadns\.net)$),(NOT,((DOMAIN-REGEX,(?:^|[.-])(?:api|auth|log|mon|login|oauth|token|upload)(?:[.-]|$)))))
 
-# Meta (Facebook / Instagram) 媒体 CDN（排除 static.cdninstagram.com 等静态 UI 与 api/auth/login 子域）
+# Meta (Facebook / Instagram / WhatsApp) 媒体 CDN（排除 static.cdninstagram.com / static.whatsapp.net 等静态 UI 与 api/auth/login 子域）
+DOMAIN,scontent.whatsapp.net
+DOMAIN,fbcdn-a.akamaihd.net
+DOMAIN-SUFFIX,fbcdn.com
+DOMAIN-SUFFIX,friendfeed-media.com
 AND,((DOMAIN-REGEX,^(?:scontent|video)(?:[.-][a-z0-9-]+)*\.cdninstagram\.com$),(NOT,((DOMAIN-REGEX,(?:^|[.-])(?:api|auth|login|oauth|token)(?:[.-]|$)))))
 AND,((DOMAIN-REGEX,^(?:scontent|video)(?:[.-][a-z0-9-]+)*\.fbcdn\.net$),(NOT,((DOMAIN-REGEX,(?:^|[.-])(?:api|auth|log|mon|login|oauth|token)(?:[.-]|$)))))
 DOMAIN-REGEX,^(?:scontent|video)(?:[.-][a-z0-9-]+)*\.(?:fbcdn\.net|cdninstagram\.com)\.(?:akamaized|edgekey|edgesuite|akadns)\.net$
@@ -17,9 +21,15 @@ DOMAIN-REGEX,^(?:scontent|video)(?:[.-][a-z0-9-]+)*\.(?:fbcdn\.net|cdninstagram\
 DOMAIN-SUFFIX,tiktokcdn.com
 DOMAIN-SUFFIX,tiktokcdn-us.com
 DOMAIN-SUFFIX,tiktokcdn-eu.com
+DOMAIN-SUFFIX,tiktokeu-cdn.com
+DOMAIN-SUFFIX,tiktokrow-cdn.com
+DOMAIN-SUFFIX,ttcdn-us.com
+DOMAIN-SUFFIX,muscdn.com
+DOMAIN-SUFFIX,tiktokstaticb.com
 DOMAIN-SUFFIX,ttlivecdn.com
+DOMAIN,p16-tiktok-dm-sticker-sign-sg.ibyteimg.com
 AND,((DOMAIN-REGEX,^v[0-9]+[a-z0-9-]*\.tiktokv\.com$),(NOT,((DOMAIN-REGEX,(?:^|[.-])(?:api|auth|log|mon|login|oauth|token)(?:[.-]|$)))))
-DOMAIN-REGEX,(^|\.)(tiktokcdn(?:-us|-eu)?\.(?:com|us|eu)|ttlivecdn\.com)\.(?:akamaized\.net|edgekey\.net|edgesuite\.net|akadns\.net|cdn\.cloudflare\.net|(?:[a-z0-9-]+\.)?worldfcdn2?\.com)$
+DOMAIN-REGEX,(^|\.)(tiktok(?:cdn(?:-us|-eu)?|eu-cdn|row-cdn|staticb)\.(?:com|us|eu)|ttcdn-us\.com|muscdn\.com|ttlivecdn\.com)\.(?:akamaized\.net|edgekey\.net|edgesuite\.net|akadns\.net|cdn\.cloudflare\.net|(?:[a-z0-9-]+\.)?worldfcdn2?\.com)$
 DOMAIN-REGEX,^v[0-9]+[a-z0-9-]*\.tiktokv\.com\.(?:akamaized\.net|edgekey\.net|edgesuite\.net|akadns\.net|cdn\.cloudflare\.net|(?:[a-z0-9-]+\.)?worldfcdn2?\.com)$
 DOMAIN-REGEX,^[a-z0-9-]+-tiktokcdn[a-z0-9-]*\.(?:akamaized\.net|edgekey\.net|edgesuite\.net|akadns\.net)$
 
@@ -29,6 +39,12 @@ DOMAIN,release-assets.githubusercontent.com
 DOMAIN,codeload.github.com
 DOMAIN,ghcr.io
 DOMAIN,pkg-containers.githubusercontent.com
+DOMAIN,github-cloud.s3.amazonaws.com
+DOMAIN,github-production-release-asset-2e65be.s3.amazonaws.com
+DOMAIN,github-production-repository-file-5c1aeb.s3.amazonaws.com
+DOMAIN,github-production-repository-image-32fea6.s3.amazonaws.com
+DOMAIN,github-production-upload-manifest-file-7fdce7.s3.amazonaws.com
+DOMAIN,github-production-user-asset-6210df.s3.amazonaws.com
 DOMAIN-REGEX,^(?:objects|release-assets|pkg-containers)\.githubusercontent\.com\.(?:edgekey|edgesuite|akamaized|akadns)\.net$
 DOMAIN-REGEX,^(?:productionresultssa[0-9]+|(?:maven|npm|nuget|rubygems)registryv2prod)\.blob\.core\.windows\.net$
 

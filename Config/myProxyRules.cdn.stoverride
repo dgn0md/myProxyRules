@@ -1,10 +1,10 @@
 # myProxyRules Stash 覆写配置（CDN 版）
 # 项目地址：dgn0md/myProxyRules
 # 许可：MIT License；Copyright (c) 2026 dgn0md。
-# 最新 Raw SHA-256：fa43ebed424164b6db46f1dbf46e1176718b0946934ff0b7fa08893f3adbeaf3
+# 最新 Raw SHA-256：733d88f37dbc1e5e792f80d1d6fab1f692ae539cb85a154851b2e2d3a232717e
 # Raw 覆写：https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Config/myProxyRules.stoverride
 # CDN 覆写：https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Config/myProxyRules.cdn.stoverride
-# 缓存 CDN SHA-256：e734e4e38ee6ba4f356bf609a058c6f778f56949893369cf3b4f10c4866f4928
+# 缓存 CDN SHA-256：4967493092bc0949cc702a78e6820091b93c248a996e0b0246c84afd75944540
 # 仅适用于 Stash，直接叠加在已有订阅上使用；完全替换订阅原 hosts / dns / proxy-groups / rule-providers / rules。
 # 本覆写启用 dns.follow-rule: true 并将 DoH 端点路由前置，不提供本地命令行或开关编译能力。
 
@@ -2275,15 +2275,25 @@ rule-providers: #!replace
       - '+.downloads.prss.microsoft.com'
       - '+.download.visualstudio.microsoft.com'
       - '+.officecdn.microsoft.com'
+      - officecdnmac.microsoft.com
       - officecdn-microsoft-com.akamaized.net
       - '+.b.c2r.ts.cdn.office.net'
       - '+.f.c2r.ts.cdn.office.net'
       - res.cdn.office.net
       - res-1.cdn.office.net
       - res-2.cdn.office.net
+      - res-3.cdn.office.net
+      - res-geo.cdn.office.net
       - res-h3.public.cdn.office.net
       - shell.cdn.office.net
       - statics.teams.cdn.office.net
+      - builds.dotnet.microsoft.com
+      - mcr.microsoft.com
+      - cdn.winget.microsoft.com
+      - edgeupdates.microsoft.com
+      - '+.software-download.microsoft.com'
+      - update.code.visualstudio.com
+      - packages.microsoft.com
       - '+.steamcontent.com'
       - '+.content.steamchina.com'
       - dl.steam.clngaa.com
@@ -2301,6 +2311,9 @@ rule-providers: #!replace
       - steampipe.akamaized.net
       - steampipe-kr.akamaized.net
       - steampipe-partner.akamaized.net
+      - steamcdn-a.akamaihd.net
+      - '+.content.steampowered.com'
+      - content-origin.steampowered.com
       - assets1.xboxlive.cn
       - assets2.xboxlive.cn
       - assets1.xboxlive.com
@@ -2308,10 +2321,12 @@ rule-providers: #!replace
       - xvcf1.xboxlive.com
       - xvcf2.xboxlive.com
       - dlassets.xboxlive.com
+      - dlassets-ssl.xboxlive.com
       - dlassets2.xboxlive.com
       - d1.xboxlive.com
       - d2.xboxlive.com
       - packagespc.xboxlive.com
+      - download.xbox.com
       - epicgames-download1-1251447533.file.myqcloud.com
       - download.epicgames.com
       - download2.epicgames.com
@@ -2329,21 +2344,23 @@ rule-providers: #!replace
       - blzdist-wow.necdn.leihuo.netease.com
       - blzddist1-a.akamaihd.net
       - blzddistkr1-a.akamaihd.net
-      - us.cdn.blizzard.com
-      - eu.cdn.blizzard.com
-      - kr.cdn.blizzard.com
+      - dist.blizzard.com
+      - '+.cdn.blizzard.com'
       - level3.blizzard.com
       - level3.ssl.blizzard.com
       - origin-a.akamaihd.net
       - ssl-lvlt.cdn.ea.com
       - akamai.cdn.ea.com
       - eaassets-a.akamaihd.net
+      - '+.download.dm.origin.com'
       - uplaypc-s-ubisoft.cdn.ubionline.com.cn
       - ubisoftconnect.eo-edgefunctions7.com
       - cdn.ubi.com
       - uplaypc-s-ubisoft.cdn.ubi.com
       - uplaypc-s-ubisoft-ww.cdn.ubi.com
       - ubisoftconnect.cdn.ubi.com
+      - ubistatic-a.ubisoft.com
+      - ubistatic2-a.ubisoft.com
       - gamedownloads-rockstargames-com.akamaized.net
       - patches.rockstargames.com
       - gog-cdn.akamaized.net
@@ -2354,6 +2371,7 @@ rule-providers: #!replace
       - riotgamespatcher-a.akamaihd.net
       - l3cdn.riotgames.com
       - '+.dyn.riotcdn.net'
+      - '+.riotcdn.com'
       - download.cdp.bethesda.net
       - content.cdp.bethesda.net
   apple_siri_domains_dns:
@@ -2450,15 +2468,31 @@ rule-providers: #!replace
     payload:
       - video.twimg.com
       - pbs.twimg.com
+      - scontent.whatsapp.net
+      - fbcdn-a.akamaihd.net
+      - '+.fbcdn.com'
+      - '+.friendfeed-media.com'
       - '+.tiktokcdn.com'
       - '+.tiktokcdn-us.com'
       - '+.tiktokcdn-eu.com'
+      - '+.tiktokeu-cdn.com'
+      - '+.tiktokrow-cdn.com'
+      - '+.ttcdn-us.com'
+      - '+.muscdn.com'
+      - '+.tiktokstaticb.com'
       - '+.ttlivecdn.com'
+      - p16-tiktok-dm-sticker-sign-sg.ibyteimg.com
       - objects.githubusercontent.com
       - release-assets.githubusercontent.com
       - codeload.github.com
       - ghcr.io
       - pkg-containers.githubusercontent.com
+      - github-cloud.s3.amazonaws.com
+      - github-production-release-asset-2e65be.s3.amazonaws.com
+      - github-production-repository-file-5c1aeb.s3.amazonaws.com
+      - github-production-repository-image-32fea6.s3.amazonaws.com
+      - github-production-upload-manifest-file-7fdce7.s3.amazonaws.com
+      - github-production-user-asset-6210df.s3.amazonaws.com
       - '+.gvt1.com'
   domestic_custom_domains_dns:
     type: inline
@@ -2466,7 +2500,6 @@ rule-providers: #!replace
     payload:
       - international-gfe.download.nvidia.com
       - '+.ctaiot.com'
-      - '+.edu.cn'
   domestic_media_custom_dns:
     type: inline
     behavior: domain
@@ -2491,17 +2524,10 @@ rule-providers: #!replace
       - daily-cloudcode-pa.sandbox.googleapis.com
       - copilot.github.com
       - '+.ai.com'
-      - '+.g.ai'
       - cloud.zed.dev
       - '+.augmentcode.com'
-      - '+.v0.dev'
-      - '+.v0.app'
-      - '+.lovable.dev'
-      - '+.bolt.new'
       - '+.replit.com'
       - '+.runwayml.com'
-      - '+.suno.com'
-      - '+.suno.ai'
       - '+.udio.com'
       - '+.lumalabs.ai'
       - '+.pika.art'

@@ -104,15 +104,28 @@ DOMAIN-SUFFIX,download.visualstudio.microsoft.com
 
 # --- Office Click-to-Run / Teams 静态与安装包 CDN ---
 DOMAIN-SUFFIX,officecdn.microsoft.com
+DOMAIN,officecdnmac.microsoft.com
 DOMAIN,officecdn-microsoft-com.akamaized.net
 DOMAIN-SUFFIX,b.c2r.ts.cdn.office.net
 DOMAIN-SUFFIX,f.c2r.ts.cdn.office.net
 DOMAIN,res.cdn.office.net
 DOMAIN,res-1.cdn.office.net
 DOMAIN,res-2.cdn.office.net
+DOMAIN,res-3.cdn.office.net
+DOMAIN,res-geo.cdn.office.net
 DOMAIN,res-h3.public.cdn.office.net
 DOMAIN,shell.cdn.office.net
 DOMAIN,statics.teams.cdn.office.net
+
+# --- .NET / 容器 / 包管理 / 浏览器与开发工具下载（大陆直连速度可能波动，异常时可手切 Direct Bulk 走代理）---
+DOMAIN,builds.dotnet.microsoft.com
+DOMAIN,mcr.microsoft.com
+DOMAIN,cdn.winget.microsoft.com
+DOMAIN,edgeupdates.microsoft.com
+DOMAIN-SUFFIX,software-download.microsoft.com
+DOMAIN,update.code.visualstudio.com
+DOMAIN,packages.microsoft.com
+DOMAIN-REGEX,^amupdatedl[0-9]*\.microsoft\.com$
 
 # --- Microsoft 下载 CDN Akamai CNAME 正则 ---
 DOMAIN-REGEX,^(?:officecdn|download)\.(?:microsoft|windowsupdate)\.com\.(?:edgesuite|edgekey|akamaized|akadns)\.net$
@@ -141,6 +154,9 @@ DOMAIN,steam.ru.qtlglb.com
 DOMAIN,steampipe.akamaized.net
 DOMAIN,steampipe-kr.akamaized.net
 DOMAIN,steampipe-partner.akamaized.net
+DOMAIN,steamcdn-a.akamaihd.net
+DOMAIN-SUFFIX,content.steampowered.com
+DOMAIN,content-origin.steampowered.com
 
 # --- Xbox / PC Game Pass / Microsoft Store 游戏包体 (.msixvc) ---
 DOMAIN,assets1.xboxlive.cn
@@ -150,10 +166,12 @@ DOMAIN,assets2.xboxlive.com
 DOMAIN,xvcf1.xboxlive.com
 DOMAIN,xvcf2.xboxlive.com
 DOMAIN,dlassets.xboxlive.com
+DOMAIN,dlassets-ssl.xboxlive.com
 DOMAIN,dlassets2.xboxlive.com
 DOMAIN,d1.xboxlive.com
 DOMAIN,d2.xboxlive.com
 DOMAIN,packagespc.xboxlive.com
+DOMAIN,download.xbox.com
 
 # --- Epic Games 纯下载 CDN ---
 DOMAIN,epicgames-download1-1251447533.file.myqcloud.com
@@ -179,9 +197,8 @@ DOMAIN,blzdist-phx.necdn.leihuo.netease.com
 DOMAIN,blzdist-wow.necdn.leihuo.netease.com
 DOMAIN,blzddist1-a.akamaihd.net
 DOMAIN,blzddistkr1-a.akamaihd.net
-DOMAIN,us.cdn.blizzard.com
-DOMAIN,eu.cdn.blizzard.com
-DOMAIN,kr.cdn.blizzard.com
+DOMAIN,dist.blizzard.com
+DOMAIN-SUFFIX,cdn.blizzard.com
 DOMAIN,level3.blizzard.com
 DOMAIN,level3.ssl.blizzard.com
 
@@ -190,6 +207,7 @@ DOMAIN,origin-a.akamaihd.net
 DOMAIN,ssl-lvlt.cdn.ea.com
 DOMAIN,akamai.cdn.ea.com
 DOMAIN,eaassets-a.akamaihd.net
+DOMAIN-SUFFIX,download.dm.origin.com
 
 # --- Ubisoft 下载 CDN ---
 DOMAIN,uplaypc-s-ubisoft.cdn.ubionline.com.cn
@@ -198,6 +216,8 @@ DOMAIN,cdn.ubi.com
 DOMAIN,uplaypc-s-ubisoft.cdn.ubi.com
 DOMAIN,uplaypc-s-ubisoft-ww.cdn.ubi.com
 DOMAIN,ubisoftconnect.cdn.ubi.com
+DOMAIN,ubistatic-a.ubisoft.com
+DOMAIN,ubistatic2-a.ubisoft.com
 DOMAIN-REGEX,^ubistatic[0-9]+-a\.akamaihd\.net$
 
 # --- Rockstar / GOG / Riot 下载 CDN ---
@@ -211,6 +231,7 @@ DOMAIN,gog.qtlglb.com
 DOMAIN,riotgamespatcher-a.akamaihd.net
 DOMAIN,l3cdn.riotgames.com
 DOMAIN-SUFFIX,dyn.riotcdn.net
+DOMAIN-SUFFIX,riotcdn.com
 
 # --- Bethesda 游戏安装器与内容下载 ---
 DOMAIN,download.cdp.bethesda.net

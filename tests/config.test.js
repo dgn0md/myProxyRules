@@ -862,6 +862,31 @@ test('Apple download direct, Siri, and AppleProxy precede advertising and genera
     'cvws.icloud-content.com',
     'cvws-001.icloud-content.com',
     'cvws.apple-dns.net',
+    'officecdnmac.microsoft.com',
+    'builds.dotnet.microsoft.com',
+    'res-3.cdn.office.net',
+    'res-geo.cdn.office.net',
+    'mcr.microsoft.com',
+    'cdn.winget.microsoft.com',
+    'edgeupdates.microsoft.com',
+    'software-download.microsoft.com',
+    'update.code.visualstudio.com',
+    'packages.microsoft.com',
+    'amupdatedl.microsoft.com',
+    'amupdatedl5.microsoft.com',
+    'dlassets-ssl.xboxlive.com',
+    'download.xbox.com',
+    'steamcdn-a.akamaihd.net',
+    'cache1.content.steampowered.com',
+    'content-origin.steampowered.com',
+    'dist.blizzard.com',
+    'us.cdn.blizzard.com',
+    'kr.cdn.blizzard.com',
+    'origin.download.dm.origin.com',
+    'ubistatic-a.ubisoft.com',
+    'ubistatic2-a.ubisoft.com',
+    'lol.secure.dyn.riotcdn.net',
+    'valorant.riotcdn.com',
   ]) {
     assert.ok(matchesAppleBulkDirect(domain), `missing direct download entry ${domain}`);
   }
@@ -902,6 +927,11 @@ test('Apple download direct, Siri, and AppleProxy precede advertising and genera
     'storeedge.microsoft.com',
     'sdx.microsoft.com',
     'ctldl.windowsupdate.com',
+    'update.microsoft.com',
+    'steamcloudsweden.blob.core.windows.net',
+    'recommendations-api.gog.com',
+    'd4c.nintendo.net',
+    'dl.pikpak.io',
     'dl-api.mypikpak.com',
     'dl-auth.mypikpak.com',
   ]) {
@@ -2127,13 +2157,17 @@ test('dynamic AI provider and DNS policy share the AI egress group and precede G
     '+.hcaptcha.com',
     'daily-cloudcode-pa.sandbox.googleapis.com',
     '+.ai.com',
-    '+.g.ai',
     'cloud.zed.dev',
-    '+.suno.com',
     '+.together.ai',
     '+.lmarena.ai',
   ]) {
     assert.ok(providerPayload(config, 'ai_custom').includes(domain), `missing AI custom domain ${domain}`);
+  }
+  for (const absorbed of ['+.g.ai', '+.v0.dev', '+.v0.app', '+.lovable.dev', '+.bolt.new', '+.suno.com', '+.suno.ai']) {
+    assert.ok(
+      !providerPayload(config, 'ai_custom').includes(absorbed),
+      `absorbed AI domain ${absorbed} should be removed`,
+    );
   }
   assert.ok(!providerPayload(config, 'ai_custom').includes('+.cloudflare.com'));
   for (const provider of ['ai', 'ai_custom']) {
@@ -2239,6 +2273,11 @@ test('service CDN CNAME regex providers cover anchored variants with strict boun
     'v16-tiktokcdn-us-com.akamaized.net',
     'tiktokcdn.com.c.worldfcdn.com',
     'tiktokcdn.com.c.worldfcdn2.com',
+    'tiktokeu-cdn.com.akamaized.net',
+    'tiktokrow-cdn.com.c.worldfcdn2.com',
+    'ttcdn-us.com.akamaized.net',
+    'muscdn.com.edgesuite.net',
+    'tiktokstaticb.com.cdn.cloudflare.net',
     'byteoversea.com.akamaized.net',
   ]) {
     assert.equal(matchesAny(tiktokRegexes, host), true, `tiktok_cdn_regex should match ${host}`);
@@ -2274,12 +2313,20 @@ test('service CDN CNAME regex providers cover anchored variants with strict boun
         'githubassets.com.edgekey.net',
         'productionresultssa30.blob.core.windows.net',
         'npmregistryv2prod.blob.core.windows.net',
+        'github-cloud.s3.amazonaws.com',
+        'github-production-release-asset-2e65be.s3.amazonaws.com',
+        'github-production-repository-file-5c1aeb.s3.amazonaws.com',
+        'github-production-repository-image-32fea6.s3.amazonaws.com',
+        'github-production-upload-manifest-file-7fdce7.s3.amazonaws.com',
+        'github-production-user-asset-6210df.s3.amazonaws.com',
       ],
       [
         'notgithub.com.edgekey.net',
         'contoso.blob.core.windows.net',
         'productionresultssa-other.blob.core.windows.net',
         'productionresultssa30.blob.core.windows.net.invalid',
+        'my-bucket.s3.amazonaws.com',
+        'github-production-release-asset-2e65be.s3.amazonaws.com.invalid',
       ],
     ],
     [
@@ -3217,13 +3264,29 @@ test('Proxy Bulk defaults to proxied overseas CDN group with non-control-plane m
     'scontent-lax3-1.xx.fbcdn.net',
     'video.fxyz1-1.fna.fbcdn.net',
     'scontent.cdninstagram.com',
+    'scontent.whatsapp.net',
+    'fbcdn-a.akamaihd.net',
+    'static.fbcdn.com',
+    'img.friendfeed-media.com',
     'v16m.tiktokcdn.com',
+    'p16-sign-no.tiktokeu-cdn.com',
+    'p16-sign-va.tiktokrow-cdn.com',
+    'p16-sign-va.ttcdn-us.com',
+    'v16.muscdn.com',
+    'p16.tiktokstaticb.com',
+    'p16-tiktok-dm-sticker-sign-sg.ibyteimg.com',
     'v16-webapp-prime.tiktokv.com',
     'pull-f5.ttlivecdn.com',
     'objects.githubusercontent.com',
     'release-assets.githubusercontent.com',
     'codeload.github.com',
     'ghcr.io',
+    'github-cloud.s3.amazonaws.com',
+    'github-production-release-asset-2e65be.s3.amazonaws.com',
+    'github-production-repository-file-5c1aeb.s3.amazonaws.com',
+    'github-production-repository-image-32fea6.s3.amazonaws.com',
+    'github-production-upload-manifest-file-7fdce7.s3.amazonaws.com',
+    'github-production-user-asset-6210df.s3.amazonaws.com',
     'gcs-00001.content-storage-upload.googleapis.com',
     'redirector.gvt1.com',
   ]) {
@@ -3253,6 +3316,7 @@ test('Proxy Bulk defaults to proxied overseas CDN group with non-control-plane m
     'scontent-api.fbcdn.net',
     'www.instagram.com',
     'static.cdninstagram.com',
+    'static.whatsapp.net',
   ]) {
     assert.ok(!matchesList(host), `expected proxy_bulk_cdn NOT to match ${host}`);
   }

@@ -7,17 +7,10 @@ DOMAIN-SUFFIX,hcaptcha.com
 DOMAIN,daily-cloudcode-pa.sandbox.googleapis.com
 DOMAIN,copilot.github.com
 DOMAIN-SUFFIX,ai.com
-DOMAIN-SUFFIX,g.ai
 DOMAIN,cloud.zed.dev
 DOMAIN-SUFFIX,augmentcode.com
-DOMAIN-SUFFIX,v0.dev
-DOMAIN-SUFFIX,v0.app
-DOMAIN-SUFFIX,lovable.dev
-DOMAIN-SUFFIX,bolt.new
 DOMAIN-SUFFIX,replit.com
 DOMAIN-SUFFIX,runwayml.com
-DOMAIN-SUFFIX,suno.com
-DOMAIN-SUFFIX,suno.ai
 DOMAIN-SUFFIX,udio.com
 DOMAIN-SUFFIX,lumalabs.ai
 DOMAIN-SUFFIX,pika.art

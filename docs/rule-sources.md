@@ -37,7 +37,7 @@ flowchart TD
 | 分类 | 文件 | 职责与边界 |
 | --- | --- | --- |
 | **大流量直连** | `direct_bulk.list` | Apple / Microsoft / 海外游戏 / PikPak 纯数据面下载与上传域，先于 `Siri AI` 与 `AdBlock`，默认 `Direct` |
-| **大流量代理** | `proxy_bulk_cdn.list` | X、Meta、TikTok、GitHub 下载、Google GCS 存储与 `gvt1` 非控制面 CDN；排除 `static.cdninstagram.com` 与 `gvt2.com` |
+| **大流量代理** | `proxy_bulk_cdn.list` | X、Meta（含 `scontent.whatsapp.net`、`fbcdn-a.akamaihd.net`、`fbcdn.com`、`friendfeed-media.com`）、TikTok（含 `tiktokeu-cdn`/`tiktokrow-cdn`/`ttcdn-us`/`muscdn`/`tiktokstaticb`）、GitHub 下载（含 S3 Release/附件存储桶）、Google GCS 存储与 `gvt1` 非控制面 CDN；排除 `static.cdninstagram.com`、`static.whatsapp.net` 与 `gvt2.com` |
 | **MCC IP** | `mcc_ip.list` | 用户逐批确认的公网 IPv4 `/32`，仅无域名 TCP/80；见 [MCC 向导](mcc-ip.md) |
 | **Apple 精细集** | `apple_siri_domains`、`apple_icloud_content`、`apple_siri_regex`、`apple_proxy_custom`、`apple_media_regex`、`apple_cdn_regex` | Siri 免 Fake-IP、控制面与产品域、媒体与 CDN 兜底；见 [Apple 路由](apple-routing.md) |
 | **服务精确补充** | `ai_custom`、`googlefcm_device`、`microsoft_365`、`tiktok_custom`、`crypto_custom`、`emby_custom` | 跨组提权与补充；`ai_custom` 另含 AI 登录鉴权/人机验证（`auth0.com`、`workos.com`、`challenges.cloudflare.com`、`hcaptcha.com`） |
@@ -53,4 +53,4 @@ flowchart TD
 | **删除 provider 联动** | 同步核查 `rules`、`fake-ip-filter`、`nameserver-policy`、sing-box 模板与内联依赖（见[开发原则](development-principles.md)） |
 
 > [!NOTE]
-> `cloudflare.epicgamescdn.com`、`gog-cdn-fastly-cp77.gog.com`、`download.cdp.bethesda.net`、`content.cdp.bethesda.net` 的大陆直连连通性尚未由本项目实测；异常时可将 `Direct Bulk` 切为代理。参考 [v2fly 游戏下载列表](https://raw.githubusercontent.com/v2fly/domain-list-community/master/data/category-game-platforms-download)。
+> `cloudflare.epicgamescdn.com`、`gog-cdn-fastly-cp77.gog.com`、`download.cdp.bethesda.net`、`content.cdp.bethesda.net`，以及 Microsoft 新增的 `mcr.microsoft.com`、`cdn.winget.microsoft.com`、`edgeupdates.microsoft.com`、`software-download.microsoft.com`、`update.code.visualstudio.com`、`packages.microsoft.com`、`amupdatedl*.microsoft.com` 等的大陆直连连通性/速度尚未由本项目实测（部分可能存在波动）；异常时可将 `Direct Bulk` 切为代理。参考 [v2fly 游戏下载列表](https://raw.githubusercontent.com/v2fly/domain-list-community/master/data/category-game-platforms-download)。
