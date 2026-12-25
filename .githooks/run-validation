@@ -1,6 +1,16 @@
 #!/bin/sh
 set -eu
 
+# Prevent Windows interop paths (/mnt/*) from leaking into direct WSL runs.
+case "$(uname -s)" in
+  Linux)
+    if [ -n "${WSL_DISTRO_NAME:-}" ] || [ -e /proc/sys/fs/binfmt_misc/WSLInterop ]; then
+      PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+      export PATH
+    fi
+    ;;
+esac
+
 run_gate() {
   result=0
   ./tools/npmw "$@" || result=$?

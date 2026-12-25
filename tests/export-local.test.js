@@ -47,7 +47,7 @@ function makeTempDir(prefix) {
   return fs.mkdtempSync(path.join(os.tmpdir(), prefix));
 }
 
-test('local-profile writes template without overwriting and round-trips Chain Exit settings', () => {
+test('local-profile writes template without overwriting and round-trips Chain Exit settings', (t) => {
   const dir = makeTempDir('myproxy-profile-');
   try {
     const profilePath = path.join(dir, 'profile.yaml');
@@ -94,8 +94,27 @@ test('local-profile writes template without overwriting and round-trips Chain Ex
     assert.equal(wbState.cdn, 'cdn');
     assert.equal(wbState.mixedPort, '7891');
     assert.deepEqual(JSON.parse(wbState.customNodes), SAMPLE_CHAIN_EXIT);
-    if (process.platform !== 'win32') {
+    let supportsPosixModes = process.platform !== 'win32';
+    if (supportsPosixModes) {
+      const modeProbe = path.join(dir, 'mode-probe');
+      try {
+        fs.writeFileSync(modeProbe, 'probe', { mode: 0o600 });
+        fs.chmodSync(modeProbe, 0o600);
+        supportsPosixModes = (fs.statSync(modeProbe).mode & 0o777) === 0o600;
+      } catch (error) {
+        if (['EACCES', 'EPERM', 'ENOSYS', 'ENOTSUP', 'EOPNOTSUPP'].includes(error.code)) {
+          supportsPosixModes = false;
+        } else {
+          throw error;
+        }
+      } finally {
+        fs.rmSync(modeProbe, { force: true });
+      }
+    }
+    if (supportsPosixModes) {
       assert.equal(fs.statSync(profilePath).mode & 0o777, 0o600);
+    } else {
+      t.diagnostic('Filesystem does not expose POSIX mode bits; skipping profile mode-bit assertion.');
     }
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });

@@ -10,6 +10,20 @@ sh ./.githooks/run-validation
 # Windows Git performs the push; WSL runs the independent Linux validation only.
 case "$(uname -s)" in
   MINGW*|MSYS*|CYGWIN*)
-    wsl.exe --cd "$(pwd -W)" --exec sh ./.githooks/run-validation
+    wsl_distro="${MYPROXY_WSL_DISTRO:-Ubuntu}"
+    if command -v cygpath >/dev/null 2>&1; then
+      wsl_repo_dir=$(cygpath -m "$repo_root")
+    else
+      wsl_repo_dir=$(pwd -W)
+    fi
+    wsl_path='/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin'
+    wsl_status=0
+    MSYS_NO_PATHCONV=1 MSYS2_ARG_CONV_EXCL='*' \
+      wsl.exe -d "$wsl_distro" --cd "$wsl_repo_dir" --exec \
+      env "PATH=$wsl_path" sh ./.githooks/run-validation || wsl_status=$?
+    if [ "$wsl_status" -ne 0 ]; then
+      echo "WSL ($wsl_distro) linux-x64 validation failed with exit code $wsl_status." >&2
+      exit "$wsl_status"
+    fi
     ;;
 esac

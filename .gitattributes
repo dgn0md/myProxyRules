@@ -6,6 +6,8 @@
 tools/Start-MCC.cmd -text whitespace=cr-at-eol
 tools/nodew.cmd text eol=crlf
 tools/npmw.cmd text eol=crlf
+.githooks/pre-push text eol=lf
+.githooks/run-validation text eol=lf
 tools/nodew text eol=lf
 tools/npmw text eol=lf
 .node-version text eol=lf
