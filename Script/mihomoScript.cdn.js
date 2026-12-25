@@ -4,11 +4,11 @@
  * 来源：最初基于 AIsouler/MyClash（commit 4861619be366c7bacabfed6d581bb8c450de1ca1），现由本项目独立维护。
  * 许可：MIT License；Copyright (c) 2026 dgn0md、AIsouler。
  *
- * 最新 Raw SHA-256：409d3c51518b92aa1f463c8d0b95a6502f1cc9f37e91e9201ab022c42838ad54
+ * 最新 Raw SHA-256：d533fbb85e8d4c2a2b37a682f0dde616cbb359dad17b024440c7f3e3acc4dabc
  * Raw 脚本：https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Script/mihomoScript.js
  * CDN 脚本：https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Script/mihomoScript.cdn.js
  *
- * 缓存 CDN SHA-256：457f2997b68622d3be3e924e0f1cb47f5d6337babcd26e763806ca1468e493b6
+ * 缓存 CDN SHA-256：14376671f16a1b4c78c81ee2370f973c0553de72ddc4ad8d32abaf72e84bd85f
  */
 
 // --- 客户端选项和节点设置 ---
@@ -31,12 +31,12 @@ const ruleOptionsEnable = {
   'Auto (ex CN,HK)': true, // 生成排除大陆与香港节点的测速组，并作为 Proxy 和默认 DoH 的首选出口
 
   // 服务路由与对应的策略组
-  'Google FCM': true, // Firebase Cloud Messaging，连接默认走 Proxy，指定集合使用国内 DoH
+  'Google FCM': true, // Firebase Cloud Messaging，默认优先 Proxy-Auto，指定集合使用国内 DoH
   YouTube: true, // YouTube 专用集合先于通用 Google 集合
   Google: true, // Google 服务与 STUN，优先使用美国地区组
   AI: true, // 海外 AI 服务，优先使用美国地区组，保留 OpenAI IP 代理兜底
   GitHub: true, // GitHub 与关联 CDN
-  Microsoft: true, // Microsoft 服务，连接默认走 Proxy，指定集合使用国内 DoH
+  Microsoft: true, // Microsoft 服务，默认优先 Auto (ex CN,HK)，指定集合使用国内 DoH
   Telegram: true, // Telegram 域名及 CDN，关闭组后保留 IP 代理兜底
   'Game Services': true, // 海外游戏平台和服务集合，可选 Direct，下载数据面另有独立组
   TikTok: true, // TikTok 与补充域名，优先使用美国地区组
@@ -50,15 +50,15 @@ const ruleOptionsEnable = {
   Spotify: true, // Spotify 服务及 CDN，可选 Direct，其专用 IP 规则随组启停
   Crypto: true, // 交易平台、地区 API 与关联 CDN，优先使用日本地区组
   PayPal: true, // PayPal 支付域名和关联 CDN，优先使用美国地区组
-  Patreon: true, // Patreon 服务与关联 CDN，优先使用香港地区组
+  Patreon: true, // Patreon 服务与关联 CDN，默认优先 Auto (ex CN,HK)
   EHentai: true, // E-Hentai 服务和关联 CDN，优先美国地区组，可选 Direct
   AdBlock: true, // 生成广告和 HTTPDNS 拦截组，首项为 REJECT
 
   // Apple 服务与独立大流量组
-  'Apple Intelligence': true, // PCC、Apple Intelligence、Siri、地区检测及部分共享端点，默认美国；无允许地区候选时拒绝
+  'Apple Intelligence': true, // PCC、Apple Intelligence、Siri、地区检测及部分共享端点，默认优先美国地区组（缺美国回退 Auto (ex CN,HK) → Proxy-Auto）
   'Apple Services': true, // Apple Services 精确/动态集合、通用 Apple 兜底与 Apple IP，默认美国并可选直连
   'Direct Bulk': true, // 统一大流量直连组（Apple/Microsoft/Games/PikPak 下载数据面与已确认的 MCC IP），默认直连
-  'Proxy Bulk': true, // 海外非控制面大流量媒体/下载 CDN 组，默认优先 Proxy-Auto / Proxy
+  'Proxy Bulk': true, // 海外非控制面大流量媒体/下载 CDN 组，默认优先 Proxy-Auto
 
   // DNS、直连与网络行为
   'Strict DNS Check': true, // 校验脚本生成的加密 DNS；不从机场配置继承 DNS
@@ -74,7 +74,7 @@ const ruleOptionsEnable = {
   'Hide Manual Region Groups': false, // 隐藏节点分类手选组与 Direct
   'Rate Node Groups': true, // 是否生成低倍率/高倍率策略组
   'Residential Node Group': true, // 是否生成家宽（住宅/原生 IP）节点策略组
-  'All Nodes in Service Groups': false, // 给普通服务组追加全部保留节点，地区受限组继续使用地区候选
+  'All Nodes in Service Groups': false, // 给所有服务组追加全部保留节点
   'Filter Low Rate': false, // 是否过滤低倍率节点
   'Filter High Rate': false, // 是否过滤高倍率节点
   'Filter Info Nodes': true, // 过滤公告和信息节点，保留名称正常的未分类节点

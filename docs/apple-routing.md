@@ -23,7 +23,7 @@ flowchart TD
 | --- | --- | --- |
 | `Direct Bulk` | `Direct` | Apple 分段覆盖系统更新、App Store、Apple 媒体传输及限定 iCloud 数据面；可手选代理 |
 | `Siri AI` | 优先美国地区组 | Siri、Apple Intelligence、PCC、中继、国际 iCloud 与配置端点；含 `Proxy-Auto`、`Auto (ex CN,HK)` 与全部地区组（`Chain Proxy` 开启时 `Chain Exit` 紧随双自动组、位于地区组前） |
-| `Apple Services` | 优先美国地区组 | Apple 产品入口、通用 Apple 域名及 `apple_ip` 兜底；可选 `Direct`，无美国候选回退 `Proxy` |
+| `Apple Services` | 优先美国地区组 | Apple 产品入口、通用 Apple 域名及 `apple_ip` 兜底；可选 `Direct`，缺美国回退 `Auto (ex CN,HK)` → `Proxy-Auto` |
 
 > [!NOTE]
 > 默认值为生成期初始选择；客户端已保存选择可能覆盖默认值，地区标签不代表实际出口位置。

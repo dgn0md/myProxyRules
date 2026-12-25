@@ -27,13 +27,6 @@ const CDN_OUTPUT = path.join(ROOT, 'Config/myProxyRules.cdn.stoverride');
 const REPO_RULES_RAW_PREFIX = 'https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Rules/';
 const REPO_RULES_CDN_PREFIX = 'https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Rules/';
 
-const BOOTSTRAP_DNS = DEFAULT_DNS_CN.flatMap((k) => DNS_CN_SERVERS[k].bootstrapIps);
-const DOMESTIC_DNS = DEFAULT_DNS_CN.map((k) => DNS_CN_SERVERS[k].dohUrl);
-const FOREIGN_DNS = DEFAULT_DNS_FOREIGN.map((k) => DNS_FOREIGN_SERVERS[k].dohUrl);
-const DOH_DIRECT_RULES = [
-  ...DEFAULT_DNS_CN.map((k) => `DOMAIN,${DNS_CN_SERVERS[k].server_name},Direct`),
-  ...DEFAULT_DNS_CN.flatMap((k) => DNS_CN_SERVERS[k].cidrs.map((cidr) => `IP-CIDR,${cidr},Direct,no-resolve`)),
-];
 const RAW_HASH_FIELD = /^([ \t]*# 最新 Raw SHA-256：)[0-9a-f]{64}$/gm;
 const CDN_LINK =
   /^([ \t]*# CDN 覆写：https:\/\/cdn\.jsdelivr\.net\/gh\/dgn0md\/myProxyRules@main\/Config\/myProxyRules\.cdn\.stoverride)$/gm;

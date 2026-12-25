@@ -60,7 +60,7 @@ flowchart LR
 | 4 | `dns_domestic_cdn` → `geolocation-cn` → `domestic_cn` |
 | 5 | `category-stun` → `geolocation-!cn` → 默认解析器 |
 
-- `Direct Domestic Services` 控制 `geolocation-cn` 路由以及 `domestic_cn` 路由与 DNS policy；关闭时保留 `geolocation-cn` 的 DNS policy。
+- `Direct Domestic Services` 控制国内前置直连、`geolocation-cn` 路由以及 `domestic_cn` 路由与 DNS policy；关闭时保留 `geolocation-cn` 的 DNS policy。
 - `dns_domestic_cdn`、`Direct Bulk` 与 `Proxy Bulk` 不受该开关控制。
 
 ## 安全边界

@@ -15,7 +15,7 @@
 | `AI`、`Google`、`TikTok`、`Meta`、`PayPal` | 优先 `🇺🇸 United States`（`Chain Proxy` 时 `Chain Exit`） | 强地区/风控组；缺美国回退 `Auto (ex CN,HK)` → `Proxy-Auto`（均不含 `Proxy`） |
 | `EHentai` | 优先 `🇺🇸 United States` | 高图片流量，缺美国回退 `Auto (ex CN,HK)` → `Proxy-Auto`；可选 `Direct`，不默认切落地 |
 | `Crypto` | 优先 `🇯🇵 Japan` | 美/港/大陆均受限；缺日本回退 `🇸🇬 Singapore` → `🇹🇼 Taiwan` → `Auto (ex CN,HK)` → `Proxy-Auto`，不默认切落地 |
-| `Microsoft`、`GitHub`、`YouTube`、`Netflix`、`Spotify`、`Line`、`Game Services`、`PikPak`、`BT/PT`、`Patreon` | `Auto (ex CN,HK)`（回退 `Proxy-Auto`） | 避开大陆与香港；`Microsoft` 指定集合走国内 DoH（`microsoft_cn` 直连）；`BT/PT` 不默认切落地 |
+| `Microsoft`、`GitHub`、`YouTube`、`Telegram`、`Netflix`、`Spotify`、`Line`、`Game Services`、`PikPak`、`BT/PT`、`Patreon` | `Auto (ex CN,HK)`（回退 `Proxy-Auto`） | 避开大陆与香港；`Microsoft` 指定集合走国内 DoH（`microsoft_cn` 直连）；`BT/PT` 不默认切落地 |
 | `X (Twitter)` | `Auto (ex CN,HK)`（`Chain Proxy` 时 `Chain Exit`） | 避开大陆与香港共享 IP 风控，回退 `Proxy-Auto` |
 | `Proxy` | `Auto (ex CN,HK)` | 按名称排除大陆与香港节点，保留台湾节点；无测速候选时回退 `Proxy-Auto` |
 
@@ -46,7 +46,7 @@
 
 | 项目 | 行为 |
 | --- | --- |
-| `Direct Domestic Services` | 控制 `geolocation-cn` 路由、`domestic_cn` 路由与对应 DNS policy；关闭时保留 `geolocation-cn` 的 DNS policy；不控制 Apple、`Direct Bulk`、`Proxy Bulk` 或 `dns_domestic_cdn` |
+| `Direct Domestic Services` | 控制国内前置直连、`geolocation-cn` 路由、`domestic_cn` 路由与对应 DNS policy；关闭时保留 `geolocation-cn` 的 DNS policy；不控制 Apple、`Direct Bulk`、`Proxy Bulk` 或 `dns_domestic_cdn` |
 | `Apple Intelligence` | 对应 `Siri AI` 策略组；关闭时移除 Siri 专用路由，通用 Apple 域名仍经 `Siri AI` 解析 |
 | `Block Proxy QUIC` | 开启时拒绝代理 UDP/443，豁免生成期首项为 `Direct` 的 `Direct Bulk` 及开启国内直连时的精确 `domestic_cn` 差集（关闭国内直连时不再保留或豁免 `cn`）；关闭时出口不支持 UDP 仍同条件拒绝（不含 `AdBlock`） |
 | `Chain Proxy` | `Chain Relay` 默认 `Proxy-Auto`（可选 `Auto (ex CN,HK)` 与全部地区组）；落地节点不进入地区组防成环；`Chain Exit` 紧随 `Proxy-Auto`、`Auto (ex CN,HK)` 并位于地区组之前；`AI`/`Siri AI`/`Google`/`TikTok`/`Meta`/`PayPal`/`X (Twitter)` 默认切 `Chain Exit`（其余组保持原默认，可经 `groupDefaults` 覆盖）；域名型落地节点经 `Chain Relay` 的加密 DoH 解析 |
