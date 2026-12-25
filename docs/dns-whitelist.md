@@ -56,7 +56,7 @@ flowchart LR
 | --- | --- |
 | 1 | 私网与 `use-application-dns.net` |
 | 2 | `Direct Bulk` → `Siri AI` → Apple 精确产品域 / Apple TV / Apple proxy → 广告 / HTTPDNS |
-| 3 | `Proxy Bulk` → 前置直连与服务组 → 通用 Apple 兜底 |
+| 3 | `Proxy Bulk` → 前置直连 / Wi-Fi Calling（`wificalling_us` 免 Fake-IP，跟随地区出口）与服务组 → 通用 Apple 兜底 |
 | 4 | `dns_domestic_cdn` → `geolocation-cn` → `domestic_cn` |
 | 5 | `category-stun` → `geolocation-!cn` → 默认解析器 |
 

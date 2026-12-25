@@ -267,6 +267,10 @@ function buildStashDns(api, mihomo, dnsConfig = resolveStashDnsConfig()) {
     }
   }
 
+  for (const name of Object.keys(api.wifiCallingProviders)) {
+    setRuleSetPolicy(name, foreignDns);
+  }
+
   for (const spec of api.serviceSpecs) {
     if (!options[spec.name] || spec.members === 'block') continue;
     const serviceGroup = mihomo['proxy-groups']?.find((group) => group.name === spec.name);
@@ -292,7 +296,7 @@ function buildStashDns(api, mihomo, dnsConfig = resolveStashDnsConfig()) {
   }
   setRuleSetPolicy('category-stun', foreignDns);
 
-  const fakeIpFilter = ['private', 'fakeip_filter', 'apple_siri_domains']
+  const fakeIpFilter = ['private', 'fakeip_filter', 'apple_siri_domains', 'wificalling_us']
     .map((name) => ensureDomainProvider(name, mihomoProviders, inlineDomainProviders, listCache))
     .filter(Boolean)
     .map((name) => `rule-set:${name}`);

@@ -1,0 +1,2 @@
+# myProxyRules 自维护香港运营商 Wi-Fi Calling / ePDG 规则集（统一覆盖香港 MCC 454）
+DOMAIN-REGEX,(^|\.)mcc454\.pub\.3gppnetwork\.org$

@@ -21,7 +21,7 @@ flowchart LR
 
 | 文件名 | 适用客户端 | 说明 |
 | --- | --- | --- |
-| `sing-box-config.json` | sing-box `1.14+`（SFI / SFM / SFA） | 全量本地节点 + 29 份原生 `.srs` 规则集 |
+| `sing-box-config.json` | sing-box `1.14+`（SFI / SFM / SFA） | 全量本地节点 + 31 份原生 `.srs` 规则集 |
 | `mihomoScript.custom.js` | Mihomo（Clash Verge Rev / Party 等） | 含定制开关、`customNodes` 与 `groupDefaults` |
 | `concordScript.custom.js` | Concord（FlClash v0.9.6+） | 原生 `smart` 选优、剔除不兼容字段、顶层展开 QUIC 规则 |
 | `mihomo-config.yaml` | Mihomo 全量导入 | 已展开订阅节点与自定义节点的完整 YAML |

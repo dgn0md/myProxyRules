@@ -4,7 +4,7 @@
  * 来源：最初基于 AIsouler/MyClash（commit 4861619be366c7bacabfed6d581bb8c450de1ca1），现由本项目独立维护。
  * 许可：MIT License；Copyright (c) 2026 dgn0md、AIsouler。
  *
- * 最新 Raw SHA-256：a23d47ef12cbf196b4f566f64abd1fe5383284163b26fa2856ba271d9b4e3391
+ * 最新 Raw SHA-256：409d3c51518b92aa1f463c8d0b95a6502f1cc9f37e91e9201ab022c42838ad54
  * Raw 脚本：https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Script/mihomoScript.js
  * CDN 脚本：https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Script/mihomoScript.cdn.js
  */
@@ -18,6 +18,7 @@ const proxyBulkGroup = 'Proxy Bulk';
 const autoGroup = 'Auto (ex CN,HK)';
 const proxyAutoGroup = 'Proxy-Auto';
 const usGroup = '🇺🇸 United States';
+const hkGroup = '🇭🇰 Hong Kong';
 
 /**
  * 自定义布尔开关。键名供静态 YAML 与构建工具使用，行尾说明随 YAML 一起生成。
@@ -181,7 +182,7 @@ function defineRegion(name, flag, nameRegex, icon = `${iconBaseUrl}common/Global
 }
 
 const regionDefinitions = [
-  defineRegion('🇭🇰 Hong Kong', '🇭🇰', /香港|\b(HK|HKG)\b|hong\s*kong/i, `${iconBaseUrl}flag/Hong_Kong.svg`),
+  defineRegion(hkGroup, '🇭🇰', /香港|\b(HK|HKG)\b|hong\s*kong/i, `${iconBaseUrl}flag/Hong_Kong.svg`),
   defineRegion('🇯🇵 Japan', '🇯🇵', /日本|东京|大阪|京都|\b(JP|JPN)\b|japan/i, `${iconBaseUrl}flag/Japan.svg`),
   defineRegion(
     usGroup,
@@ -417,8 +418,16 @@ function buildDomesticDirectRoutes(providers) {
   return ['RULE-SET,domestic_cn,Direct'];
 }
 
+// 定义运营商 Wi-Fi Calling / ePDG 独立规则集
+const wifiCallingProviders = {
+  wificalling_us: repoRuleProvider('wificalling_us'),
+  wificalling_hk: repoRuleProvider('wificalling_hk'),
+};
+
 // 定义基础 Rule Providers
 const baseRuleProviders = {
+  ...wifiCallingProviders,
+
   // --- 直连规则集 ---
 
   private: geositeProvider('private'),
@@ -1660,7 +1669,12 @@ function buildDnsAndHosts(defaultNameserverGroup) {
     'enhanced-mode': 'fake-ip',
     'fake-ip-range': '198.18.0.1/15',
     'fake-ip-range6': '2001:2::1/48',
-    'fake-ip-filter': ['rule-set:private', 'rule-set:fakeip_filter', 'rule-set:apple_siri_domains'],
+    'fake-ip-filter': [
+      'rule-set:private',
+      'rule-set:fakeip_filter',
+      'rule-set:apple_siri_domains',
+      'rule-set:wificalling_us',
+    ],
     'default-nameserver': [...bootstrapDns],
     'proxy-server-nameserver': [...domesticDns],
     'proxy-server-nameserver-policy': {},
@@ -1871,6 +1885,13 @@ function buildRoutes(config, options, plan, active) {
   config.proxies.push({ name: dnsOutbound, type: 'dns' });
   const safety = [`DST-PORT,53,${dnsOutbound}`, 'DST-PORT,853,REJECT'];
 
+  const hasUsGroup = config['proxy-groups'].some((group) => group.name === usGroup);
+  const hasHkGroup = config['proxy-groups'].some((group) => group.name === hkGroup);
+  const wifiCallingRoutes = [
+    `RULE-SET,wificalling_us,${hasUsGroup ? usGroup : 'Proxy'}`,
+    `RULE-SET,wificalling_hk,${hasHkGroup ? hkGroup : 'Proxy'}`,
+  ];
+
   const routes = addUdp443Fallbacks(config, [
     ...safety,
     ...earlyBulkRules,
@@ -1879,6 +1900,7 @@ function buildRoutes(config, options, plan, active) {
     'RULE-SET,private,Direct',
     ...bulkRules,
     ...(domestic ? domesticPrefixRules : []),
+    ...wifiCallingRoutes,
     ...serviceRules,
     ...apple.beforeDomestic,
     'RULE-SET,dns_domestic_cdn,Direct',

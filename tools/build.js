@@ -20,9 +20,9 @@ const EXPORT_SUFFIX = `
 ;globalThis.api = {
   main, ruleOptionsEnable, customNodes, regionDefinitions, rateRegionDefinitions,
   homeRegionDefinitions, announcementFilter, excludeFilter, groupBaseOption, healthCheckExpectedStatus, nodeIpPreference,
-  bulkServiceSpecs, serviceSpecs, appleSpecs, appleGeneralProviders, baseRuleProviders,
+  bulkServiceSpecs, serviceSpecs, appleSpecs, appleGeneralProviders, wifiCallingProviders, baseRuleProviders,
   domesticPrefixRules, autoGroup, proxyAutoGroup, siriGroup, appleProxyGroup, directBulkGroup,
-  proxyBulkGroup, usGroup, autoExcludeRegex, allRegionDefinitions,
+  proxyBulkGroup, usGroup, hkGroup, autoExcludeRegex, allRegionDefinitions,
   serviceRegionNames, directProxies, dialerProxyName, displayOrder, baseGroupSpecs,
   excludedServiceRegionNames, invisibleCharsRegex, flagRegex, rewriteSubscriptionServers,
   groupDefaults, validateGroupDefaults, buildQuicBlockCondition,

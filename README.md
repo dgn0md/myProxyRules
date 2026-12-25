@@ -10,10 +10,10 @@ flowchart LR
   SRC --> CO["Concord Raw / CDN (.js)"]
   SRC --> ST["Stash Raw / CDN (.stoverride)"]
   SRC --> SB["sing-box 1.14+ 模板 (.json)"]
-  RULES["Rules/*.list (29 份)"] --> MI
+  RULES["Rules/*.list (31 份)"] --> MI
   RULES --> CO
   RULES --> ST
-  RULES --> SRS["Rules/sing-box/*.srs (29 份)"]
+  RULES --> SRS["Rules/sing-box/*.srs (31 份)"]
   SRS --> SB
   SRC --> WB["Workbench (127.0.0.1:18847)"]
   SRS --> WB
@@ -26,7 +26,7 @@ flowchart LR
 
 | 能力维度 | 核心机制 |
 | --- | --- |
-| **单源四端同构** | 锁定校验内核 `Mihomo v1.19.35`、`sing-box v1.14.10`；Concord 使用原生 `smart` 与顶层 QUIC 规则；构建器与工作台严格校验标准开关名与布尔值 |
+| **单源四端同构** | 锁定校验内核 `Mihomo v1.19.36`、`sing-box v1.14.11`；Concord 使用原生 `smart` 与顶层 QUIC 规则；构建器与工作台严格校验标准开关名与布尔值 |
 | **订阅隔离与节点整理** | 仅读取节点信息（及受限条件下的 `hosts` 改写），隔离机场 DNS/规则/策略组/控制面；公告过滤、补旗、去重、地区/倍率/家宽归类、保留 TLS SNI、防环路与冗余 RTT |
 | **数据面 / 控制面分离** | `Direct Bulk` 承接 Apple/Microsoft/Games/PikPak 纯数据面与 MCC IP；`Proxy Bulk` 承接必须走代理的非控制面媒体/下载 CDN（不含 `Direct`） |
 | **精细 Apple 与跨组边界** | 四端统一 `apple_proxy_custom`、`apple_tv`、`apple_media_regex`、`apple`、`apple_cdn_regex`；`Game Services` 先于 `Microsoft`，并对 `Game Services`/`BT/PT`/`PayPal` 排除 `.cn` |
@@ -110,7 +110,7 @@ flowchart LR
 | --- | --- |
 | [`Script/`](Script/) | 唯一功能源 [`mihomoScript.js`](Script/mihomoScript.js)、[`concordScript.js`](Script/concordScript.js) 及 CDN 副本 |
 | [`Config/`](Config/) | 生成的 Mihomo YAML、Stash `.stoverride` 与 sing-box 模板（Raw / CDN） |
-| [`Rules/`](Rules/) | 29 份自维护规则清单（`*.list`）及编译产物 [`Rules/sing-box/*.srs`](Rules/sing-box/) |
+| [`Rules/`](Rules/) | 31 份自维护规则清单（`*.list`）及编译产物 [`Rules/sing-box/*.srs`](Rules/sing-box/) |
 | [`Workbench/`](Workbench/) | 本地多端配置工作台前端 |
 | [`tools/`](tools/) | 共享模块、构建/校验工具、原生回环验证、启动器与 Windows MCC 向导 |
 | [`Icons/`](Icons/) | 自动同步的 Qure-Style-SVG 图标与上游许可记录 |

@@ -12,7 +12,7 @@ flowchart TD
   S2 --> S3["3. Siri AI / Apple 精确产品域"]
   S3 --> S4["4. AdBlock / private (私网直连)"]
   S4 --> S5["5. Proxy Bulk (代理媒体与下载 CDN)"]
-  S5 --> S6["6. 前置直连 / 明确服务组"]
+  S5 --> S6["6. 前置直连 / Wi-Fi Calling / 明确服务组"]
   S6 --> S7["7. Apple 通用兜底 (apple / apple_cdn_regex)"]
   S7 --> S8["8. dns_domestic_cdn / geolocation-cn / domestic_cn"]
   S8 --> S9["9. category-stun (Proxy) / geolocation-!cn"]
@@ -32,13 +32,14 @@ flowchart TD
 | [Sukka domestic_cdn](https://ruleset.skk.moe/Clash/non_ip/domestic_cdn.txt) | 国内 CDN 前置直连与 DNS | 保留来源许可；不扩大为通用 CDN 或整家云厂商；sing-box 使用同源 `sing-box/non_ip/domestic_cdn.json` |
 | [Apple 企业网络清单](https://support.apple.com/en-us/101555) · [AppleFlow](https://github.com/Kianuni/AppleFlow) | 审查 Apple 传输与控制面的参考 | 保持精细范围，不以整个 Apple、Cloudflare 或 `17/8` 替代；四端统一采用 `apple_proxy_custom`、`apple_tv`、`apple_media_regex`、`apple` 与 `apple_cdn_regex` |
 
-## 自维护规则（29 份 `Rules/*.list`）
+## 自维护规则（31 份 `Rules/*.list`）
 
 | 分类 | 文件 | 职责与边界 |
 | --- | --- | --- |
 | **大流量直连** | `direct_bulk.list` | Apple / Microsoft / 海外游戏 / PikPak 纯数据面下载与上传域，先于 `Siri AI` 与 `AdBlock`，默认 `Direct` |
 | **大流量代理** | `proxy_bulk_cdn.list` | X、Meta（含 `scontent.whatsapp.net`、`fbcdn-a.akamaihd.net`、`fbcdn.com`、`friendfeed-media.com`）、TikTok（含 `tiktokeu-cdn`/`tiktokrow-cdn`/`ttcdn-us`/`muscdn`/`tiktokstaticb`）、GitHub 下载（含 S3 Release/附件存储桶）、Google GCS 存储与 `gvt1` 非控制面 CDN；排除 `static.cdninstagram.com`、`static.whatsapp.net` 与 `gvt2.com` |
 | **MCC IP** | `mcc_ip.list` | 用户逐批确认的公网 IPv4 `/32`，仅无域名 TCP/80；见 [MCC 向导](mcc-ip.md) |
+| **运营商 Wi-Fi Calling** | `wificalling_us.list`、`wificalling_hk.list` | 美国（AT&T / T-Mobile / Ultra Mobile / Red Pocket / Verizon 的 ePDG、授权校验、VVM/E911 与 `mcc310–316.pub.3gppnetwork.org`）直指 `🇺🇸 United States`；香港（`mcc454.pub.3gppnetwork.org`）直指 `🇭🇰 Hong Kong`；缺对应地区组时回退 `Proxy`，排在 `domestic_cn` 与 `geolocation-!cn` 之前以避开上游 `cn` 误含 `+.3gppnetwork.org` |
 | **Apple 精细集** | `apple_siri_domains`、`apple_icloud_content`、`apple_siri_regex`、`apple_proxy_custom`、`apple_media_regex`、`apple_cdn_regex` | Siri 免 Fake-IP、控制面与产品域、媒体与 CDN 兜底；见 [Apple 路由](apple-routing.md) |
 | **服务精确补充** | `ai_custom`、`googlefcm_device`、`microsoft_365`、`tiktok_custom`、`crypto_custom`、`emby_custom` | 跨组提权与补充；`ai_custom` 另含 AI 登录鉴权/人机验证（`auth0.com`、`workos.com`、`challenges.cloudflare.com`、`hcaptcha.com`） |
 | **国内补充** | `domestic_custom_domains`、`domestic_media_custom` | 动态集合之外的国内站点与直连影视动漫有限补充 |

@@ -527,6 +527,8 @@ function collectSingboxRoutes(api, options, active) {
     { rule_set: ['private'], outbound: 'Direct' },
     ...bulkRules,
     ...(domestic ? [{ rule_set: domesticPrefixSetNames, outbound: 'Direct' }] : []),
+    { rule_set: ['wificalling_us'], outbound: api.usGroup },
+    { rule_set: ['wificalling_hk'], outbound: api.hkGroup },
     ...serviceRules,
     { rule_set: appleGeneralSets, outbound: appleGeneralTarget },
     { rule_set: ['dns_domestic_cdn'], outbound: 'Direct' },
@@ -655,12 +657,12 @@ function buildIsomorphicHybridDns(
   // Keep a service's address and real-DNS decisions together. A later overlapping
   // provider must not preempt either decision, including after a group loses its nodes.
   const preSiriFakeIpExclusionRule = {
-    rule_set: ['fakeip_filter', 'apple_siri_domains', ...(siriEnabled ? ['apple_siri_regex'] : [])],
+    rule_set: ['fakeip_filter', 'apple_siri_domains', 'wificalling_us', ...(siriEnabled ? ['apple_siri_regex'] : [])],
     invert: true,
   };
   const postSiriFakeIpExclusionRule = siriEnabled
-    ? { rule_set: ['fakeip_filter'], invert: true }
-    : { rule_set: ['fakeip_filter', 'apple_siri_domains'], invert: true };
+    ? { rule_set: ['fakeip_filter', 'wificalling_us'], invert: true }
+    : { rule_set: ['fakeip_filter', 'apple_siri_domains', 'wificalling_us'], invert: true };
   let activeFakeIpExclusionRule = preSiriFakeIpExclusionRule;
   const pushFakeIpAndHttpsRules = (sets, { excludeCn = false } = {}) => {
     const setCondition = excludeCn
@@ -712,6 +714,8 @@ function buildIsomorphicHybridDns(
   if (domestic) {
     addHybridRule(domesticPrefixProviderNames(api), cnGroup.tags);
   }
+  emitDnsServerRules(rules, { rule_set: ['wificalling_us'] }, addGroupServers(api.usGroup), nextEvalId);
+  emitDnsServerRules(rules, { rule_set: ['wificalling_hk'] }, addGroupServers(api.hkGroup), nextEvalId);
   let pendingPhaseBBatch = [];
   const flushPhaseBBatch = () => {
     if (!pendingPhaseBBatch.length) return;

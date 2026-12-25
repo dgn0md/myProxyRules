@@ -27,9 +27,9 @@ function findRouteRuleIndex(rules, predicate) {
   return rules.findIndex(predicate);
 }
 
-test('listToRuleSetJson converts all 29 Rules/*.list files including AND/NOT logical regexes and mcc_ip', () => {
+test('listToRuleSetJson converts all 31 Rules/*.list files including AND/NOT logical regexes and mcc_ip', () => {
   const entries = listRuleFiles();
-  assert.equal(entries.length, 29);
+  assert.equal(entries.length, 31);
 
   for (const entry of entries) {
     const content = fs.readFileSync(entry.srcPath, 'utf8');
@@ -1553,4 +1553,59 @@ test('sing-box template includes Proxy Bulk selector, rule-set, foreign DNS, and
   const gamesRouteIdx = tpl.route.rules.findIndex((rule) => rule.outbound === 'Game Services');
   const msRouteIdx = tpl.route.rules.findIndex((rule) => rule.outbound === 'Microsoft');
   assert.ok(gamesRouteIdx !== -1 && msRouteIdx !== -1 && gamesRouteIdx < msRouteIdx);
+
+  // Wi-Fi Calling / ePDG rules route directly to US/HK regions, precede domestic_cn/geolocation-!cn, and skip Fake-IP for US
+  const usWifiIdx = tpl.route.rules.findIndex(
+    (rule) => Array.isArray(rule.rule_set) && rule.rule_set.includes('wificalling_us'),
+  );
+  const hkWifiIdx = tpl.route.rules.findIndex(
+    (rule) => Array.isArray(rule.rule_set) && rule.rule_set.includes('wificalling_hk'),
+  );
+  const domesticIdx = tpl.route.rules.findIndex(
+    (rule) => rule.type === 'logical' && rule.rules?.some((sub) => sub.rule_set?.includes('cn')),
+  );
+  assert.ok(usWifiIdx !== -1 && hkWifiIdx !== -1 && domesticIdx !== -1);
+  assert.equal(tpl.route.rules[usWifiIdx].outbound, '🇺🇸 United States');
+  assert.equal(tpl.route.rules[hkWifiIdx].outbound, '🇭🇰 Hong Kong');
+  assert.ok(usWifiIdx < domesticIdx && hkWifiIdx < domesticIdx);
+  assert.ok(
+    tpl.dns.rules.some(
+      (rule) =>
+        rule.type === 'logical' &&
+        rule.rules?.some((sub) => Array.isArray(sub.rule_set) && sub.rule_set.includes('wificalling_us') && sub.invert),
+    ),
+    'wificalling_us must be excluded from Fake-IP in sing-box',
+  );
+  assert.ok(
+    tpl.dns.rules.some(
+      (rule) => Array.isArray(rule.rule_set) && rule.rule_set.includes('wificalling_us') && rule.action === 'evaluate',
+    ),
+  );
+  assert.ok(
+    tpl.dns.rules.some(
+      (rule) => Array.isArray(rule.rule_set) && rule.rule_set.includes('wificalling_hk') && rule.action === 'evaluate',
+    ),
+  );
+
+  // Missing US/HK region groups fall back cleanly to Proxy on both route and DNS detour
+  const sgOnly = buildSingbox({
+    subscription: [
+      {
+        tag: 'SG 01',
+        type: 'shadowsocks',
+        server: '192.0.2.20',
+        server_port: 443,
+        method: 'aes-128-gcm',
+        password: 'pw',
+      },
+    ],
+  }).config;
+  const sgUsWifi = sgOnly.route.rules.find(
+    (rule) => Array.isArray(rule.rule_set) && rule.rule_set.includes('wificalling_us'),
+  );
+  const sgHkWifi = sgOnly.route.rules.find(
+    (rule) => Array.isArray(rule.rule_set) && rule.rule_set.includes('wificalling_hk'),
+  );
+  assert.equal(sgUsWifi.outbound, 'Proxy');
+  assert.equal(sgHkWifi.outbound, 'Proxy');
 });

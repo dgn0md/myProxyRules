@@ -3321,3 +3321,104 @@ test('Proxy Bulk defaults to proxied overseas CDN group with non-control-plane m
     assert.ok(!matchesList(host), `expected proxy_bulk_cdn NOT to match ${host}`);
   }
 });
+
+test('wificalling_us and wificalling_hk route directly to US/HK regions, precede domestic_cn, skip Fake-IP, and fall back when missing', () => {
+  const { config } = build();
+  const { rules, dns } = config;
+  const usIdx = rules.indexOf('RULE-SET,wificalling_us,🇺🇸 United States');
+  const hkIdx = rules.indexOf('RULE-SET,wificalling_hk,🇭🇰 Hong Kong');
+  const domesticIdx = rules.indexOf('RULE-SET,domestic_cn,Direct');
+  const foreignIdx = rules.indexOf('RULE-SET,geolocation-!cn,Proxy');
+
+  assert.ok(usIdx !== -1 && hkIdx !== -1 && domesticIdx !== -1 && foreignIdx !== -1);
+  assert.ok(usIdx < domesticIdx && hkIdx < domesticIdx);
+  assert.ok(usIdx < foreignIdx && hkIdx < foreignIdx);
+  assert.equal(rules[usIdx + 1], 'AND,((NETWORK,UDP),(DST-PORT,443),(RULE-SET,wificalling_us)),REJECT');
+  assert.equal(rules[hkIdx + 1], 'AND,((NETWORK,UDP),(DST-PORT,443),(RULE-SET,wificalling_hk)),REJECT');
+  assert.ok(dns['fake-ip-filter'].includes('rule-set:wificalling_us'));
+  assert.deepEqual(
+    policyForRuleSet(config, 'wificalling_us').map((entry) => dnsRouteFor(entry)),
+    ['🇺🇸 United States', '🇺🇸 United States'],
+  );
+  assert.deepEqual(
+    policyForRuleSet(config, 'wificalling_hk').map((entry) => dnsRouteFor(entry)),
+    ['🇭🇰 Hong Kong', '🇭🇰 Hong Kong'],
+  );
+
+  // Verify exact regex matching and boundary exclusions
+  const compileMatcher = (listPath) => {
+    const lines = fs
+      .readFileSync(path.join(__dirname, '..', listPath), 'utf8')
+      .split(/\r?\n/)
+      .map((line) => line.trim())
+      .filter((line) => line && !line.startsWith('#'));
+    return (host) =>
+      lines.some((line) => {
+        if (line.startsWith('DOMAIN,')) return host.toLowerCase() === line.slice(7).toLowerCase();
+        if (line.startsWith('DOMAIN-REGEX,')) return new RegExp(line.slice(13), 'i').test(host);
+        return false;
+      });
+  };
+  const matchUs = compileMatcher('Rules/wificalling_us.list');
+  const matchHk = compileMatcher('Rules/wificalling_hk.list');
+  for (const hit of [
+    'epdg.epc.att.net',
+    'sentitlement2.mobile.att.net',
+    'vvm.mobile.att.net',
+    'wo.vzwwo.com',
+    'spg.vzw.com',
+    'ss.epdg.epc.mnc260.mcc310.pub.3gppnetwork.org',
+    'ss.epdg.epc.geo.mnc260.mcc310.pub.3gppnetwork.org',
+    'epdg.epc.mnc240.mcc310.pub.3gppnetwork.org',
+    'epdg.epc.mnc120.mcc311.pub.3gppnetwork.org',
+    'epdg.epc.mnc480.mcc316.pub.3gppnetwork.org',
+  ]) {
+    assert.ok(matchUs(hit), `expected wificalling_us to match ${hit}`);
+  }
+  for (const miss of [
+    'www.att.net',
+    'epdg.epc.mnc000.mcc454.pub.3gppnetwork.org',
+    'epdg.epc.mnc000.mcc460.pub.3gppnetwork.org',
+    'evil-mcc310.pub.3gppnetwork.org',
+    'mcc317.pub.3gppnetwork.org',
+    'www.vzwwo.com',
+  ]) {
+    assert.ok(!matchUs(miss), `expected wificalling_us NOT to match ${miss}`);
+  }
+  for (const hit of [
+    'epdg.epc.mnc000.mcc454.pub.3gppnetwork.org',
+    'epdg.epc.mnc002.mcc454.pub.3gppnetwork.org',
+    'epdg.epc.mnc010.mcc454.pub.3gppnetwork.org',
+    'epdg.epc.mnc019.mcc454.pub.3gppnetwork.org',
+    'epdg.epc.mnc006.mcc454.pub.3gppnetwork.org',
+    'epdg.epc.mnc012.mcc454.pub.3gppnetwork.org',
+  ]) {
+    assert.ok(matchHk(hit), `expected wificalling_hk to match ${hit}`);
+  }
+  for (const miss of [
+    'epdg.epc.mnc000.mcc460.pub.3gppnetwork.org',
+    'ss.epdg.epc.mnc260.mcc310.pub.3gppnetwork.org',
+    'fake-mcc454.pub.3gppnetwork.org',
+  ]) {
+    assert.ok(!matchHk(miss), `expected wificalling_hk NOT to match ${miss}`);
+  }
+
+  // Missing US/HK region groups fall back to Proxy
+  const sgOnly = build({
+    subscription: {
+      proxies: [
+        { name: '🇸🇬 SG 01', type: 'ss', server: '192.0.2.30', port: 443, cipher: 'aes-128-gcm', password: 'pw' },
+      ],
+    },
+  }).config;
+  assert.ok(sgOnly.rules.includes('RULE-SET,wificalling_us,Proxy'));
+  assert.ok(sgOnly.rules.includes('RULE-SET,wificalling_hk,Proxy'));
+  assert.deepEqual(
+    policyForRuleSet(sgOnly, 'wificalling_us').map((entry) => dnsRouteFor(entry)),
+    ['Proxy', 'Proxy'],
+  );
+  assert.deepEqual(
+    policyForRuleSet(sgOnly, 'wificalling_hk').map((entry) => dnsRouteFor(entry)),
+    ['Proxy', 'Proxy'],
+  );
+});

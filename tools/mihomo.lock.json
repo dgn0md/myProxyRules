@@ -1,22 +1,22 @@
 {
-  "version": "1.19.35",
-  "release": "https://github.com/MetaCubeX/mihomo/releases/download/v1.19.35",
+  "version": "1.19.36",
+  "release": "https://github.com/MetaCubeX/mihomo/releases/download/v1.19.36",
   "platforms": {
     "darwin-arm64": {
-      "archive": "mihomo-darwin-arm64-v1.19.35.gz",
-      "sha256": "82964a173f0c8741e22cf361dd9b78da1e8840c02ec0a1af6b5aa849a684aed7"
+      "archive": "mihomo-darwin-arm64-v1.19.36.gz",
+      "sha256": "49ef7ee8877093f645c1c3b233af7846411591fca2c02c95e9626ae558536acb"
     },
     "darwin-x64": {
-      "archive": "mihomo-darwin-amd64-compatible-v1.19.35.gz",
-      "sha256": "59d6ff6d2e9d38ea5716e430edb400c3492eafb4e9e3eda6b3d933dd5f6f6147"
+      "archive": "mihomo-darwin-amd64-compatible-v1.19.36.gz",
+      "sha256": "36cd7990fe964a73fc17d0cfa7faf95e29e2d4cdfbd7c810bdb395f3e34c3f63"
     },
     "linux-x64": {
-      "archive": "mihomo-linux-amd64-compatible-v1.19.35.gz",
-      "sha256": "798912cbd19709af3851cfa774870c60750f6475d78dbf3379b56c68cd81ed6f"
+      "archive": "mihomo-linux-amd64-compatible-v1.19.36.gz",
+      "sha256": "fd5dffb1d8b3a9428fc63b42dc31c7620165cb46a76e0fe313eb1d41ef4d0f69"
     },
     "win32-x64": {
-      "archive": "mihomo-windows-amd64-compatible-v1.19.35.zip",
-      "sha256": "ef7dd4dfd66a3c0f89325b6a69a946ca0962f5419c2e35df70d64647cde5dc6a"
+      "archive": "mihomo-windows-amd64-compatible-v1.19.36.zip",
+      "sha256": "db4f54de11ebc2e8dcfeb1fe5bee722a4cdcafe66c5f79fc652a55ad98911609"
     }
   }
 }

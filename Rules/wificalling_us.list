@@ -1,0 +1,10 @@
+# myProxyRules 自维护美国运营商 Wi-Fi Calling / ePDG 规则集（AT&T、T-Mobile / Ultra Mobile / Red Pocket、Verizon）
+# AT&T / Red Pocket GSMA（非 3GPP 标准域，含授权校验与可视语音信箱）
+DOMAIN,epdg.epc.att.net
+DOMAIN,sentitlement2.mobile.att.net
+DOMAIN,vvm.mobile.att.net
+# Verizon / Red Pocket CDMA（主 ePDG 与 E911 位置更新）
+DOMAIN,wo.vzwwo.com
+DOMAIN,spg.vzw.com
+# T-Mobile / Ultra Mobile / Red Pocket GSMT 及美国 3GPP 标准 ePDG（MCC 310-316）
+DOMAIN-REGEX,(^|\.)mcc31[0-6]\.pub\.3gppnetwork\.org$

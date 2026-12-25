@@ -20,6 +20,7 @@ const TEMPLATE_PLACEHOLDER = '__TEMPLATE_PLACEHOLDER__';
 const AUTO_GROUP = sourceApi.autoGroup;
 const SIRI_GROUP = sourceApi.siriGroup;
 const US_GROUP = sourceApi.usGroup;
+const HK_GROUP = sourceApi.hkGroup;
 const ALLOW_DIRECT_GROUPS = new Set(sourceApi.displayOrder.filter((spec) => spec.allowDirect).map((spec) => spec.name));
 const DEFAULT_PREFERENCES = Object.fromEntries(
   sourceApi.displayOrder.map((spec) => [
@@ -836,6 +837,17 @@ function injectSingboxNodes(template, rawOutbounds, rawArgs = {}) {
   if (!hasAuto) {
     for (const server of config.dns?.servers || []) {
       if (server.detour === AUTO_GROUP) server.detour = 'Proxy';
+    }
+  }
+  const liveRegionSet = new Set(selectRegionNames);
+  const missingWifiCallingGroups = [US_GROUP, HK_GROUP].filter((name) => !liveRegionSet.has(name));
+  if (missingWifiCallingGroups.length) {
+    const missingSet = new Set(missingWifiCallingGroups);
+    for (const rule of config.route?.rules || []) {
+      if (missingSet.has(rule.outbound)) rule.outbound = 'Proxy';
+    }
+    for (const server of config.dns?.servers || []) {
+      if (missingSet.has(server.detour)) server.detour = 'Proxy';
     }
   }
 

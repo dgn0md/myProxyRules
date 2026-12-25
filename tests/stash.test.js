@@ -425,3 +425,29 @@ test('Stash Block Proxy QUIC emits top-level AND rule without classical nesting 
   assert.equal(usExclude.test('🇺🇸 US'), true, 'exact chained node name must be excluded');
   assert.equal(usExclude.test('🇺🇸 US 01'), false, 'anchored chainedExclude must not drop US 01');
 });
+
+test('Stash includes wificalling_us/wificalling_hk routing before cn and extracts static US domains for DNS', () => {
+  const { config } = buildStashOverride({ cdn: false });
+  const { rules, dns } = config;
+  const providers = config['rule-providers'];
+
+  const usIdx = rules.indexOf('RULE-SET,wificalling_us,🇺🇸 United States');
+  const hkIdx = rules.indexOf('RULE-SET,wificalling_hk,🇭🇰 Hong Kong');
+  const cnIdx = rules.findIndex((r) => r.startsWith('AND,((RULE-SET,cn),'));
+  assert.ok(usIdx !== -1 && hkIdx !== -1 && cnIdx !== -1);
+  assert.ok(usIdx < cnIdx && hkIdx < cnIdx);
+
+  assert.ok(dns['fake-ip-filter'].includes('rule-set:wificalling_us_dns'));
+  assert.deepEqual(providers.wificalling_us_dns.payload, [
+    'epdg.epc.att.net',
+    'sentitlement2.mobile.att.net',
+    'vvm.mobile.att.net',
+    'wo.vzwwo.com',
+    'spg.vzw.com',
+  ]);
+  assert.deepEqual(dns['nameserver-policy']['rule-set:wificalling_us_dns'], [
+    'https://cloudflare-dns.com/dns-query',
+    'https://dns.quad9.net/dns-query',
+  ]);
+  assert.equal(Object.hasOwn(providers, 'wificalling_hk_dns'), false);
+});
