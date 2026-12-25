@@ -198,6 +198,28 @@
         "detour": "YouTube"
       },
       {
+        "tag": "dns_auth_stun",
+        "type": "https",
+        "server": "1.1.1.1",
+        "path": "/dns-query",
+        "tls": {
+          "enabled": true,
+          "server_name": "cloudflare-dns.com"
+        },
+        "detour": "Auth/STUN"
+      },
+      {
+        "tag": "dns_auth_stun_quad9",
+        "type": "https",
+        "server": "9.9.9.9",
+        "path": "/dns-query",
+        "tls": {
+          "enabled": true,
+          "server_name": "dns.quad9.net"
+        },
+        "detour": "Auth/STUN"
+      },
+      {
         "tag": "dns_ai",
         "type": "https",
         "server": "1.1.1.1",
@@ -526,6 +548,28 @@
           "server_name": "dns.quad9.net"
         },
         "detour": "Crypto"
+      },
+      {
+        "tag": "dns_finance_kyc",
+        "type": "https",
+        "server": "1.1.1.1",
+        "path": "/dns-query",
+        "tls": {
+          "enabled": true,
+          "server_name": "cloudflare-dns.com"
+        },
+        "detour": "Finance/KYC"
+      },
+      {
+        "tag": "dns_finance_kyc_quad9",
+        "type": "https",
+        "server": "9.9.9.9",
+        "path": "/dns-query",
+        "tls": {
+          "enabled": true,
+          "server_name": "dns.quad9.net"
+        },
+        "detour": "Finance/KYC"
       },
       {
         "tag": "dns_paypal",
@@ -1419,6 +1463,100 @@
           },
           {
             "rule_set": [
+              "auth_custom"
+            ]
+          },
+          {
+            "rule_set": [
+              "fakeip_filter",
+              "wificalling_us"
+            ],
+            "invert": true
+          }
+        ],
+        "server": "dns_fakeip"
+      },
+      {
+        "type": "logical",
+        "mode": "and",
+        "rules": [
+          {
+            "query_type": [
+              "HTTPS",
+              "SVCB"
+            ]
+          },
+          {
+            "rule_set": [
+              "auth_custom"
+            ]
+          },
+          {
+            "rule_set": [
+              "fakeip_filter",
+              "wificalling_us"
+            ],
+            "invert": true
+          }
+        ],
+        "action": "predefined",
+        "rcode": "NOERROR"
+      },
+      {
+        "rule_set": [
+          "auth_custom"
+        ],
+        "action": "evaluate",
+        "server": "dns_auth_stun",
+        "tag": "eval_10_0"
+      },
+      {
+        "rule_set": [
+          "auth_custom"
+        ],
+        "action": "evaluate",
+        "server": "dns_auth_stun_quad9",
+        "tag": "eval_10_1"
+      },
+      {
+        "match_response": "eval_10_0",
+        "response_rcode": "NOERROR",
+        "action": "respond",
+        "race": true
+      },
+      {
+        "match_response": "eval_10_1",
+        "response_rcode": "NOERROR",
+        "action": "respond",
+        "race": true
+      },
+      {
+        "match_response": "eval_10_0",
+        "action": "respond"
+      },
+      {
+        "match_response": "eval_10_1",
+        "action": "respond"
+      },
+      {
+        "rule_set": [
+          "auth_custom"
+        ],
+        "action": "predefined",
+        "rcode": "SERVFAIL"
+      },
+      {
+        "type": "logical",
+        "mode": "and",
+        "rules": [
+          {
+            "query_type": [
+              "A",
+              "AAAA"
+            ]
+          },
+          {
+            "rule_set": [
               "ai",
               "ai_custom"
             ]
@@ -1467,7 +1605,7 @@
         ],
         "action": "evaluate",
         "server": "dns_ai",
-        "tag": "eval_10_0"
+        "tag": "eval_11_0"
       },
       {
         "rule_set": [
@@ -1476,26 +1614,26 @@
         ],
         "action": "evaluate",
         "server": "dns_ai_quad9",
-        "tag": "eval_10_1"
+        "tag": "eval_11_1"
       },
       {
-        "match_response": "eval_10_0",
+        "match_response": "eval_11_0",
         "response_rcode": "NOERROR",
         "action": "respond",
         "race": true
       },
       {
-        "match_response": "eval_10_1",
+        "match_response": "eval_11_1",
         "response_rcode": "NOERROR",
         "action": "respond",
         "race": true
       },
       {
-        "match_response": "eval_10_0",
+        "match_response": "eval_11_0",
         "action": "respond"
       },
       {
-        "match_response": "eval_10_1",
+        "match_response": "eval_11_1",
         "action": "respond"
       },
       {
@@ -1563,7 +1701,7 @@
         ],
         "action": "evaluate",
         "server": "dns_google",
-        "tag": "eval_11_0"
+        "tag": "eval_12_0"
       },
       {
         "rule_set": [
@@ -1571,26 +1709,26 @@
         ],
         "action": "evaluate",
         "server": "dns_google_quad9",
-        "tag": "eval_11_1"
+        "tag": "eval_12_1"
       },
       {
-        "match_response": "eval_11_0",
+        "match_response": "eval_12_0",
         "response_rcode": "NOERROR",
         "action": "respond",
         "race": true
       },
       {
-        "match_response": "eval_11_1",
+        "match_response": "eval_12_1",
         "response_rcode": "NOERROR",
         "action": "respond",
         "race": true
       },
       {
-        "match_response": "eval_11_0",
+        "match_response": "eval_12_0",
         "action": "respond"
       },
       {
-        "match_response": "eval_11_1",
+        "match_response": "eval_12_1",
         "action": "respond"
       },
       {
@@ -1660,7 +1798,7 @@
         ],
         "action": "evaluate",
         "server": "dns_github",
-        "tag": "eval_12_0"
+        "tag": "eval_13_0"
       },
       {
         "rule_set": [
@@ -1669,149 +1807,6 @@
         ],
         "action": "evaluate",
         "server": "dns_github_quad9",
-        "tag": "eval_12_1"
-      },
-      {
-        "match_response": "eval_12_0",
-        "response_rcode": "NOERROR",
-        "action": "respond",
-        "race": true
-      },
-      {
-        "match_response": "eval_12_1",
-        "response_rcode": "NOERROR",
-        "action": "respond",
-        "race": true
-      },
-      {
-        "match_response": "eval_12_0",
-        "action": "respond"
-      },
-      {
-        "match_response": "eval_12_1",
-        "action": "respond"
-      },
-      {
-        "rule_set": [
-          "github",
-          "github_cdn_regex"
-        ],
-        "action": "predefined",
-        "rcode": "SERVFAIL"
-      },
-      {
-        "type": "logical",
-        "mode": "and",
-        "rules": [
-          {
-            "query_type": [
-              "A",
-              "AAAA"
-            ]
-          },
-          {
-            "type": "logical",
-            "mode": "and",
-            "rules": [
-              {
-                "rule_set": [
-                  "overseas_games"
-                ]
-              },
-              {
-                "domain_suffix": [
-                  "cn"
-                ],
-                "invert": true
-              }
-            ]
-          },
-          {
-            "rule_set": [
-              "fakeip_filter",
-              "wificalling_us"
-            ],
-            "invert": true
-          }
-        ],
-        "server": "dns_fakeip"
-      },
-      {
-        "type": "logical",
-        "mode": "and",
-        "rules": [
-          {
-            "query_type": [
-              "HTTPS",
-              "SVCB"
-            ]
-          },
-          {
-            "type": "logical",
-            "mode": "and",
-            "rules": [
-              {
-                "rule_set": [
-                  "overseas_games"
-                ]
-              },
-              {
-                "domain_suffix": [
-                  "cn"
-                ],
-                "invert": true
-              }
-            ]
-          },
-          {
-            "rule_set": [
-              "fakeip_filter",
-              "wificalling_us"
-            ],
-            "invert": true
-          }
-        ],
-        "action": "predefined",
-        "rcode": "NOERROR"
-      },
-      {
-        "type": "logical",
-        "mode": "and",
-        "rules": [
-          {
-            "rule_set": [
-              "overseas_games"
-            ]
-          },
-          {
-            "domain_suffix": [
-              "cn"
-            ],
-            "invert": true
-          }
-        ],
-        "action": "evaluate",
-        "server": "dns_game_services",
-        "tag": "eval_13_0"
-      },
-      {
-        "type": "logical",
-        "mode": "and",
-        "rules": [
-          {
-            "rule_set": [
-              "overseas_games"
-            ]
-          },
-          {
-            "domain_suffix": [
-              "cn"
-            ],
-            "invert": true
-          }
-        ],
-        "action": "evaluate",
-        "server": "dns_game_services_quad9",
         "tag": "eval_13_1"
       },
       {
@@ -1835,6 +1830,149 @@
         "action": "respond"
       },
       {
+        "rule_set": [
+          "github",
+          "github_cdn_regex"
+        ],
+        "action": "predefined",
+        "rcode": "SERVFAIL"
+      },
+      {
+        "type": "logical",
+        "mode": "and",
+        "rules": [
+          {
+            "query_type": [
+              "A",
+              "AAAA"
+            ]
+          },
+          {
+            "type": "logical",
+            "mode": "and",
+            "rules": [
+              {
+                "rule_set": [
+                  "overseas_games"
+                ]
+              },
+              {
+                "domain_suffix": [
+                  "cn"
+                ],
+                "invert": true
+              }
+            ]
+          },
+          {
+            "rule_set": [
+              "fakeip_filter",
+              "wificalling_us"
+            ],
+            "invert": true
+          }
+        ],
+        "server": "dns_fakeip"
+      },
+      {
+        "type": "logical",
+        "mode": "and",
+        "rules": [
+          {
+            "query_type": [
+              "HTTPS",
+              "SVCB"
+            ]
+          },
+          {
+            "type": "logical",
+            "mode": "and",
+            "rules": [
+              {
+                "rule_set": [
+                  "overseas_games"
+                ]
+              },
+              {
+                "domain_suffix": [
+                  "cn"
+                ],
+                "invert": true
+              }
+            ]
+          },
+          {
+            "rule_set": [
+              "fakeip_filter",
+              "wificalling_us"
+            ],
+            "invert": true
+          }
+        ],
+        "action": "predefined",
+        "rcode": "NOERROR"
+      },
+      {
+        "type": "logical",
+        "mode": "and",
+        "rules": [
+          {
+            "rule_set": [
+              "overseas_games"
+            ]
+          },
+          {
+            "domain_suffix": [
+              "cn"
+            ],
+            "invert": true
+          }
+        ],
+        "action": "evaluate",
+        "server": "dns_game_services",
+        "tag": "eval_14_0"
+      },
+      {
+        "type": "logical",
+        "mode": "and",
+        "rules": [
+          {
+            "rule_set": [
+              "overseas_games"
+            ]
+          },
+          {
+            "domain_suffix": [
+              "cn"
+            ],
+            "invert": true
+          }
+        ],
+        "action": "evaluate",
+        "server": "dns_game_services_quad9",
+        "tag": "eval_14_1"
+      },
+      {
+        "match_response": "eval_14_0",
+        "response_rcode": "NOERROR",
+        "action": "respond",
+        "race": true
+      },
+      {
+        "match_response": "eval_14_1",
+        "response_rcode": "NOERROR",
+        "action": "respond",
+        "race": true
+      },
+      {
+        "match_response": "eval_14_0",
+        "action": "respond"
+      },
+      {
+        "match_response": "eval_14_1",
+        "action": "respond"
+      },
+      {
         "type": "logical",
         "mode": "and",
         "rules": [
@@ -1910,7 +2048,7 @@
         ],
         "action": "evaluate",
         "server": "dns_game_services",
-        "tag": "eval_14_0"
+        "tag": "eval_15_0"
       },
       {
         "rule_set": [
@@ -1918,26 +2056,26 @@
         ],
         "action": "evaluate",
         "server": "dns_game_services_quad9",
-        "tag": "eval_14_1"
+        "tag": "eval_15_1"
       },
       {
-        "match_response": "eval_14_0",
+        "match_response": "eval_15_0",
         "response_rcode": "NOERROR",
         "action": "respond",
         "race": true
       },
       {
-        "match_response": "eval_14_1",
+        "match_response": "eval_15_1",
         "response_rcode": "NOERROR",
         "action": "respond",
         "race": true
       },
       {
-        "match_response": "eval_14_0",
+        "match_response": "eval_15_0",
         "action": "respond"
       },
       {
-        "match_response": "eval_14_1",
+        "match_response": "eval_15_1",
         "action": "respond"
       },
       {
@@ -2011,7 +2149,7 @@
         ],
         "action": "evaluate",
         "server": "dns_cn",
-        "tag": "eval_15_0"
+        "tag": "eval_16_0"
       },
       {
         "rule_set": [
@@ -2020,52 +2158,6 @@
         ],
         "action": "evaluate",
         "server": "dns_cn_tencent",
-        "tag": "eval_15_1"
-      },
-      {
-        "match_response": "eval_15_0",
-        "response_rcode": "NOERROR",
-        "action": "respond",
-        "race": true
-      },
-      {
-        "match_response": "eval_15_1",
-        "response_rcode": "NOERROR",
-        "action": "respond",
-        "race": true
-      },
-      {
-        "match_response": "eval_15_0",
-        "action": "respond"
-      },
-      {
-        "match_response": "eval_15_1",
-        "action": "respond"
-      },
-      {
-        "rule_set": [
-          "microsoft",
-          "microsoft_365"
-        ],
-        "action": "predefined",
-        "rcode": "SERVFAIL"
-      },
-      {
-        "rule_set": [
-          "telegram",
-          "telegram_cdn_regex"
-        ],
-        "action": "evaluate",
-        "server": "dns_telegram",
-        "tag": "eval_16_0"
-      },
-      {
-        "rule_set": [
-          "telegram",
-          "telegram_cdn_regex"
-        ],
-        "action": "evaluate",
-        "server": "dns_telegram_quad9",
         "tag": "eval_16_1"
       },
       {
@@ -2086,6 +2178,52 @@
       },
       {
         "match_response": "eval_16_1",
+        "action": "respond"
+      },
+      {
+        "rule_set": [
+          "microsoft",
+          "microsoft_365"
+        ],
+        "action": "predefined",
+        "rcode": "SERVFAIL"
+      },
+      {
+        "rule_set": [
+          "telegram",
+          "telegram_cdn_regex"
+        ],
+        "action": "evaluate",
+        "server": "dns_telegram",
+        "tag": "eval_17_0"
+      },
+      {
+        "rule_set": [
+          "telegram",
+          "telegram_cdn_regex"
+        ],
+        "action": "evaluate",
+        "server": "dns_telegram_quad9",
+        "tag": "eval_17_1"
+      },
+      {
+        "match_response": "eval_17_0",
+        "response_rcode": "NOERROR",
+        "action": "respond",
+        "race": true
+      },
+      {
+        "match_response": "eval_17_1",
+        "response_rcode": "NOERROR",
+        "action": "respond",
+        "race": true
+      },
+      {
+        "match_response": "eval_17_0",
+        "action": "respond"
+      },
+      {
+        "match_response": "eval_17_1",
         "action": "respond"
       },
       {
@@ -2156,7 +2294,7 @@
         ],
         "action": "evaluate",
         "server": "dns_tiktok",
-        "tag": "eval_17_0"
+        "tag": "eval_18_0"
       },
       {
         "rule_set": [
@@ -2165,26 +2303,26 @@
         ],
         "action": "evaluate",
         "server": "dns_tiktok_quad9",
-        "tag": "eval_17_1"
+        "tag": "eval_18_1"
       },
       {
-        "match_response": "eval_17_0",
+        "match_response": "eval_18_0",
         "response_rcode": "NOERROR",
         "action": "respond",
         "race": true
       },
       {
-        "match_response": "eval_17_1",
+        "match_response": "eval_18_1",
         "response_rcode": "NOERROR",
         "action": "respond",
         "race": true
       },
       {
-        "match_response": "eval_17_0",
+        "match_response": "eval_18_0",
         "action": "respond"
       },
       {
-        "match_response": "eval_17_1",
+        "match_response": "eval_18_1",
         "action": "respond"
       },
       {
@@ -2255,7 +2393,7 @@
         ],
         "action": "evaluate",
         "server": "dns_x_twitter",
-        "tag": "eval_18_0"
+        "tag": "eval_19_0"
       },
       {
         "rule_set": [
@@ -2264,26 +2402,26 @@
         ],
         "action": "evaluate",
         "server": "dns_x_twitter_quad9",
-        "tag": "eval_18_1"
+        "tag": "eval_19_1"
       },
       {
-        "match_response": "eval_18_0",
+        "match_response": "eval_19_0",
         "response_rcode": "NOERROR",
         "action": "respond",
         "race": true
       },
       {
-        "match_response": "eval_18_1",
+        "match_response": "eval_19_1",
         "response_rcode": "NOERROR",
         "action": "respond",
         "race": true
       },
       {
-        "match_response": "eval_18_0",
+        "match_response": "eval_19_0",
         "action": "respond"
       },
       {
-        "match_response": "eval_18_1",
+        "match_response": "eval_19_1",
         "action": "respond"
       },
       {
@@ -2354,7 +2492,7 @@
         ],
         "action": "evaluate",
         "server": "dns_meta",
-        "tag": "eval_19_0"
+        "tag": "eval_20_0"
       },
       {
         "rule_set": [
@@ -2363,26 +2501,26 @@
         ],
         "action": "evaluate",
         "server": "dns_meta_quad9",
-        "tag": "eval_19_1"
+        "tag": "eval_20_1"
       },
       {
-        "match_response": "eval_19_0",
+        "match_response": "eval_20_0",
         "response_rcode": "NOERROR",
         "action": "respond",
         "race": true
       },
       {
-        "match_response": "eval_19_1",
+        "match_response": "eval_20_1",
         "response_rcode": "NOERROR",
         "action": "respond",
         "race": true
       },
       {
-        "match_response": "eval_19_0",
+        "match_response": "eval_20_0",
         "action": "respond"
       },
       {
-        "match_response": "eval_19_1",
+        "match_response": "eval_20_1",
         "action": "respond"
       },
       {
@@ -2465,7 +2603,7 @@
         ],
         "action": "evaluate",
         "server": "dns_line",
-        "tag": "eval_20_0"
+        "tag": "eval_21_0"
       },
       {
         "rule_set": [
@@ -2474,52 +2612,6 @@
         ],
         "action": "evaluate",
         "server": "dns_line_quad9",
-        "tag": "eval_20_1"
-      },
-      {
-        "match_response": "eval_20_0",
-        "response_rcode": "NOERROR",
-        "action": "respond",
-        "race": true
-      },
-      {
-        "match_response": "eval_20_1",
-        "response_rcode": "NOERROR",
-        "action": "respond",
-        "race": true
-      },
-      {
-        "match_response": "eval_20_0",
-        "action": "respond"
-      },
-      {
-        "match_response": "eval_20_1",
-        "action": "respond"
-      },
-      {
-        "rule_set": [
-          "line",
-          "line_cdn_regex"
-        ],
-        "action": "predefined",
-        "rcode": "SERVFAIL"
-      },
-      {
-        "rule_set": [
-          "netflix",
-          "netflix_cdn_regex"
-        ],
-        "action": "evaluate",
-        "server": "dns_netflix",
-        "tag": "eval_21_0"
-      },
-      {
-        "rule_set": [
-          "netflix",
-          "netflix_cdn_regex"
-        ],
-        "action": "evaluate",
-        "server": "dns_netflix_quad9",
         "tag": "eval_21_1"
       },
       {
@@ -2544,28 +2636,28 @@
       },
       {
         "rule_set": [
-          "netflix",
-          "netflix_cdn_regex"
+          "line",
+          "line_cdn_regex"
         ],
         "action": "predefined",
         "rcode": "SERVFAIL"
       },
       {
         "rule_set": [
-          "emby",
-          "emby_custom"
+          "netflix",
+          "netflix_cdn_regex"
         ],
         "action": "evaluate",
-        "server": "dns_emby",
+        "server": "dns_netflix",
         "tag": "eval_22_0"
       },
       {
         "rule_set": [
-          "emby",
-          "emby_custom"
+          "netflix",
+          "netflix_cdn_regex"
         ],
         "action": "evaluate",
-        "server": "dns_emby_quad9",
+        "server": "dns_netflix_quad9",
         "tag": "eval_22_1"
       },
       {
@@ -2590,28 +2682,28 @@
       },
       {
         "rule_set": [
-          "emby",
-          "emby_custom"
+          "netflix",
+          "netflix_cdn_regex"
         ],
         "action": "predefined",
         "rcode": "SERVFAIL"
       },
       {
         "rule_set": [
-          "pikpak",
-          "pikpak_cdn_regex"
+          "emby",
+          "emby_custom"
         ],
         "action": "evaluate",
-        "server": "dns_pikpak",
+        "server": "dns_emby",
         "tag": "eval_23_0"
       },
       {
         "rule_set": [
-          "pikpak",
-          "pikpak_cdn_regex"
+          "emby",
+          "emby_custom"
         ],
         "action": "evaluate",
-        "server": "dns_pikpak_quad9",
+        "server": "dns_emby_quad9",
         "tag": "eval_23_1"
       },
       {
@@ -2632,6 +2724,52 @@
       },
       {
         "match_response": "eval_23_1",
+        "action": "respond"
+      },
+      {
+        "rule_set": [
+          "emby",
+          "emby_custom"
+        ],
+        "action": "predefined",
+        "rcode": "SERVFAIL"
+      },
+      {
+        "rule_set": [
+          "pikpak",
+          "pikpak_cdn_regex"
+        ],
+        "action": "evaluate",
+        "server": "dns_pikpak",
+        "tag": "eval_24_0"
+      },
+      {
+        "rule_set": [
+          "pikpak",
+          "pikpak_cdn_regex"
+        ],
+        "action": "evaluate",
+        "server": "dns_pikpak_quad9",
+        "tag": "eval_24_1"
+      },
+      {
+        "match_response": "eval_24_0",
+        "response_rcode": "NOERROR",
+        "action": "respond",
+        "race": true
+      },
+      {
+        "match_response": "eval_24_1",
+        "response_rcode": "NOERROR",
+        "action": "respond",
+        "race": true
+      },
+      {
+        "match_response": "eval_24_0",
+        "action": "respond"
+      },
+      {
+        "match_response": "eval_24_1",
         "action": "respond"
       },
       {
@@ -2738,7 +2876,7 @@
         ],
         "action": "evaluate",
         "server": "dns_bt_pt",
-        "tag": "eval_24_0"
+        "tag": "eval_25_0"
       },
       {
         "type": "logical",
@@ -2759,26 +2897,26 @@
         ],
         "action": "evaluate",
         "server": "dns_bt_pt_quad9",
-        "tag": "eval_24_1"
+        "tag": "eval_25_1"
       },
       {
-        "match_response": "eval_24_0",
+        "match_response": "eval_25_0",
         "response_rcode": "NOERROR",
         "action": "respond",
         "race": true
       },
       {
-        "match_response": "eval_24_1",
+        "match_response": "eval_25_1",
         "response_rcode": "NOERROR",
         "action": "respond",
         "race": true
       },
       {
-        "match_response": "eval_24_0",
+        "match_response": "eval_25_0",
         "action": "respond"
       },
       {
-        "match_response": "eval_24_1",
+        "match_response": "eval_25_1",
         "action": "respond"
       },
       {
@@ -2865,7 +3003,7 @@
         ],
         "action": "evaluate",
         "server": "dns_spotify",
-        "tag": "eval_25_0"
+        "tag": "eval_26_0"
       },
       {
         "rule_set": [
@@ -2874,52 +3012,6 @@
         ],
         "action": "evaluate",
         "server": "dns_spotify_quad9",
-        "tag": "eval_25_1"
-      },
-      {
-        "match_response": "eval_25_0",
-        "response_rcode": "NOERROR",
-        "action": "respond",
-        "race": true
-      },
-      {
-        "match_response": "eval_25_1",
-        "response_rcode": "NOERROR",
-        "action": "respond",
-        "race": true
-      },
-      {
-        "match_response": "eval_25_0",
-        "action": "respond"
-      },
-      {
-        "match_response": "eval_25_1",
-        "action": "respond"
-      },
-      {
-        "rule_set": [
-          "spotify",
-          "spotify_cdn_regex"
-        ],
-        "action": "predefined",
-        "rcode": "SERVFAIL"
-      },
-      {
-        "rule_set": [
-          "cryptocurrency",
-          "crypto_custom"
-        ],
-        "action": "evaluate",
-        "server": "dns_crypto",
-        "tag": "eval_26_0"
-      },
-      {
-        "rule_set": [
-          "cryptocurrency",
-          "crypto_custom"
-        ],
-        "action": "evaluate",
-        "server": "dns_crypto_quad9",
         "tag": "eval_26_1"
       },
       {
@@ -2944,125 +3036,28 @@
       },
       {
         "rule_set": [
-          "cryptocurrency",
-          "crypto_custom"
+          "spotify",
+          "spotify_cdn_regex"
         ],
         "action": "predefined",
         "rcode": "SERVFAIL"
       },
       {
-        "type": "logical",
-        "mode": "and",
-        "rules": [
-          {
-            "query_type": [
-              "A",
-              "AAAA"
-            ]
-          },
-          {
-            "type": "logical",
-            "mode": "and",
-            "rules": [
-              {
-                "rule_set": [
-                  "paypal"
-                ]
-              },
-              {
-                "domain_suffix": [
-                  "cn"
-                ],
-                "invert": true
-              }
-            ]
-          },
-          {
-            "rule_set": [
-              "fakeip_filter",
-              "wificalling_us"
-            ],
-            "invert": true
-          }
-        ],
-        "server": "dns_fakeip"
-      },
-      {
-        "type": "logical",
-        "mode": "and",
-        "rules": [
-          {
-            "query_type": [
-              "HTTPS",
-              "SVCB"
-            ]
-          },
-          {
-            "type": "logical",
-            "mode": "and",
-            "rules": [
-              {
-                "rule_set": [
-                  "paypal"
-                ]
-              },
-              {
-                "domain_suffix": [
-                  "cn"
-                ],
-                "invert": true
-              }
-            ]
-          },
-          {
-            "rule_set": [
-              "fakeip_filter",
-              "wificalling_us"
-            ],
-            "invert": true
-          }
-        ],
-        "action": "predefined",
-        "rcode": "NOERROR"
-      },
-      {
-        "type": "logical",
-        "mode": "and",
-        "rules": [
-          {
-            "rule_set": [
-              "paypal"
-            ]
-          },
-          {
-            "domain_suffix": [
-              "cn"
-            ],
-            "invert": true
-          }
+        "rule_set": [
+          "cryptocurrency",
+          "crypto_custom"
         ],
         "action": "evaluate",
-        "server": "dns_paypal",
+        "server": "dns_crypto",
         "tag": "eval_27_0"
       },
       {
-        "type": "logical",
-        "mode": "and",
-        "rules": [
-          {
-            "rule_set": [
-              "paypal"
-            ]
-          },
-          {
-            "domain_suffix": [
-              "cn"
-            ],
-            "invert": true
-          }
+        "rule_set": [
+          "cryptocurrency",
+          "crypto_custom"
         ],
         "action": "evaluate",
-        "server": "dns_paypal_quad9",
+        "server": "dns_crypto_quad9",
         "tag": "eval_27_1"
       },
       {
@@ -3086,6 +3081,253 @@
         "action": "respond"
       },
       {
+        "rule_set": [
+          "cryptocurrency",
+          "crypto_custom"
+        ],
+        "action": "predefined",
+        "rcode": "SERVFAIL"
+      },
+      {
+        "type": "logical",
+        "mode": "and",
+        "rules": [
+          {
+            "query_type": [
+              "A",
+              "AAAA"
+            ]
+          },
+          {
+            "rule_set": [
+              "stripe",
+              "wise",
+              "finance_kyc"
+            ]
+          },
+          {
+            "rule_set": [
+              "fakeip_filter",
+              "wificalling_us"
+            ],
+            "invert": true
+          }
+        ],
+        "server": "dns_fakeip"
+      },
+      {
+        "type": "logical",
+        "mode": "and",
+        "rules": [
+          {
+            "query_type": [
+              "HTTPS",
+              "SVCB"
+            ]
+          },
+          {
+            "rule_set": [
+              "stripe",
+              "wise",
+              "finance_kyc"
+            ]
+          },
+          {
+            "rule_set": [
+              "fakeip_filter",
+              "wificalling_us"
+            ],
+            "invert": true
+          }
+        ],
+        "action": "predefined",
+        "rcode": "NOERROR"
+      },
+      {
+        "rule_set": [
+          "stripe",
+          "wise",
+          "finance_kyc"
+        ],
+        "action": "evaluate",
+        "server": "dns_finance_kyc",
+        "tag": "eval_28_0"
+      },
+      {
+        "rule_set": [
+          "stripe",
+          "wise",
+          "finance_kyc"
+        ],
+        "action": "evaluate",
+        "server": "dns_finance_kyc_quad9",
+        "tag": "eval_28_1"
+      },
+      {
+        "match_response": "eval_28_0",
+        "response_rcode": "NOERROR",
+        "action": "respond",
+        "race": true
+      },
+      {
+        "match_response": "eval_28_1",
+        "response_rcode": "NOERROR",
+        "action": "respond",
+        "race": true
+      },
+      {
+        "match_response": "eval_28_0",
+        "action": "respond"
+      },
+      {
+        "match_response": "eval_28_1",
+        "action": "respond"
+      },
+      {
+        "rule_set": [
+          "stripe",
+          "wise",
+          "finance_kyc"
+        ],
+        "action": "predefined",
+        "rcode": "SERVFAIL"
+      },
+      {
+        "type": "logical",
+        "mode": "and",
+        "rules": [
+          {
+            "query_type": [
+              "A",
+              "AAAA"
+            ]
+          },
+          {
+            "type": "logical",
+            "mode": "and",
+            "rules": [
+              {
+                "rule_set": [
+                  "paypal"
+                ]
+              },
+              {
+                "domain_suffix": [
+                  "cn"
+                ],
+                "invert": true
+              }
+            ]
+          },
+          {
+            "rule_set": [
+              "fakeip_filter",
+              "wificalling_us"
+            ],
+            "invert": true
+          }
+        ],
+        "server": "dns_fakeip"
+      },
+      {
+        "type": "logical",
+        "mode": "and",
+        "rules": [
+          {
+            "query_type": [
+              "HTTPS",
+              "SVCB"
+            ]
+          },
+          {
+            "type": "logical",
+            "mode": "and",
+            "rules": [
+              {
+                "rule_set": [
+                  "paypal"
+                ]
+              },
+              {
+                "domain_suffix": [
+                  "cn"
+                ],
+                "invert": true
+              }
+            ]
+          },
+          {
+            "rule_set": [
+              "fakeip_filter",
+              "wificalling_us"
+            ],
+            "invert": true
+          }
+        ],
+        "action": "predefined",
+        "rcode": "NOERROR"
+      },
+      {
+        "type": "logical",
+        "mode": "and",
+        "rules": [
+          {
+            "rule_set": [
+              "paypal"
+            ]
+          },
+          {
+            "domain_suffix": [
+              "cn"
+            ],
+            "invert": true
+          }
+        ],
+        "action": "evaluate",
+        "server": "dns_paypal",
+        "tag": "eval_29_0"
+      },
+      {
+        "type": "logical",
+        "mode": "and",
+        "rules": [
+          {
+            "rule_set": [
+              "paypal"
+            ]
+          },
+          {
+            "domain_suffix": [
+              "cn"
+            ],
+            "invert": true
+          }
+        ],
+        "action": "evaluate",
+        "server": "dns_paypal_quad9",
+        "tag": "eval_29_1"
+      },
+      {
+        "match_response": "eval_29_0",
+        "response_rcode": "NOERROR",
+        "action": "respond",
+        "race": true
+      },
+      {
+        "match_response": "eval_29_1",
+        "response_rcode": "NOERROR",
+        "action": "respond",
+        "race": true
+      },
+      {
+        "match_response": "eval_29_0",
+        "action": "respond"
+      },
+      {
+        "match_response": "eval_29_1",
+        "action": "respond"
+      },
+      {
         "type": "logical",
         "mode": "and",
         "rules": [
@@ -3161,7 +3403,7 @@
         ],
         "action": "evaluate",
         "server": "dns_paypal",
-        "tag": "eval_28_0"
+        "tag": "eval_30_0"
       },
       {
         "rule_set": [
@@ -3169,26 +3411,26 @@
         ],
         "action": "evaluate",
         "server": "dns_paypal_quad9",
-        "tag": "eval_28_1"
+        "tag": "eval_30_1"
       },
       {
-        "match_response": "eval_28_0",
+        "match_response": "eval_30_0",
         "response_rcode": "NOERROR",
         "action": "respond",
         "race": true
       },
       {
-        "match_response": "eval_28_1",
+        "match_response": "eval_30_1",
         "response_rcode": "NOERROR",
         "action": "respond",
         "race": true
       },
       {
-        "match_response": "eval_28_0",
+        "match_response": "eval_30_0",
         "action": "respond"
       },
       {
-        "match_response": "eval_28_1",
+        "match_response": "eval_30_1",
         "action": "respond"
       },
       {
@@ -3262,7 +3504,7 @@
         ],
         "action": "evaluate",
         "server": "dns_patreon",
-        "tag": "eval_29_0"
+        "tag": "eval_31_0"
       },
       {
         "rule_set": [
@@ -3271,26 +3513,26 @@
         ],
         "action": "evaluate",
         "server": "dns_patreon_quad9",
-        "tag": "eval_29_1"
+        "tag": "eval_31_1"
       },
       {
-        "match_response": "eval_29_0",
+        "match_response": "eval_31_0",
         "response_rcode": "NOERROR",
         "action": "respond",
         "race": true
       },
       {
-        "match_response": "eval_29_1",
+        "match_response": "eval_31_1",
         "response_rcode": "NOERROR",
         "action": "respond",
         "race": true
       },
       {
-        "match_response": "eval_29_0",
+        "match_response": "eval_31_0",
         "action": "respond"
       },
       {
-        "match_response": "eval_29_1",
+        "match_response": "eval_31_1",
         "action": "respond"
       },
       {
@@ -3308,7 +3550,7 @@
         ],
         "action": "evaluate",
         "server": "dns_ehentai",
-        "tag": "eval_30_0"
+        "tag": "eval_32_0"
       },
       {
         "rule_set": [
@@ -3317,26 +3559,26 @@
         ],
         "action": "evaluate",
         "server": "dns_ehentai_quad9",
-        "tag": "eval_30_1"
+        "tag": "eval_32_1"
       },
       {
-        "match_response": "eval_30_0",
+        "match_response": "eval_32_0",
         "response_rcode": "NOERROR",
         "action": "respond",
         "race": true
       },
       {
-        "match_response": "eval_30_1",
+        "match_response": "eval_32_1",
         "response_rcode": "NOERROR",
         "action": "respond",
         "race": true
       },
       {
-        "match_response": "eval_30_0",
+        "match_response": "eval_32_0",
         "action": "respond"
       },
       {
-        "match_response": "eval_30_1",
+        "match_response": "eval_32_1",
         "action": "respond"
       },
       {
@@ -3407,7 +3649,7 @@
         ],
         "action": "evaluate",
         "server": "dns_siri",
-        "tag": "eval_31_0"
+        "tag": "eval_33_0"
       },
       {
         "rule_set": [
@@ -3416,26 +3658,26 @@
         ],
         "action": "evaluate",
         "server": "dns_siri_quad9",
-        "tag": "eval_31_1"
+        "tag": "eval_33_1"
       },
       {
-        "match_response": "eval_31_0",
+        "match_response": "eval_33_0",
         "response_rcode": "NOERROR",
         "action": "respond",
         "race": true
       },
       {
-        "match_response": "eval_31_1",
+        "match_response": "eval_33_1",
         "response_rcode": "NOERROR",
         "action": "respond",
         "race": true
       },
       {
-        "match_response": "eval_31_0",
+        "match_response": "eval_33_0",
         "action": "respond"
       },
       {
-        "match_response": "eval_31_1",
+        "match_response": "eval_33_1",
         "action": "respond"
       },
       {
@@ -3493,123 +3735,11 @@
         ],
         "action": "evaluate",
         "server": "dns_cn",
-        "tag": "eval_32_0"
-      },
-      {
-        "rule_set": [
-          "dns_domestic_cdn"
-        ],
-        "action": "evaluate",
-        "server": "dns_cn_tencent",
-        "tag": "eval_32_1"
-      },
-      {
-        "match_response": "eval_32_0",
-        "response_rcode": "NOERROR",
-        "action": "respond",
-        "race": true
-      },
-      {
-        "match_response": "eval_32_1",
-        "response_rcode": "NOERROR",
-        "action": "respond",
-        "race": true
-      },
-      {
-        "match_response": "eval_32_0",
-        "action": "respond"
-      },
-      {
-        "match_response": "eval_32_1",
-        "action": "respond"
-      },
-      {
-        "rule_set": [
-          "dns_domestic_cdn"
-        ],
-        "action": "predefined",
-        "rcode": "SERVFAIL"
-      },
-      {
-        "rule_set": [
-          "geolocation-cn"
-        ],
-        "action": "evaluate",
-        "server": "dns_cn",
-        "tag": "eval_33_0"
-      },
-      {
-        "rule_set": [
-          "geolocation-cn"
-        ],
-        "action": "evaluate",
-        "server": "dns_cn_tencent",
-        "tag": "eval_33_1"
-      },
-      {
-        "match_response": "eval_33_0",
-        "response_rcode": "NOERROR",
-        "action": "respond",
-        "race": true
-      },
-      {
-        "match_response": "eval_33_1",
-        "response_rcode": "NOERROR",
-        "action": "respond",
-        "race": true
-      },
-      {
-        "match_response": "eval_33_0",
-        "action": "respond"
-      },
-      {
-        "match_response": "eval_33_1",
-        "action": "respond"
-      },
-      {
-        "rule_set": [
-          "geolocation-cn"
-        ],
-        "action": "predefined",
-        "rcode": "SERVFAIL"
-      },
-      {
-        "type": "logical",
-        "mode": "and",
-        "rules": [
-          {
-            "rule_set": [
-              "cn"
-            ]
-          },
-          {
-            "rule_set": [
-              "category-cn-expat",
-              "geolocation-!cn"
-            ],
-            "invert": true
-          }
-        ],
-        "action": "evaluate",
-        "server": "dns_cn",
         "tag": "eval_34_0"
       },
       {
-        "type": "logical",
-        "mode": "and",
-        "rules": [
-          {
-            "rule_set": [
-              "cn"
-            ]
-          },
-          {
-            "rule_set": [
-              "category-cn-expat",
-              "geolocation-!cn"
-            ],
-            "invert": true
-          }
+        "rule_set": [
+          "dns_domestic_cdn"
         ],
         "action": "evaluate",
         "server": "dns_cn_tencent",
@@ -3636,41 +3766,26 @@
         "action": "respond"
       },
       {
-        "type": "logical",
-        "mode": "and",
-        "rules": [
-          {
-            "rule_set": [
-              "cn"
-            ]
-          },
-          {
-            "rule_set": [
-              "category-cn-expat",
-              "geolocation-!cn"
-            ],
-            "invert": true
-          }
+        "rule_set": [
+          "dns_domestic_cdn"
         ],
         "action": "predefined",
         "rcode": "SERVFAIL"
       },
       {
         "rule_set": [
-          "category-stun",
-          "geolocation-!cn"
+          "geolocation-cn"
         ],
         "action": "evaluate",
-        "server": "dns_proxy",
+        "server": "dns_cn",
         "tag": "eval_35_0"
       },
       {
         "rule_set": [
-          "category-stun",
-          "geolocation-!cn"
+          "geolocation-cn"
         ],
         "action": "evaluate",
-        "server": "dns_proxy_quad9",
+        "server": "dns_cn_tencent",
         "tag": "eval_35_1"
       },
       {
@@ -3695,20 +3810,51 @@
       },
       {
         "rule_set": [
-          "category-stun",
-          "geolocation-!cn"
+          "geolocation-cn"
         ],
         "action": "predefined",
         "rcode": "SERVFAIL"
       },
       {
+        "type": "logical",
+        "mode": "and",
+        "rules": [
+          {
+            "rule_set": [
+              "cn"
+            ]
+          },
+          {
+            "rule_set": [
+              "category-cn-expat",
+              "geolocation-!cn"
+            ],
+            "invert": true
+          }
+        ],
         "action": "evaluate",
-        "server": "dns_default",
+        "server": "dns_cn",
         "tag": "eval_36_0"
       },
       {
+        "type": "logical",
+        "mode": "and",
+        "rules": [
+          {
+            "rule_set": [
+              "cn"
+            ]
+          },
+          {
+            "rule_set": [
+              "category-cn-expat",
+              "geolocation-!cn"
+            ],
+            "invert": true
+          }
+        ],
         "action": "evaluate",
-        "server": "dns_default_quad9",
+        "server": "dns_cn_tencent",
         "tag": "eval_36_1"
       },
       {
@@ -3729,6 +3875,142 @@
       },
       {
         "match_response": "eval_36_1",
+        "action": "respond"
+      },
+      {
+        "type": "logical",
+        "mode": "and",
+        "rules": [
+          {
+            "rule_set": [
+              "cn"
+            ]
+          },
+          {
+            "rule_set": [
+              "category-cn-expat",
+              "geolocation-!cn"
+            ],
+            "invert": true
+          }
+        ],
+        "action": "predefined",
+        "rcode": "SERVFAIL"
+      },
+      {
+        "rule_set": [
+          "category-stun"
+        ],
+        "action": "evaluate",
+        "server": "dns_auth_stun",
+        "tag": "eval_37_0"
+      },
+      {
+        "rule_set": [
+          "category-stun"
+        ],
+        "action": "evaluate",
+        "server": "dns_auth_stun_quad9",
+        "tag": "eval_37_1"
+      },
+      {
+        "match_response": "eval_37_0",
+        "response_rcode": "NOERROR",
+        "action": "respond",
+        "race": true
+      },
+      {
+        "match_response": "eval_37_1",
+        "response_rcode": "NOERROR",
+        "action": "respond",
+        "race": true
+      },
+      {
+        "match_response": "eval_37_0",
+        "action": "respond"
+      },
+      {
+        "match_response": "eval_37_1",
+        "action": "respond"
+      },
+      {
+        "rule_set": [
+          "category-stun"
+        ],
+        "action": "predefined",
+        "rcode": "SERVFAIL"
+      },
+      {
+        "rule_set": [
+          "geolocation-!cn"
+        ],
+        "action": "evaluate",
+        "server": "dns_proxy",
+        "tag": "eval_38_0"
+      },
+      {
+        "rule_set": [
+          "geolocation-!cn"
+        ],
+        "action": "evaluate",
+        "server": "dns_proxy_quad9",
+        "tag": "eval_38_1"
+      },
+      {
+        "match_response": "eval_38_0",
+        "response_rcode": "NOERROR",
+        "action": "respond",
+        "race": true
+      },
+      {
+        "match_response": "eval_38_1",
+        "response_rcode": "NOERROR",
+        "action": "respond",
+        "race": true
+      },
+      {
+        "match_response": "eval_38_0",
+        "action": "respond"
+      },
+      {
+        "match_response": "eval_38_1",
+        "action": "respond"
+      },
+      {
+        "rule_set": [
+          "geolocation-!cn"
+        ],
+        "action": "predefined",
+        "rcode": "SERVFAIL"
+      },
+      {
+        "action": "evaluate",
+        "server": "dns_default",
+        "tag": "eval_39_0"
+      },
+      {
+        "action": "evaluate",
+        "server": "dns_default_quad9",
+        "tag": "eval_39_1"
+      },
+      {
+        "match_response": "eval_39_0",
+        "response_rcode": "NOERROR",
+        "action": "respond",
+        "race": true
+      },
+      {
+        "match_response": "eval_39_1",
+        "response_rcode": "NOERROR",
+        "action": "respond",
+        "race": true
+      },
+      {
+        "match_response": "eval_39_0",
+        "action": "respond"
+      },
+      {
+        "match_response": "eval_39_1",
         "action": "respond"
       }
     ],
@@ -4066,6 +4348,46 @@
         "Manual"
       ],
       "default": "Auto (ex CN,HK)"
+    },
+    {
+      "tag": "Auth/STUN",
+      "type": "selector",
+      "outbounds": [
+        "🇺🇸 United States",
+        "Proxy-Auto",
+        "Auto (ex CN,HK)",
+        "🇭🇰 Hong Kong",
+        "🇯🇵 Japan",
+        "🇸🇬 Singapore",
+        "🇹🇼 Taiwan",
+        "🇰🇷 South Korea",
+        "🇦🇺 Australia",
+        "🇮🇩 Indonesia",
+        "🇮🇳 India",
+        "🇨🇦 Canada",
+        "🇩🇪 Germany",
+        "🇬🇧 United Kingdom",
+        "🇫🇷 France",
+        "🇳🇱 Netherlands",
+        "🇪🇸 Spain",
+        "🇷🇺 Russia",
+        "🇺🇦 Ukraine",
+        "🇹🇷 Turkey",
+        "🇳🇴 Norway",
+        "🇨🇭 Switzerland",
+        "🇸🇪 Sweden",
+        "🇮🇪 Ireland",
+        "🇵🇭 Philippines",
+        "🇻🇳 Vietnam",
+        "🇹🇭 Thailand",
+        "🇲🇾 Malaysia",
+        "Low Rate",
+        "High Rate",
+        "Residential",
+        "Other",
+        "Manual"
+      ],
+      "default": "🇺🇸 United States"
     },
     {
       "tag": "AI",
@@ -4712,6 +5034,46 @@
         "Manual"
       ],
       "default": "🇯🇵 Japan"
+    },
+    {
+      "tag": "Finance/KYC",
+      "type": "selector",
+      "outbounds": [
+        "🇺🇸 United States",
+        "Proxy-Auto",
+        "Auto (ex CN,HK)",
+        "🇭🇰 Hong Kong",
+        "🇯🇵 Japan",
+        "🇸🇬 Singapore",
+        "🇹🇼 Taiwan",
+        "🇰🇷 South Korea",
+        "🇦🇺 Australia",
+        "🇮🇩 Indonesia",
+        "🇮🇳 India",
+        "🇨🇦 Canada",
+        "🇩🇪 Germany",
+        "🇬🇧 United Kingdom",
+        "🇫🇷 France",
+        "🇳🇱 Netherlands",
+        "🇪🇸 Spain",
+        "🇷🇺 Russia",
+        "🇺🇦 Ukraine",
+        "🇹🇷 Turkey",
+        "🇳🇴 Norway",
+        "🇨🇭 Switzerland",
+        "🇸🇪 Sweden",
+        "🇮🇪 Ireland",
+        "🇵🇭 Philippines",
+        "🇻🇳 Vietnam",
+        "🇹🇭 Thailand",
+        "🇲🇾 Malaysia",
+        "Low Rate",
+        "High Rate",
+        "Residential",
+        "Other",
+        "Manual"
+      ],
+      "default": "🇺🇸 United States"
     },
     {
       "tag": "PayPal",
@@ -5637,6 +5999,12 @@
       },
       {
         "rule_set": [
+          "auth_custom"
+        ],
+        "outbound": "Auth/STUN"
+      },
+      {
+        "rule_set": [
           "ai",
           "ai_custom"
         ],
@@ -5776,6 +6144,14 @@
         "outbound": "Crypto"
       },
       {
+        "rule_set": [
+          "stripe",
+          "wise",
+          "finance_kyc"
+        ],
+        "outbound": "Finance/KYC"
+      },
+      {
         "type": "logical",
         "mode": "and",
         "rules": [
@@ -5855,7 +6231,7 @@
         "rule_set": [
           "category-stun"
         ],
-        "outbound": "Proxy"
+        "outbound": "Auth/STUN"
       },
       {
         "rule_set": [
@@ -6186,326 +6562,354 @@
         "update_interval": "24h28m"
       },
       {
+        "tag": "auth_custom",
+        "type": "remote",
+        "format": "binary",
+        "url": "https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Rules/sing-box/auth_custom.srs",
+        "update_interval": "24h29m"
+      },
+      {
         "tag": "ai",
         "type": "remote",
         "format": "binary",
         "url": "https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@sing/geo/geosite/category-ai-!cn.srs",
-        "update_interval": "24h29m"
+        "update_interval": "24h31m"
       },
       {
         "tag": "ai_custom",
         "type": "remote",
         "format": "binary",
         "url": "https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Rules/sing-box/ai_custom.srs",
-        "update_interval": "24h31m"
+        "update_interval": "24h32m"
       },
       {
         "tag": "openai_ip",
         "type": "remote",
         "format": "binary",
         "url": "https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@sing/geo/geoip/openai.srs",
-        "update_interval": "24h32m"
+        "update_interval": "24h33m"
       },
       {
         "tag": "google",
         "type": "remote",
         "format": "binary",
         "url": "https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@sing/geo/geosite/google.srs",
-        "update_interval": "24h33m"
+        "update_interval": "24h34m"
       },
       {
         "tag": "google_ip",
         "type": "remote",
         "format": "binary",
         "url": "https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@sing/geo/geoip/google.srs",
-        "update_interval": "24h34m"
+        "update_interval": "24h35m"
       },
       {
         "tag": "github",
         "type": "remote",
         "format": "binary",
         "url": "https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@sing/geo/geosite/github.srs",
-        "update_interval": "24h35m"
+        "update_interval": "24h36m"
       },
       {
         "tag": "github_cdn_regex",
         "type": "remote",
         "format": "binary",
         "url": "https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Rules/sing-box/github_cdn_regex.srs",
-        "update_interval": "24h36m"
+        "update_interval": "24h37m"
       },
       {
         "tag": "overseas_games",
         "type": "remote",
         "format": "binary",
         "url": "https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@sing/geo/geosite/category-games-!cn.srs",
-        "update_interval": "24h37m"
+        "update_interval": "24h38m"
       },
       {
         "tag": "overseas_games_cdn_regex",
         "type": "remote",
         "format": "binary",
         "url": "https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Rules/sing-box/overseas_games_cdn_regex.srs",
-        "update_interval": "24h38m"
+        "update_interval": "24h39m"
       },
       {
         "tag": "microsoft",
         "type": "remote",
         "format": "binary",
         "url": "https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@sing/geo/geosite/microsoft.srs",
-        "update_interval": "24h39m"
+        "update_interval": "24h41m"
       },
       {
         "tag": "microsoft_365",
         "type": "remote",
         "format": "binary",
         "url": "https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Rules/sing-box/microsoft_365.srs",
-        "update_interval": "24h41m"
+        "update_interval": "24h42m"
       },
       {
         "tag": "microsoft_ip",
         "type": "remote",
         "format": "binary",
         "url": "https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@sing/geo/geoip/microsoft.srs",
-        "update_interval": "24h42m"
+        "update_interval": "24h43m"
       },
       {
         "tag": "telegram",
         "type": "remote",
         "format": "binary",
         "url": "https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@sing/geo/geosite/telegram.srs",
-        "update_interval": "24h43m"
+        "update_interval": "24h44m"
       },
       {
         "tag": "telegram_cdn_regex",
         "type": "remote",
         "format": "binary",
         "url": "https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Rules/sing-box/telegram_cdn_regex.srs",
-        "update_interval": "24h44m"
+        "update_interval": "24h45m"
       },
       {
         "tag": "telegram_ip",
         "type": "remote",
         "format": "binary",
         "url": "https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@sing/geo/geoip/telegram.srs",
-        "update_interval": "24h45m"
+        "update_interval": "24h46m"
       },
       {
         "tag": "tiktok",
         "type": "remote",
         "format": "binary",
         "url": "https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@sing/geo/geosite/tiktok.srs",
-        "update_interval": "24h46m"
+        "update_interval": "24h47m"
       },
       {
         "tag": "tiktok_custom",
         "type": "remote",
         "format": "binary",
         "url": "https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Rules/sing-box/tiktok_custom.srs",
-        "update_interval": "24h47m"
+        "update_interval": "24h48m"
       },
       {
         "tag": "tiktok_ip",
         "type": "remote",
         "format": "binary",
         "url": "https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@sing/geo/geoip/tiktok.srs",
-        "update_interval": "24h48m"
+        "update_interval": "24h49m"
       },
       {
         "tag": "twitter",
         "type": "remote",
         "format": "binary",
         "url": "https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@sing/geo/geosite/twitter.srs",
-        "update_interval": "24h49m"
+        "update_interval": "24h51m"
       },
       {
         "tag": "twitter_cdn_regex",
         "type": "remote",
         "format": "binary",
         "url": "https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Rules/sing-box/twitter_cdn_regex.srs",
-        "update_interval": "24h51m"
+        "update_interval": "24h52m"
       },
       {
         "tag": "twitter_ip",
         "type": "remote",
         "format": "binary",
         "url": "https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@sing/geo/geoip/twitter.srs",
-        "update_interval": "24h52m"
+        "update_interval": "24h53m"
       },
       {
         "tag": "meta",
         "type": "remote",
         "format": "binary",
         "url": "https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@sing/geo/geosite/meta.srs",
-        "update_interval": "24h53m"
+        "update_interval": "24h54m"
       },
       {
         "tag": "meta_cdn_regex",
         "type": "remote",
         "format": "binary",
         "url": "https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Rules/sing-box/meta_cdn_regex.srs",
-        "update_interval": "24h54m"
+        "update_interval": "24h55m"
       },
       {
         "tag": "facebook_ip",
         "type": "remote",
         "format": "binary",
         "url": "https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@sing/geo/geoip/facebook.srs",
-        "update_interval": "24h55m"
+        "update_interval": "24h56m"
       },
       {
         "tag": "line",
         "type": "remote",
         "format": "binary",
         "url": "https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@sing/geo/geosite/line.srs",
-        "update_interval": "24h56m"
+        "update_interval": "24h57m"
       },
       {
         "tag": "line_cdn_regex",
         "type": "remote",
         "format": "binary",
         "url": "https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Rules/sing-box/line_cdn_regex.srs",
-        "update_interval": "24h57m"
+        "update_interval": "24h58m"
       },
       {
         "tag": "netflix",
         "type": "remote",
         "format": "binary",
         "url": "https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@sing/geo/geosite/netflix.srs",
-        "update_interval": "24h58m"
+        "update_interval": "24h59m"
       },
       {
         "tag": "netflix_cdn_regex",
         "type": "remote",
         "format": "binary",
         "url": "https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Rules/sing-box/netflix_cdn_regex.srs",
-        "update_interval": "24h59m"
+        "update_interval": "25h1m"
       },
       {
         "tag": "netflix_ip",
         "type": "remote",
         "format": "binary",
         "url": "https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@sing/geo/geoip/netflix.srs",
-        "update_interval": "25h1m"
+        "update_interval": "25h2m"
       },
       {
         "tag": "emby",
         "type": "remote",
         "format": "binary",
         "url": "https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@sing/geo/geosite/category-emby.srs",
-        "update_interval": "25h2m"
+        "update_interval": "25h3m"
       },
       {
         "tag": "emby_custom",
         "type": "remote",
         "format": "binary",
         "url": "https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Rules/sing-box/emby_custom.srs",
-        "update_interval": "25h3m"
+        "update_interval": "25h4m"
       },
       {
         "tag": "pikpak",
         "type": "remote",
         "format": "binary",
         "url": "https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@sing/geo/geosite/pikpak.srs",
-        "update_interval": "25h4m"
+        "update_interval": "25h5m"
       },
       {
         "tag": "pikpak_cdn_regex",
         "type": "remote",
         "format": "binary",
         "url": "https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Rules/sing-box/pikpak_cdn_regex.srs",
-        "update_interval": "25h5m"
+        "update_interval": "25h6m"
       },
       {
         "tag": "tracker",
         "type": "remote",
         "format": "binary",
         "url": "https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@sing/geo/geosite/tracker.srs",
-        "update_interval": "25h6m"
+        "update_interval": "25h7m"
       },
       {
         "tag": "public_tracker",
         "type": "remote",
         "format": "binary",
         "url": "https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@sing/geo/geosite/category-public-tracker.srs",
-        "update_interval": "25h7m"
+        "update_interval": "25h8m"
       },
       {
         "tag": "spotify",
         "type": "remote",
         "format": "binary",
         "url": "https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@sing/geo/geosite/spotify.srs",
-        "update_interval": "25h8m"
+        "update_interval": "25h9m"
       },
       {
         "tag": "spotify_cdn_regex",
         "type": "remote",
         "format": "binary",
         "url": "https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Rules/sing-box/spotify_cdn_regex.srs",
-        "update_interval": "25h9m"
+        "update_interval": "25h10m"
       },
       {
         "tag": "spotify_ip",
         "type": "remote",
         "format": "binary",
         "url": "https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@sing/geo/geoip/spotify.srs",
-        "update_interval": "25h10m"
+        "update_interval": "25h11m"
       },
       {
         "tag": "cryptocurrency",
         "type": "remote",
         "format": "binary",
         "url": "https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@sing/geo/geosite/category-cryptocurrency.srs",
-        "update_interval": "25h11m"
+        "update_interval": "25h12m"
       },
       {
         "tag": "crypto_custom",
         "type": "remote",
         "format": "binary",
         "url": "https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Rules/sing-box/crypto_custom.srs",
-        "update_interval": "25h12m"
+        "update_interval": "25h13m"
+      },
+      {
+        "tag": "stripe",
+        "type": "remote",
+        "format": "binary",
+        "url": "https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@sing/geo/geosite/stripe.srs",
+        "update_interval": "25h14m"
+      },
+      {
+        "tag": "wise",
+        "type": "remote",
+        "format": "binary",
+        "url": "https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@sing/geo/geosite/wise.srs",
+        "update_interval": "25h15m"
+      },
+      {
+        "tag": "finance_kyc",
+        "type": "remote",
+        "format": "binary",
+        "url": "https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Rules/sing-box/finance_kyc.srs",
+        "update_interval": "25h16m"
       },
       {
         "tag": "paypal",
         "type": "remote",
         "format": "binary",
         "url": "https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@sing/geo/geosite/paypal.srs",
-        "update_interval": "25h13m"
+        "update_interval": "25h17m"
       },
       {
         "tag": "paypal_cdn_regex",
         "type": "remote",
         "format": "binary",
         "url": "https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Rules/sing-box/paypal_cdn_regex.srs",
-        "update_interval": "25h14m"
+        "update_interval": "25h18m"
       },
       {
         "tag": "patreon",
         "type": "remote",
         "format": "binary",
         "url": "https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@sing/geo/geosite/patreon.srs",
-        "update_interval": "25h15m"
+        "update_interval": "25h19m"
       },
       {
         "tag": "patreon_cdn_regex",
         "type": "remote",
         "format": "binary",
         "url": "https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Rules/sing-box/patreon_cdn_regex.srs",
-        "update_interval": "25h16m"
+        "update_interval": "25h20m"
       },
       {
         "tag": "ehentai",
         "type": "remote",
         "format": "binary",
         "url": "https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@sing/geo/geosite/ehentai.srs",
-        "update_interval": "25h17m"
+        "update_interval": "25h21m"
       },
       {
         "tag": "ehentai_cdn_regex",
         "type": "remote",
         "format": "binary",
         "url": "https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Rules/sing-box/ehentai_cdn_regex.srs",
-        "update_interval": "25h18m"
+        "update_interval": "25h22m"
       },
       {
         "tag": "category-ads-all",
@@ -6519,7 +6923,7 @@
         "type": "remote",
         "format": "binary",
         "url": "https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@sing/geo/geosite/httpdns.srs",
-        "update_interval": "25h19m"
+        "update_interval": "25h23m"
       }
     ],
     "final": "Final"

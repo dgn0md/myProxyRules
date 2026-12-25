@@ -371,12 +371,16 @@ const CASES = [
   ['aistudio.google.com', 'AI', 'ai'],
   ['antigravity.google', 'AI', 'ai'],
   ['openai-api.arkoselabs.com', 'AI'],
-  ['challenges.cloudflare.com', 'AI', 'ai_custom'],
+  ['challenges.cloudflare.com', 'Auth/STUN', 'auth_custom'],
   ['dash.cloudflare.com', 'Proxy'],
-  ['login.auth0.com', 'AI', 'ai_custom'],
-  ['api.workos.com', 'AI', 'ai_custom'],
-  ['js.hcaptcha.com', 'AI', 'ai_custom'],
-  ['api.hcaptcha.com', 'AI', 'ai_custom'],
+  ['login.auth0.com', 'Auth/STUN', 'auth_custom'],
+  ['api.workos.com', 'Auth/STUN', 'auth_custom'],
+  ['js.hcaptcha.com', 'Auth/STUN', 'auth_custom'],
+  ['api.hcaptcha.com', 'Auth/STUN', 'auth_custom'],
+  ['secure.chase.com', 'Finance/KYC', 'finance_kyc'],
+  ['app.withpersona.com', 'Finance/KYC', 'finance_kyc'],
+  ['js.stripe.com', 'Finance/KYC', 'stripe'],
+  ['wise.com', 'Finance/KYC', 'wise'],
   ['daily-cloudcode-pa.sandbox.googleapis.com', 'AI'],
   ['autopush-cloudcode-pa.sandbox.googleapis.com', 'AI', 'ai_custom'],
   ['daily-antigravity-pa.sandbox.googleapis.com', 'AI', 'ai_custom'],
@@ -438,7 +442,7 @@ const CASES = [
   // category-stun 与 Google / 国内厂商的跨规则集优先级边界
   ['stun.l.google.com', 'Google'],
   ['stun.qq.com', 'Direct'],
-  ['stun.stunprotocol.org', 'Proxy'],
+  ['stun.stunprotocol.org', 'Auth/STUN'],
 ];
 async function verifyRouting({ port, sinkPort, track, api, cases = CASES, skipMissingConnection = false }) {
   const evidence = [];

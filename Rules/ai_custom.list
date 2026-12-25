@@ -1,9 +1,5 @@
-# myProxyRules 自维护 AI 补充域名（含通用 AI 登录鉴权/人机验证）与 CDN CNAME / Google AI 环境正则规则集
+# myProxyRules 自维护 AI 补充域名（含 OpenAI Arkose 验证）与 CDN CNAME / Google AI 环境正则规则集
 DOMAIN,openai-api.arkoselabs.com
-DOMAIN,challenges.cloudflare.com
-DOMAIN-SUFFIX,auth0.com
-DOMAIN-SUFFIX,workos.com
-DOMAIN-SUFFIX,hcaptcha.com
 DOMAIN,daily-cloudcode-pa.sandbox.googleapis.com
 DOMAIN,copilot.github.com
 DOMAIN-SUFFIX,ai.com

@@ -1,0 +1,5 @@
+# myProxyRules 自维护共享登录鉴权与人机验证域名规则集（与非 Google STUN 共用 Auth & STUN 出口）
+DOMAIN,challenges.cloudflare.com
+DOMAIN-SUFFIX,auth0.com
+DOMAIN-SUFFIX,workos.com
+DOMAIN-SUFFIX,hcaptcha.com

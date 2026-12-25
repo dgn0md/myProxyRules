@@ -504,6 +504,8 @@ function collectSingboxRoutes(api, options, active) {
 
   const siriSpec = api.appleSpecs.find((s) => s.name === api.siriGroup);
   const appleProxySpec = api.appleSpecs.find((s) => s.name === api.appleProxyGroup);
+  const authStunSpec = api.serviceSpecs.find((s) => s.name === 'Auth/STUN');
+  const authStunTarget = enabled.has(authStunSpec) ? authStunSpec.name : 'Proxy';
   const domesticPrefixSetNames = domesticPrefixProviderNames(api);
   const appleGeneralTarget = enabled.has(appleProxySpec) ? api.appleProxyGroup : 'Proxy';
   const appleGeneralSets = Object.keys(api.appleGeneralProviders);
@@ -543,7 +545,7 @@ function collectSingboxRoutes(api, options, active) {
           },
         ]
       : []),
-    { rule_set: ['category-stun'], outbound: 'Proxy' },
+    { rule_set: ['category-stun'], outbound: authStunTarget },
     { rule_set: ['geolocation-!cn'], outbound: 'Proxy' },
     ...appleIp,
     { rule_set: ['private_ip'], outbound: 'Direct' },
@@ -783,7 +785,10 @@ function buildIsomorphicHybridDns(
   }
 
   // Phase D: foreign fallback & remaining non-Fake-IP queries -> detour DoH.
-  emitDnsServerRules(rules, { rule_set: ['category-stun', 'geolocation-!cn'] }, proxyGroup.tags, nextEvalId);
+  const authStunSpec = api.serviceSpecs.find((s) => s.name === 'Auth/STUN');
+  const authStunDnsTags = enabled.has(authStunSpec) ? addGroupServers(authStunSpec.name) : proxyGroup.tags;
+  emitDnsServerRules(rules, { rule_set: ['category-stun'] }, authStunDnsTags, nextEvalId);
+  emitDnsServerRules(rules, { rule_set: ['geolocation-!cn'] }, proxyGroup.tags, nextEvalId);
   emitDnsServerRules(rules, {}, defaultGroup.tags, nextEvalId, { isFinal: true });
 
   return {

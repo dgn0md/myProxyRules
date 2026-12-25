@@ -58,7 +58,7 @@ flowchart LR
 | 2 | `Direct Bulk` → `Siri AI` → Apple 精确产品域 / Apple TV / Apple proxy → 广告 / HTTPDNS |
 | 3 | `Proxy Bulk` → 前置直连 / Wi-Fi Calling（`wificalling_us` 免 Fake-IP，跟随地区出口）与服务组 → 通用 Apple 兜底 |
 | 4 | `dns_domestic_cdn` → `geolocation-cn` → `domestic_cn` |
-| 5 | `category-stun` → `geolocation-!cn` → 默认解析器 |
+| 5 | `category-stun`（`Auth/STUN`，关闭时 `Proxy`）→ `geolocation-!cn` → 默认解析器 |
 
 - `Direct Domestic Services` 控制国内前置直连、`geolocation-cn` 路由以及 `domestic_cn` 路由与 DNS policy；关闭时保留 `geolocation-cn` 的 DNS policy。
 - `dns_domestic_cdn`、`Direct Bulk` 与 `Proxy Bulk` 不受该开关控制。

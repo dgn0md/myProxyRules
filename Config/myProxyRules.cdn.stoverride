@@ -1,10 +1,10 @@
 # myProxyRules Stash 覆写配置（CDN 版）
 # 项目地址：dgn0md/myProxyRules
 # 许可：MIT License；Copyright (c) 2026 dgn0md。
-# 最新 Raw SHA-256：3bb373143fd105d6066b529a973d37b2d412efdf812d4f9344d2d9baa1629d9d
+# 最新 Raw SHA-256：3e9740312279402253e1ef507b7a17f70db89fbebee714261578a35822d430a8
 # Raw 覆写：https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Config/myProxyRules.stoverride
 # CDN 覆写：https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Config/myProxyRules.cdn.stoverride
-# 缓存 CDN SHA-256：f2f5dc87e60d95ed3757a8dc5ecbb39a995e984ebe694a40e8c04a7e4eecf0ca
+# 缓存 CDN SHA-256：37c7d1b743088e283999e124f83f47cdd3672be594cb2b176b4fb6cf1478748c
 # 仅适用于 Stash，直接叠加在已有订阅上使用；完全替换订阅原 hosts / dns / proxy-groups / rule-providers / rules。
 # 本覆写启用 dns.follow-rule: true 并将 DoH 端点路由前置，不提供本地命令行或开关编译能力。
 
@@ -106,6 +106,9 @@ dns: #!replace
     'rule-set:youtube':
       - https://cloudflare-dns.com/dns-query
       - https://dns.quad9.net/dns-query
+    'rule-set:auth_custom_dns':
+      - https://cloudflare-dns.com/dns-query
+      - https://dns.quad9.net/dns-query
     'rule-set:ai':
       - https://cloudflare-dns.com/dns-query
       - https://dns.quad9.net/dns-query
@@ -170,6 +173,15 @@ dns: #!replace
       - https://cloudflare-dns.com/dns-query
       - https://dns.quad9.net/dns-query
     'rule-set:crypto_custom_dns':
+      - https://cloudflare-dns.com/dns-query
+      - https://dns.quad9.net/dns-query
+    'rule-set:stripe':
+      - https://cloudflare-dns.com/dns-query
+      - https://dns.quad9.net/dns-query
+    'rule-set:wise':
+      - https://cloudflare-dns.com/dns-query
+      - https://dns.quad9.net/dns-query
+    'rule-set:finance_kyc_dns':
       - https://cloudflare-dns.com/dns-query
       - https://dns.quad9.net/dns-query
     'rule-set:paypal':
@@ -449,6 +461,42 @@ proxy-groups: #!replace
       - 🇭🇰 Hong Kong
       - 🇯🇵 Japan
       - 🇺🇸 United States
+      - 🇸🇬 Singapore
+      - 🇹🇼 Taiwan
+      - 🇰🇷 South Korea
+      - 🇦🇺 Australia
+      - 🇮🇩 Indonesia
+      - 🇮🇳 India
+      - 🇨🇦 Canada
+      - 🇩🇪 Germany
+      - 🇬🇧 United Kingdom
+      - 🇫🇷 France
+      - 🇳🇱 Netherlands
+      - 🇪🇸 Spain
+      - 🇷🇺 Russia
+      - 🇺🇦 Ukraine
+      - 🇹🇷 Turkey
+      - 🇳🇴 Norway
+      - 🇨🇭 Switzerland
+      - 🇸🇪 Sweden
+      - 🇮🇪 Ireland
+      - 🇵🇭 Philippines
+      - 🇻🇳 Vietnam
+      - 🇹🇭 Thailand
+      - 🇲🇾 Malaysia
+      - Low Rate
+      - High Rate
+      - Residential
+      - Other
+      - Manual
+  - type: select
+    name: Auth/STUN
+    proxies:
+      - 🇺🇸 United States
+      - Proxy-Auto
+      - Auto (ex CN,HK)
+      - 🇭🇰 Hong Kong
+      - 🇯🇵 Japan
       - 🇸🇬 Singapore
       - 🇹🇼 Taiwan
       - 🇰🇷 South Korea
@@ -1031,6 +1079,42 @@ proxy-groups: #!replace
       - Auto (ex CN,HK)
       - 🇭🇰 Hong Kong
       - 🇺🇸 United States
+      - 🇸🇬 Singapore
+      - 🇹🇼 Taiwan
+      - 🇰🇷 South Korea
+      - 🇦🇺 Australia
+      - 🇮🇩 Indonesia
+      - 🇮🇳 India
+      - 🇨🇦 Canada
+      - 🇩🇪 Germany
+      - 🇬🇧 United Kingdom
+      - 🇫🇷 France
+      - 🇳🇱 Netherlands
+      - 🇪🇸 Spain
+      - 🇷🇺 Russia
+      - 🇺🇦 Ukraine
+      - 🇹🇷 Turkey
+      - 🇳🇴 Norway
+      - 🇨🇭 Switzerland
+      - 🇸🇪 Sweden
+      - 🇮🇪 Ireland
+      - 🇵🇭 Philippines
+      - 🇻🇳 Vietnam
+      - 🇹🇭 Thailand
+      - 🇲🇾 Malaysia
+      - Low Rate
+      - High Rate
+      - Residential
+      - Other
+      - Manual
+  - type: select
+    name: Finance/KYC
+    proxies:
+      - 🇺🇸 United States
+      - Proxy-Auto
+      - Auto (ex CN,HK)
+      - 🇭🇰 Hong Kong
+      - 🇯🇵 Japan
       - 🇸🇬 Singapore
       - 🇹🇼 Taiwan
       - 🇰🇷 South Korea
@@ -1887,282 +1971,306 @@ rule-providers: #!replace
     format: mrs
     url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geosite/youtube.mrs
     interval: 87480
+  auth_custom:
+    type: http
+    behavior: classical
+    format: text
+    url: https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Rules/auth_custom.list
+    interval: 87540
   ai:
     type: http
     behavior: domain
     format: mrs
     url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geosite/category-ai-!cn.mrs
-    interval: 87540
+    interval: 87660
   ai_custom:
     type: http
     behavior: classical
     format: text
     url: https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Rules/ai_custom.list
-    interval: 87660
+    interval: 87720
   openai_ip:
     type: http
     behavior: ipcidr
     format: mrs
     url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geoip/openai.mrs
-    interval: 87720
+    interval: 87780
   google:
     type: http
     behavior: domain
     format: mrs
     url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geosite/google.mrs
-    interval: 87780
+    interval: 87840
   google_ip:
     type: http
     behavior: ipcidr
     format: mrs
     url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geoip/google.mrs
-    interval: 87840
+    interval: 87900
   github:
     type: http
     behavior: domain
     format: mrs
     url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geosite/github.mrs
-    interval: 87900
+    interval: 87960
   github_cdn_regex:
     type: http
     behavior: classical
     format: text
     url: https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Rules/github_cdn_regex.list
-    interval: 87960
+    interval: 88020
   overseas_games:
     type: http
     behavior: domain
     format: mrs
     url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geosite/category-games-!cn.mrs
-    interval: 88020
+    interval: 88080
   overseas_games_cdn_regex:
     type: http
     behavior: classical
     format: text
     url: https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Rules/overseas_games_cdn_regex.list
-    interval: 88080
+    interval: 88140
   microsoft:
     type: http
     behavior: domain
     format: mrs
     url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geosite/microsoft.mrs
-    interval: 88140
+    interval: 88260
   microsoft_365:
     type: http
     behavior: classical
     format: text
     url: https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Rules/microsoft_365.list
-    interval: 88260
+    interval: 88320
   microsoft_ip:
     type: http
     behavior: ipcidr
     format: mrs
     url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geoip/microsoft.mrs
-    interval: 88320
+    interval: 88380
   telegram:
     type: http
     behavior: domain
     format: mrs
     url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geosite/telegram.mrs
-    interval: 88380
+    interval: 88440
   telegram_cdn_regex:
     type: http
     behavior: classical
     format: text
     url: https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Rules/telegram_cdn_regex.list
-    interval: 88440
+    interval: 88500
   telegram_ip:
     type: http
     behavior: ipcidr
     format: mrs
     url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geoip/telegram.mrs
-    interval: 88500
+    interval: 88560
   tiktok:
     type: http
     behavior: domain
     format: mrs
     url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geosite/tiktok.mrs
-    interval: 88560
+    interval: 88620
   tiktok_custom:
     type: http
     behavior: classical
     format: text
     url: https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Rules/tiktok_custom.list
-    interval: 88620
+    interval: 88680
   tiktok_ip:
     type: http
     behavior: ipcidr
     format: mrs
     url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geoip/tiktok.mrs
-    interval: 88680
+    interval: 88740
   twitter:
     type: http
     behavior: domain
     format: mrs
     url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geosite/twitter.mrs
-    interval: 88740
+    interval: 88860
   twitter_cdn_regex:
     type: http
     behavior: classical
     format: text
     url: https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Rules/twitter_cdn_regex.list
-    interval: 88860
+    interval: 88920
   twitter_ip:
     type: http
     behavior: ipcidr
     format: mrs
     url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geoip/twitter.mrs
-    interval: 88920
+    interval: 88980
   meta:
     type: http
     behavior: domain
     format: mrs
     url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geosite/meta.mrs
-    interval: 88980
+    interval: 89040
   meta_cdn_regex:
     type: http
     behavior: classical
     format: text
     url: https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Rules/meta_cdn_regex.list
-    interval: 89040
+    interval: 89100
   facebook_ip:
     type: http
     behavior: ipcidr
     format: mrs
     url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geoip/facebook.mrs
-    interval: 89100
+    interval: 89160
   line:
     type: http
     behavior: domain
     format: mrs
     url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geosite/line.mrs
-    interval: 89160
+    interval: 89220
   line_cdn_regex:
     type: http
     behavior: classical
     format: text
     url: https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Rules/line_cdn_regex.list
-    interval: 89220
+    interval: 89280
   netflix:
     type: http
     behavior: domain
     format: mrs
     url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geosite/netflix.mrs
-    interval: 89280
+    interval: 89340
   netflix_cdn_regex:
     type: http
     behavior: classical
     format: text
     url: https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Rules/netflix_cdn_regex.list
-    interval: 89340
+    interval: 89460
   netflix_ip:
     type: http
     behavior: ipcidr
     format: mrs
     url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geoip/netflix.mrs
-    interval: 89460
+    interval: 89520
   emby:
     type: http
     behavior: domain
     format: mrs
     url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geosite/category-emby.mrs
-    interval: 89520
+    interval: 89580
   emby_custom:
     type: http
     behavior: classical
     format: text
     url: https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Rules/emby_custom.list
-    interval: 89580
+    interval: 89640
   pikpak:
     type: http
     behavior: domain
     format: mrs
     url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geosite/pikpak.mrs
-    interval: 89640
+    interval: 89700
   pikpak_cdn_regex:
     type: http
     behavior: classical
     format: text
     url: https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Rules/pikpak_cdn_regex.list
-    interval: 89700
+    interval: 89760
   tracker:
     type: http
     behavior: domain
     format: mrs
     url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geosite/tracker.mrs
-    interval: 89760
+    interval: 89820
   public_tracker:
     type: http
     behavior: domain
     format: mrs
     url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geosite/category-public-tracker.mrs
-    interval: 89820
+    interval: 89880
   spotify:
     type: http
     behavior: domain
     format: mrs
     url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geosite/spotify.mrs
-    interval: 89880
+    interval: 89940
   spotify_cdn_regex:
     type: http
     behavior: classical
     format: text
     url: https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Rules/spotify_cdn_regex.list
-    interval: 89940
+    interval: 90060
   spotify_ip:
     type: http
     behavior: ipcidr
     format: mrs
     url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geoip/spotify.mrs
-    interval: 90060
+    interval: 90120
   cryptocurrency:
     type: http
     behavior: domain
     format: mrs
     url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geosite/category-cryptocurrency.mrs
-    interval: 90120
+    interval: 90180
   crypto_custom:
     type: http
     behavior: classical
     format: text
     url: https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Rules/crypto_custom.list
-    interval: 90180
+    interval: 90240
+  stripe:
+    type: http
+    behavior: domain
+    format: mrs
+    url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geosite/stripe.mrs
+    interval: 90300
+  wise:
+    type: http
+    behavior: domain
+    format: mrs
+    url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geosite/wise.mrs
+    interval: 90360
+  finance_kyc:
+    type: http
+    behavior: classical
+    format: text
+    url: https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Rules/finance_kyc.list
+    interval: 90420
   paypal:
     type: http
     behavior: domain
     format: mrs
     url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geosite/paypal.mrs
-    interval: 90240
+    interval: 90480
   paypal_cdn_regex:
     type: http
     behavior: classical
     format: text
     url: https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Rules/paypal_cdn_regex.list
-    interval: 90300
+    interval: 90540
   patreon:
     type: http
     behavior: domain
     format: mrs
     url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geosite/patreon.mrs
-    interval: 90360
+    interval: 90600
   patreon_cdn_regex:
     type: http
     behavior: classical
     format: text
     url: https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Rules/patreon_cdn_regex.list
-    interval: 90420
+    interval: 90660
   ehentai:
     type: http
     behavior: domain
     format: mrs
     url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geosite/ehentai.mrs
-    interval: 90480
+    interval: 90720
   ehentai_cdn_regex:
     type: http
     behavior: classical
     format: text
     url: https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Rules/ehentai_cdn_regex.list
-    interval: 90540
+    interval: 90780
   category-ads-all:
     type: http
     behavior: domain
@@ -2174,49 +2282,49 @@ rule-providers: #!replace
     behavior: domain
     format: mrs
     url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geosite/httpdns.mrs
-    interval: 90600
+    interval: 90840
   apple_ip:
     type: http
     behavior: ipcidr
     format: mrs
     url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geoip/apple.mrs
-    interval: 90660
+    interval: 90900
   category-cn-expat:
     type: http
     behavior: domain
     format: mrs
     url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geosite/category-cn-expat.mrs
-    interval: 90720
+    interval: 90960
   apple_icloud_content:
     type: http
     behavior: classical
     format: text
     url: https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Rules/apple_icloud_content.list
-    interval: 90780
+    interval: 91020
   apple_siri_regex:
     type: http
     behavior: classical
     format: text
     url: https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Rules/apple_siri_regex.list
-    interval: 90840
+    interval: 91080
   apple_proxy_custom:
     type: http
     behavior: classical
     format: text
     url: https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Rules/apple_proxy_custom.list
-    interval: 90900
+    interval: 91140
   apple_tv:
     type: http
     behavior: domain
     format: mrs
     url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geosite/apple-tvplus.mrs
-    interval: 90960
+    interval: 91200
   apple_media_regex:
     type: http
     behavior: classical
     format: text
     url: https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Rules/apple_media_regex.list
-    interval: 91020
+    interval: 91260
   apple:
     type: http
     behavior: domain
@@ -2228,13 +2336,13 @@ rule-providers: #!replace
     behavior: classical
     format: text
     url: https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Rules/apple_cdn_regex.list
-    interval: 91080
+    interval: 91320
   dns_domestic_cdn:
     type: http
     behavior: classical
     format: text
     url: https://ruleset.skk.moe/Clash/non_ip/domestic_cdn.txt
-    interval: 91140
+    interval: 91380
   direct_bulk_dns:
     type: inline
     behavior: domain
@@ -2537,15 +2645,19 @@ rule-providers: #!replace
       - android.apis.google.com
       - device-provisioning.googleapis.com
       - firebaseinstallations.googleapis.com
+  auth_custom_dns:
+    type: inline
+    behavior: domain
+    payload:
+      - challenges.cloudflare.com
+      - '+.auth0.com'
+      - '+.workos.com'
+      - '+.hcaptcha.com'
   ai_custom_dns:
     type: inline
     behavior: domain
     payload:
       - openai-api.arkoselabs.com
-      - challenges.cloudflare.com
-      - '+.auth0.com'
-      - '+.workos.com'
-      - '+.hcaptcha.com'
       - daily-cloudcode-pa.sandbox.googleapis.com
       - copilot.github.com
       - '+.ai.com'
@@ -2611,6 +2723,93 @@ rule-providers: #!replace
       - api-testnet.manepa.jp
       - api.spark-fintech.com
       - api-testnet.spark-fintech.com
+  finance_kyc_dns:
+    type: inline
+    behavior: domain
+    payload:
+      - '+.chase.com'
+      - '+.jpmorgan.com'
+      - '+.jpmorganchase.com'
+      - '+.bankofamerica.com'
+      - '+.bofa.com'
+      - '+.wellsfargo.com'
+      - '+.wf.com'
+      - '+.citi.com'
+      - '+.citibank.com'
+      - '+.citicards.com'
+      - '+.americanexpress.com'
+      - '+.amex.com'
+      - '+.capitalone.com'
+      - '+.discover.com'
+      - '+.usbank.com'
+      - '+.pnc.com'
+      - '+.tdbank.com'
+      - '+.truist.com'
+      - '+.navyfederal.org'
+      - '+.usaa.com'
+      - '+.synchrony.com'
+      - '+.barclaysus.com'
+      - '+.marcus.com'
+      - '+.ally.com'
+      - '+.chime.com'
+      - '+.sofi.com'
+      - '+.mercury.com'
+      - '+.brex.com'
+      - '+.relayfi.com'
+      - '+.cash.app'
+      - '+.zellepay.com'
+      - '+.intuit.com'
+      - '+.turbotax.com'
+      - '+.creditkarma.com'
+      - '+.revolut.com'
+      - '+.airwallex.com'
+      - '+.payoneer.com'
+      - '+.remitly.com'
+      - '+.worldfirst.com'
+      - '+.schwab.com'
+      - '+.fidelity.com'
+      - '+.vanguard.com'
+      - '+.interactivebrokers.com'
+      - '+.ibkr.com'
+      - '+.robinhood.com'
+      - '+.etrade.com'
+      - '+.merrilledge.com'
+      - '+.morganstanley.com'
+      - '+.betterment.com'
+      - '+.wealthfront.com'
+      - '+.tastytrade.com'
+      - '+.firstrade.com'
+      - '+.moomoo.com'
+      - '+.webull.com'
+      - '+.experian.com'
+      - '+.equifax.com'
+      - '+.transunion.com'
+      - '+.annualcreditreport.com'
+      - '+.plaid.com'
+      - '+.finicity.com'
+      - '+.yodlee.com'
+      - '+.mx.com'
+      - '+.dwolla.com'
+      - '+.adyen.com'
+      - '+.sardine.ai'
+      - '+.socure.com'
+      - '+.alloy.com'
+      - '+.lexisnexis.com'
+      - '+.withpersona.com'
+      - '+.persona.com'
+      - '+.sumsub.com'
+      - '+.jumio.com'
+      - '+.onfido.com'
+      - '+.veriff.com'
+      - '+.trulioo.com'
+      - '+.id.me'
+      - '+.clearme.com'
+      - '+.berbix.com'
+      - '+.incode.com'
+      - '+.shuftipro.com'
+      - '+.irs.gov'
+      - '+.ssa.gov'
+      - '+.login.gov'
 rules: #!replace
   - DST-PORT,853,REJECT,pre-matching
   - DOMAIN,dns.alidns.com,Direct
@@ -2646,6 +2845,7 @@ rules: #!replace
   - RULE-SET,googlefcm,Google FCM
   - RULE-SET,googlefcm_device,Google FCM
   - RULE-SET,youtube,YouTube
+  - RULE-SET,auth_custom,Auth/STUN
   - RULE-SET,ai,AI
   - RULE-SET,ai_custom,AI
   - RULE-SET,google,Google
@@ -2677,6 +2877,9 @@ rules: #!replace
   - RULE-SET,spotify_cdn_regex,Spotify
   - RULE-SET,cryptocurrency,Crypto
   - RULE-SET,crypto_custom,Crypto
+  - RULE-SET,stripe,Finance/KYC
+  - RULE-SET,wise,Finance/KYC
+  - RULE-SET,finance_kyc,Finance/KYC
   - AND,((RULE-SET,paypal),(NOT,((DOMAIN-SUFFIX,cn)))),PayPal
   - RULE-SET,paypal_cdn_regex,PayPal
   - RULE-SET,patreon,Patreon
@@ -2688,7 +2891,7 @@ rules: #!replace
   - RULE-SET,dns_domestic_cdn,Direct
   - RULE-SET,geolocation-cn,Direct
   - AND,((RULE-SET,cn),(NOT,((RULE-SET,category-cn-expat))),(NOT,((RULE-SET,geolocation-!cn)))),Direct
-  - RULE-SET,category-stun,Proxy
+  - RULE-SET,category-stun,Auth/STUN
   - RULE-SET,geolocation-!cn,Proxy
   - RULE-SET,apple_ip,Apple Services,no-resolve
   - RULE-SET,private_ip,Direct,no-resolve

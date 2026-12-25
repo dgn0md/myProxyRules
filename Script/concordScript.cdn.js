@@ -4,11 +4,11 @@
  * 来源：最初基于 AIsouler/MyClash（commit 4861619be366c7bacabfed6d581bb8c450de1ca1），现由本项目独立维护。
  * 许可：MIT License；Copyright (c) 2026 dgn0md、AIsouler。
  *
- * 最新 Raw SHA-256：3479a9b7d2072c4c4252850468a522bd80f96bdd44d432382f01049d7109f3c3
+ * 最新 Raw SHA-256：29aab58c92304dc7856e16794c5a71e66890a3bd0373b1743a3fdf7ca031af11
  * Raw 脚本：https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Script/concordScript.js
  * CDN 脚本：https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Script/concordScript.cdn.js
  *
- * 缓存 CDN SHA-256：716b697f87c35e4b9ea140e6449844d176b4c33910793becf6dd88f642f74845
+ * 缓存 CDN SHA-256：3e6f52bfccfcb7bc2681282fb697cc648902226b6ce98042ad698f4bcd0d2d85
  */
 
 // --- 客户端选项和节点设置 ---
@@ -17,6 +17,8 @@ const siriGroup = 'Siri AI';
 const appleProxyGroup = 'Apple Services';
 const directBulkGroup = 'Direct Bulk';
 const proxyBulkGroup = 'Proxy Bulk';
+const authStunGroup = 'Auth/STUN';
+const financeKycGroup = 'Finance/KYC';
 const autoGroup = 'Auto (ex CN,HK)';
 const proxyAutoGroup = 'Proxy-Auto';
 const usGroup = '🇺🇸 United States';
@@ -35,6 +37,7 @@ const ruleOptionsEnable = {
   YouTube: true, // YouTube 专用集合先于通用 Google 集合
   Google: true, // Google 服务与 STUN，优先使用美国地区组
   AI: true, // 海外 AI 服务，优先使用美国地区组，保留 OpenAI IP 代理兜底
+  'Auth/STUN': true, // 共享登录鉴权、人机验证与非 Google STUN，默认优先美国地区组（Chain Proxy 开启时默认 Chain Exit），不含 Direct
   GitHub: true, // GitHub 与关联 CDN
   Microsoft: true, // Microsoft 服务，默认优先 Auto (ex CN,HK)，指定集合使用国内 DoH
   Telegram: true, // Telegram 域名及 CDN，关闭组后保留 IP 代理兜底
@@ -49,6 +52,7 @@ const ruleOptionsEnable = {
   'BT/PT': true, // BT/PT Tracker 与公开 Tracker 集合，可选 Direct
   Spotify: true, // Spotify 服务及 CDN，可选 Direct，其专用 IP 规则随组启停
   Crypto: true, // 交易平台、地区 API 与关联 CDN，优先使用日本地区组
+  'Finance/KYC': true, // 美区银行、券商、信用局与 KYC 身份核验，默认优先美国地区组（Chain Proxy 开启时默认 Chain Exit），不含 Direct
   PayPal: true, // PayPal 支付域名和关联 CDN，优先使用美国地区组
   Patreon: true, // Patreon 服务与关联 CDN，默认优先 Auto (ex CN,HK)
   EHentai: true, // E-Hentai 服务和关联 CDN，优先美国地区组，可选 Direct
@@ -551,11 +555,25 @@ const serviceSpecs = [
     icon: `${iconBaseUrl}common/YouTube.svg`,
   },
   {
+    name: authStunGroup,
+    members: 'regions',
+    first: usGroup,
+    fallbackFirsts: [autoGroup, proxyAutoGroup],
+    chainDefault: 'exit',
+    allowDirect: false,
+    domains: {
+      // 共享鉴权/人机验证域先于 AI 与各业务组匹配；category-stun 仍留在 Google 之后以保持 Google STUN 归 Google。
+      auth_custom: repoRuleProvider('auth_custom'),
+    },
+    icon: `${iconBaseUrl}common/Lock.svg`,
+  },
+  {
     name: 'AI',
     members: 'regions',
     first: usGroup,
     fallbackFirsts: [autoGroup, proxyAutoGroup],
     chainDefault: 'exit',
+    allowDirect: false,
     domains: {
       ai: geositeProvider('category-ai-!cn', 'ai'),
       // 补充 category-ai-!cn 尚未收录的海外 AI 域名及 Cloudflare/Azure/Google AI CDN CNAME 正则
@@ -628,7 +646,6 @@ const serviceSpecs = [
     members: 'regions',
     first: usGroup,
     fallbackFirsts: [autoGroup, proxyAutoGroup],
-    chainDefault: 'exit',
     domains: {
       tiktok: geositeProvider('tiktok'),
       tiktok_custom: repoRuleProvider('tiktok_custom'),
@@ -640,7 +657,6 @@ const serviceSpecs = [
     name: 'X (Twitter)',
     first: autoGroup,
     fallbackFirsts: [proxyAutoGroup],
-    chainDefault: 'exit',
     domains: {
       twitter: geositeProvider('twitter'),
       twitter_cdn_regex: repoRuleProvider('twitter_cdn_regex'),
@@ -653,7 +669,6 @@ const serviceSpecs = [
     members: 'regions',
     first: usGroup,
     fallbackFirsts: [autoGroup, proxyAutoGroup],
-    chainDefault: 'exit',
     domains: {
       meta: geositeProvider('meta'),
       meta_cdn_regex: repoRuleProvider('meta_cdn_regex'),
@@ -738,6 +753,20 @@ const serviceSpecs = [
       crypto_custom: repoRuleProvider('crypto_custom'),
     },
     icon: `${iconBaseUrl}common/Bitcoin.svg`,
+  },
+  {
+    name: financeKycGroup,
+    members: 'regions',
+    first: usGroup,
+    fallbackFirsts: [autoGroup, proxyAutoGroup],
+    chainDefault: 'exit',
+    allowDirect: false,
+    domains: {
+      stripe: geositeProvider('stripe'),
+      wise: geositeProvider('wise'),
+      finance_kyc: repoRuleProvider('finance_kyc'),
+    },
+    icon: `${iconBaseUrl}common/Mastercard.svg`,
   },
   {
     name: 'PayPal',
@@ -1203,7 +1232,7 @@ function isValidIpv6(value) {
   return groups.length === 8 && groups.every((g) => /^[0-9a-fA-F]{1,4}$/.test(g));
 }
 
-function validateGroupDefaults(defaults, options, customGroupName = null) {
+function validateGroupDefaults(defaults, options, customGroupName = null, customExitNames = []) {
   if (!defaults || typeof defaults !== 'object' || Array.isArray(defaults)) {
     throw new Error('groupDefaults 必须为策略组到默认出口的对象');
   }
@@ -1224,6 +1253,7 @@ function validateGroupDefaults(defaults, options, customGroupName = null) {
       ...autoOptions,
       ...(options.Manual ? ['Manual'] : []),
       ...(customGroupName ? [customGroupName] : []),
+      ...customExitNames,
       ...allRegions,
       ...(spec.allowDirect ? ['Direct'] : []),
     ];
@@ -1320,6 +1350,8 @@ function buildPolicyGroups(filteredProxies, regionGroups, customGroup, active, o
   const hasAutoGroup = baseGroupNames.includes(autoGroup);
   const autoOptions = [proxyAutoGroup, ...(hasAutoGroup ? [autoGroup] : [])];
   const chainActive = chainEnabled && customGroup;
+  const customExitMembers =
+    chainActive && customProxyNames.length > 1 ? [customGroup.name, ...customProxyNames] : customGroupNames;
   const proxyAutoEntry = {
     ...urlTestBaseOption,
     name: proxyAutoGroup,
@@ -1341,7 +1373,7 @@ function buildPolicyGroups(filteredProxies, regionGroups, customGroup, active, o
     proxies: preferFirst(
       [
         ...autoOptions,
-        ...(chainActive ? customGroupNames : []),
+        ...(chainActive ? customExitMembers : []),
         ...selectGroupNames,
         ...(!chainActive ? customGroupNames : []),
         ...baseGroupNames.filter((name) => name !== autoGroup),
@@ -1353,7 +1385,7 @@ function buildPolicyGroups(filteredProxies, regionGroups, customGroup, active, o
 
   const serviceMembers = [
     ...autoOptions,
-    ...(chainActive ? customGroupNames : []),
+    ...(chainActive ? customExitMembers : []),
     ...selectGroupNames,
     ...(!chainActive ? customGroupNames : []),
     ...baseGroupNames.filter((name) => name !== autoGroup),
@@ -1415,7 +1447,7 @@ function buildPolicyGroups(filteredProxies, regionGroups, customGroup, active, o
       'Proxy',
       'Direct',
       ...autoOptions,
-      ...(chainActive ? customGroupNames : []),
+      ...(chainActive ? customExitMembers : []),
       ...selectGroupNames,
       ...(!chainActive ? customGroupNames : []),
     ],
@@ -1724,7 +1756,12 @@ function main(subscription) {
     classificationCache,
   );
 
-  validateGroupDefaults(groupDefaults, options, customGroup?.name || null);
+  validateGroupDefaults(
+    groupDefaults,
+    options,
+    customGroup?.name || null,
+    options['Chain Proxy'] && customProxies.length > 1 ? customProxies.map(({ name }) => name) : [],
+  );
   const hasAutoNodes =
     options[autoGroup] &&
     (options['Chain Proxy'] ? filteredProxies : [...filteredProxies, ...customProxies]).some(
@@ -1903,7 +1940,7 @@ function buildRoutes(config, options, plan, active) {
     ...apple.beforeDomestic,
     'RULE-SET,dns_domestic_cdn,Direct',
     ...(domestic ? [cnDomainRule, ...domesticDirectRoutes] : []),
-    'RULE-SET,category-stun,Proxy',
+    `RULE-SET,category-stun,${active.some(({ name }) => name === authStunGroup) ? authStunGroup : 'Proxy'}`,
     'RULE-SET,geolocation-!cn,Proxy',
     ...appleIp,
     'RULE-SET,private_ip,Direct,no-resolve',

@@ -478,7 +478,7 @@ test('domestic cn DNS policy follows the route toggle and excludes expat and non
         const index = config.rules.indexOf(domesticCnRule);
         assert.ok(config.rules.indexOf('RULE-SET,dns_domestic_cdn,Direct') < index);
         assert.ok(config.rules.indexOf('RULE-SET,geolocation-cn,Direct') < index);
-        assert.ok(index < config.rules.indexOf('RULE-SET,category-stun,Proxy'));
+        assert.ok(index < config.rules.indexOf('RULE-SET,category-stun,Auth/STUN'));
         assert.ok(index < config.rules.indexOf('RULE-SET,geolocation-!cn,Proxy'));
         for (const service of ['tiktok', 'ai', 'ads']) {
           const serviceIndex = config.rules.findIndex((entry) => entry.startsWith(`RULE-SET,${service},`));
@@ -2151,10 +2151,6 @@ test('dynamic AI provider and DNS policy share the AI egress group and precede G
   );
   for (const domain of [
     'openai-api.arkoselabs.com',
-    'challenges.cloudflare.com',
-    '+.auth0.com',
-    '+.workos.com',
-    '+.hcaptcha.com',
     'daily-cloudcode-pa.sandbox.googleapis.com',
     '+.ai.com',
     'cloud.zed.dev',
@@ -2163,6 +2159,21 @@ test('dynamic AI provider and DNS policy share the AI egress group and precede G
   ]) {
     assert.ok(providerPayload(config, 'ai_custom').includes(domain), `missing AI custom domain ${domain}`);
   }
+  for (const moved of ['challenges.cloudflare.com', '+.auth0.com', '+.workos.com', '+.hcaptcha.com']) {
+    assert.ok(
+      !providerPayload(config, 'ai_custom').includes(moved),
+      `shared auth domain ${moved} should move to auth_custom`,
+    );
+    assert.ok(providerPayload(config, 'auth_custom').includes(moved), `missing shared auth domain ${moved}`);
+  }
+  assert.ok(
+    config.rules.indexOf('RULE-SET,auth_custom,Auth/STUN') < aiCustomIndex,
+    'auth_custom must precede ai_custom so shared verification stays in Auth/STUN',
+  );
+  assert.ok(
+    policyForRuleSet(config, 'auth_custom')?.every((dns) => dnsRouteFor(dns) === 'Auth/STUN'),
+    'auth_custom DNS policy must follow Auth/STUN',
+  );
   for (const absorbed of ['+.g.ai', '+.v0.dev', '+.v0.app', '+.lovable.dev', '+.bolt.new', '+.suno.com', '+.suno.ai']) {
     assert.ok(
       !providerPayload(config, 'ai_custom').includes(absorbed),
@@ -2787,13 +2798,13 @@ test('anti-DNS-leak hardening blocks DoT/DoQ 853, Firefox DoH canary, aligns STU
     assert.ok(!config.rules.some((rule) => rule.includes('DST-PORT,3478') || rule.includes('DST-PORT,19302')));
     assert.ok(!Object.hasOwn(config.dns['nameserver-policy'], '+.stun.l.google.com'));
     assert.ok(config['rule-providers']['category-stun']);
-    assert.ok(config.rules.includes('RULE-SET,category-stun,Proxy'));
+    assert.ok(config.rules.includes('RULE-SET,category-stun,Auth/STUN'));
     assert.ok(
-      config.rules.indexOf('RULE-SET,domestic_cn,Direct') < config.rules.indexOf('RULE-SET,category-stun,Proxy'),
+      config.rules.indexOf('RULE-SET,domestic_cn,Direct') < config.rules.indexOf('RULE-SET,category-stun,Auth/STUN'),
       'category-stun must stay after domestic domains so mainland STUN stays direct',
     );
     assert.ok(
-      config.rules.indexOf('RULE-SET,category-stun,Proxy') < config.rules.indexOf('RULE-SET,geolocation-!cn,Proxy'),
+      config.rules.indexOf('RULE-SET,category-stun,Auth/STUN') < config.rules.indexOf('RULE-SET,geolocation-!cn,Proxy'),
       'category-stun must precede geolocation-!cn',
     );
     assert.ok(!config.rules.includes('RULE-SET,dns_microsoft_cdn,Direct'));
@@ -2877,7 +2888,10 @@ test('anti-DNS-leak hardening blocks DoT/DoQ 853, Firefox DoH canary, aligns STU
       policyKeys.indexOf(domesticCnKey) < policyKeys.indexOf(policyKeyForRuleSet(config, 'geolocation-!cn')),
       'domestic_cn DNS policy must precede geolocation-!cn',
     );
-    assert.deepEqual(policyForRuleSet(config, 'category-stun'), policyForRuleSet(config, 'geolocation-!cn'));
+    assert.ok(
+      policyForRuleSet(config, 'category-stun')?.every((dns) => dnsRouteFor(dns) === 'Auth/STUN'),
+      'category-stun DNS policy must follow Auth/STUN when enabled',
+    );
     assert.ok(config.rules.includes('RULE-SET,geolocation-!cn,Proxy'));
     assert.ok(config.rules.includes('RULE-SET,cn_ip,Direct,no-resolve'));
     assert.deepEqual(policyForRuleSet(config, 'microsoft'), domesticDnsResolvers);
@@ -2931,9 +2945,64 @@ test('Chain Proxy smart defaults and multi-level region fallbacks respect servic
     settings: { options: { 'Chain Proxy': true }, customProxies },
   }).config;
   const chainMap = new Map(chainConfig['proxy-groups'].map((g) => [g.name, g.proxies[0]]));
-  for (const name of ['AI', siriAiGroup, 'Google', 'TikTok', 'Meta', 'PayPal', 'X (Twitter)']) {
+  for (const name of ['AI', siriAiGroup, 'Auth/STUN', 'Finance/KYC', 'Google', 'PayPal']) {
     assert.equal(chainMap.get(name), 'Chain Exit', `${name} should default to Chain Exit`);
   }
+  assert.equal(chainMap.get('TikTok'), '🇺🇸 United States');
+  assert.equal(chainMap.get('Meta'), '🇺🇸 United States');
+  assert.equal(chainMap.get('X (Twitter)'), autoGroup);
+  for (const name of ['AI', siriAiGroup, 'Auth/STUN', 'Finance/KYC']) {
+    const group = chainConfig['proxy-groups'].find((g) => g.name === name);
+    assert.ok(!group.proxies.includes('Direct'), `${name} must not include Direct`);
+  }
+  for (const provider of ['stripe', 'wise', 'finance_kyc']) {
+    assert.ok(
+      policyForRuleSet(chainConfig, provider)?.every((dns) => dnsRouteFor(dns) === 'Finance/KYC'),
+      `${provider} DNS policy must follow Finance/KYC`,
+    );
+  }
+  // When Chain Proxy is disabled, AI / Siri AI / Finance/KYC / Auth/STUN default to US and fall back to Auto (ex CN,HK).
+  const noChainConfig = build({ subscription: fullSub }).config;
+  const noChainMap = new Map(noChainConfig['proxy-groups'].map((g) => [g.name, g.proxies[0]]));
+  for (const name of ['AI', siriAiGroup, 'Auth/STUN', 'Finance/KYC']) {
+    assert.equal(noChainMap.get(name), '🇺🇸 United States', `${name} should default to US without Chain Proxy`);
+  }
+  // Single landing node keeps only Chain Exit; multiple landing nodes expose each node individually for per-group selection.
+  const singleRelay = chainConfig['proxy-groups'].find((g) => g.name === 'Chain Relay');
+  assert.ok(!singleRelay.proxies.includes('Chain Exit'));
+  assert.ok(!singleRelay.proxies.some((name) => name.includes('US Landing')));
+  assert.ok(!chainConfig['proxy-groups'].find((g) => g.name === 'AI').proxies.some((n) => n.includes('US Landing')));
+
+  const multiCustom = [
+    { name: 'US Finance Exit', type: 'socks5', server: '198.51.100.10', port: 1080 },
+    { name: 'US AI Exit', type: 'socks5', server: '198.51.100.11', port: 1080 },
+  ];
+  const multiConfig = build({
+    subscription: fullSub,
+    settings: {
+      options: { 'Chain Proxy': true },
+      customProxies: multiCustom,
+      groupDefaults: { 'Finance/KYC': '🇺🇸 US Finance Exit', AI: '🇺🇸 US AI Exit' },
+    },
+  }).config;
+  const multiFinance = multiConfig['proxy-groups'].find((g) => g.name === 'Finance/KYC');
+  const multiAi = multiConfig['proxy-groups'].find((g) => g.name === 'AI');
+  const multiRelay = multiConfig['proxy-groups'].find((g) => g.name === 'Chain Relay');
+  assert.equal(multiFinance.proxies[0], '🇺🇸 US Finance Exit');
+  assert.ok(multiFinance.proxies.includes('Chain Exit'));
+  assert.ok(multiFinance.proxies.includes('🇺🇸 US AI Exit'));
+  assert.equal(multiAi.proxies[0], '🇺🇸 US AI Exit');
+  assert.ok(!multiRelay.proxies.includes('Chain Exit'));
+  assert.ok(!multiRelay.proxies.includes('🇺🇸 US Finance Exit'));
+  assert.ok(!multiRelay.proxies.includes('🇺🇸 US AI Exit'));
+
+  // Disabling Auth/STUN falls category-stun routing and DNS back to Proxy.
+  const noAuthStun = build({
+    subscription: fullSub,
+    settings: { options: { 'Auth/STUN': false } },
+  }).config;
+  assert.ok(noAuthStun.rules.includes('RULE-SET,category-stun,Proxy'));
+  assert.ok(policyForRuleSet(noAuthStun, 'category-stun')?.every((dns) => dnsRouteFor(dns) === 'Proxy'));
   assert.equal(chainMap.get('Crypto'), '🇯🇵 Japan');
   assert.equal(chainMap.get('Apple Services'), '🇺🇸 United States');
   assert.equal(chainMap.get('EHentai'), '🇺🇸 United States');

@@ -724,10 +724,11 @@ function injectSingboxNodes(template, rawOutbounds, rawArgs = {}) {
   const customGroupTag = customTags.length ? (hasChain ? 'Chain Exit' : 'Custom Nodes') : null;
   const customGroupNames = customGroupTag ? [customGroupTag] : [];
   const chainActive = hasChain && customTags.length > 0;
+  const customExitMembers = chainActive && customTags.length > 1 ? [customGroupTag, ...customTags] : customGroupNames;
 
   const serviceMembers = [
     ...autoOptions,
-    ...(chainActive ? customGroupNames : []),
+    ...(chainActive ? customExitMembers : []),
     ...selectRegionNames,
     ...(!chainActive ? customGroupNames : []),
     ...manualOnly,
@@ -769,7 +770,7 @@ function injectSingboxNodes(template, rawOutbounds, rawArgs = {}) {
       const members = preferFirst(
         [
           ...autoOptions,
-          ...(chainActive ? customGroupNames : []),
+          ...(chainActive ? customExitMembers : []),
           ...selectRegionNames,
           ...(!chainActive ? customGroupNames : []),
           ...manualOnly,
@@ -794,7 +795,7 @@ function injectSingboxNodes(template, rawOutbounds, rawArgs = {}) {
         'Proxy',
         'Direct',
         ...autoOptions,
-        ...(chainActive ? customGroupNames : []),
+        ...(chainActive ? customExitMembers : []),
         ...selectRegionNames,
         ...(!chainActive ? customGroupNames : []),
       ];

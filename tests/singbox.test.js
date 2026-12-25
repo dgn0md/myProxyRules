@@ -27,9 +27,9 @@ function findRouteRuleIndex(rules, predicate) {
   return rules.findIndex(predicate);
 }
 
-test('listToRuleSetJson converts all 31 Rules/*.list files including AND/NOT logical regexes and mcc_ip', () => {
+test('listToRuleSetJson converts all 33 Rules/*.list files including AND/NOT logical regexes and mcc_ip', () => {
   const entries = listRuleFiles();
-  assert.equal(entries.length, 31);
+  assert.equal(entries.length, 33);
 
   for (const entry of entries) {
     const content = fs.readFileSync(entry.srcPath, 'utf8');
@@ -1296,6 +1296,54 @@ test('sing-box custom WireGuard conversion, Chain Proxy defaults, and endpoint c
   const chainTags = chainConfig.outbounds.map((o) => o.tag);
   assert.equal(chainTags.indexOf('Chain Relay'), chainTags.indexOf('Auto (ex CN,HK)') + 1);
   assert.equal(chainTags.indexOf('Chain Exit'), chainTags.indexOf('Chain Relay') + 1);
+  assert.ok(
+    !chainConfig.outbounds.find((o) => o.tag === 'AI').outbounds.some((name) => name.includes('US Landing')),
+    'single landing node should stay behind Chain Exit without duplicate node entry',
+  );
+
+  const defaultChainConfig = singboxNodes.injectSingboxNodes(
+    chainTemplate,
+    [
+      {
+        tag: 'US 01',
+        type: 'shadowsocks',
+        server: '192.0.2.10',
+        server_port: 443,
+        method: 'aes-128-gcm',
+        password: 'pw',
+      },
+      {
+        tag: 'JP 01',
+        type: 'shadowsocks',
+        server: '192.0.2.11',
+        server_port: 443,
+        method: 'aes-128-gcm',
+        password: 'pw',
+      },
+    ],
+    {
+      customOutbounds: [
+        { tag: 'US Finance Exit', type: 'socks', server: '198.51.100.20', server_port: 1080 },
+        { tag: 'US AI Exit', type: 'socks', server: '198.51.100.21', server_port: 1080 },
+      ],
+    },
+  );
+  for (const tag of ['AI', 'Siri AI', 'Auth/STUN', 'Finance/KYC', 'Google', 'PayPal']) {
+    const group = defaultChainConfig.outbounds.find((o) => o.tag === tag);
+    assert.equal(group.default, 'Chain Exit', `${tag} should default to Chain Exit`);
+  }
+  assert.equal(defaultChainConfig.outbounds.find((o) => o.tag === 'TikTok').default, '🇺🇸 United States');
+  assert.equal(defaultChainConfig.outbounds.find((o) => o.tag === 'Meta').default, '🇺🇸 United States');
+  assert.equal(defaultChainConfig.outbounds.find((o) => o.tag === 'X (Twitter)').default, 'Auto (ex CN,HK)');
+  const multiFinance = defaultChainConfig.outbounds.find((o) => o.tag === 'Finance/KYC');
+  const multiRelay = defaultChainConfig.outbounds.find((o) => o.tag === 'Chain Relay');
+  assert.ok(multiFinance.outbounds.includes('Chain Exit'));
+  assert.ok(multiFinance.outbounds.includes('🇺🇸 US Finance Exit'));
+  assert.ok(multiFinance.outbounds.includes('🇺🇸 US AI Exit'));
+  assert.ok(!multiRelay.outbounds.includes('Chain Exit'));
+  assert.ok(!multiRelay.outbounds.includes('🇺🇸 US Finance Exit'));
+  assert.ok(!multiRelay.outbounds.includes('🇺🇸 US AI Exit'));
+  assert.ok(!multiFinance.outbounds.includes('Direct'));
 
   const cyclicTpl = buildSingboxTemplate();
   cyclicTpl.endpoints = [
