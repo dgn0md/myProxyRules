@@ -72,6 +72,42 @@ function isStalePlatformDownload(name, platform, mihomoLock, singBoxLock) {
   return false;
 }
 
+function expectedRuleFilename(entry) {
+  if (!entry || typeof entry.name !== 'string' || !entry.name || /[/\\]/.test(entry.name)) {
+    return null;
+  }
+  if (!entry.format || entry.format === 'mrs') return `${entry.name}.mrs`;
+  if (entry.format === 'text') return `${entry.name}.list`;
+  if (entry.format === 'yaml') return `${entry.name}.yaml`;
+  return null;
+}
+
+function collectStalePlatformRules(local, platformRulesDir) {
+  if (!assertSafeDir(local, platformRulesDir)) return [];
+  const manifestPath = path.join(platformRulesDir, 'manifest.json');
+  if (isSymlink(manifestPath) || !fs.existsSync(manifestPath)) return [];
+  let manifest;
+  try {
+    manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
+  } catch {
+    return [];
+  }
+  if (!Array.isArray(manifest?.providers) || manifest.providers.length === 0) return [];
+  const expectedFiles = new Set(['manifest.json']);
+  for (const provider of manifest.providers) {
+    const filename = expectedRuleFilename(provider);
+    // Abort on unexpected provider entries or formats rather than risking removal of active rules.
+    if (!filename) return [];
+    expectedFiles.add(filename);
+  }
+  const stale = [];
+  for (const entry of fs.readdirSync(platformRulesDir, { withFileTypes: true })) {
+    if (!entry.isFile() || entry.name.endsWith('.part') || expectedFiles.has(entry.name)) continue;
+    stale.push(path.join(platformRulesDir, entry.name));
+  }
+  return stale;
+}
+
 function collectStaleTargets(root, options = {}) {
   const toolchainOnly = options.toolchainOnly === true;
   const local = path.join(root, '.local');
@@ -183,6 +219,8 @@ function collectStaleTargets(root, options = {}) {
           if (entry.isFile()) {
             // Legacy pre-platform-isolation flat rule snapshot at rules root.
             targets.push(path.join(rulesDir, entry.name));
+          } else if (entry.isDirectory() && PLATFORM_DIR_RE.test(entry.name)) {
+            targets.push(...collectStalePlatformRules(local, path.join(rulesDir, entry.name)));
           }
         }
       }

@@ -68,7 +68,25 @@ function makeFixture() {
   write(path.join(root, '.local', 'native', 'downloads', 'linux-x64', 'sing-box-1.14.10-linux-amd64.tar.gz'), 'ok');
   write(path.join(root, '.local', 'native', 'downloads', 'linux-x64', 'sing-box-1.14.9-linux-amd64.tar.gz.part'), 'p');
   write(path.join(root, '.local', 'rules', 'darwin-arm64', 'manifest.json'), '{}');
-  write(path.join(root, '.local', 'rules', 'linux-x64', 'manifest.json'), '{}');
+  write(
+    path.join(root, '.local', 'rules', 'linux-x64', 'manifest.json'),
+    JSON.stringify({
+      providers: [
+        { name: 'ai', url: 'https://example.invalid/ai.mrs', behavior: 'domain' },
+        {
+          name: 'dns_domestic_cdn',
+          url: 'https://example.invalid/domestic_cdn.txt',
+          format: 'text',
+          behavior: 'classical',
+        },
+        { name: 'custom_yaml', url: 'https://example.invalid/custom.yaml', format: 'yaml', behavior: 'classical' },
+      ],
+    }),
+  );
+  write(path.join(root, '.local', 'rules', 'linux-x64', 'ai.mrs'), 'ok');
+  write(path.join(root, '.local', 'rules', 'linux-x64', 'dns_domestic_cdn.list'), 'ok');
+  write(path.join(root, '.local', 'rules', 'linux-x64', 'custom_yaml.yaml'), 'ok');
+  write(path.join(root, '.local', 'rules', 'linux-x64', 'retired.list.part'), 'partial');
   write(path.join(root, '.local', 'rules', 'win32-x64', 'manifest.json'), '{}');
   write(path.join(root, '.local', 'private', 'keep.txt'), 'secret');
   write(path.join(root, '.local', 'home', 'win32-x64', 'keep.txt'), 'home');
@@ -111,6 +129,9 @@ function makeFixture() {
   write(path.join(root, '.local', 'native', 'downloads', 'win32-x64', 'sing-box-1.14.9-windows-amd64.zip'), 'old');
   write(path.join(root, '.local', 'rules', 'apple.mrs'), 'flat');
   write(path.join(root, '.local', 'rules', 'manifest.json'), '{}');
+  write(path.join(root, '.local', 'rules', 'linux-x64', 'retired_bulk.list'), 'old');
+  write(path.join(root, '.local', 'rules', 'linux-x64', 'retired_proxy.yaml'), 'old');
+  write(path.join(root, '.local', 'rules', 'linux-x64', 'retired_set.mrs'), 'old');
 
   return root;
 }
@@ -119,7 +140,7 @@ test('cleanStaleLocal removes stale versions and legacy flat files while preserv
   const root = makeFixture();
   try {
     const result = cleanStaleLocal({ root });
-    assert.equal(result.removed, 29);
+    assert.equal(result.removed, 32);
     assert.ok(result.freedBytes > 0);
 
     // Kept
@@ -146,6 +167,10 @@ test('cleanStaleLocal removes stale versions and legacy flat files while preserv
       '.local/native/downloads/linux-x64/sing-box-1.14.9-linux-amd64.tar.gz.part',
       '.local/rules/darwin-arm64/manifest.json',
       '.local/rules/linux-x64/manifest.json',
+      '.local/rules/linux-x64/ai.mrs',
+      '.local/rules/linux-x64/dns_domestic_cdn.list',
+      '.local/rules/linux-x64/custom_yaml.yaml',
+      '.local/rules/linux-x64/retired.list.part',
       '.local/rules/win32-x64/manifest.json',
       '.local/private/keep.txt',
       '.local/home/win32-x64/keep.txt',
@@ -188,6 +213,9 @@ test('cleanStaleLocal removes stale versions and legacy flat files while preserv
       '.local/native/downloads/win32-x64/sing-box-1.14.9-windows-amd64.zip',
       '.local/rules/apple.mrs',
       '.local/rules/manifest.json',
+      '.local/rules/linux-x64/retired_bulk.list',
+      '.local/rules/linux-x64/retired_proxy.yaml',
+      '.local/rules/linux-x64/retired_set.mrs',
       '.local/tmp/win-arm64',
     ]) {
       assert.equal(fs.existsSync(path.join(root, rel)), false, `expected removed: ${rel}`);
@@ -255,5 +283,37 @@ test('cleanStaleLocal refuses symlinked node_modules directory', { skip: process
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
     fs.rmSync(outside, { recursive: true, force: true });
+  }
+});
+
+test('cleanStaleLocal skips platform rule cleanup when manifest is invalid, empty, or uses an unknown format', () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'myproxy-stale-rules-'));
+  try {
+    write(path.join(root, '.node-version'), '26.15.1\n');
+    write(path.join(root, 'tools', 'mihomo.lock.json'), JSON.stringify({ version: '1.19.35', platforms: {} }));
+    write(path.join(root, 'tools', 'sing-box.lock.json'), JSON.stringify({ version: '1.14.10', platforms: {} }));
+    // Missing manifest
+    write(path.join(root, '.local', 'rules', 'win32-x64', 'keep.mrs'), 'ok');
+    // Malformed manifest
+    write(path.join(root, '.local', 'rules', 'linux-x64', 'manifest.json'), '{bad json');
+    write(path.join(root, '.local', 'rules', 'linux-x64', 'keep.list'), 'ok');
+    // Empty providers array
+    write(path.join(root, '.local', 'rules', 'darwin-arm64', 'manifest.json'), JSON.stringify({ providers: [] }));
+    write(path.join(root, '.local', 'rules', 'darwin-arm64', 'keep.mrs'), 'ok');
+    // Unknown format
+    write(
+      path.join(root, '.local', 'rules', 'darwin-x64', 'manifest.json'),
+      JSON.stringify({ providers: [{ name: 'future', format: 'binary', behavior: 'domain' }] }),
+    );
+    write(path.join(root, '.local', 'rules', 'darwin-x64', 'orphan.list'), 'ok');
+
+    const result = cleanStaleLocal({ root });
+    assert.equal(result.removed, 0);
+    assert.equal(fs.existsSync(path.join(root, '.local', 'rules', 'win32-x64', 'keep.mrs')), true);
+    assert.equal(fs.existsSync(path.join(root, '.local', 'rules', 'linux-x64', 'keep.list')), true);
+    assert.equal(fs.existsSync(path.join(root, '.local', 'rules', 'darwin-arm64', 'keep.mrs')), true);
+    assert.equal(fs.existsSync(path.join(root, '.local', 'rules', 'darwin-x64', 'orphan.list')), true);
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
   }
 });
