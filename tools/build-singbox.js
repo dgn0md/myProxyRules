@@ -152,6 +152,8 @@ function buildTemplateOutbounds(api, options, active) {
   const generateHomeGroup = options['Residential Node Group'];
   const chainEnabled = options['Chain Proxy'];
   const healthUrl = api.groupBaseOption.url;
+  const healthInterval = `${api.urlTestBaseOption.interval / 60}m`;
+  const healthTolerance = api.urlTestBaseOption.tolerance;
 
   const endpoints = [];
 
@@ -187,8 +189,8 @@ function buildTemplateOutbounds(api, options, active) {
         type: 'urltest',
         outbounds: [TEMPLATE_PLACEHOLDER],
         url: healthUrl,
-        interval: '10m',
-        tolerance: 50,
+        interval: healthInterval,
+        tolerance: healthTolerance,
         idle_timeout: '15m',
       });
     } else {
@@ -221,8 +223,8 @@ function buildTemplateOutbounds(api, options, active) {
     type: 'urltest',
     outbounds: [TEMPLATE_PLACEHOLDER],
     url: healthUrl,
-    interval: '10m',
-    tolerance: 50,
+    interval: healthInterval,
+    tolerance: healthTolerance,
     idle_timeout: '15m',
   };
   const chainOutbounds =
@@ -314,8 +316,8 @@ function buildTemplateOutbounds(api, options, active) {
         type: 'urltest',
         outbounds: ordered,
         url: healthUrl,
-        interval: '10m',
-        tolerance: 50,
+        interval: healthInterval,
+        tolerance: healthTolerance,
         idle_timeout: '15m',
       });
     } else {

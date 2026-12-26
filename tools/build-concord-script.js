@@ -61,11 +61,45 @@ function buildConcordScript(source) {
     'geoipProvider path-in-bundle',
   );
 
-  // Concord 自动选优组采用原生 smart（不发送 LightGBM 模型字段）
+  // Concord 自动选优组采用原生 smart（不发送 LightGBM 模型字段），并按中性 smartPolicyPriority 输出权重（delay / factor）
   out = replaceOnce(
     out,
     "// url-test策略组通用配置\nconst urlTestBaseOption = {\n  ...groupBaseOption,\n  type: 'url-test',",
-    "// smart策略组通用配置（Concord 原生支持，无需 LightGBM 参数）\nconst urlTestBaseOption = {\n  ...groupBaseOption,\n  type: 'smart',",
+    [
+      'function formatConcordPolicyPriority(entries) {',
+      "  if (!Array.isArray(entries)) throw new Error('smartPolicyPriority 必须是数组');",
+      "  if (!entries.length) return '';",
+      '  return entries',
+      '    .map((entry, index) => {',
+      "      if (!entry || typeof entry !== 'object' || Array.isArray(entry)) {",
+      '        throw new Error(`smartPolicyPriority[${index}] 必须是包含 pattern 与 priority 的对象`);',
+      '      }',
+      '      const { pattern, priority } = entry;',
+      "      if (typeof pattern !== 'string' || !pattern || /[:;\\r\\n]/.test(pattern)) {",
+      '        throw new Error(`smartPolicyPriority[${index}].pattern 必须是非空字符串且不含 ":"、";" 或换行`);',
+      '      }',
+      '      if (/\\(\\?(?:=|!|<=|<!)/.test(pattern)) {',
+      '        throw new Error(`smartPolicyPriority[${index}].pattern 不允许使用环视语法`);',
+      '      }',
+      '      new RegExp(pattern);',
+      "      if (typeof priority !== 'number' || !Number.isFinite(priority) || priority <= 0) {",
+      '        throw new Error(`smartPolicyPriority[${index}].priority 必须是正有限数值`);',
+      '      }',
+      '      const factor = Number(priority.toFixed(4));',
+      '      if (factor <= 0) throw new Error(`smartPolicyPriority[${index}].priority 换算后不可为 0`);',
+      '      return `${pattern}:${factor}`;',
+      '    })',
+      "    .join(';');",
+      '}',
+      '',
+      'const concordPolicyPriority = formatConcordPolicyPriority(smartPolicyPriority);',
+      '',
+      '// smart策略组通用配置（Concord 原生支持，无需 LightGBM 参数）',
+      'const urlTestBaseOption = {',
+      '  ...groupBaseOption,',
+      "  type: 'smart',",
+      "  ...(concordPolicyPriority ? { 'policy-priority': concordPolicyPriority } : {}),",
+    ].join('\n'),
     'smart 策略组通用配置',
   );
 

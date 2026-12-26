@@ -288,19 +288,23 @@ test('static provider removes contradictory mainland flag from Taiwan names befo
   assert.match(provider.override['proxy-name'][0].pattern, /🇨🇳/);
 });
 
-test('health checks use the Apple endpoint and require HTTP 200 in static and expanded modes', () => {
+test('health checks use the Cloudflare endpoint and require HTTP 204 in static and expanded modes', () => {
   for (const subscription of [undefined, clean()]) {
     const config = build({ subscription }).config;
     for (const group of config['proxy-groups'].filter((entry) => ['url-test', 'load-balance'].includes(entry.type))) {
-      assert.equal(group.url, 'https://www.apple.com/library/test/success.html', group.name);
-      assert.equal(group['expected-status'], 200, group.name);
+      assert.equal(group.url, 'https://cp.cloudflare.com/generate_204', group.name);
+      assert.equal(group['expected-status'], 204, group.name);
+      assert.equal(group.timeout, 3000, group.name);
+      assert.equal(group.interval, 300, group.name);
+      assert.equal(group.tolerance, 80, group.name);
     }
     if (!subscription) {
       assert.equal(
         config['proxy-providers'].Subscription['health-check'].url,
-        'https://www.apple.com/library/test/success.html',
+        'https://cp.cloudflare.com/generate_204',
       );
-      assert.equal(config['proxy-providers'].Subscription['health-check']['expected-status'], 200);
+      assert.equal(config['proxy-providers'].Subscription['health-check']['expected-status'], 204);
+      assert.equal(config['proxy-providers'].Subscription['health-check'].interval, 300);
     }
     assert.equal(config.dns['cache-algorithm'], 'lru');
     assert.equal(config.dns['cache-max-size'], 1024);
@@ -341,7 +345,7 @@ test('mainland/Hong Kong auto-select group excludes those labels and keeps Taiwa
   const group = config['proxy-groups'].find((entry) => entry.name === autoGroup);
   assert.ok(group);
   assert.equal(group.type, 'url-test');
-  assert.equal(group.interval, 600);
+  assert.equal(group.interval, 300);
   assert.ok(group.proxies.includes('🇹🇼 中国台湾 TW 01'));
   assert.ok(group.proxies.includes('🇯🇵 日本 01'));
   assert.ok(group.proxies.includes('🇺🇸 US Los Angeles 01'));

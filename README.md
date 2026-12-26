@@ -26,7 +26,7 @@ flowchart LR
 
 | 能力维度 | 核心机制 |
 | --- | --- |
-| **单源四端同构** | 锁定校验内核 `Mihomo v1.19.36`、`sing-box v1.14.11`；Concord 使用原生 `smart` 与顶层 QUIC 规则；构建器与工作台严格校验标准开关名与布尔值 |
+| **单源四端同构** | 锁定校验内核 `Mihomo v1.19.36`、`sing-box v1.14.11`；Concord 与 Stash `5.1+` 使用原生 `smart`（Concord 顶层展开 QUIC 规则）；构建器与工作台严格校验标准开关名与布尔值 |
 | **订阅隔离与节点整理** | 仅读取节点信息（及受限条件下的 `hosts` 改写），隔离机场 DNS/规则/策略组/控制面；公告过滤、补旗、去重、地区/倍率/家宽归类、保留 TLS SNI、防环路与冗余 RTT |
 | **数据面 / 控制面分离** | `Direct Bulk` 承接 Apple/Microsoft/Games/PikPak 纯数据面与 MCC IP；`Proxy Bulk` 承接必须走代理的非控制面媒体/下载 CDN（不含 `Direct`） |
 | **精细 Apple 与跨组边界** | 四端统一 `apple_proxy_custom`、`apple_tv`、`apple_media_regex`、`apple`、`apple_cdn_regex`；`Game Services` 先于 `Microsoft`，并对 `Game Services`/`BT/PT`/`Finance/KYC` 排除 `.cn` |
@@ -42,7 +42,7 @@ flowchart LR
 | **Mihomo 脚本覆写** | 最新稳定版 Mihomo（支持 `main(config)`） | 订阅更新时执行脚本，处理实际节点与受限 `hosts`；CDN 副本仅脚本本体走 CDN，内部规则集仍指向 Raw | [Raw](https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Script/mihomoScript.js) · [CDN](https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Script/mihomoScript.cdn.js) |
 | **Concord 脚本覆写** | 最新 `concord-net/concord`（如 FlClash v0.9.6+） | 同源派生脚本；原生 `smart`、顶层展开 QUIC 规则；CDN 副本仅脚本本体走 CDN | [Raw](https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Script/concordScript.js) · [CDN](https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Script/concordScript.cdn.js) |
 | **Mihomo 静态配置** | 支持 `proxy-providers` 的 Mihomo 内核 | HTTP provider 拉取订阅；生成期不读取远端节点与 `hosts`；CDN 副本仅配置本体走 CDN | [Raw](https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Config/mihomoConfig.yaml) · [CDN](https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Config/mihomoConfig.cdn.yaml) |
-| **Stash 覆写** | 最新 Stash（支持 `.stoverride`） | 叠加现有订阅，`#!replace` 替换 DNS/策略组/规则；保留 Raw/CDN SHA-256 校验行 | [Raw](https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Config/myProxyRules.stoverride) · [CDN](https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Config/myProxyRules.cdn.stoverride) |
+| **Stash 覆写** | 最新 Stash `5.1+`（支持 `.stoverride`） | 叠加现有订阅，`#!replace` 替换 DNS/策略组/规则，自动组使用原生 `smart`；保留 Raw/CDN SHA-256 校验行 | [Raw](https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Config/myProxyRules.stoverride) · [CDN](https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Config/myProxyRules.cdn.stoverride) |
 | **本地配置工作台** | macOS / Windows（含 sing-box `1.14+`） | 本机合并多订阅、定制开关/DoH/落地节点，导出 6 种格式 | [工作台指南](docs/sing-box.md) |
 | **本地 CLI 展开** | 自定义开关或离线展开订阅 | 直接解析本地订阅 YAML 并展开节点与 `hosts` | [配置模式](docs/feature-matrix.md#配置模式) |
 

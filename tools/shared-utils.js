@@ -137,6 +137,35 @@ function collectReferencedDnsServers(dns, dialTargets = [], baseSet = []) {
   return used;
 }
 
+function formatSmartPolicyPriority(entries, { invert = false } = {}) {
+  if (!Array.isArray(entries)) throw new Error('smartPolicyPriority 必须是数组');
+  if (!entries.length) return '';
+  return entries
+    .map((entry, index) => {
+      if (!entry || typeof entry !== 'object' || Array.isArray(entry)) {
+        throw new Error(`smartPolicyPriority[${index}] 必须是包含 pattern 与 priority 的对象`);
+      }
+      const { pattern, priority } = entry;
+      if (typeof pattern !== 'string' || !pattern || /[:;\r\n]/.test(pattern)) {
+        throw new Error(`smartPolicyPriority[${index}].pattern 必须是非空字符串且不含 ":"、";" 或换行`);
+      }
+      if (/\(\?(?:=|!|<=|<!)/.test(pattern)) {
+        throw new Error(`smartPolicyPriority[${index}].pattern 不允许使用环视语法`);
+      }
+      new RegExp(pattern);
+      if (typeof priority !== 'number' || !Number.isFinite(priority) || priority <= 0) {
+        throw new Error(`smartPolicyPriority[${index}].priority 必须是正有限数值`);
+      }
+      const rawFactor = invert ? 1 / priority : priority;
+      const factor = Number(rawFactor.toFixed(4));
+      if (factor <= 0 || !Number.isFinite(factor)) {
+        throw new Error(`smartPolicyPriority[${index}].priority 换算后超出有效范围`);
+      }
+      return `${pattern}:${factor}`;
+    })
+    .join(';');
+}
+
 module.exports = {
   applyProviderGroupFilters,
   buildGroupFilterConfig,
@@ -144,6 +173,7 @@ module.exports = {
   collectReferencedRuleSets,
   compileSeedConfig,
   domesticPrefixProviderNames,
+  formatSmartPolicyPriority,
   groupDnsTag,
   includeZeroWidthAbbreviations,
   normalizeMixedPort,

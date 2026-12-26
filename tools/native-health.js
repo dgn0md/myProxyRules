@@ -14,8 +14,8 @@ const { freePort } = require('./native-routing');
 async function verifyHealth({ binary, temp }) {
   const dir = path.join(temp, 'health');
   fs.mkdirSync(dir);
-  const keyPath = path.join(dir, 'apple.key');
-  const certPath = path.join(dir, 'apple.crt');
+  const keyPath = path.join(dir, 'cloudflare.key');
+  const certPath = path.join(dir, 'cloudflare.crt');
   execFileSync(
     'openssl',
     [
@@ -31,16 +31,16 @@ async function verifyHealth({ binary, temp }) {
       '-days',
       '1',
       '-subj',
-      '/CN=www.apple.com',
+      '/CN=cp.cloudflare.com',
       '-addext',
-      'subjectAltName=DNS:www.apple.com',
+      'subjectAltName=DNS:cp.cloudflare.com',
     ],
     { stdio: 'pipe' },
   );
   const key = fs.readFileSync(keyPath);
   const cert = fs.readFileSync(certPath);
   // Vary the fixture response to exercise the generated expected-status and timeout policy.
-  let status = 200;
+  let status = 204;
   const requests = [];
   const sockets = new Set();
   const proxy = http.createServer((req, res) => {
@@ -122,7 +122,7 @@ async function verifyHealth({ binary, temp }) {
         type: 'url-test',
         use: ['fixture'],
         url: health.url,
-        interval: 600,
+        interval: generatedAutomatic.interval,
         'expected-status': generatedAutomatic['expected-status'],
       },
       { name: 'hong-kong', type: 'select', use: ['names'], filter: findFilter('🇭🇰 Hong Kong', 'filter') },
@@ -162,7 +162,7 @@ async function verifyHealth({ binary, temp }) {
     }
     assert.ok(ready, logs);
     const group = await (await api('/proxies/automatic')).json();
-    assert.equal(String(group.expectedStatus), '200');
+    assert.equal(String(group.expectedStatus), '204');
     const candidate = 'H\u200bK sample';
     const waitFor = async (route, predicate, description) => {
       let latest;
@@ -220,17 +220,16 @@ async function verifyHealth({ binary, temp }) {
         `missing health result for ${value}: ${JSON.stringify(state)}`,
       );
       const alive = state.extra[health.url].alive;
-      assert.equal(alive, value === 200, `unexpected health state for ${value}: ${JSON.stringify(state)}`);
-      if (value === 200) assert.ok(requests.length - requestCount >= 2, 'unified delay did not send two requests');
+      assert.equal(alive, value === 204, `unexpected health state for ${value}: ${JSON.stringify(state)}`);
+      if (value === 204) assert.ok(requests.length - requestCount >= 2, 'unified delay did not send two requests');
       outcomes.push({ status: value || 'timeout', alive });
     }
     assert.ok(
       requests.some(
         (request) =>
-          request.tunnel === 'www.apple.com:443' &&
-          /^HEAD \/library\/test\/success\.html HTTP\/1\.[01]\r\n/i.test(request.request),
+          request.tunnel === 'cp.cloudflare.com:443' && /^HEAD \/generate_204 HTTP\/1\.[01]\r\n/i.test(request.request),
       ),
-      `health check did not use the configured Apple host and HEAD path: ${JSON.stringify(requests)}`,
+      `health check did not use the configured Cloudflare host and HEAD path: ${JSON.stringify(requests)}`,
     );
     return outcomes;
   } finally {

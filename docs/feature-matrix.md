@@ -54,7 +54,7 @@
 | 服务组开关 | 关闭组仅移除专用路由；必须代理的服务 IP（如 `openai_ip`/`telegram_ip`/`twitter_ip`/`google_ip`）继续走 `Proxy` |
 | 节点处理 | 公告过滤、补旗、去重、VMess 缺失 `cipher` 补 `auto`、消解节点与组重名、修复 `dialer-proxy`；IPv4/IPv6 偏好同时开启时不生效 |
 | 订阅隔离与控制面 | 只处理节点与受限 `hosts`；默认不启用外部控制 API、不下载 Web UI；`bind-address: *`（暴露局域网由 `Allow LAN` 决定） |
-| TUN / 嗅探 / 测速 | 默认 `mips` 栈；HTTP/TLS/QUIC 嗅探不解密 HTTPS；Apple HTTPS 测速期望 `200`，间隔 `600s`，容差 `50ms` |
+| TUN / 嗅探 / 测速 | 默认 `mips` 栈；HTTP/TLS/QUIC 嗅探不解密 HTTPS；Cloudflare HTTPS 测速（`cp.cloudflare.com/generate_204`）期望 `204`，超时 `3000ms`，间隔 `300s`，容差 `80ms`（Concord 与 Stash `5.1+` 自动组使用原生 `smart`，可在源脚本 `smartPolicyPriority` 配置中性权重：`priority > 1` 优先、`0 < priority < 1` 降权，默认留空；构建器自动按 Concord `factor`、Stash `1 / factor` 换算） |
 
 ## 配置模式
 

@@ -19,13 +19,13 @@ const SCRIPT = path.join(ROOT, 'Script/mihomoScript.js');
 const EXPORT_SUFFIX = `
 ;globalThis.api = {
   main, ruleOptionsEnable, customNodes, regionDefinitions, rateRegionDefinitions,
-  homeRegionDefinitions, announcementFilter, excludeFilter, groupBaseOption, healthCheckExpectedStatus, nodeIpPreference,
+  homeRegionDefinitions, announcementFilter, excludeFilter, groupBaseOption, urlTestBaseOption, healthCheckExpectedStatus, nodeIpPreference,
   bulkServiceSpecs, serviceSpecs, appleSpecs, appleGeneralProviders, wifiCallingProviders, baseRuleProviders,
   domesticPrefixRules, autoGroup, proxyAutoGroup, siriGroup, appleProxyGroup, directBulkGroup,
   proxyBulkGroup, usGroup, hkGroup, autoExcludeRegex, allRegionDefinitions,
   serviceRegionNames, directProxies, dialerProxyName, displayOrder, baseGroupSpecs,
   excludedServiceRegionNames, invisibleCharsRegex, flagRegex, rewriteSubscriptionServers,
-  groupDefaults, validateGroupDefaults, buildQuicBlockCondition,
+  groupDefaults, validateGroupDefaults, smartPolicyPriority, buildQuicBlockCondition,
   stripInvisible, classifyNode, normalizeNode
 };`;
 let compiled = null;
@@ -137,7 +137,7 @@ function buildProviderConfig(api, settings) {
         enable: true,
         url: api.groupBaseOption.url,
         'expected-status': api.healthCheckExpectedStatus,
-        interval: 600,
+        interval: api.urlTestBaseOption.interval,
         lazy: true,
       },
       override: {

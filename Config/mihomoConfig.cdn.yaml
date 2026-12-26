@@ -1,10 +1,10 @@
 # myProxyRules Mihomo 全量静态配置
 # 来源：最初基于 AIsouler/MyClash（commit 4861619be366c7bacabfed6d581bb8c450de1ca1），现由本项目独立维护。
 # 许可：MIT License；Copyright (c) 2026 dgn0md、AIsouler。
-# 最新 Raw SHA-256：3a8f592da484c15be19948b916e7354f44ffc364f35872c274a21376e44c0315
+# 最新 Raw SHA-256：c8bb428c0b29be249c9cf98947060db098126d039921060fec52852fb71ab7d6
 # Raw 配置：https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Config/mihomoConfig.yaml
 # CDN 配置：https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Config/mihomoConfig.cdn.yaml
-# 缓存 CDN SHA-256：e8627e01b713815d39b0cb397c2a43aae65983ad36459c2807c513006eefe576
+# 缓存 CDN SHA-256：f1f6ded6fe0c31983f3f860f8771eb39db524748ac3521ab404ed6485ca62737
 # 仅适用于 Mihomo。关闭客户端 DNS 覆写。第一次使用请填 proxy-providers.Subscription.url。
 # 此 YAML 的开关由生成器读取，Mihomo 不执行 x-myProxyRules。修改开关并推送后由 GitHub Actions 重新生成。
 # 机场非节点设置不会继承；需处理实际节点与节点 hosts 映射时使用 --subscription .local/subscription.yaml。
@@ -267,8 +267,8 @@ proxies:
     type: dns
 proxy-groups:
   # 全量服务/地区/倍率/家宽组。静态地区无节点时回退 REJECT；脚本只生成有节点的组。
-  - timeout: 5000
-    url: https://www.apple.com/library/test/success.html
+  - timeout: 3000
+    url: https://cp.cloudflare.com/generate_204
     max-failed-times: 3
     empty-fallback: REJECT
     type: select
@@ -368,8 +368,8 @@ proxy-groups:
       - Other
       - Other-Auto
     icon: https://fastly.jsdelivr.net/gh/dgn0md/myProxyRules@main/Icons/svg/common/Global.svg
-  - timeout: 5000
-    url: https://www.apple.com/library/test/success.html
+  - timeout: 3000
+    url: https://cp.cloudflare.com/generate_204
     max-failed-times: 3
     empty-fallback: REJECT
     type: select
@@ -409,8 +409,8 @@ proxy-groups:
       - Other
       - Manual
     icon: https://fastly.jsdelivr.net/gh/dgn0md/myProxyRules@main/Icons/svg/common/Proxy.svg
-  - timeout: 5000
-    url: https://www.apple.com/library/test/success.html
+  - timeout: 3000
+    url: https://cp.cloudflare.com/generate_204
     max-failed-times: 3
     empty-fallback: REJECT
     type: select
@@ -419,38 +419,38 @@ proxy-groups:
     include-all-providers: true
     exclude-type: DIRECT|REJECT|REMATCH|DNS
     exclude-filter: (?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z]+(\/\S*)?))
-  - timeout: 5000
-    url: https://www.apple.com/library/test/success.html
+  - timeout: 3000
+    url: https://cp.cloudflare.com/generate_204
     max-failed-times: 3
     empty-fallback: REJECT
     type: url-test
-    expected-status: 200
-    interval: 600
+    expected-status: 204
+    interval: 300
     lazy: true
-    tolerance: 50
+    tolerance: 80
     exclude-type: DIRECT|REJECT|REMATCH|DNS
     icon: https://fastly.jsdelivr.net/gh/dgn0md/myProxyRules@main/Icons/svg/common/Auto.svg
     hidden: true
     name: Auto (ex CN,HK)
     exclude-filter: (?i)(🇭🇰|香港|\b(H​*K|H​*K​*G)\b|hong\s*kong|🇨🇳|大陆|内地|\b(C​*N|C​*H​*N|P​*R​*C)\b|\bChina\b|\bMainland\b|(官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z]+(\/\S*)?))
     include-all-providers: true
-  - timeout: 5000
-    url: https://www.apple.com/library/test/success.html
+  - timeout: 3000
+    url: https://cp.cloudflare.com/generate_204
     max-failed-times: 3
     empty-fallback: REJECT
     type: url-test
-    expected-status: 200
-    interval: 600
+    expected-status: 204
+    interval: 300
     lazy: true
-    tolerance: 50
+    tolerance: 80
     exclude-type: DIRECT|REJECT|REMATCH|DNS
     icon: https://fastly.jsdelivr.net/gh/dgn0md/myProxyRules@main/Icons/svg/common/Auto.svg
     hidden: true
     name: Proxy-Auto
     include-all-providers: true
     exclude-filter: (?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z]+(\/\S*)?))
-  - timeout: 5000
-    url: https://www.apple.com/library/test/success.html
+  - timeout: 3000
+    url: https://cp.cloudflare.com/generate_204
     max-failed-times: 3
     empty-fallback: REJECT
     type: select
@@ -491,8 +491,8 @@ proxy-groups:
       - Residential
       - Other
       - Manual
-  - timeout: 5000
-    url: https://www.apple.com/library/test/success.html
+  - timeout: 3000
+    url: https://cp.cloudflare.com/generate_204
     max-failed-times: 3
     empty-fallback: REJECT
     type: select
@@ -532,8 +532,8 @@ proxy-groups:
       - Residential
       - Other
       - Manual
-  - timeout: 5000
-    url: https://www.apple.com/library/test/success.html
+  - timeout: 3000
+    url: https://cp.cloudflare.com/generate_204
     max-failed-times: 3
     empty-fallback: REJECT
     type: select
@@ -573,8 +573,8 @@ proxy-groups:
       - Residential
       - Other
       - Manual
-  - timeout: 5000
-    url: https://www.apple.com/library/test/success.html
+  - timeout: 3000
+    url: https://cp.cloudflare.com/generate_204
     max-failed-times: 3
     empty-fallback: REJECT
     type: select
@@ -615,8 +615,8 @@ proxy-groups:
       - Other
       - Manual
       - Direct
-  - timeout: 5000
-    url: https://www.apple.com/library/test/success.html
+  - timeout: 3000
+    url: https://cp.cloudflare.com/generate_204
     max-failed-times: 3
     empty-fallback: REJECT
     type: select
@@ -657,8 +657,8 @@ proxy-groups:
       - Other
       - Manual
       - Direct
-  - timeout: 5000
-    url: https://www.apple.com/library/test/success.html
+  - timeout: 3000
+    url: https://cp.cloudflare.com/generate_204
     max-failed-times: 3
     empty-fallback: REJECT
     type: select
@@ -698,8 +698,8 @@ proxy-groups:
       - Residential
       - Other
       - Manual
-  - timeout: 5000
-    url: https://www.apple.com/library/test/success.html
+  - timeout: 3000
+    url: https://cp.cloudflare.com/generate_204
     max-failed-times: 3
     empty-fallback: REJECT
     type: select
@@ -739,8 +739,8 @@ proxy-groups:
       - Residential
       - Other
       - Manual
-  - timeout: 5000
-    url: https://www.apple.com/library/test/success.html
+  - timeout: 3000
+    url: https://cp.cloudflare.com/generate_204
     max-failed-times: 3
     empty-fallback: REJECT
     type: select
@@ -780,8 +780,8 @@ proxy-groups:
       - Residential
       - Other
       - Manual
-  - timeout: 5000
-    url: https://www.apple.com/library/test/success.html
+  - timeout: 3000
+    url: https://cp.cloudflare.com/generate_204
     max-failed-times: 3
     empty-fallback: REJECT
     type: select
@@ -821,8 +821,8 @@ proxy-groups:
       - Residential
       - Other
       - Manual
-  - timeout: 5000
-    url: https://www.apple.com/library/test/success.html
+  - timeout: 3000
+    url: https://cp.cloudflare.com/generate_204
     max-failed-times: 3
     empty-fallback: REJECT
     type: select
@@ -862,8 +862,8 @@ proxy-groups:
       - Residential
       - Other
       - Manual
-  - timeout: 5000
-    url: https://www.apple.com/library/test/success.html
+  - timeout: 3000
+    url: https://cp.cloudflare.com/generate_204
     max-failed-times: 3
     empty-fallback: REJECT
     type: select
@@ -904,8 +904,8 @@ proxy-groups:
       - Other
       - Manual
       - Direct
-  - timeout: 5000
-    url: https://www.apple.com/library/test/success.html
+  - timeout: 3000
+    url: https://cp.cloudflare.com/generate_204
     max-failed-times: 3
     empty-fallback: REJECT
     type: select
@@ -946,8 +946,8 @@ proxy-groups:
       - Other
       - Manual
       - Direct
-  - timeout: 5000
-    url: https://www.apple.com/library/test/success.html
+  - timeout: 3000
+    url: https://cp.cloudflare.com/generate_204
     max-failed-times: 3
     empty-fallback: REJECT
     type: select
@@ -987,8 +987,8 @@ proxy-groups:
       - Residential
       - Other
       - Manual
-  - timeout: 5000
-    url: https://www.apple.com/library/test/success.html
+  - timeout: 3000
+    url: https://cp.cloudflare.com/generate_204
     max-failed-times: 3
     empty-fallback: REJECT
     type: select
@@ -1028,8 +1028,8 @@ proxy-groups:
       - Residential
       - Other
       - Manual
-  - timeout: 5000
-    url: https://www.apple.com/library/test/success.html
+  - timeout: 3000
+    url: https://cp.cloudflare.com/generate_204
     max-failed-times: 3
     empty-fallback: REJECT
     type: select
@@ -1069,8 +1069,8 @@ proxy-groups:
       - Residential
       - Other
       - Manual
-  - timeout: 5000
-    url: https://www.apple.com/library/test/success.html
+  - timeout: 3000
+    url: https://cp.cloudflare.com/generate_204
     max-failed-times: 3
     empty-fallback: REJECT
     type: select
@@ -1110,8 +1110,8 @@ proxy-groups:
       - Residential
       - Other
       - Manual
-  - timeout: 5000
-    url: https://www.apple.com/library/test/success.html
+  - timeout: 3000
+    url: https://cp.cloudflare.com/generate_204
     max-failed-times: 3
     empty-fallback: REJECT
     type: select
@@ -1151,8 +1151,8 @@ proxy-groups:
       - Residential
       - Other
       - Manual
-  - timeout: 5000
-    url: https://www.apple.com/library/test/success.html
+  - timeout: 3000
+    url: https://cp.cloudflare.com/generate_204
     max-failed-times: 3
     empty-fallback: REJECT
     type: select
@@ -1192,8 +1192,8 @@ proxy-groups:
       - Residential
       - Other
       - Manual
-  - timeout: 5000
-    url: https://www.apple.com/library/test/success.html
+  - timeout: 3000
+    url: https://cp.cloudflare.com/generate_204
     max-failed-times: 3
     empty-fallback: REJECT
     type: select
@@ -1234,8 +1234,8 @@ proxy-groups:
       - Other
       - Manual
       - Direct
-  - timeout: 5000
-    url: https://www.apple.com/library/test/success.html
+  - timeout: 3000
+    url: https://cp.cloudflare.com/generate_204
     max-failed-times: 3
     empty-fallback: REJECT
     type: select
@@ -1276,8 +1276,8 @@ proxy-groups:
       - Other
       - Manual
       - Direct
-  - timeout: 5000
-    url: https://www.apple.com/library/test/success.html
+  - timeout: 3000
+    url: https://cp.cloudflare.com/generate_204
     max-failed-times: 3
     empty-fallback: REJECT
     type: select
@@ -1318,8 +1318,8 @@ proxy-groups:
       - Other
       - Manual
       - Direct
-  - timeout: 5000
-    url: https://www.apple.com/library/test/success.html
+  - timeout: 3000
+    url: https://cp.cloudflare.com/generate_204
     max-failed-times: 3
     empty-fallback: REJECT
     type: select
@@ -1360,8 +1360,8 @@ proxy-groups:
       - Other
       - Manual
       - Direct
-  - timeout: 5000
-    url: https://www.apple.com/library/test/success.html
+  - timeout: 3000
+    url: https://cp.cloudflare.com/generate_204
     max-failed-times: 3
     empty-fallback: REJECT
     type: select
@@ -1401,8 +1401,8 @@ proxy-groups:
       - Residential
       - Other
       - Manual
-  - timeout: 5000
-    url: https://www.apple.com/library/test/success.html
+  - timeout: 3000
+    url: https://cp.cloudflare.com/generate_204
     max-failed-times: 3
     empty-fallback: REJECT
     type: select
@@ -1442,8 +1442,8 @@ proxy-groups:
       - Residential
       - Other
       - Manual
-  - timeout: 5000
-    url: https://www.apple.com/library/test/success.html
+  - timeout: 3000
+    url: https://cp.cloudflare.com/generate_204
     max-failed-times: 3
     empty-fallback: REJECT
     type: select
@@ -1483,8 +1483,8 @@ proxy-groups:
       - Residential
       - Other
       - Manual
-  - timeout: 5000
-    url: https://www.apple.com/library/test/success.html
+  - timeout: 3000
+    url: https://cp.cloudflare.com/generate_204
     max-failed-times: 3
     empty-fallback: REJECT
     type: select
@@ -1525,8 +1525,8 @@ proxy-groups:
       - Other
       - Manual
       - Direct
-  - timeout: 5000
-    url: https://www.apple.com/library/test/success.html
+  - timeout: 3000
+    url: https://cp.cloudflare.com/generate_204
     max-failed-times: 3
     empty-fallback: REJECT
     type: select
@@ -1536,8 +1536,8 @@ proxy-groups:
       - REJECT
       - REJECT-DROP
       - PASS
-  - timeout: 5000
-    url: https://www.apple.com/library/test/success.html
+  - timeout: 3000
+    url: https://cp.cloudflare.com/generate_204
     max-failed-times: 3
     empty-fallback: REJECT
     type: select
@@ -1578,8 +1578,8 @@ proxy-groups:
       - Residential
       - Other
     icon: https://fastly.jsdelivr.net/gh/dgn0md/myProxyRules@main/Icons/svg/common/Stack.svg
-  - timeout: 5000
-    url: https://www.apple.com/library/test/success.html
+  - timeout: 3000
+    url: https://cp.cloudflare.com/generate_204
     max-failed-times: 3
     empty-fallback: REJECT
     type: select
@@ -1592,8 +1592,8 @@ proxy-groups:
       - 🇨🇳 Direct | IPv6 Only
     icon: https://fastly.jsdelivr.net/gh/dgn0md/myProxyRules@main/Icons/svg/flag/China.svg
     hidden: false
-  - timeout: 5000
-    url: https://www.apple.com/library/test/success.html
+  - timeout: 3000
+    url: https://cp.cloudflare.com/generate_204
     max-failed-times: 3
     empty-fallback: REJECT
     type: select
@@ -1606,15 +1606,15 @@ proxy-groups:
     exclude-type: DIRECT|REJECT|REMATCH|DNS
     filter: (?i)🇭🇰|香港|\b(H​*K|H​*K​*G)\b|hong\s*kong
     exclude-filter: (?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z]+(\/\S*)?))
-  - timeout: 5000
-    url: https://www.apple.com/library/test/success.html
+  - timeout: 3000
+    url: https://cp.cloudflare.com/generate_204
     max-failed-times: 3
     empty-fallback: REJECT
     type: url-test
-    expected-status: 200
-    interval: 600
+    expected-status: 204
+    interval: 300
     lazy: true
-    tolerance: 50
+    tolerance: 80
     exclude-type: DIRECT|REJECT|REMATCH|DNS
     icon: https://fastly.jsdelivr.net/gh/dgn0md/myProxyRules@main/Icons/svg/common/Auto.svg
     hidden: true
@@ -1622,8 +1622,8 @@ proxy-groups:
     include-all-providers: true
     filter: (?i)🇭🇰|香港|\b(H​*K|H​*K​*G)\b|hong\s*kong
     exclude-filter: (?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z]+(\/\S*)?))
-  - timeout: 5000
-    url: https://www.apple.com/library/test/success.html
+  - timeout: 3000
+    url: https://cp.cloudflare.com/generate_204
     max-failed-times: 3
     empty-fallback: REJECT
     type: select
@@ -1636,15 +1636,15 @@ proxy-groups:
     exclude-type: DIRECT|REJECT|REMATCH|DNS
     filter: (?i)🇯🇵|日本|东京|大阪|京都|\b(J​*P|J​*P​*N)\b|japan
     exclude-filter: (?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z]+(\/\S*)?))
-  - timeout: 5000
-    url: https://www.apple.com/library/test/success.html
+  - timeout: 3000
+    url: https://cp.cloudflare.com/generate_204
     max-failed-times: 3
     empty-fallback: REJECT
     type: url-test
-    expected-status: 200
-    interval: 600
+    expected-status: 204
+    interval: 300
     lazy: true
-    tolerance: 50
+    tolerance: 80
     exclude-type: DIRECT|REJECT|REMATCH|DNS
     icon: https://fastly.jsdelivr.net/gh/dgn0md/myProxyRules@main/Icons/svg/common/Auto.svg
     hidden: true
@@ -1652,8 +1652,8 @@ proxy-groups:
     include-all-providers: true
     filter: (?i)🇯🇵|日本|东京|大阪|京都|\b(J​*P|J​*P​*N)\b|japan
     exclude-filter: (?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z]+(\/\S*)?))
-  - timeout: 5000
-    url: https://www.apple.com/library/test/success.html
+  - timeout: 3000
+    url: https://cp.cloudflare.com/generate_204
     max-failed-times: 3
     empty-fallback: REJECT
     type: select
@@ -1666,15 +1666,15 @@ proxy-groups:
     exclude-type: DIRECT|REJECT|REMATCH|DNS
     filter: (?i)🇺🇸|美国|纽约|洛杉矶|旧金山|芝加哥|休斯顿|迈阿密|西雅图|波士顿|华盛顿|拉斯维加斯|圣何塞|\b(U​*S|U​*S​*A)\b|america|united\s*states
     exclude-filter: (?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z]+(\/\S*)?))
-  - timeout: 5000
-    url: https://www.apple.com/library/test/success.html
+  - timeout: 3000
+    url: https://cp.cloudflare.com/generate_204
     max-failed-times: 3
     empty-fallback: REJECT
     type: url-test
-    expected-status: 200
-    interval: 600
+    expected-status: 204
+    interval: 300
     lazy: true
-    tolerance: 50
+    tolerance: 80
     exclude-type: DIRECT|REJECT|REMATCH|DNS
     icon: https://fastly.jsdelivr.net/gh/dgn0md/myProxyRules@main/Icons/svg/common/Auto.svg
     hidden: true
@@ -1682,8 +1682,8 @@ proxy-groups:
     include-all-providers: true
     filter: (?i)🇺🇸|美国|纽约|洛杉矶|旧金山|芝加哥|休斯顿|迈阿密|西雅图|波士顿|华盛顿|拉斯维加斯|圣何塞|\b(U​*S|U​*S​*A)\b|america|united\s*states
     exclude-filter: (?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z]+(\/\S*)?))
-  - timeout: 5000
-    url: https://www.apple.com/library/test/success.html
+  - timeout: 3000
+    url: https://cp.cloudflare.com/generate_204
     max-failed-times: 3
     empty-fallback: REJECT
     type: select
@@ -1696,15 +1696,15 @@ proxy-groups:
     exclude-type: DIRECT|REJECT|REMATCH|DNS
     filter: (?i)🇸🇬|新加坡|狮城|\b(S​*G|S​*G​*P)\b|singapore
     exclude-filter: (?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z]+(\/\S*)?))
-  - timeout: 5000
-    url: https://www.apple.com/library/test/success.html
+  - timeout: 3000
+    url: https://cp.cloudflare.com/generate_204
     max-failed-times: 3
     empty-fallback: REJECT
     type: url-test
-    expected-status: 200
-    interval: 600
+    expected-status: 204
+    interval: 300
     lazy: true
-    tolerance: 50
+    tolerance: 80
     exclude-type: DIRECT|REJECT|REMATCH|DNS
     icon: https://fastly.jsdelivr.net/gh/dgn0md/myProxyRules@main/Icons/svg/common/Auto.svg
     hidden: true
@@ -1712,8 +1712,8 @@ proxy-groups:
     include-all-providers: true
     filter: (?i)🇸🇬|新加坡|狮城|\b(S​*G|S​*G​*P)\b|singapore
     exclude-filter: (?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z]+(\/\S*)?))
-  - timeout: 5000
-    url: https://www.apple.com/library/test/success.html
+  - timeout: 3000
+    url: https://cp.cloudflare.com/generate_204
     max-failed-times: 3
     empty-fallback: REJECT
     type: select
@@ -1726,15 +1726,15 @@ proxy-groups:
     exclude-type: DIRECT|REJECT|REMATCH|DNS
     filter: (?i)🇹🇼|台湾|台北|高雄|\b(T​*W|T​*W​*N)\b|taiwan
     exclude-filter: (?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z]+(\/\S*)?))
-  - timeout: 5000
-    url: https://www.apple.com/library/test/success.html
+  - timeout: 3000
+    url: https://cp.cloudflare.com/generate_204
     max-failed-times: 3
     empty-fallback: REJECT
     type: url-test
-    expected-status: 200
-    interval: 600
+    expected-status: 204
+    interval: 300
     lazy: true
-    tolerance: 50
+    tolerance: 80
     exclude-type: DIRECT|REJECT|REMATCH|DNS
     icon: https://fastly.jsdelivr.net/gh/dgn0md/myProxyRules@main/Icons/svg/common/Auto.svg
     hidden: true
@@ -1742,8 +1742,8 @@ proxy-groups:
     include-all-providers: true
     filter: (?i)🇹🇼|台湾|台北|高雄|\b(T​*W|T​*W​*N)\b|taiwan
     exclude-filter: (?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z]+(\/\S*)?))
-  - timeout: 5000
-    url: https://www.apple.com/library/test/success.html
+  - timeout: 3000
+    url: https://cp.cloudflare.com/generate_204
     max-failed-times: 3
     empty-fallback: REJECT
     type: select
@@ -1756,15 +1756,15 @@ proxy-groups:
     exclude-type: DIRECT|REJECT|REMATCH|DNS
     filter: (?i)🇰🇷|韩国|首尔|釜山|\b(K​*R|K​*O​*R)\b|south\s*korea|korea
     exclude-filter: (?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z]+(\/\S*)?))
-  - timeout: 5000
-    url: https://www.apple.com/library/test/success.html
+  - timeout: 3000
+    url: https://cp.cloudflare.com/generate_204
     max-failed-times: 3
     empty-fallback: REJECT
     type: url-test
-    expected-status: 200
-    interval: 600
+    expected-status: 204
+    interval: 300
     lazy: true
-    tolerance: 50
+    tolerance: 80
     exclude-type: DIRECT|REJECT|REMATCH|DNS
     icon: https://fastly.jsdelivr.net/gh/dgn0md/myProxyRules@main/Icons/svg/common/Auto.svg
     hidden: true
@@ -1772,8 +1772,8 @@ proxy-groups:
     include-all-providers: true
     filter: (?i)🇰🇷|韩国|首尔|釜山|\b(K​*R|K​*O​*R)\b|south\s*korea|korea
     exclude-filter: (?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z]+(\/\S*)?))
-  - timeout: 5000
-    url: https://www.apple.com/library/test/success.html
+  - timeout: 3000
+    url: https://cp.cloudflare.com/generate_204
     max-failed-times: 3
     empty-fallback: REJECT
     type: select
@@ -1786,15 +1786,15 @@ proxy-groups:
     exclude-type: DIRECT|REJECT|REMATCH|DNS
     filter: (?i)🇦🇺|澳大利亚|澳洲|悉尼|墨尔本|珀斯|\b(A​*U|A​*U​*S)\b|australia
     exclude-filter: (?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z]+(\/\S*)?))
-  - timeout: 5000
-    url: https://www.apple.com/library/test/success.html
+  - timeout: 3000
+    url: https://cp.cloudflare.com/generate_204
     max-failed-times: 3
     empty-fallback: REJECT
     type: url-test
-    expected-status: 200
-    interval: 600
+    expected-status: 204
+    interval: 300
     lazy: true
-    tolerance: 50
+    tolerance: 80
     exclude-type: DIRECT|REJECT|REMATCH|DNS
     icon: https://fastly.jsdelivr.net/gh/dgn0md/myProxyRules@main/Icons/svg/common/Auto.svg
     hidden: true
@@ -1802,8 +1802,8 @@ proxy-groups:
     include-all-providers: true
     filter: (?i)🇦🇺|澳大利亚|澳洲|悉尼|墨尔本|珀斯|\b(A​*U|A​*U​*S)\b|australia
     exclude-filter: (?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z]+(\/\S*)?))
-  - timeout: 5000
-    url: https://www.apple.com/library/test/success.html
+  - timeout: 3000
+    url: https://cp.cloudflare.com/generate_204
     max-failed-times: 3
     empty-fallback: REJECT
     type: select
@@ -1816,15 +1816,15 @@ proxy-groups:
     exclude-type: DIRECT|REJECT|REMATCH|DNS
     filter: (?i)🇮🇩|印度尼西亚|印尼|雅加达|\b(I​*D​*N)\b|indonesia|(?-i:\b(I​*D)\b)
     exclude-filter: (?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z]+(\/\S*)?))
-  - timeout: 5000
-    url: https://www.apple.com/library/test/success.html
+  - timeout: 3000
+    url: https://cp.cloudflare.com/generate_204
     max-failed-times: 3
     empty-fallback: REJECT
     type: url-test
-    expected-status: 200
-    interval: 600
+    expected-status: 204
+    interval: 300
     lazy: true
-    tolerance: 50
+    tolerance: 80
     exclude-type: DIRECT|REJECT|REMATCH|DNS
     icon: https://fastly.jsdelivr.net/gh/dgn0md/myProxyRules@main/Icons/svg/common/Auto.svg
     hidden: true
@@ -1832,8 +1832,8 @@ proxy-groups:
     include-all-providers: true
     filter: (?i)🇮🇩|印度尼西亚|印尼|雅加达|\b(I​*D​*N)\b|indonesia|(?-i:\b(I​*D)\b)
     exclude-filter: (?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z]+(\/\S*)?))
-  - timeout: 5000
-    url: https://www.apple.com/library/test/success.html
+  - timeout: 3000
+    url: https://cp.cloudflare.com/generate_204
     max-failed-times: 3
     empty-fallback: REJECT
     type: select
@@ -1846,15 +1846,15 @@ proxy-groups:
     exclude-type: DIRECT|REJECT|REMATCH|DNS
     filter: (?i)🇮🇳|印度($|[^尼])|孟买|新德里|\b(I​*N​*D)\b|india|(?-i:\b(I​*N)\b)
     exclude-filter: (?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z]+(\/\S*)?))
-  - timeout: 5000
-    url: https://www.apple.com/library/test/success.html
+  - timeout: 3000
+    url: https://cp.cloudflare.com/generate_204
     max-failed-times: 3
     empty-fallback: REJECT
     type: url-test
-    expected-status: 200
-    interval: 600
+    expected-status: 204
+    interval: 300
     lazy: true
-    tolerance: 50
+    tolerance: 80
     exclude-type: DIRECT|REJECT|REMATCH|DNS
     icon: https://fastly.jsdelivr.net/gh/dgn0md/myProxyRules@main/Icons/svg/common/Auto.svg
     hidden: true
@@ -1862,8 +1862,8 @@ proxy-groups:
     include-all-providers: true
     filter: (?i)🇮🇳|印度($|[^尼])|孟买|新德里|\b(I​*N​*D)\b|india|(?-i:\b(I​*N)\b)
     exclude-filter: (?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z]+(\/\S*)?))
-  - timeout: 5000
-    url: https://www.apple.com/library/test/success.html
+  - timeout: 3000
+    url: https://cp.cloudflare.com/generate_204
     max-failed-times: 3
     empty-fallback: REJECT
     type: select
@@ -1876,15 +1876,15 @@ proxy-groups:
     exclude-type: DIRECT|REJECT|REMATCH|DNS
     filter: (?i)🇨🇦|加拿大|多伦多|温哥华|蒙特利尔|\b(C​*A|C​*A​*N)\b|canada
     exclude-filter: (?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z]+(\/\S*)?))
-  - timeout: 5000
-    url: https://www.apple.com/library/test/success.html
+  - timeout: 3000
+    url: https://cp.cloudflare.com/generate_204
     max-failed-times: 3
     empty-fallback: REJECT
     type: url-test
-    expected-status: 200
-    interval: 600
+    expected-status: 204
+    interval: 300
     lazy: true
-    tolerance: 50
+    tolerance: 80
     exclude-type: DIRECT|REJECT|REMATCH|DNS
     icon: https://fastly.jsdelivr.net/gh/dgn0md/myProxyRules@main/Icons/svg/common/Auto.svg
     hidden: true
@@ -1892,8 +1892,8 @@ proxy-groups:
     include-all-providers: true
     filter: (?i)🇨🇦|加拿大|多伦多|温哥华|蒙特利尔|\b(C​*A|C​*A​*N)\b|canada
     exclude-filter: (?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z]+(\/\S*)?))
-  - timeout: 5000
-    url: https://www.apple.com/library/test/success.html
+  - timeout: 3000
+    url: https://cp.cloudflare.com/generate_204
     max-failed-times: 3
     empty-fallback: REJECT
     type: select
@@ -1906,15 +1906,15 @@ proxy-groups:
     exclude-type: DIRECT|REJECT|REMATCH|DNS
     filter: (?i)🇩🇪|德国|法兰克福|柏林|\b(D​*E|D​*E​*U)\b|germany
     exclude-filter: (?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z]+(\/\S*)?))
-  - timeout: 5000
-    url: https://www.apple.com/library/test/success.html
+  - timeout: 3000
+    url: https://cp.cloudflare.com/generate_204
     max-failed-times: 3
     empty-fallback: REJECT
     type: url-test
-    expected-status: 200
-    interval: 600
+    expected-status: 204
+    interval: 300
     lazy: true
-    tolerance: 50
+    tolerance: 80
     exclude-type: DIRECT|REJECT|REMATCH|DNS
     icon: https://fastly.jsdelivr.net/gh/dgn0md/myProxyRules@main/Icons/svg/common/Auto.svg
     hidden: true
@@ -1922,8 +1922,8 @@ proxy-groups:
     include-all-providers: true
     filter: (?i)🇩🇪|德国|法兰克福|柏林|\b(D​*E|D​*E​*U)\b|germany
     exclude-filter: (?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z]+(\/\S*)?))
-  - timeout: 5000
-    url: https://www.apple.com/library/test/success.html
+  - timeout: 3000
+    url: https://cp.cloudflare.com/generate_204
     max-failed-times: 3
     empty-fallback: REJECT
     type: select
@@ -1936,15 +1936,15 @@ proxy-groups:
     exclude-type: DIRECT|REJECT|REMATCH|DNS
     filter: (?i)🇬🇧|英国|伦敦|曼彻斯特|\b(U​*K|G​*B|G​*B​*R)\b|united\s*kingdom|britain|england
     exclude-filter: (?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z]+(\/\S*)?))
-  - timeout: 5000
-    url: https://www.apple.com/library/test/success.html
+  - timeout: 3000
+    url: https://cp.cloudflare.com/generate_204
     max-failed-times: 3
     empty-fallback: REJECT
     type: url-test
-    expected-status: 200
-    interval: 600
+    expected-status: 204
+    interval: 300
     lazy: true
-    tolerance: 50
+    tolerance: 80
     exclude-type: DIRECT|REJECT|REMATCH|DNS
     icon: https://fastly.jsdelivr.net/gh/dgn0md/myProxyRules@main/Icons/svg/common/Auto.svg
     hidden: true
@@ -1952,8 +1952,8 @@ proxy-groups:
     include-all-providers: true
     filter: (?i)🇬🇧|英国|伦敦|曼彻斯特|\b(U​*K|G​*B|G​*B​*R)\b|united\s*kingdom|britain|england
     exclude-filter: (?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z]+(\/\S*)?))
-  - timeout: 5000
-    url: https://www.apple.com/library/test/success.html
+  - timeout: 3000
+    url: https://cp.cloudflare.com/generate_204
     max-failed-times: 3
     empty-fallback: REJECT
     type: select
@@ -1966,15 +1966,15 @@ proxy-groups:
     exclude-type: DIRECT|REJECT|REMATCH|DNS
     filter: (?i)🇫🇷|法国|巴黎|\b(F​*R|F​*R​*A)\b|france
     exclude-filter: (?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z]+(\/\S*)?))
-  - timeout: 5000
-    url: https://www.apple.com/library/test/success.html
+  - timeout: 3000
+    url: https://cp.cloudflare.com/generate_204
     max-failed-times: 3
     empty-fallback: REJECT
     type: url-test
-    expected-status: 200
-    interval: 600
+    expected-status: 204
+    interval: 300
     lazy: true
-    tolerance: 50
+    tolerance: 80
     exclude-type: DIRECT|REJECT|REMATCH|DNS
     icon: https://fastly.jsdelivr.net/gh/dgn0md/myProxyRules@main/Icons/svg/common/Auto.svg
     hidden: true
@@ -1982,8 +1982,8 @@ proxy-groups:
     include-all-providers: true
     filter: (?i)🇫🇷|法国|巴黎|\b(F​*R|F​*R​*A)\b|france
     exclude-filter: (?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z]+(\/\S*)?))
-  - timeout: 5000
-    url: https://www.apple.com/library/test/success.html
+  - timeout: 3000
+    url: https://cp.cloudflare.com/generate_204
     max-failed-times: 3
     empty-fallback: REJECT
     type: select
@@ -1996,15 +1996,15 @@ proxy-groups:
     exclude-type: DIRECT|REJECT|REMATCH|DNS
     filter: (?i)🇳🇱|荷兰|阿姆斯特丹|\b(N​*L|N​*L​*D)\b|netherlands|holland
     exclude-filter: (?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z]+(\/\S*)?))
-  - timeout: 5000
-    url: https://www.apple.com/library/test/success.html
+  - timeout: 3000
+    url: https://cp.cloudflare.com/generate_204
     max-failed-times: 3
     empty-fallback: REJECT
     type: url-test
-    expected-status: 200
-    interval: 600
+    expected-status: 204
+    interval: 300
     lazy: true
-    tolerance: 50
+    tolerance: 80
     exclude-type: DIRECT|REJECT|REMATCH|DNS
     icon: https://fastly.jsdelivr.net/gh/dgn0md/myProxyRules@main/Icons/svg/common/Auto.svg
     hidden: true
@@ -2012,8 +2012,8 @@ proxy-groups:
     include-all-providers: true
     filter: (?i)🇳🇱|荷兰|阿姆斯特丹|\b(N​*L|N​*L​*D)\b|netherlands|holland
     exclude-filter: (?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z]+(\/\S*)?))
-  - timeout: 5000
-    url: https://www.apple.com/library/test/success.html
+  - timeout: 3000
+    url: https://cp.cloudflare.com/generate_204
     max-failed-times: 3
     empty-fallback: REJECT
     type: select
@@ -2026,15 +2026,15 @@ proxy-groups:
     exclude-type: DIRECT|REJECT|REMATCH|DNS
     filter: (?i)🇪🇸|西班牙|马德里|\b(E​*S|E​*S​*P)\b|spain
     exclude-filter: (?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z]+(\/\S*)?))
-  - timeout: 5000
-    url: https://www.apple.com/library/test/success.html
+  - timeout: 3000
+    url: https://cp.cloudflare.com/generate_204
     max-failed-times: 3
     empty-fallback: REJECT
     type: url-test
-    expected-status: 200
-    interval: 600
+    expected-status: 204
+    interval: 300
     lazy: true
-    tolerance: 50
+    tolerance: 80
     exclude-type: DIRECT|REJECT|REMATCH|DNS
     icon: https://fastly.jsdelivr.net/gh/dgn0md/myProxyRules@main/Icons/svg/common/Auto.svg
     hidden: true
@@ -2042,8 +2042,8 @@ proxy-groups:
     include-all-providers: true
     filter: (?i)🇪🇸|西班牙|马德里|\b(E​*S|E​*S​*P)\b|spain
     exclude-filter: (?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z]+(\/\S*)?))
-  - timeout: 5000
-    url: https://www.apple.com/library/test/success.html
+  - timeout: 3000
+    url: https://cp.cloudflare.com/generate_204
     max-failed-times: 3
     empty-fallback: REJECT
     type: select
@@ -2056,15 +2056,15 @@ proxy-groups:
     exclude-type: DIRECT|REJECT|REMATCH|DNS
     filter: (?i)🇷🇺|俄罗斯|莫斯科|\b(R​*U|R​*U​*S)\b|russia
     exclude-filter: (?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z]+(\/\S*)?))
-  - timeout: 5000
-    url: https://www.apple.com/library/test/success.html
+  - timeout: 3000
+    url: https://cp.cloudflare.com/generate_204
     max-failed-times: 3
     empty-fallback: REJECT
     type: url-test
-    expected-status: 200
-    interval: 600
+    expected-status: 204
+    interval: 300
     lazy: true
-    tolerance: 50
+    tolerance: 80
     exclude-type: DIRECT|REJECT|REMATCH|DNS
     icon: https://fastly.jsdelivr.net/gh/dgn0md/myProxyRules@main/Icons/svg/common/Auto.svg
     hidden: true
@@ -2072,8 +2072,8 @@ proxy-groups:
     include-all-providers: true
     filter: (?i)🇷🇺|俄罗斯|莫斯科|\b(R​*U|R​*U​*S)\b|russia
     exclude-filter: (?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z]+(\/\S*)?))
-  - timeout: 5000
-    url: https://www.apple.com/library/test/success.html
+  - timeout: 3000
+    url: https://cp.cloudflare.com/generate_204
     max-failed-times: 3
     empty-fallback: REJECT
     type: select
@@ -2086,15 +2086,15 @@ proxy-groups:
     exclude-type: DIRECT|REJECT|REMATCH|DNS
     filter: (?i)🇺🇦|乌克兰|基辅|\b(U​*A|U​*K​*R)\b|ukraine
     exclude-filter: (?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z]+(\/\S*)?))
-  - timeout: 5000
-    url: https://www.apple.com/library/test/success.html
+  - timeout: 3000
+    url: https://cp.cloudflare.com/generate_204
     max-failed-times: 3
     empty-fallback: REJECT
     type: url-test
-    expected-status: 200
-    interval: 600
+    expected-status: 204
+    interval: 300
     lazy: true
-    tolerance: 50
+    tolerance: 80
     exclude-type: DIRECT|REJECT|REMATCH|DNS
     icon: https://fastly.jsdelivr.net/gh/dgn0md/myProxyRules@main/Icons/svg/common/Auto.svg
     hidden: true
@@ -2102,8 +2102,8 @@ proxy-groups:
     include-all-providers: true
     filter: (?i)🇺🇦|乌克兰|基辅|\b(U​*A|U​*K​*R)\b|ukraine
     exclude-filter: (?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z]+(\/\S*)?))
-  - timeout: 5000
-    url: https://www.apple.com/library/test/success.html
+  - timeout: 3000
+    url: https://cp.cloudflare.com/generate_204
     max-failed-times: 3
     empty-fallback: REJECT
     type: select
@@ -2116,15 +2116,15 @@ proxy-groups:
     exclude-type: DIRECT|REJECT|REMATCH|DNS
     filter: (?i)🇹🇷|土耳其|伊斯坦布尔|\b(T​*R|T​*U​*R)\b|turkey|türkiye
     exclude-filter: (?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z]+(\/\S*)?))
-  - timeout: 5000
-    url: https://www.apple.com/library/test/success.html
+  - timeout: 3000
+    url: https://cp.cloudflare.com/generate_204
     max-failed-times: 3
     empty-fallback: REJECT
     type: url-test
-    expected-status: 200
-    interval: 600
+    expected-status: 204
+    interval: 300
     lazy: true
-    tolerance: 50
+    tolerance: 80
     exclude-type: DIRECT|REJECT|REMATCH|DNS
     icon: https://fastly.jsdelivr.net/gh/dgn0md/myProxyRules@main/Icons/svg/common/Auto.svg
     hidden: true
@@ -2132,8 +2132,8 @@ proxy-groups:
     include-all-providers: true
     filter: (?i)🇹🇷|土耳其|伊斯坦布尔|\b(T​*R|T​*U​*R)\b|turkey|türkiye
     exclude-filter: (?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z]+(\/\S*)?))
-  - timeout: 5000
-    url: https://www.apple.com/library/test/success.html
+  - timeout: 3000
+    url: https://cp.cloudflare.com/generate_204
     max-failed-times: 3
     empty-fallback: REJECT
     type: select
@@ -2146,15 +2146,15 @@ proxy-groups:
     exclude-type: DIRECT|REJECT|REMATCH|DNS
     filter: (?i)🇳🇴|挪威|奥斯陆|\b(N​*O​*R)\b|norway|(?-i:\b(N​*O)\b)
     exclude-filter: (?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z]+(\/\S*)?))
-  - timeout: 5000
-    url: https://www.apple.com/library/test/success.html
+  - timeout: 3000
+    url: https://cp.cloudflare.com/generate_204
     max-failed-times: 3
     empty-fallback: REJECT
     type: url-test
-    expected-status: 200
-    interval: 600
+    expected-status: 204
+    interval: 300
     lazy: true
-    tolerance: 50
+    tolerance: 80
     exclude-type: DIRECT|REJECT|REMATCH|DNS
     icon: https://fastly.jsdelivr.net/gh/dgn0md/myProxyRules@main/Icons/svg/common/Auto.svg
     hidden: true
@@ -2162,8 +2162,8 @@ proxy-groups:
     include-all-providers: true
     filter: (?i)🇳🇴|挪威|奥斯陆|\b(N​*O​*R)\b|norway|(?-i:\b(N​*O)\b)
     exclude-filter: (?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z]+(\/\S*)?))
-  - timeout: 5000
-    url: https://www.apple.com/library/test/success.html
+  - timeout: 3000
+    url: https://cp.cloudflare.com/generate_204
     max-failed-times: 3
     empty-fallback: REJECT
     type: select
@@ -2176,15 +2176,15 @@ proxy-groups:
     exclude-type: DIRECT|REJECT|REMATCH|DNS
     filter: (?i)🇨🇭|瑞士|苏黎世|\b(C​*H|C​*H​*E)\b|switzerland|swiss
     exclude-filter: (?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z]+(\/\S*)?))
-  - timeout: 5000
-    url: https://www.apple.com/library/test/success.html
+  - timeout: 3000
+    url: https://cp.cloudflare.com/generate_204
     max-failed-times: 3
     empty-fallback: REJECT
     type: url-test
-    expected-status: 200
-    interval: 600
+    expected-status: 204
+    interval: 300
     lazy: true
-    tolerance: 50
+    tolerance: 80
     exclude-type: DIRECT|REJECT|REMATCH|DNS
     icon: https://fastly.jsdelivr.net/gh/dgn0md/myProxyRules@main/Icons/svg/common/Auto.svg
     hidden: true
@@ -2192,8 +2192,8 @@ proxy-groups:
     include-all-providers: true
     filter: (?i)🇨🇭|瑞士|苏黎世|\b(C​*H|C​*H​*E)\b|switzerland|swiss
     exclude-filter: (?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z]+(\/\S*)?))
-  - timeout: 5000
-    url: https://www.apple.com/library/test/success.html
+  - timeout: 3000
+    url: https://cp.cloudflare.com/generate_204
     max-failed-times: 3
     empty-fallback: REJECT
     type: select
@@ -2206,15 +2206,15 @@ proxy-groups:
     exclude-type: DIRECT|REJECT|REMATCH|DNS
     filter: (?i)🇸🇪|瑞典|斯德哥尔摩|\b(S​*E|S​*W​*E)\b|sweden
     exclude-filter: (?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z]+(\/\S*)?))
-  - timeout: 5000
-    url: https://www.apple.com/library/test/success.html
+  - timeout: 3000
+    url: https://cp.cloudflare.com/generate_204
     max-failed-times: 3
     empty-fallback: REJECT
     type: url-test
-    expected-status: 200
-    interval: 600
+    expected-status: 204
+    interval: 300
     lazy: true
-    tolerance: 50
+    tolerance: 80
     exclude-type: DIRECT|REJECT|REMATCH|DNS
     icon: https://fastly.jsdelivr.net/gh/dgn0md/myProxyRules@main/Icons/svg/common/Auto.svg
     hidden: true
@@ -2222,8 +2222,8 @@ proxy-groups:
     include-all-providers: true
     filter: (?i)🇸🇪|瑞典|斯德哥尔摩|\b(S​*E|S​*W​*E)\b|sweden
     exclude-filter: (?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z]+(\/\S*)?))
-  - timeout: 5000
-    url: https://www.apple.com/library/test/success.html
+  - timeout: 3000
+    url: https://cp.cloudflare.com/generate_204
     max-failed-times: 3
     empty-fallback: REJECT
     type: select
@@ -2236,15 +2236,15 @@ proxy-groups:
     exclude-type: DIRECT|REJECT|REMATCH|DNS
     filter: (?i)🇮🇪|爱尔兰|都柏林|\b(I​*E|I​*R​*L)\b|ireland
     exclude-filter: (?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z]+(\/\S*)?))
-  - timeout: 5000
-    url: https://www.apple.com/library/test/success.html
+  - timeout: 3000
+    url: https://cp.cloudflare.com/generate_204
     max-failed-times: 3
     empty-fallback: REJECT
     type: url-test
-    expected-status: 200
-    interval: 600
+    expected-status: 204
+    interval: 300
     lazy: true
-    tolerance: 50
+    tolerance: 80
     exclude-type: DIRECT|REJECT|REMATCH|DNS
     icon: https://fastly.jsdelivr.net/gh/dgn0md/myProxyRules@main/Icons/svg/common/Auto.svg
     hidden: true
@@ -2252,8 +2252,8 @@ proxy-groups:
     include-all-providers: true
     filter: (?i)🇮🇪|爱尔兰|都柏林|\b(I​*E|I​*R​*L)\b|ireland
     exclude-filter: (?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z]+(\/\S*)?))
-  - timeout: 5000
-    url: https://www.apple.com/library/test/success.html
+  - timeout: 3000
+    url: https://cp.cloudflare.com/generate_204
     max-failed-times: 3
     empty-fallback: REJECT
     type: select
@@ -2266,15 +2266,15 @@ proxy-groups:
     exclude-type: DIRECT|REJECT|REMATCH|DNS
     filter: (?i)🇵🇭|菲律宾|马尼拉|\b(P​*H|P​*H​*L)\b|philippines
     exclude-filter: (?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z]+(\/\S*)?))
-  - timeout: 5000
-    url: https://www.apple.com/library/test/success.html
+  - timeout: 3000
+    url: https://cp.cloudflare.com/generate_204
     max-failed-times: 3
     empty-fallback: REJECT
     type: url-test
-    expected-status: 200
-    interval: 600
+    expected-status: 204
+    interval: 300
     lazy: true
-    tolerance: 50
+    tolerance: 80
     exclude-type: DIRECT|REJECT|REMATCH|DNS
     icon: https://fastly.jsdelivr.net/gh/dgn0md/myProxyRules@main/Icons/svg/common/Auto.svg
     hidden: true
@@ -2282,8 +2282,8 @@ proxy-groups:
     include-all-providers: true
     filter: (?i)🇵🇭|菲律宾|马尼拉|\b(P​*H|P​*H​*L)\b|philippines
     exclude-filter: (?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z]+(\/\S*)?))
-  - timeout: 5000
-    url: https://www.apple.com/library/test/success.html
+  - timeout: 3000
+    url: https://cp.cloudflare.com/generate_204
     max-failed-times: 3
     empty-fallback: REJECT
     type: select
@@ -2296,15 +2296,15 @@ proxy-groups:
     exclude-type: DIRECT|REJECT|REMATCH|DNS
     filter: (?i)🇻🇳|越南|河内|胡志明|\b(V​*N|V​*N​*M)\b|vietnam
     exclude-filter: (?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z]+(\/\S*)?))
-  - timeout: 5000
-    url: https://www.apple.com/library/test/success.html
+  - timeout: 3000
+    url: https://cp.cloudflare.com/generate_204
     max-failed-times: 3
     empty-fallback: REJECT
     type: url-test
-    expected-status: 200
-    interval: 600
+    expected-status: 204
+    interval: 300
     lazy: true
-    tolerance: 50
+    tolerance: 80
     exclude-type: DIRECT|REJECT|REMATCH|DNS
     icon: https://fastly.jsdelivr.net/gh/dgn0md/myProxyRules@main/Icons/svg/common/Auto.svg
     hidden: true
@@ -2312,8 +2312,8 @@ proxy-groups:
     include-all-providers: true
     filter: (?i)🇻🇳|越南|河内|胡志明|\b(V​*N|V​*N​*M)\b|vietnam
     exclude-filter: (?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z]+(\/\S*)?))
-  - timeout: 5000
-    url: https://www.apple.com/library/test/success.html
+  - timeout: 3000
+    url: https://cp.cloudflare.com/generate_204
     max-failed-times: 3
     empty-fallback: REJECT
     type: select
@@ -2326,15 +2326,15 @@ proxy-groups:
     exclude-type: DIRECT|REJECT|REMATCH|DNS
     filter: (?i)🇹🇭|泰国|曼谷|\b(T​*H|T​*H​*A)\b|thailand
     exclude-filter: (?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z]+(\/\S*)?))
-  - timeout: 5000
-    url: https://www.apple.com/library/test/success.html
+  - timeout: 3000
+    url: https://cp.cloudflare.com/generate_204
     max-failed-times: 3
     empty-fallback: REJECT
     type: url-test
-    expected-status: 200
-    interval: 600
+    expected-status: 204
+    interval: 300
     lazy: true
-    tolerance: 50
+    tolerance: 80
     exclude-type: DIRECT|REJECT|REMATCH|DNS
     icon: https://fastly.jsdelivr.net/gh/dgn0md/myProxyRules@main/Icons/svg/common/Auto.svg
     hidden: true
@@ -2342,8 +2342,8 @@ proxy-groups:
     include-all-providers: true
     filter: (?i)🇹🇭|泰国|曼谷|\b(T​*H|T​*H​*A)\b|thailand
     exclude-filter: (?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z]+(\/\S*)?))
-  - timeout: 5000
-    url: https://www.apple.com/library/test/success.html
+  - timeout: 3000
+    url: https://cp.cloudflare.com/generate_204
     max-failed-times: 3
     empty-fallback: REJECT
     type: select
@@ -2356,15 +2356,15 @@ proxy-groups:
     exclude-type: DIRECT|REJECT|REMATCH|DNS
     filter: (?i)🇲🇾|马来西亚|吉隆坡|\b(M​*Y|M​*Y​*S)\b|malaysia
     exclude-filter: (?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z]+(\/\S*)?))
-  - timeout: 5000
-    url: https://www.apple.com/library/test/success.html
+  - timeout: 3000
+    url: https://cp.cloudflare.com/generate_204
     max-failed-times: 3
     empty-fallback: REJECT
     type: url-test
-    expected-status: 200
-    interval: 600
+    expected-status: 204
+    interval: 300
     lazy: true
-    tolerance: 50
+    tolerance: 80
     exclude-type: DIRECT|REJECT|REMATCH|DNS
     icon: https://fastly.jsdelivr.net/gh/dgn0md/myProxyRules@main/Icons/svg/common/Auto.svg
     hidden: true
@@ -2372,8 +2372,8 @@ proxy-groups:
     include-all-providers: true
     filter: (?i)🇲🇾|马来西亚|吉隆坡|\b(M​*Y|M​*Y​*S)\b|malaysia
     exclude-filter: (?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z]+(\/\S*)?))
-  - timeout: 5000
-    url: https://www.apple.com/library/test/success.html
+  - timeout: 3000
+    url: https://cp.cloudflare.com/generate_204
     max-failed-times: 3
     empty-fallback: REJECT
     type: select
@@ -2387,15 +2387,15 @@ proxy-groups:
     filter: (?i)(^|[^A-Za-z0-9.])([*×✕✖⨯⨉xX] *(0(\.[0-5][0-9]*)?|\.[0-5][0-9]*)|(0(\.[0-5][0-9]*)?|\.[0-5][0-9]*)
       *(倍(率)?|[*×✕✖⨯⨉xX]))($|[^A-Za-z0-9.])|低倍|免费|\bfree\b
     exclude-filter: (?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z]+(\/\S*)?)|群|返利|循环|官网|客服|网站|网址|获取|订阅|流量|到期|机场|下次|版本|官址|过期|已用|联系|邮箱|工单|贩卖|通知|倒卖|防止|国内|地址|频道|电报|无法|说明|提示|访问|支持|教程|关注|更新|作者|加入|超时|收藏|优惠|福利|邀请|好友|失联|选择|剩余|公益|发布|DIZTNA|通路|登录|禁止|定时|渠道|牢记|永久|余额|阁下|本站|刷新|导航|建议|重置|以下|过滤|⚠️|@|t\.me\/\+|\bexpire\b|\bhttps?:\/\/|\.com|\btraffic\b)
-  - timeout: 5000
-    url: https://www.apple.com/library/test/success.html
+  - timeout: 3000
+    url: https://cp.cloudflare.com/generate_204
     max-failed-times: 3
     empty-fallback: REJECT
     type: url-test
-    expected-status: 200
-    interval: 600
+    expected-status: 204
+    interval: 300
     lazy: true
-    tolerance: 50
+    tolerance: 80
     exclude-type: DIRECT|REJECT|REMATCH|DNS
     icon: https://fastly.jsdelivr.net/gh/dgn0md/myProxyRules@main/Icons/svg/common/Auto.svg
     hidden: true
@@ -2404,8 +2404,8 @@ proxy-groups:
     filter: (?i)(^|[^A-Za-z0-9.])([*×✕✖⨯⨉xX] *(0(\.[0-5][0-9]*)?|\.[0-5][0-9]*)|(0(\.[0-5][0-9]*)?|\.[0-5][0-9]*)
       *(倍(率)?|[*×✕✖⨯⨉xX]))($|[^A-Za-z0-9.])|低倍|免费|\bfree\b
     exclude-filter: (?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z]+(\/\S*)?)|群|返利|循环|官网|客服|网站|网址|获取|订阅|流量|到期|机场|下次|版本|官址|过期|已用|联系|邮箱|工单|贩卖|通知|倒卖|防止|国内|地址|频道|电报|无法|说明|提示|访问|支持|教程|关注|更新|作者|加入|超时|收藏|优惠|福利|邀请|好友|失联|选择|剩余|公益|发布|DIZTNA|通路|登录|禁止|定时|渠道|牢记|永久|余额|阁下|本站|刷新|导航|建议|重置|以下|过滤|⚠️|@|t\.me\/\+|\bexpire\b|\bhttps?:\/\/|\.com|\btraffic\b)
-  - timeout: 5000
-    url: https://www.apple.com/library/test/success.html
+  - timeout: 3000
+    url: https://cp.cloudflare.com/generate_204
     max-failed-times: 3
     empty-fallback: REJECT
     type: select
@@ -2420,15 +2420,15 @@ proxy-groups:
       *(([2-9][0-9]*|[1-9][0-9]+)(\.[0-9]+)?|1\.[0-9]*[1-9][0-9]*)|(([2-9][0-9]*|[1-9][0-9]+)(\.[0-9]+)?|1\.[0-9]*[1-9][0-9]*)
       *(倍(率)?|[*×✕✖⨯⨉xX]))($|[^A-Za-z0-9.])
     exclude-filter: (?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z]+(\/\S*)?)|群|返利|循环|官网|客服|网站|网址|获取|订阅|流量|到期|机场|下次|版本|官址|过期|已用|联系|邮箱|工单|贩卖|通知|倒卖|防止|国内|地址|频道|电报|无法|说明|提示|访问|支持|教程|关注|更新|作者|加入|超时|收藏|优惠|福利|邀请|好友|失联|选择|剩余|公益|发布|DIZTNA|通路|登录|禁止|定时|渠道|牢记|永久|余额|阁下|本站|刷新|导航|建议|重置|以下|过滤|⚠️|@|t\.me\/\+|\bexpire\b|\bhttps?:\/\/|\.com|\btraffic\b)
-  - timeout: 5000
-    url: https://www.apple.com/library/test/success.html
+  - timeout: 3000
+    url: https://cp.cloudflare.com/generate_204
     max-failed-times: 3
     empty-fallback: REJECT
     type: url-test
-    expected-status: 200
-    interval: 600
+    expected-status: 204
+    interval: 300
     lazy: true
-    tolerance: 50
+    tolerance: 80
     exclude-type: DIRECT|REJECT|REMATCH|DNS
     icon: https://fastly.jsdelivr.net/gh/dgn0md/myProxyRules@main/Icons/svg/common/Auto.svg
     hidden: true
@@ -2438,8 +2438,8 @@ proxy-groups:
       *(([2-9][0-9]*|[1-9][0-9]+)(\.[0-9]+)?|1\.[0-9]*[1-9][0-9]*)|(([2-9][0-9]*|[1-9][0-9]+)(\.[0-9]+)?|1\.[0-9]*[1-9][0-9]*)
       *(倍(率)?|[*×✕✖⨯⨉xX]))($|[^A-Za-z0-9.])
     exclude-filter: (?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z]+(\/\S*)?)|群|返利|循环|官网|客服|网站|网址|获取|订阅|流量|到期|机场|下次|版本|官址|过期|已用|联系|邮箱|工单|贩卖|通知|倒卖|防止|国内|地址|频道|电报|无法|说明|提示|访问|支持|教程|关注|更新|作者|加入|超时|收藏|优惠|福利|邀请|好友|失联|选择|剩余|公益|发布|DIZTNA|通路|登录|禁止|定时|渠道|牢记|永久|余额|阁下|本站|刷新|导航|建议|重置|以下|过滤|⚠️|@|t\.me\/\+|\bexpire\b|\bhttps?:\/\/|\.com|\btraffic\b)
-  - timeout: 5000
-    url: https://www.apple.com/library/test/success.html
+  - timeout: 3000
+    url: https://cp.cloudflare.com/generate_204
     max-failed-times: 3
     empty-fallback: REJECT
     type: select
@@ -2452,15 +2452,15 @@ proxy-groups:
     exclude-type: DIRECT|REJECT|REMATCH|DNS
     filter: (?i)家宽|住宅|原生(\s*IP)?|家庭宽带|家庭网络|\bISP\b|\bRES\b|residential|home\s*broadband|native\s*IP
     exclude-filter: (?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z]+(\/\S*)?)|群|返利|循环|官网|客服|网站|网址|获取|订阅|流量|到期|机场|下次|版本|官址|过期|已用|联系|邮箱|工单|贩卖|通知|倒卖|防止|国内|地址|频道|电报|无法|说明|提示|访问|支持|教程|关注|更新|作者|加入|超时|收藏|优惠|福利|邀请|好友|失联|选择|剩余|公益|发布|DIZTNA|通路|登录|禁止|定时|渠道|牢记|永久|余额|阁下|本站|刷新|导航|建议|重置|以下|过滤|⚠️|@|t\.me\/\+|\bexpire\b|\bhttps?:\/\/|\.com|\btraffic\b)
-  - timeout: 5000
-    url: https://www.apple.com/library/test/success.html
+  - timeout: 3000
+    url: https://cp.cloudflare.com/generate_204
     max-failed-times: 3
     empty-fallback: REJECT
     type: url-test
-    expected-status: 200
-    interval: 600
+    expected-status: 204
+    interval: 300
     lazy: true
-    tolerance: 50
+    tolerance: 80
     exclude-type: DIRECT|REJECT|REMATCH|DNS
     icon: https://fastly.jsdelivr.net/gh/dgn0md/myProxyRules@main/Icons/svg/common/Auto.svg
     hidden: true
@@ -2468,8 +2468,8 @@ proxy-groups:
     include-all-providers: true
     filter: (?i)家宽|住宅|原生(\s*IP)?|家庭宽带|家庭网络|\bISP\b|\bRES\b|residential|home\s*broadband|native\s*IP
     exclude-filter: (?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z]+(\/\S*)?)|群|返利|循环|官网|客服|网站|网址|获取|订阅|流量|到期|机场|下次|版本|官址|过期|已用|联系|邮箱|工单|贩卖|通知|倒卖|防止|国内|地址|频道|电报|无法|说明|提示|访问|支持|教程|关注|更新|作者|加入|超时|收藏|优惠|福利|邀请|好友|失联|选择|剩余|公益|发布|DIZTNA|通路|登录|禁止|定时|渠道|牢记|永久|余额|阁下|本站|刷新|导航|建议|重置|以下|过滤|⚠️|@|t\.me\/\+|\bexpire\b|\bhttps?:\/\/|\.com|\btraffic\b)
-  - timeout: 5000
-    url: https://www.apple.com/library/test/success.html
+  - timeout: 3000
+    url: https://cp.cloudflare.com/generate_204
     max-failed-times: 3
     empty-fallback: REJECT
     type: select
@@ -2481,15 +2481,15 @@ proxy-groups:
     include-all-providers: true
     exclude-type: DIRECT|REJECT|REMATCH|DNS
     exclude-filter: (?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z]+(\/\S*)?)|🇭🇰|香港|\b(H​*K|H​*K​*G)\b|hong\s*kong|🇯🇵|日本|东京|大阪|京都|\b(J​*P|J​*P​*N)\b|japan|🇺🇸|美国|纽约|洛杉矶|旧金山|芝加哥|休斯顿|迈阿密|西雅图|波士顿|华盛顿|拉斯维加斯|圣何塞|\b(U​*S|U​*S​*A)\b|america|united\s*states|🇸🇬|新加坡|狮城|\b(S​*G|S​*G​*P)\b|singapore|🇹🇼|台湾|台北|高雄|\b(T​*W|T​*W​*N)\b|taiwan|🇰🇷|韩国|首尔|釜山|\b(K​*R|K​*O​*R)\b|south\s*korea|korea|🇦🇺|澳大利亚|澳洲|悉尼|墨尔本|珀斯|\b(A​*U|A​*U​*S)\b|australia|🇮🇩|印度尼西亚|印尼|雅加达|\b(I​*D​*N)\b|indonesia|(?-i:\b(I​*D)\b)|🇮🇳|印度($|[^尼])|孟买|新德里|\b(I​*N​*D)\b|india|(?-i:\b(I​*N)\b)|🇨🇦|加拿大|多伦多|温哥华|蒙特利尔|\b(C​*A|C​*A​*N)\b|canada|🇩🇪|德国|法兰克福|柏林|\b(D​*E|D​*E​*U)\b|germany|🇬🇧|英国|伦敦|曼彻斯特|\b(U​*K|G​*B|G​*B​*R)\b|united\s*kingdom|britain|england|🇫🇷|法国|巴黎|\b(F​*R|F​*R​*A)\b|france|🇳🇱|荷兰|阿姆斯特丹|\b(N​*L|N​*L​*D)\b|netherlands|holland|🇪🇸|西班牙|马德里|\b(E​*S|E​*S​*P)\b|spain|🇷🇺|俄罗斯|莫斯科|\b(R​*U|R​*U​*S)\b|russia|🇺🇦|乌克兰|基辅|\b(U​*A|U​*K​*R)\b|ukraine|🇹🇷|土耳其|伊斯坦布尔|\b(T​*R|T​*U​*R)\b|turkey|türkiye|🇳🇴|挪威|奥斯陆|\b(N​*O​*R)\b|norway|(?-i:\b(N​*O)\b)|🇨🇭|瑞士|苏黎世|\b(C​*H|C​*H​*E)\b|switzerland|swiss|🇸🇪|瑞典|斯德哥尔摩|\b(S​*E|S​*W​*E)\b|sweden|🇮🇪|爱尔兰|都柏林|\b(I​*E|I​*R​*L)\b|ireland|🇵🇭|菲律宾|马尼拉|\b(P​*H|P​*H​*L)\b|philippines|🇻🇳|越南|河内|胡志明|\b(V​*N|V​*N​*M)\b|vietnam|🇹🇭|泰国|曼谷|\b(T​*H|T​*H​*A)\b|thailand|🇲🇾|马来西亚|吉隆坡|\b(M​*Y|M​*Y​*S)\b|malaysia|群|返利|循环|官网|客服|网站|网址|获取|订阅|流量|到期|机场|下次|版本|官址|过期|已用|联系|邮箱|工单|贩卖|通知|倒卖|防止|国内|地址|频道|电报|无法|说明|提示|访问|支持|教程|关注|更新|作者|加入|超时|收藏|优惠|福利|邀请|好友|失联|选择|剩余|公益|发布|DIZTNA|通路|登录|禁止|定时|渠道|牢记|永久|余额|阁下|本站|刷新|导航|建议|重置|以下|过滤|⚠️|@|t\.me\/\+|\bexpire\b|\bhttps?:\/\/|\.com|\btraffic\b)
-  - timeout: 5000
-    url: https://www.apple.com/library/test/success.html
+  - timeout: 3000
+    url: https://cp.cloudflare.com/generate_204
     max-failed-times: 3
     empty-fallback: REJECT
     type: url-test
-    expected-status: 200
-    interval: 600
+    expected-status: 204
+    interval: 300
     lazy: true
-    tolerance: 50
+    tolerance: 80
     exclude-type: DIRECT|REJECT|REMATCH|DNS
     icon: https://fastly.jsdelivr.net/gh/dgn0md/myProxyRules@main/Icons/svg/common/Auto.svg
     hidden: true
@@ -3380,9 +3380,9 @@ proxy-providers:
     exclude-type: DIRECT|REJECT|REMATCH|DNS
     health-check:
       enable: true
-      url: https://www.apple.com/library/test/success.html
-      expected-status: 200
-      interval: 600
+      url: https://cp.cloudflare.com/generate_204
+      expected-status: 204
+      interval: 300
       lazy: true
     override:
       proxy-name:

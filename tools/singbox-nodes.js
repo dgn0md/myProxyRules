@@ -246,9 +246,9 @@ function buildRegionGroups(nodes, customNodes, opts, cache) {
         tag: autoName,
         type: 'urltest',
         outbounds: members,
-        url: 'https://www.apple.com/library/test/success.html',
-        interval: '10m',
-        tolerance: 50,
+        url: sourceApi.groupBaseOption.url,
+        interval: `${sourceApi.urlTestBaseOption.interval / 60}m`,
+        tolerance: sourceApi.urlTestBaseOption.tolerance,
         idle_timeout: '15m',
       },
     ];

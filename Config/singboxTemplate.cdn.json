@@ -3984,9 +3984,9 @@
       "outbounds": [
         "__TEMPLATE_PLACEHOLDER__"
       ],
-      "url": "https://www.apple.com/library/test/success.html",
-      "interval": "10m",
-      "tolerance": 50,
+      "url": "https://cp.cloudflare.com/generate_204",
+      "interval": "5m",
+      "tolerance": 80,
       "idle_timeout": "15m"
     },
     {
@@ -3995,9 +3995,9 @@
       "outbounds": [
         "__TEMPLATE_PLACEHOLDER__"
       ],
-      "url": "https://www.apple.com/library/test/success.html",
-      "interval": "10m",
-      "tolerance": 50,
+      "url": "https://cp.cloudflare.com/generate_204",
+      "interval": "5m",
+      "tolerance": 80,
       "idle_timeout": "15m"
     },
     {
@@ -5118,9 +5118,9 @@
       "outbounds": [
         "__TEMPLATE_PLACEHOLDER__"
       ],
-      "url": "https://www.apple.com/library/test/success.html",
-      "interval": "10m",
-      "tolerance": 50,
+      "url": "https://cp.cloudflare.com/generate_204",
+      "interval": "5m",
+      "tolerance": 80,
       "idle_timeout": "15m"
     },
     {
@@ -5138,9 +5138,9 @@
       "outbounds": [
         "__TEMPLATE_PLACEHOLDER__"
       ],
-      "url": "https://www.apple.com/library/test/success.html",
-      "interval": "10m",
-      "tolerance": 50,
+      "url": "https://cp.cloudflare.com/generate_204",
+      "interval": "5m",
+      "tolerance": 80,
       "idle_timeout": "15m"
     },
     {
@@ -5158,9 +5158,9 @@
       "outbounds": [
         "__TEMPLATE_PLACEHOLDER__"
       ],
-      "url": "https://www.apple.com/library/test/success.html",
-      "interval": "10m",
-      "tolerance": 50,
+      "url": "https://cp.cloudflare.com/generate_204",
+      "interval": "5m",
+      "tolerance": 80,
       "idle_timeout": "15m"
     },
     {
@@ -5178,9 +5178,9 @@
       "outbounds": [
         "__TEMPLATE_PLACEHOLDER__"
       ],
-      "url": "https://www.apple.com/library/test/success.html",
-      "interval": "10m",
-      "tolerance": 50,
+      "url": "https://cp.cloudflare.com/generate_204",
+      "interval": "5m",
+      "tolerance": 80,
       "idle_timeout": "15m"
     },
     {
@@ -5198,9 +5198,9 @@
       "outbounds": [
         "__TEMPLATE_PLACEHOLDER__"
       ],
-      "url": "https://www.apple.com/library/test/success.html",
-      "interval": "10m",
-      "tolerance": 50,
+      "url": "https://cp.cloudflare.com/generate_204",
+      "interval": "5m",
+      "tolerance": 80,
       "idle_timeout": "15m"
     },
     {
@@ -5218,9 +5218,9 @@
       "outbounds": [
         "__TEMPLATE_PLACEHOLDER__"
       ],
-      "url": "https://www.apple.com/library/test/success.html",
-      "interval": "10m",
-      "tolerance": 50,
+      "url": "https://cp.cloudflare.com/generate_204",
+      "interval": "5m",
+      "tolerance": 80,
       "idle_timeout": "15m"
     },
     {
@@ -5238,9 +5238,9 @@
       "outbounds": [
         "__TEMPLATE_PLACEHOLDER__"
       ],
-      "url": "https://www.apple.com/library/test/success.html",
-      "interval": "10m",
-      "tolerance": 50,
+      "url": "https://cp.cloudflare.com/generate_204",
+      "interval": "5m",
+      "tolerance": 80,
       "idle_timeout": "15m"
     },
     {
@@ -5258,9 +5258,9 @@
       "outbounds": [
         "__TEMPLATE_PLACEHOLDER__"
       ],
-      "url": "https://www.apple.com/library/test/success.html",
-      "interval": "10m",
-      "tolerance": 50,
+      "url": "https://cp.cloudflare.com/generate_204",
+      "interval": "5m",
+      "tolerance": 80,
       "idle_timeout": "15m"
     },
     {
@@ -5278,9 +5278,9 @@
       "outbounds": [
         "__TEMPLATE_PLACEHOLDER__"
       ],
-      "url": "https://www.apple.com/library/test/success.html",
-      "interval": "10m",
-      "tolerance": 50,
+      "url": "https://cp.cloudflare.com/generate_204",
+      "interval": "5m",
+      "tolerance": 80,
       "idle_timeout": "15m"
     },
     {
@@ -5298,9 +5298,9 @@
       "outbounds": [
         "__TEMPLATE_PLACEHOLDER__"
       ],
-      "url": "https://www.apple.com/library/test/success.html",
-      "interval": "10m",
-      "tolerance": 50,
+      "url": "https://cp.cloudflare.com/generate_204",
+      "interval": "5m",
+      "tolerance": 80,
       "idle_timeout": "15m"
     },
     {
@@ -5318,9 +5318,9 @@
       "outbounds": [
         "__TEMPLATE_PLACEHOLDER__"
       ],
-      "url": "https://www.apple.com/library/test/success.html",
-      "interval": "10m",
-      "tolerance": 50,
+      "url": "https://cp.cloudflare.com/generate_204",
+      "interval": "5m",
+      "tolerance": 80,
       "idle_timeout": "15m"
     },
     {
@@ -5338,9 +5338,9 @@
       "outbounds": [
         "__TEMPLATE_PLACEHOLDER__"
       ],
-      "url": "https://www.apple.com/library/test/success.html",
-      "interval": "10m",
-      "tolerance": 50,
+      "url": "https://cp.cloudflare.com/generate_204",
+      "interval": "5m",
+      "tolerance": 80,
       "idle_timeout": "15m"
     },
     {
@@ -5358,9 +5358,9 @@
       "outbounds": [
         "__TEMPLATE_PLACEHOLDER__"
       ],
-      "url": "https://www.apple.com/library/test/success.html",
-      "interval": "10m",
-      "tolerance": 50,
+      "url": "https://cp.cloudflare.com/generate_204",
+      "interval": "5m",
+      "tolerance": 80,
       "idle_timeout": "15m"
     },
     {
@@ -5378,9 +5378,9 @@
       "outbounds": [
         "__TEMPLATE_PLACEHOLDER__"
       ],
-      "url": "https://www.apple.com/library/test/success.html",
-      "interval": "10m",
-      "tolerance": 50,
+      "url": "https://cp.cloudflare.com/generate_204",
+      "interval": "5m",
+      "tolerance": 80,
       "idle_timeout": "15m"
     },
     {
@@ -5398,9 +5398,9 @@
       "outbounds": [
         "__TEMPLATE_PLACEHOLDER__"
       ],
-      "url": "https://www.apple.com/library/test/success.html",
-      "interval": "10m",
-      "tolerance": 50,
+      "url": "https://cp.cloudflare.com/generate_204",
+      "interval": "5m",
+      "tolerance": 80,
       "idle_timeout": "15m"
     },
     {
@@ -5418,9 +5418,9 @@
       "outbounds": [
         "__TEMPLATE_PLACEHOLDER__"
       ],
-      "url": "https://www.apple.com/library/test/success.html",
-      "interval": "10m",
-      "tolerance": 50,
+      "url": "https://cp.cloudflare.com/generate_204",
+      "interval": "5m",
+      "tolerance": 80,
       "idle_timeout": "15m"
     },
     {
@@ -5438,9 +5438,9 @@
       "outbounds": [
         "__TEMPLATE_PLACEHOLDER__"
       ],
-      "url": "https://www.apple.com/library/test/success.html",
-      "interval": "10m",
-      "tolerance": 50,
+      "url": "https://cp.cloudflare.com/generate_204",
+      "interval": "5m",
+      "tolerance": 80,
       "idle_timeout": "15m"
     },
     {
@@ -5458,9 +5458,9 @@
       "outbounds": [
         "__TEMPLATE_PLACEHOLDER__"
       ],
-      "url": "https://www.apple.com/library/test/success.html",
-      "interval": "10m",
-      "tolerance": 50,
+      "url": "https://cp.cloudflare.com/generate_204",
+      "interval": "5m",
+      "tolerance": 80,
       "idle_timeout": "15m"
     },
     {
@@ -5478,9 +5478,9 @@
       "outbounds": [
         "__TEMPLATE_PLACEHOLDER__"
       ],
-      "url": "https://www.apple.com/library/test/success.html",
-      "interval": "10m",
-      "tolerance": 50,
+      "url": "https://cp.cloudflare.com/generate_204",
+      "interval": "5m",
+      "tolerance": 80,
       "idle_timeout": "15m"
     },
     {
@@ -5498,9 +5498,9 @@
       "outbounds": [
         "__TEMPLATE_PLACEHOLDER__"
       ],
-      "url": "https://www.apple.com/library/test/success.html",
-      "interval": "10m",
-      "tolerance": 50,
+      "url": "https://cp.cloudflare.com/generate_204",
+      "interval": "5m",
+      "tolerance": 80,
       "idle_timeout": "15m"
     },
     {
@@ -5518,9 +5518,9 @@
       "outbounds": [
         "__TEMPLATE_PLACEHOLDER__"
       ],
-      "url": "https://www.apple.com/library/test/success.html",
-      "interval": "10m",
-      "tolerance": 50,
+      "url": "https://cp.cloudflare.com/generate_204",
+      "interval": "5m",
+      "tolerance": 80,
       "idle_timeout": "15m"
     },
     {
@@ -5538,9 +5538,9 @@
       "outbounds": [
         "__TEMPLATE_PLACEHOLDER__"
       ],
-      "url": "https://www.apple.com/library/test/success.html",
-      "interval": "10m",
-      "tolerance": 50,
+      "url": "https://cp.cloudflare.com/generate_204",
+      "interval": "5m",
+      "tolerance": 80,
       "idle_timeout": "15m"
     },
     {
@@ -5558,9 +5558,9 @@
       "outbounds": [
         "__TEMPLATE_PLACEHOLDER__"
       ],
-      "url": "https://www.apple.com/library/test/success.html",
-      "interval": "10m",
-      "tolerance": 50,
+      "url": "https://cp.cloudflare.com/generate_204",
+      "interval": "5m",
+      "tolerance": 80,
       "idle_timeout": "15m"
     },
     {
@@ -5578,9 +5578,9 @@
       "outbounds": [
         "__TEMPLATE_PLACEHOLDER__"
       ],
-      "url": "https://www.apple.com/library/test/success.html",
-      "interval": "10m",
-      "tolerance": 50,
+      "url": "https://cp.cloudflare.com/generate_204",
+      "interval": "5m",
+      "tolerance": 80,
       "idle_timeout": "15m"
     },
     {
@@ -5598,9 +5598,9 @@
       "outbounds": [
         "__TEMPLATE_PLACEHOLDER__"
       ],
-      "url": "https://www.apple.com/library/test/success.html",
-      "interval": "10m",
-      "tolerance": 50,
+      "url": "https://cp.cloudflare.com/generate_204",
+      "interval": "5m",
+      "tolerance": 80,
       "idle_timeout": "15m"
     },
     {
@@ -5618,9 +5618,9 @@
       "outbounds": [
         "__TEMPLATE_PLACEHOLDER__"
       ],
-      "url": "https://www.apple.com/library/test/success.html",
-      "interval": "10m",
-      "tolerance": 50,
+      "url": "https://cp.cloudflare.com/generate_204",
+      "interval": "5m",
+      "tolerance": 80,
       "idle_timeout": "15m"
     },
     {
@@ -5638,9 +5638,9 @@
       "outbounds": [
         "__TEMPLATE_PLACEHOLDER__"
       ],
-      "url": "https://www.apple.com/library/test/success.html",
-      "interval": "10m",
-      "tolerance": 50,
+      "url": "https://cp.cloudflare.com/generate_204",
+      "interval": "5m",
+      "tolerance": 80,
       "idle_timeout": "15m"
     },
     {
@@ -5658,9 +5658,9 @@
       "outbounds": [
         "__TEMPLATE_PLACEHOLDER__"
       ],
-      "url": "https://www.apple.com/library/test/success.html",
-      "interval": "10m",
-      "tolerance": 50,
+      "url": "https://cp.cloudflare.com/generate_204",
+      "interval": "5m",
+      "tolerance": 80,
       "idle_timeout": "15m"
     },
     {
@@ -5678,9 +5678,9 @@
       "outbounds": [
         "__TEMPLATE_PLACEHOLDER__"
       ],
-      "url": "https://www.apple.com/library/test/success.html",
-      "interval": "10m",
-      "tolerance": 50,
+      "url": "https://cp.cloudflare.com/generate_204",
+      "interval": "5m",
+      "tolerance": 80,
       "idle_timeout": "15m"
     },
     {
@@ -5698,9 +5698,9 @@
       "outbounds": [
         "__TEMPLATE_PLACEHOLDER__"
       ],
-      "url": "https://www.apple.com/library/test/success.html",
-      "interval": "10m",
-      "tolerance": 50,
+      "url": "https://cp.cloudflare.com/generate_204",
+      "interval": "5m",
+      "tolerance": 80,
       "idle_timeout": "15m"
     },
     {

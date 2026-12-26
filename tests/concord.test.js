@@ -4,6 +4,7 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
+const vm = require('node:vm');
 const { loadScript } = require('../Test/lib/loader');
 const { stampSha256 } = require('../tools/artifact-sha');
 const { buildConcordCdnScript, buildConcordScript } = require('../tools/build-concord-script');
@@ -316,5 +317,54 @@ test('Concord output conforms to Concord schema, uses native smart groups, and s
         `${scenario.label}: routing order mismatch`,
       );
     }
+  }
+});
+
+function runConcordWithPolicyPriority(entries) {
+  const mihomoSource = fs.readFileSync(MIHOMO_PATH, 'utf8');
+  assert.ok(
+    mihomoSource.includes('const smartPolicyPriority = [];'),
+    'smartPolicyPriority declaration must exist in mihomoScript.js',
+  );
+  const injected = mihomoSource.replace(
+    'const smartPolicyPriority = [];',
+    `const smartPolicyPriority = ${JSON.stringify(entries)};`,
+  );
+  const { text } = buildConcordScript(injected);
+  const sandbox = {};
+  vm.runInNewContext(`${text}\nglobalThis.__main = main;`, sandbox, { filename: 'concordScript.js' });
+  return sandbox.__main(sampleSubscription());
+}
+
+test('Concord smartPolicyPriority omits field when empty, preserves neutral factor, and rejects invalid entries', () => {
+  const emptyOut = runConcordWithPolicyPriority([]);
+  const smartGroups = emptyOut['proxy-groups'].filter((g) => g.type === 'smart');
+  assert.ok(smartGroups.length > 0);
+  for (const group of smartGroups) {
+    assert.equal(Object.hasOwn(group, 'policy-priority'), false, `${group.name} must omit empty policy-priority`);
+  }
+
+  const weightedOut = runConcordWithPolicyPriority([
+    { pattern: 'Premium|高倍', priority: 1.5 },
+    { pattern: '低倍|免费', priority: 0.5 },
+  ]);
+  for (const group of weightedOut['proxy-groups'].filter((g) => g.type === 'smart')) {
+    assert.equal(group['policy-priority'], 'Premium|高倍:1.5;低倍|免费:0.5', group.name);
+  }
+  for (const group of weightedOut['proxy-groups'].filter((g) => g.type !== 'smart')) {
+    assert.equal(Object.hasOwn(group, 'policy-priority'), false, `${group.name} must not carry policy-priority`);
+  }
+
+  for (const invalid of [
+    'bad',
+    [{ pattern: 'a:b', priority: 1.2 }],
+    [{ pattern: 'a;b', priority: 1.2 }],
+    [{ pattern: '(?=foo)bar', priority: 1.2 }],
+    [{ pattern: '[unclosed', priority: 1.2 }],
+    [{ pattern: 'US', priority: 0 }],
+    [{ pattern: 'US', priority: -1 }],
+    [{ pattern: 'US', priority: '1.2' }],
+  ]) {
+    assert.throws(() => runConcordWithPolicyPriority(invalid));
   }
 });

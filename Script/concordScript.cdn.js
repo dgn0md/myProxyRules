@@ -4,11 +4,11 @@
  * 来源：最初基于 AIsouler/MyClash（commit 4861619be366c7bacabfed6d581bb8c450de1ca1），现由本项目独立维护。
  * 许可：MIT License；Copyright (c) 2026 dgn0md、AIsouler。
  *
- * 最新 Raw SHA-256：f033ac3b42db90e452ad186ae8f72f1e4ff5b39e089dbe1c7903f4145301f1ca
+ * 最新 Raw SHA-256：c0225cc9244862200ca52eefefc7d88a331699d38cf89bdd8fcd01be990ce9b4
  * Raw 脚本：https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Script/concordScript.js
  * CDN 脚本：https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Script/concordScript.cdn.js
  *
- * 缓存 CDN SHA-256：9ac2bde614206e598a8c063f34e5e7f6b9c5debf7048fa5e4261dedbccf98f80
+ * 缓存 CDN SHA-256：be342132dac236a5a91f68b3b4e8573e3fc93b5ba7b67e3e0f532ee5adab3614
  */
 
 // --- 客户端选项和节点设置 ---
@@ -127,6 +127,12 @@ const dialerProxyName = 'Chain Relay';
 
 // 可选：指定策略组默认出口覆盖（例如 { AI: '🇯🇵 Japan', YouTube: '🇸🇬 Singapore' }）
 const groupDefaults = {};
+
+// 可选：smart 组（Concord / Stash 5.1+）节点权重，中性语义：priority > 1 优先，0 < priority < 1 降权
+// 默认留空数组（不输出 policy-priority）；pattern 须为合法正则且不含 ':' / ';' / 换行或环视语法
+// Concord 直接使用 priority（delay / factor），Stash 自动换算为 1 / priority（越小越优先）
+// 示例：[{ pattern: '高倍|Premium', priority: 1.3 }, { pattern: '低倍|免费', priority: 0.6 }]
+const smartPolicyPriority = [];
 
 // 识别公告、面板和网址。该过滤优先于地区识别，避免带国家名的公告行进入地区组。
 // 保持为 Mihomo Go regexp 兼容语法（不使用 lookaround 或非捕获组）。
@@ -455,12 +461,12 @@ const baseRuleProviders = {
   cn: geositeProvider('cn'),
 };
 
-const healthCheckExpectedStatus = 200;
+const healthCheckExpectedStatus = 204;
 
 // 策略组公共配置
 const groupBaseOption = {
-  timeout: 5000,
-  url: 'https://www.apple.com/library/test/success.html',
+  timeout: 3000,
+  url: 'https://cp.cloudflare.com/generate_204',
   'max-failed-times': 3,
   'empty-fallback': 'REJECT',
 };
@@ -471,14 +477,43 @@ const selectBaseOption = {
   type: 'select',
 };
 
+function formatConcordPolicyPriority(entries) {
+  if (!Array.isArray(entries)) throw new Error('smartPolicyPriority 必须是数组');
+  if (!entries.length) return '';
+  return entries
+    .map((entry, index) => {
+      if (!entry || typeof entry !== 'object' || Array.isArray(entry)) {
+        throw new Error(`smartPolicyPriority[${index}] 必须是包含 pattern 与 priority 的对象`);
+      }
+      const { pattern, priority } = entry;
+      if (typeof pattern !== 'string' || !pattern || /[:;\r\n]/.test(pattern)) {
+        throw new Error(`smartPolicyPriority[${index}].pattern 必须是非空字符串且不含 ":"、";" 或换行`);
+      }
+      if (/\(\?(?:=|!|<=|<!)/.test(pattern)) {
+        throw new Error(`smartPolicyPriority[${index}].pattern 不允许使用环视语法`);
+      }
+      new RegExp(pattern);
+      if (typeof priority !== 'number' || !Number.isFinite(priority) || priority <= 0) {
+        throw new Error(`smartPolicyPriority[${index}].priority 必须是正有限数值`);
+      }
+      const factor = Number(priority.toFixed(4));
+      if (factor <= 0) throw new Error(`smartPolicyPriority[${index}].priority 换算后不可为 0`);
+      return `${pattern}:${factor}`;
+    })
+    .join(';');
+}
+
+const concordPolicyPriority = formatConcordPolicyPriority(smartPolicyPriority);
+
 // smart策略组通用配置（Concord 原生支持，无需 LightGBM 参数）
 const urlTestBaseOption = {
   ...groupBaseOption,
   type: 'smart',
+  ...(concordPolicyPriority ? { 'policy-priority': concordPolicyPriority } : {}),
   'expected-status': healthCheckExpectedStatus,
-  interval: 600,
+  interval: 300,
   lazy: true,
-  tolerance: 50,
+  tolerance: 80,
   'exclude-type': 'DIRECT',
   icon: `${iconBaseUrl}common/Auto.svg`,
   hidden: true,

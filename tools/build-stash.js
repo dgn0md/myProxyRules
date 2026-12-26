@@ -10,6 +10,7 @@ const {
   buildGroupFilterConfig,
   compileSeedConfig,
   domesticPrefixProviderNames,
+  formatSmartPolicyPriority,
 } = require('./shared-utils');
 const {
   DNS_CN_SERVERS,
@@ -48,6 +49,8 @@ const MIHOMO_ONLY_GROUP_KEYS = [
   'include-all-providers',
 ];
 
+const STASH_SMART_OMITTED_KEYS = ['url', 'interval', 'lazy', 'tolerance'];
+
 const REPLACE_KEYS = new Set(['hosts', 'dns', 'proxy-groups', 'rule-providers', 'rules']);
 
 function extractDomainPayloadFromList(content) {
@@ -75,7 +78,7 @@ function escapeRegex(value) {
   return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
-function transformProxyGroups(api, mihomo, seedNames, chainedNames = []) {
+function transformProxyGroups(api, mihomo, seedNames, chainedNames = [], smartPolicyPriority = '') {
   const filterCtx = buildGroupFilterConfig(api, api.ruleOptionsEnable);
 
   // include-all 会把注入的带 dialer-proxy 节点也纳入，经中转组形成循环依赖，须精确锚定排除。
@@ -86,6 +89,12 @@ function transformProxyGroups(api, mihomo, seedNames, chainedNames = []) {
     const group = { ...rawGroup };
     for (const key of MIHOMO_ONLY_GROUP_KEYS) delete group[key];
     if (group.type === 'select') delete group.url;
+    // Stash 5.1+ smart 组按真实流量选优并按需轻量探测，不使用 url/interval/lazy/tolerance；policy-priority 越小越优先。
+    if (group.type === 'url-test') {
+      group.type = 'smart';
+      for (const key of STASH_SMART_OMITTED_KEYS) delete group[key];
+      if (smartPolicyPriority) group['policy-priority'] = smartPolicyPriority;
+    }
 
     if (group.name === 'Direct') {
       group.proxies = ['DIRECT'];
@@ -437,7 +446,7 @@ function renderStoverride(config, { cdn = false, custom = false } = {}) {
     custom ? '# 导出模式：myProxyRules 本地工作台自定义配置' : `# 最新 Raw SHA-256：${EMPTY_SHA256}`,
     '# Raw 覆写：https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Config/myProxyRules.stoverride',
     '# CDN 覆写：https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Config/myProxyRules.cdn.stoverride',
-    '# 仅适用于 Stash，直接叠加在已有订阅上使用；完全替换订阅原 hosts / dns / proxy-groups / rule-providers / rules。',
+    '# 仅适用于 Stash 5.1+（自动组使用原生 smart），直接叠加在已有订阅上使用；完全替换订阅原 hosts / dns / proxy-groups / rule-providers / rules。',
     '# 本覆写启用 dns.follow-rule: true 并将 DoH 端点路由前置，不提供本地命令行或开关编译能力。',
   ].join('\n');
 
@@ -454,16 +463,27 @@ function renderStoverride(config, { cdn = false, custom = false } = {}) {
   return custom ? text : stampStashText(text, { cdn: false });
 }
 
-function buildStashOverride({ cdn = false, custom = false, settings = {}, dnsCn = null, dnsForeign = null } = {}) {
+function buildStashOverride({
+  cdn = false,
+  custom = false,
+  settings = {},
+  dnsCn = null,
+  dnsForeign = null,
+  smartPolicyPriority = null,
+} = {}) {
   const isCustom =
     custom ||
     Boolean(
       (settings && Object.keys(settings).length) ||
       (dnsCn !== null && dnsCn !== undefined) ||
-      (dnsForeign !== null && dnsForeign !== undefined),
+      (dnsForeign !== null && dnsForeign !== undefined) ||
+      (smartPolicyPriority !== null && smartPolicyPriority !== undefined),
     );
   const api = loadMihomoApi();
   applySettings(api, settings);
+  const stashPolicyPriority = formatSmartPolicyPriority(smartPolicyPriority ?? api.smartPolicyPriority, {
+    invert: true,
+  });
   const { config: mihomo, seedNames } = compileSeedConfig(api, 'stash-seed');
   const options = api.ruleOptionsEnable;
   const defaultDnsEgress = options[api.autoGroup] ? api.autoGroup : 'Proxy';
@@ -488,6 +508,7 @@ function buildStashOverride({ cdn = false, custom = false, settings = {}, dnsCn 
     mihomo,
     seedNames,
     injectedProxies.filter((proxy) => proxy['dialer-proxy']).map((proxy) => proxy.name),
+    stashPolicyPriority,
   );
   const rules = transformRules(api, mihomo, defaultDnsEgress, dnsConfig);
   const { dns, inlineDomainProviders } = buildStashDns(api, mihomo, dnsConfig);

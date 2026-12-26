@@ -4,11 +4,11 @@
  * 来源：最初基于 AIsouler/MyClash（commit 4861619be366c7bacabfed6d581bb8c450de1ca1），现由本项目独立维护。
  * 许可：MIT License；Copyright (c) 2026 dgn0md、AIsouler。
  *
- * 最新 Raw SHA-256：b1e44002b102f14b57700ae89d74927b0749e72dea3e7ecb093a5b92a8fc66e3
+ * 最新 Raw SHA-256：f3ffd383730eee50a5523a24efdf5d0faea228e70a2e78e9306901409a448c64
  * Raw 脚本：https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Script/mihomoScript.js
  * CDN 脚本：https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Script/mihomoScript.cdn.js
  *
- * 缓存 CDN SHA-256：236e564f8f06fcc04e78da77d2388ab980c130762135060303b5b2d903de5d23
+ * 缓存 CDN SHA-256：02a79cee2714457f03cee7f048bd29d4100c39a9b64e49d523fa640f77f464d4
  */
 
 // --- 客户端选项和节点设置 ---
@@ -127,6 +127,12 @@ const dialerProxyName = 'Chain Relay';
 
 // 可选：指定策略组默认出口覆盖（例如 { AI: '🇯🇵 Japan', YouTube: '🇸🇬 Singapore' }）
 const groupDefaults = {};
+
+// 可选：smart 组（Concord / Stash 5.1+）节点权重，中性语义：priority > 1 优先，0 < priority < 1 降权
+// 默认留空数组（不输出 policy-priority）；pattern 须为合法正则且不含 ':' / ';' / 换行或环视语法
+// Concord 直接使用 priority（delay / factor），Stash 自动换算为 1 / priority（越小越优先）
+// 示例：[{ pattern: '高倍|Premium', priority: 1.3 }, { pattern: '低倍|免费', priority: 0.6 }]
+const smartPolicyPriority = [];
 
 // 识别公告、面板和网址。该过滤优先于地区识别，避免带国家名的公告行进入地区组。
 // 保持为 Mihomo Go regexp 兼容语法（不使用 lookaround 或非捕获组）。
@@ -457,12 +463,12 @@ const baseRuleProviders = {
   cn: geositeProvider('cn'),
 };
 
-const healthCheckExpectedStatus = 200;
+const healthCheckExpectedStatus = 204;
 
 // 策略组公共配置
 const groupBaseOption = {
-  timeout: 5000,
-  url: 'https://www.apple.com/library/test/success.html',
+  timeout: 3000,
+  url: 'https://cp.cloudflare.com/generate_204',
   'max-failed-times': 3,
   'empty-fallback': 'REJECT',
 };
@@ -478,9 +484,9 @@ const urlTestBaseOption = {
   ...groupBaseOption,
   type: 'url-test',
   'expected-status': healthCheckExpectedStatus,
-  interval: 600,
+  interval: 300,
   lazy: true,
-  tolerance: 50,
+  tolerance: 80,
   'exclude-type': 'DIRECT',
   icon: `${iconBaseUrl}common/Auto.svg`,
   hidden: true,

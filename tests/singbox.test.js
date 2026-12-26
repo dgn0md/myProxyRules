@@ -177,7 +177,16 @@ test('buildSingboxTemplate enforces strict encrypted DNS, isomorphic hybrid orde
     assert.equal(tunInbound?.udp_timeout, '2m');
     assert.deepEqual(config.experimental.cache_file, { enabled: true, store_fakeip: false });
     const urltests = config.outbounds.filter((o) => o.type === 'urltest');
-    assert.ok(urltests.length > 0 && urltests.every((o) => o.idle_timeout === '15m'));
+    assert.ok(
+      urltests.length > 0 &&
+        urltests.every(
+          (o) =>
+            o.url === 'https://cp.cloudflare.com/generate_204' &&
+            o.interval === '5m' &&
+            o.tolerance === 80 &&
+            o.idle_timeout === '15m',
+        ),
+    );
     const remoteRuleSets = config.route.rule_set.filter((rs) => rs.type === 'remote');
     const intervals = remoteRuleSets.map((rs) => rs.update_interval);
     assert.equal(new Set(intervals).size, intervals.length);

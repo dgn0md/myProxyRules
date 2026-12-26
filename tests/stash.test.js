@@ -233,6 +233,12 @@ test('Stash proxy-groups graph is valid, clean, and safe under include-all / exc
     if (group.type === 'select') {
       assert.equal(Object.hasOwn(group, 'url'), false, `select group ${group.name} must not have url`);
     }
+    assert.notEqual(group.type, 'url-test', `Stash auto group ${group.name} must use smart instead of url-test`);
+    if (group.type === 'smart') {
+      for (const omitted of ['url', 'interval', 'lazy', 'tolerance', 'policy-priority']) {
+        assert.equal(Object.hasOwn(group, omitted), false, `smart group ${group.name} must not have ${omitted}`);
+      }
+    }
     for (const forbidden of [
       'icon',
       'expected-status',
@@ -276,8 +282,11 @@ test('Stash proxy-groups graph is valid, clean, and safe under include-all / exc
   };
   for (const name of groupMap.keys()) visit(name);
 
-  // Verify region/auto groups use include-all: true
+  // Verify region/auto groups use smart + include-all: true
   const autoGroup = groupMap.get('Auto (ex CN,HK)');
+  assert.equal(autoGroup.type, 'smart');
+  assert.equal(groupMap.get('Proxy-Auto')?.type, 'smart');
+  assert.equal(groupMap.get('🇺🇸 United States-Auto')?.type, 'smart');
   assert.equal(autoGroup['include-all'], true);
   assert.equal(groupMap.get('Manual')['include-all'], true);
   assert.equal(groupMap.get('🇺🇸 United States')['include-all'], true);
@@ -453,4 +462,31 @@ test('Stash includes wificalling_us/wificalling_hk routing before cn and extract
     'https://dns.quad9.net/dns-query',
   ]);
   assert.equal(Object.hasOwn(providers, 'wificalling_hk_dns'), false);
+});
+
+test('Stash smartPolicyPriority inverts neutral factors to 1/priority on smart groups and validates inputs', () => {
+  const { config } = buildStashOverride({
+    smartPolicyPriority: [
+      { pattern: 'Premium|高倍', priority: 1.5 },
+      { pattern: '低倍|免费', priority: 0.5 },
+    ],
+  });
+  const smartGroups = config['proxy-groups'].filter((g) => g.type === 'smart');
+  assert.ok(smartGroups.length > 0);
+  for (const group of smartGroups) {
+    assert.equal(group['policy-priority'], 'Premium|高倍:0.6667;低倍|免费:2', group.name);
+  }
+  for (const group of config['proxy-groups'].filter((g) => g.type !== 'smart')) {
+    assert.equal(Object.hasOwn(group, 'policy-priority'), false, `${group.name} must not carry policy-priority`);
+  }
+
+  for (const invalid of [
+    [{ pattern: 'a:b', priority: 1.2 }],
+    [{ pattern: 'a;b', priority: 1.2 }],
+    [{ pattern: 'US', priority: 0 }],
+    [{ pattern: 'US', priority: 100000 }],
+    [{ pattern: 'US', priority: 1e-320 }],
+  ]) {
+    assert.throws(() => buildStashOverride({ smartPolicyPriority: invalid }));
+  }
 });

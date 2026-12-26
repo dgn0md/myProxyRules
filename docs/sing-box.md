@@ -67,7 +67,7 @@ flowchart LR
 | **支持协议** | `ss`（含 AEAD / 2022 / `none` 加密白名单）、`vmess`、`vless`、`trojan`、`hysteria2`、`tuic`、`anytls`、`hysteria`、`socks5`、`http`（含兼容的 `udp`、`mport`、`ech-opts`、`disable-sni`、uTLS `fingerprint`、`xudp`、VLESS `encryption: none`；自定义节点支持自动转换 Clash 格式 `wireguard` 为原生 sing-box `endpoint`；sing-box 1.14 不支持证书 SHA-256 `fingerprint` 固定） |
 | **订阅隔离** | 仅读取节点与符合 Mihomo 受限改写条件的 `hosts`；机场自带 DNS、策略组与规则不进入输出 |
 | **路由与嗅探** | `53` 劫持与 `853` 拦截前置；其余流量限定 `http`/`tls`/`quic`/`dns` 的 `100ms` 嗅探；代理出口完全不支持 UDP 且 `Block Proxy QUIC` 关闭时自动补 UDP/443 `reject` |
-| **TUN / 缓存 / 测速** | `mtu: 1500`、`udp_timeout: 2m`、`prefer_ipv4`/`prefer_ipv6` `fallback_delay: 150ms`；`cache_file` 关闭 `store_fakeip`；规则集约 `24h` 错峰更新；单节点地区省略 `*-Auto`，`urltest` `idle_timeout: 15m` |
+| **TUN / 缓存 / 测速** | `mtu: 1500`、`udp_timeout: 2m`、`prefer_ipv4`/`prefer_ipv6` `fallback_delay: 150ms`；`cache_file` 关闭 `store_fakeip`；规则集约 `24h` 错峰更新；单节点地区省略 `*-Auto`，`urltest` 使用 `cp.cloudflare.com/generate_204`、`interval: 5m`、`tolerance: 80`、`idle_timeout: 15m` |
 | **统一 Fake-IP** | 国内、大流量直连与代理域统一 Fake-IP（豁免 `private`、`fakeip_filter`、`apple_siri_*` 与拦截集），本地短路 `HTTPS`/`SVCB` 返回空 `NOERROR`，兼容无公网 IPv6 的 macOS / Windows |
 | **客户端差异** | sing-box 官方客户端无隐藏手动地区组能力，页面中该选项置灰不可用 |
 
