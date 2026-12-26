@@ -4,7 +4,7 @@
  * 来源：最初基于 AIsouler/MyClash（commit 4861619be366c7bacabfed6d581bb8c450de1ca1），现由本项目独立维护。
  * 许可：MIT License；Copyright (c) 2026 dgn0md、AIsouler。
  *
- * 最新 Raw SHA-256：29aab58c92304dc7856e16794c5a71e66890a3bd0373b1743a3fdf7ca031af11
+ * 最新 Raw SHA-256：f033ac3b42db90e452ad186ae8f72f1e4ff5b39e089dbe1c7903f4145301f1ca
  * Raw 脚本：https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Script/concordScript.js
  * CDN 脚本：https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Script/concordScript.cdn.js
  */
@@ -50,8 +50,7 @@ const ruleOptionsEnable = {
   'BT/PT': true, // BT/PT Tracker 与公开 Tracker 集合，可选 Direct
   Spotify: true, // Spotify 服务及 CDN，可选 Direct，其专用 IP 规则随组启停
   Crypto: true, // 交易平台、地区 API 与关联 CDN，优先使用日本地区组
-  'Finance/KYC': true, // 美区银行、券商、信用局与 KYC 身份核验，默认优先美国地区组（Chain Proxy 开启时默认 Chain Exit），不含 Direct
-  PayPal: true, // PayPal 支付域名和关联 CDN，优先使用美国地区组
+  'Finance/KYC': true, // 美区支付跨境（含原 PayPal）、美区银行券商、信用局与 KYC 身份核验，排除 .cn，默认优先美国地区组（Chain Proxy 开启时默认 Chain Exit），不含 Direct
   Patreon: true, // Patreon 服务与关联 CDN，默认优先 Auto (ex CN,HK)
   EHentai: true, // E-Hentai 服务和关联 CDN，优先美国地区组，可选 Direct
   AdBlock: true, // 生成广告和 HTTPDNS 拦截组，首项为 REJECT
@@ -759,24 +758,16 @@ const serviceSpecs = [
     fallbackFirsts: [autoGroup, proxyAutoGroup],
     chainDefault: 'exit',
     allowDirect: false,
-    domains: {
-      stripe: geositeProvider('stripe'),
-      wise: geositeProvider('wise'),
-      finance_kyc: repoRuleProvider('finance_kyc'),
-    },
-    icon: `${iconBaseUrl}common/Mastercard.svg`,
-  },
-  {
-    name: 'PayPal',
-    first: usGroup,
-    fallbackFirsts: [autoGroup, proxyAutoGroup],
-    chainDefault: 'exit',
     excludeCn: true,
     domains: {
+      stripe: geositeProvider('stripe'),
       paypal: geositeProvider('paypal'),
-      paypal_cdn_regex: repoRuleProvider('paypal_cdn_regex'),
+      schwab: geositeProvider('schwab'),
+      ibkr: geositeProvider('ibkr'),
+      finance_kyc: repoRuleProvider('finance_kyc'),
+      finance_kyc_cdn_regex: repoRuleProvider('finance_kyc_cdn_regex'),
     },
-    icon: `${iconBaseUrl}common/PayPal.svg`,
+    icon: `${iconBaseUrl}common/Mastercard.svg`,
   },
   {
     name: 'Patreon',

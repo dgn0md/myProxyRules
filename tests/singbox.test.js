@@ -1328,7 +1328,7 @@ test('sing-box custom WireGuard conversion, Chain Proxy defaults, and endpoint c
       ],
     },
   );
-  for (const tag of ['AI', 'Siri AI', 'Auth/STUN', 'Finance/KYC', 'Google', 'PayPal']) {
+  for (const tag of ['AI', 'Siri AI', 'Auth/STUN', 'Finance/KYC', 'Google']) {
     const group = defaultChainConfig.outbounds.find((o) => o.tag === tag);
     assert.equal(group.default, 'Chain Exit', `${tag} should default to Chain Exit`);
   }
@@ -1586,7 +1586,10 @@ test('sing-box template includes Proxy Bulk selector, rule-set, foreign DNS, and
     ['overseas_games', 'Game Services'],
     ['tracker', 'BT/PT'],
     ['public_tracker', 'BT/PT'],
-    ['paypal', 'PayPal'],
+    ['stripe', 'Finance/KYC'],
+    ['paypal', 'Finance/KYC'],
+    ['schwab', 'Finance/KYC'],
+    ['ibkr', 'Finance/KYC'],
   ]) {
     const routeRule = tpl.route.rules.find(
       (rule) =>

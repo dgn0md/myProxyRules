@@ -1,0 +1,5 @@
+# myProxyRules 自维护 Finance/KYC（含原 PayPal）CDN CNAME 正则规则集
+DOMAIN-REGEX,(^|\.)(paypal\.com|paypalobjects\.com|venmo\.com|braintreegateway\.com|xoom\.com)\.(edgekey|edgesuite|akamaized|akadns)\.net$
+DOMAIN-REGEX,(^|\.)(paypal|stripecdn)\.map\.fastly(lb)?\.net$
+DOMAIN-REGEX,(^|\.)(chase\.com|wellsfargo\.com|citi\.com|citibank\.com|americanexpress\.com|discover\.com|usbank\.com|pnc\.com|tdbank\.com|navyfederal\.org|usaa\.com|synchrony\.com|ally\.com|schwab\.com|fidelity\.com|vanguard\.com|interactivebrokers\.com|morganstanley\.com|intuit\.com|creditkarma\.com|irs\.gov|ssa\.gov)\.(edgekey|edgesuite|akamaized|akadns)\.net$
+DOMAIN-REGEX,(^|\.)(payoneer\.com|zellepay\.com|equifax\.com|transunion\.com|au10tix\.com)\.cdn\.cloudflare\.net$

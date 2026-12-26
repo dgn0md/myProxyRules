@@ -371,7 +371,6 @@ test('mainland/Hong Kong auto-select group excludes those labels and keeps Taiwa
     'BT/PT',
     'Spotify',
     'Crypto',
-    'PayPal',
     'Patreon',
     'EHentai',
     appleProxyGroup,
@@ -2516,10 +2515,19 @@ test('service CDN CNAME regex providers cover anchored variants with strict boun
       ['notbinance.com.cdn.cloudflare.net'],
     ],
     [
-      'paypal_cdn_regex',
-      'PayPal',
-      ['www.paypal.com.edgekey.net', 'www.paypalobjects.com.edgesuite.net', 'paypal.map.fastly.net'],
-      ['notpaypal.com.edgekey.net'],
+      'finance_kyc_cdn_regex',
+      'Finance/KYC',
+      [
+        'www.paypal.com.edgekey.net',
+        'www.paypalobjects.com.edgesuite.net',
+        'paypal.map.fastly.net',
+        'stripecdn.map.fastly.net',
+        'www.schwab.com.edgekey.net',
+        'www.chase.com.akadns.net',
+        'www.equifax.com.cdn.cloudflare.net',
+        'www.au10tix.com.cdn.cloudflare.net',
+      ],
+      ['notpaypal.com.edgekey.net', 'notchase.com.edgekey.net', 'notstripecdn.map.fastly.net'],
     ],
     [
       'patreon_cdn_regex',
@@ -2581,7 +2589,12 @@ test('public service endpoints and supplemental Tracker provider preserve scoped
     assert.ok(config.rules.includes('RULE-SET,tracker_noncn,BT/PT'));
     assert.ok(config.rules.includes('RULE-SET,public_tracker_noncn,BT/PT'));
     assert.ok(config.rules.includes('RULE-SET,overseas_games_noncn,Game Services'));
-    assert.ok(config.rules.includes('RULE-SET,paypal_noncn,PayPal'));
+    assert.ok(config.rules.includes('RULE-SET,stripe_noncn,Finance/KYC'));
+    assert.ok(config.rules.includes('RULE-SET,paypal_noncn,Finance/KYC'));
+    assert.ok(config.rules.includes('RULE-SET,schwab_noncn,Finance/KYC'));
+    assert.ok(config.rules.includes('RULE-SET,ibkr_noncn,Finance/KYC'));
+    assert.ok(config.rules.includes('RULE-SET,finance_kyc,Finance/KYC'));
+    assert.ok(config.rules.includes('RULE-SET,finance_kyc_cdn_regex,Finance/KYC'));
     assert.deepEqual(providerPayload(config, 'overseas_games_noncn'), [
       'AND,((RULE-SET,overseas_games),(NOT,((DOMAIN-SUFFIX,cn))))',
     ]);
@@ -2945,7 +2958,7 @@ test('Chain Proxy smart defaults and multi-level region fallbacks respect servic
     settings: { options: { 'Chain Proxy': true }, customProxies },
   }).config;
   const chainMap = new Map(chainConfig['proxy-groups'].map((g) => [g.name, g.proxies[0]]));
-  for (const name of ['AI', siriAiGroup, 'Auth/STUN', 'Finance/KYC', 'Google', 'PayPal']) {
+  for (const name of ['AI', siriAiGroup, 'Auth/STUN', 'Finance/KYC', 'Google']) {
     assert.equal(chainMap.get(name), 'Chain Exit', `${name} should default to Chain Exit`);
   }
   assert.equal(chainMap.get('TikTok'), '🇺🇸 United States');
@@ -2955,7 +2968,14 @@ test('Chain Proxy smart defaults and multi-level region fallbacks respect servic
     const group = chainConfig['proxy-groups'].find((g) => g.name === name);
     assert.ok(!group.proxies.includes('Direct'), `${name} must not include Direct`);
   }
-  for (const provider of ['stripe', 'wise', 'finance_kyc']) {
+  for (const provider of [
+    'stripe_noncn',
+    'paypal_noncn',
+    'schwab_noncn',
+    'ibkr_noncn',
+    'finance_kyc',
+    'finance_kyc_cdn_regex',
+  ]) {
     assert.ok(
       policyForRuleSet(chainConfig, provider)?.every((dns) => dnsRouteFor(dns) === 'Finance/KYC'),
       `${provider} DNS policy must follow Finance/KYC`,

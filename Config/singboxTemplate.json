@@ -572,28 +572,6 @@
         "detour": "Finance/KYC"
       },
       {
-        "tag": "dns_paypal",
-        "type": "https",
-        "server": "1.1.1.1",
-        "path": "/dns-query",
-        "tls": {
-          "enabled": true,
-          "server_name": "cloudflare-dns.com"
-        },
-        "detour": "PayPal"
-      },
-      {
-        "tag": "dns_paypal_quad9",
-        "type": "https",
-        "server": "9.9.9.9",
-        "path": "/dns-query",
-        "tls": {
-          "enabled": true,
-          "server_name": "dns.quad9.net"
-        },
-        "detour": "PayPal"
-      },
-      {
         "tag": "dns_patreon",
         "type": "https",
         "server": "1.1.1.1",
@@ -3099,10 +3077,23 @@
             ]
           },
           {
-            "rule_set": [
-              "stripe",
-              "wise",
-              "finance_kyc"
+            "type": "logical",
+            "mode": "and",
+            "rules": [
+              {
+                "rule_set": [
+                  "stripe",
+                  "paypal",
+                  "schwab",
+                  "ibkr"
+                ]
+              },
+              {
+                "domain_suffix": [
+                  "cn"
+                ],
+                "invert": true
+              }
             ]
           },
           {
@@ -3126,10 +3117,23 @@
             ]
           },
           {
-            "rule_set": [
-              "stripe",
-              "wise",
-              "finance_kyc"
+            "type": "logical",
+            "mode": "and",
+            "rules": [
+              {
+                "rule_set": [
+                  "stripe",
+                  "paypal",
+                  "schwab",
+                  "ibkr"
+                ]
+              },
+              {
+                "domain_suffix": [
+                  "cn"
+                ],
+                "invert": true
+              }
             ]
           },
           {
@@ -3144,20 +3148,46 @@
         "rcode": "NOERROR"
       },
       {
-        "rule_set": [
-          "stripe",
-          "wise",
-          "finance_kyc"
+        "type": "logical",
+        "mode": "and",
+        "rules": [
+          {
+            "rule_set": [
+              "stripe",
+              "paypal",
+              "schwab",
+              "ibkr"
+            ]
+          },
+          {
+            "domain_suffix": [
+              "cn"
+            ],
+            "invert": true
+          }
         ],
         "action": "evaluate",
         "server": "dns_finance_kyc",
         "tag": "eval_28_0"
       },
       {
-        "rule_set": [
-          "stripe",
-          "wise",
-          "finance_kyc"
+        "type": "logical",
+        "mode": "and",
+        "rules": [
+          {
+            "rule_set": [
+              "stripe",
+              "paypal",
+              "schwab",
+              "ibkr"
+            ]
+          },
+          {
+            "domain_suffix": [
+              "cn"
+            ],
+            "invert": true
+          }
         ],
         "action": "evaluate",
         "server": "dns_finance_kyc_quad9",
@@ -3184,10 +3214,23 @@
         "action": "respond"
       },
       {
-        "rule_set": [
-          "stripe",
-          "wise",
-          "finance_kyc"
+        "type": "logical",
+        "mode": "and",
+        "rules": [
+          {
+            "rule_set": [
+              "stripe",
+              "paypal",
+              "schwab",
+              "ibkr"
+            ]
+          },
+          {
+            "domain_suffix": [
+              "cn"
+            ],
+            "invert": true
+          }
         ],
         "action": "predefined",
         "rcode": "SERVFAIL"
@@ -3203,20 +3246,9 @@
             ]
           },
           {
-            "type": "logical",
-            "mode": "and",
-            "rules": [
-              {
-                "rule_set": [
-                  "paypal"
-                ]
-              },
-              {
-                "domain_suffix": [
-                  "cn"
-                ],
-                "invert": true
-              }
+            "rule_set": [
+              "finance_kyc",
+              "finance_kyc_cdn_regex"
             ]
           },
           {
@@ -3240,20 +3272,9 @@
             ]
           },
           {
-            "type": "logical",
-            "mode": "and",
-            "rules": [
-              {
-                "rule_set": [
-                  "paypal"
-                ]
-              },
-              {
-                "domain_suffix": [
-                  "cn"
-                ],
-                "invert": true
-              }
+            "rule_set": [
+              "finance_kyc",
+              "finance_kyc_cdn_regex"
             ]
           },
           {
@@ -3268,43 +3289,21 @@
         "rcode": "NOERROR"
       },
       {
-        "type": "logical",
-        "mode": "and",
-        "rules": [
-          {
-            "rule_set": [
-              "paypal"
-            ]
-          },
-          {
-            "domain_suffix": [
-              "cn"
-            ],
-            "invert": true
-          }
+        "rule_set": [
+          "finance_kyc",
+          "finance_kyc_cdn_regex"
         ],
         "action": "evaluate",
-        "server": "dns_paypal",
+        "server": "dns_finance_kyc",
         "tag": "eval_29_0"
       },
       {
-        "type": "logical",
-        "mode": "and",
-        "rules": [
-          {
-            "rule_set": [
-              "paypal"
-            ]
-          },
-          {
-            "domain_suffix": [
-              "cn"
-            ],
-            "invert": true
-          }
+        "rule_set": [
+          "finance_kyc",
+          "finance_kyc_cdn_regex"
         ],
         "action": "evaluate",
-        "server": "dns_paypal_quad9",
+        "server": "dns_finance_kyc_quad9",
         "tag": "eval_29_1"
       },
       {
@@ -3328,114 +3327,9 @@
         "action": "respond"
       },
       {
-        "type": "logical",
-        "mode": "and",
-        "rules": [
-          {
-            "rule_set": [
-              "paypal"
-            ]
-          },
-          {
-            "domain_suffix": [
-              "cn"
-            ],
-            "invert": true
-          }
-        ],
-        "action": "predefined",
-        "rcode": "SERVFAIL"
-      },
-      {
-        "type": "logical",
-        "mode": "and",
-        "rules": [
-          {
-            "query_type": [
-              "A",
-              "AAAA"
-            ]
-          },
-          {
-            "rule_set": [
-              "paypal_cdn_regex"
-            ]
-          },
-          {
-            "rule_set": [
-              "fakeip_filter",
-              "wificalling_us"
-            ],
-            "invert": true
-          }
-        ],
-        "server": "dns_fakeip"
-      },
-      {
-        "type": "logical",
-        "mode": "and",
-        "rules": [
-          {
-            "query_type": [
-              "HTTPS",
-              "SVCB"
-            ]
-          },
-          {
-            "rule_set": [
-              "paypal_cdn_regex"
-            ]
-          },
-          {
-            "rule_set": [
-              "fakeip_filter",
-              "wificalling_us"
-            ],
-            "invert": true
-          }
-        ],
-        "action": "predefined",
-        "rcode": "NOERROR"
-      },
-      {
         "rule_set": [
-          "paypal_cdn_regex"
-        ],
-        "action": "evaluate",
-        "server": "dns_paypal",
-        "tag": "eval_30_0"
-      },
-      {
-        "rule_set": [
-          "paypal_cdn_regex"
-        ],
-        "action": "evaluate",
-        "server": "dns_paypal_quad9",
-        "tag": "eval_30_1"
-      },
-      {
-        "match_response": "eval_30_0",
-        "response_rcode": "NOERROR",
-        "action": "respond",
-        "race": true
-      },
-      {
-        "match_response": "eval_30_1",
-        "response_rcode": "NOERROR",
-        "action": "respond",
-        "race": true
-      },
-      {
-        "match_response": "eval_30_0",
-        "action": "respond"
-      },
-      {
-        "match_response": "eval_30_1",
-        "action": "respond"
-      },
-      {
-        "rule_set": [
-          "paypal_cdn_regex"
+          "finance_kyc",
+          "finance_kyc_cdn_regex"
         ],
         "action": "predefined",
         "rcode": "SERVFAIL"
@@ -3504,7 +3398,7 @@
         ],
         "action": "evaluate",
         "server": "dns_patreon",
-        "tag": "eval_31_0"
+        "tag": "eval_30_0"
       },
       {
         "rule_set": [
@@ -3513,6 +3407,52 @@
         ],
         "action": "evaluate",
         "server": "dns_patreon_quad9",
+        "tag": "eval_30_1"
+      },
+      {
+        "match_response": "eval_30_0",
+        "response_rcode": "NOERROR",
+        "action": "respond",
+        "race": true
+      },
+      {
+        "match_response": "eval_30_1",
+        "response_rcode": "NOERROR",
+        "action": "respond",
+        "race": true
+      },
+      {
+        "match_response": "eval_30_0",
+        "action": "respond"
+      },
+      {
+        "match_response": "eval_30_1",
+        "action": "respond"
+      },
+      {
+        "rule_set": [
+          "patreon",
+          "patreon_cdn_regex"
+        ],
+        "action": "predefined",
+        "rcode": "SERVFAIL"
+      },
+      {
+        "rule_set": [
+          "ehentai",
+          "ehentai_cdn_regex"
+        ],
+        "action": "evaluate",
+        "server": "dns_ehentai",
+        "tag": "eval_31_0"
+      },
+      {
+        "rule_set": [
+          "ehentai",
+          "ehentai_cdn_regex"
+        ],
+        "action": "evaluate",
+        "server": "dns_ehentai_quad9",
         "tag": "eval_31_1"
       },
       {
@@ -3533,52 +3473,6 @@
       },
       {
         "match_response": "eval_31_1",
-        "action": "respond"
-      },
-      {
-        "rule_set": [
-          "patreon",
-          "patreon_cdn_regex"
-        ],
-        "action": "predefined",
-        "rcode": "SERVFAIL"
-      },
-      {
-        "rule_set": [
-          "ehentai",
-          "ehentai_cdn_regex"
-        ],
-        "action": "evaluate",
-        "server": "dns_ehentai",
-        "tag": "eval_32_0"
-      },
-      {
-        "rule_set": [
-          "ehentai",
-          "ehentai_cdn_regex"
-        ],
-        "action": "evaluate",
-        "server": "dns_ehentai_quad9",
-        "tag": "eval_32_1"
-      },
-      {
-        "match_response": "eval_32_0",
-        "response_rcode": "NOERROR",
-        "action": "respond",
-        "race": true
-      },
-      {
-        "match_response": "eval_32_1",
-        "response_rcode": "NOERROR",
-        "action": "respond",
-        "race": true
-      },
-      {
-        "match_response": "eval_32_0",
-        "action": "respond"
-      },
-      {
-        "match_response": "eval_32_1",
         "action": "respond"
       },
       {
@@ -3649,7 +3543,7 @@
         ],
         "action": "evaluate",
         "server": "dns_siri",
-        "tag": "eval_33_0"
+        "tag": "eval_32_0"
       },
       {
         "rule_set": [
@@ -3658,26 +3552,26 @@
         ],
         "action": "evaluate",
         "server": "dns_siri_quad9",
-        "tag": "eval_33_1"
+        "tag": "eval_32_1"
       },
       {
-        "match_response": "eval_33_0",
+        "match_response": "eval_32_0",
         "response_rcode": "NOERROR",
         "action": "respond",
         "race": true
       },
       {
-        "match_response": "eval_33_1",
+        "match_response": "eval_32_1",
         "response_rcode": "NOERROR",
         "action": "respond",
         "race": true
       },
       {
-        "match_response": "eval_33_0",
+        "match_response": "eval_32_0",
         "action": "respond"
       },
       {
-        "match_response": "eval_33_1",
+        "match_response": "eval_32_1",
         "action": "respond"
       },
       {
@@ -3735,11 +3629,54 @@
         ],
         "action": "evaluate",
         "server": "dns_cn",
-        "tag": "eval_34_0"
+        "tag": "eval_33_0"
       },
       {
         "rule_set": [
           "dns_domestic_cdn"
+        ],
+        "action": "evaluate",
+        "server": "dns_cn_tencent",
+        "tag": "eval_33_1"
+      },
+      {
+        "match_response": "eval_33_0",
+        "response_rcode": "NOERROR",
+        "action": "respond",
+        "race": true
+      },
+      {
+        "match_response": "eval_33_1",
+        "response_rcode": "NOERROR",
+        "action": "respond",
+        "race": true
+      },
+      {
+        "match_response": "eval_33_0",
+        "action": "respond"
+      },
+      {
+        "match_response": "eval_33_1",
+        "action": "respond"
+      },
+      {
+        "rule_set": [
+          "dns_domestic_cdn"
+        ],
+        "action": "predefined",
+        "rcode": "SERVFAIL"
+      },
+      {
+        "rule_set": [
+          "geolocation-cn"
+        ],
+        "action": "evaluate",
+        "server": "dns_cn",
+        "tag": "eval_34_0"
+      },
+      {
+        "rule_set": [
+          "geolocation-cn"
         ],
         "action": "evaluate",
         "server": "dns_cn_tencent",
@@ -3767,22 +3704,48 @@
       },
       {
         "rule_set": [
-          "dns_domestic_cdn"
+          "geolocation-cn"
         ],
         "action": "predefined",
         "rcode": "SERVFAIL"
       },
       {
-        "rule_set": [
-          "geolocation-cn"
+        "type": "logical",
+        "mode": "and",
+        "rules": [
+          {
+            "rule_set": [
+              "cn"
+            ]
+          },
+          {
+            "rule_set": [
+              "category-cn-expat",
+              "geolocation-!cn"
+            ],
+            "invert": true
+          }
         ],
         "action": "evaluate",
         "server": "dns_cn",
         "tag": "eval_35_0"
       },
       {
-        "rule_set": [
-          "geolocation-cn"
+        "type": "logical",
+        "mode": "and",
+        "rules": [
+          {
+            "rule_set": [
+              "cn"
+            ]
+          },
+          {
+            "rule_set": [
+              "category-cn-expat",
+              "geolocation-!cn"
+            ],
+            "invert": true
+          }
         ],
         "action": "evaluate",
         "server": "dns_cn_tencent",
@@ -3806,75 +3769,6 @@
       },
       {
         "match_response": "eval_35_1",
-        "action": "respond"
-      },
-      {
-        "rule_set": [
-          "geolocation-cn"
-        ],
-        "action": "predefined",
-        "rcode": "SERVFAIL"
-      },
-      {
-        "type": "logical",
-        "mode": "and",
-        "rules": [
-          {
-            "rule_set": [
-              "cn"
-            ]
-          },
-          {
-            "rule_set": [
-              "category-cn-expat",
-              "geolocation-!cn"
-            ],
-            "invert": true
-          }
-        ],
-        "action": "evaluate",
-        "server": "dns_cn",
-        "tag": "eval_36_0"
-      },
-      {
-        "type": "logical",
-        "mode": "and",
-        "rules": [
-          {
-            "rule_set": [
-              "cn"
-            ]
-          },
-          {
-            "rule_set": [
-              "category-cn-expat",
-              "geolocation-!cn"
-            ],
-            "invert": true
-          }
-        ],
-        "action": "evaluate",
-        "server": "dns_cn_tencent",
-        "tag": "eval_36_1"
-      },
-      {
-        "match_response": "eval_36_0",
-        "response_rcode": "NOERROR",
-        "action": "respond",
-        "race": true
-      },
-      {
-        "match_response": "eval_36_1",
-        "response_rcode": "NOERROR",
-        "action": "respond",
-        "race": true
-      },
-      {
-        "match_response": "eval_36_0",
-        "action": "respond"
-      },
-      {
-        "match_response": "eval_36_1",
         "action": "respond"
       },
       {
@@ -3903,7 +3797,7 @@
         ],
         "action": "evaluate",
         "server": "dns_auth_stun",
-        "tag": "eval_37_0"
+        "tag": "eval_36_0"
       },
       {
         "rule_set": [
@@ -3911,6 +3805,49 @@
         ],
         "action": "evaluate",
         "server": "dns_auth_stun_quad9",
+        "tag": "eval_36_1"
+      },
+      {
+        "match_response": "eval_36_0",
+        "response_rcode": "NOERROR",
+        "action": "respond",
+        "race": true
+      },
+      {
+        "match_response": "eval_36_1",
+        "response_rcode": "NOERROR",
+        "action": "respond",
+        "race": true
+      },
+      {
+        "match_response": "eval_36_0",
+        "action": "respond"
+      },
+      {
+        "match_response": "eval_36_1",
+        "action": "respond"
+      },
+      {
+        "rule_set": [
+          "category-stun"
+        ],
+        "action": "predefined",
+        "rcode": "SERVFAIL"
+      },
+      {
+        "rule_set": [
+          "geolocation-!cn"
+        ],
+        "action": "evaluate",
+        "server": "dns_proxy",
+        "tag": "eval_37_0"
+      },
+      {
+        "rule_set": [
+          "geolocation-!cn"
+        ],
+        "action": "evaluate",
+        "server": "dns_proxy_quad9",
         "tag": "eval_37_1"
       },
       {
@@ -3935,25 +3872,19 @@
       },
       {
         "rule_set": [
-          "category-stun"
+          "geolocation-!cn"
         ],
         "action": "predefined",
         "rcode": "SERVFAIL"
       },
       {
-        "rule_set": [
-          "geolocation-!cn"
-        ],
         "action": "evaluate",
-        "server": "dns_proxy",
+        "server": "dns_default",
         "tag": "eval_38_0"
       },
       {
-        "rule_set": [
-          "geolocation-!cn"
-        ],
         "action": "evaluate",
-        "server": "dns_proxy_quad9",
+        "server": "dns_default_quad9",
         "tag": "eval_38_1"
       },
       {
@@ -3974,43 +3905,6 @@
       },
       {
         "match_response": "eval_38_1",
-        "action": "respond"
-      },
-      {
-        "rule_set": [
-          "geolocation-!cn"
-        ],
-        "action": "predefined",
-        "rcode": "SERVFAIL"
-      },
-      {
-        "action": "evaluate",
-        "server": "dns_default",
-        "tag": "eval_39_0"
-      },
-      {
-        "action": "evaluate",
-        "server": "dns_default_quad9",
-        "tag": "eval_39_1"
-      },
-      {
-        "match_response": "eval_39_0",
-        "response_rcode": "NOERROR",
-        "action": "respond",
-        "race": true
-      },
-      {
-        "match_response": "eval_39_1",
-        "response_rcode": "NOERROR",
-        "action": "respond",
-        "race": true
-      },
-      {
-        "match_response": "eval_39_0",
-        "action": "respond"
-      },
-      {
-        "match_response": "eval_39_1",
         "action": "respond"
       }
     ],
@@ -5037,46 +4931,6 @@
     },
     {
       "tag": "Finance/KYC",
-      "type": "selector",
-      "outbounds": [
-        "🇺🇸 United States",
-        "Proxy-Auto",
-        "Auto (ex CN,HK)",
-        "🇭🇰 Hong Kong",
-        "🇯🇵 Japan",
-        "🇸🇬 Singapore",
-        "🇹🇼 Taiwan",
-        "🇰🇷 South Korea",
-        "🇦🇺 Australia",
-        "🇮🇩 Indonesia",
-        "🇮🇳 India",
-        "🇨🇦 Canada",
-        "🇩🇪 Germany",
-        "🇬🇧 United Kingdom",
-        "🇫🇷 France",
-        "🇳🇱 Netherlands",
-        "🇪🇸 Spain",
-        "🇷🇺 Russia",
-        "🇺🇦 Ukraine",
-        "🇹🇷 Turkey",
-        "🇳🇴 Norway",
-        "🇨🇭 Switzerland",
-        "🇸🇪 Sweden",
-        "🇮🇪 Ireland",
-        "🇵🇭 Philippines",
-        "🇻🇳 Vietnam",
-        "🇹🇭 Thailand",
-        "🇲🇾 Malaysia",
-        "Low Rate",
-        "High Rate",
-        "Residential",
-        "Other",
-        "Manual"
-      ],
-      "default": "🇺🇸 United States"
-    },
-    {
-      "tag": "PayPal",
       "type": "selector",
       "outbounds": [
         "🇺🇸 United States",
@@ -6144,20 +5998,15 @@
         "outbound": "Crypto"
       },
       {
-        "rule_set": [
-          "stripe",
-          "wise",
-          "finance_kyc"
-        ],
-        "outbound": "Finance/KYC"
-      },
-      {
         "type": "logical",
         "mode": "and",
         "rules": [
           {
             "rule_set": [
-              "paypal"
+              "stripe",
+              "paypal",
+              "schwab",
+              "ibkr"
             ]
           },
           {
@@ -6167,13 +6016,14 @@
             "invert": true
           }
         ],
-        "outbound": "PayPal"
+        "outbound": "Finance/KYC"
       },
       {
         "rule_set": [
-          "paypal_cdn_regex"
+          "finance_kyc",
+          "finance_kyc_cdn_regex"
         ],
-        "outbound": "PayPal"
+        "outbound": "Finance/KYC"
       },
       {
         "rule_set": [
@@ -6856,60 +6706,67 @@
         "update_interval": "25h14m"
       },
       {
-        "tag": "wise",
+        "tag": "paypal",
         "type": "remote",
         "format": "binary",
-        "url": "https://raw.githubusercontent.com/appshubcc/bett-rules/sing/geo/geosite/wise.srs",
+        "url": "https://raw.githubusercontent.com/appshubcc/bett-rules/sing/geo/geosite/paypal.srs",
         "update_interval": "25h15m"
+      },
+      {
+        "tag": "schwab",
+        "type": "remote",
+        "format": "binary",
+        "url": "https://raw.githubusercontent.com/appshubcc/bett-rules/sing/geo/geosite/schwab.srs",
+        "update_interval": "25h16m"
+      },
+      {
+        "tag": "ibkr",
+        "type": "remote",
+        "format": "binary",
+        "url": "https://raw.githubusercontent.com/appshubcc/bett-rules/sing/geo/geosite/ibkr.srs",
+        "update_interval": "25h17m"
       },
       {
         "tag": "finance_kyc",
         "type": "remote",
         "format": "binary",
         "url": "https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Rules/sing-box/finance_kyc.srs",
-        "update_interval": "25h16m"
-      },
-      {
-        "tag": "paypal",
-        "type": "remote",
-        "format": "binary",
-        "url": "https://raw.githubusercontent.com/appshubcc/bett-rules/sing/geo/geosite/paypal.srs",
-        "update_interval": "25h17m"
-      },
-      {
-        "tag": "paypal_cdn_regex",
-        "type": "remote",
-        "format": "binary",
-        "url": "https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Rules/sing-box/paypal_cdn_regex.srs",
         "update_interval": "25h18m"
+      },
+      {
+        "tag": "finance_kyc_cdn_regex",
+        "type": "remote",
+        "format": "binary",
+        "url": "https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Rules/sing-box/finance_kyc_cdn_regex.srs",
+        "update_interval": "25h19m"
       },
       {
         "tag": "patreon",
         "type": "remote",
         "format": "binary",
         "url": "https://raw.githubusercontent.com/appshubcc/bett-rules/sing/geo/geosite/patreon.srs",
-        "update_interval": "25h19m"
+        "update_interval": "25h20m"
       },
       {
         "tag": "patreon_cdn_regex",
         "type": "remote",
         "format": "binary",
         "url": "https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Rules/sing-box/patreon_cdn_regex.srs",
-        "update_interval": "25h20m"
+        "update_interval": "25h21m"
       },
       {
         "tag": "ehentai",
         "type": "remote",
         "format": "binary",
         "url": "https://raw.githubusercontent.com/appshubcc/bett-rules/sing/geo/geosite/ehentai.srs",
-        "update_interval": "25h21m"
+        "update_interval": "25h22m"
       },
       {
         "tag": "ehentai_cdn_regex",
         "type": "remote",
         "format": "binary",
         "url": "https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Rules/sing-box/ehentai_cdn_regex.srs",
-        "update_interval": "25h22m"
+        "update_interval": "25h23m"
       },
       {
         "tag": "category-ads-all",
@@ -6923,7 +6780,7 @@
         "type": "remote",
         "format": "binary",
         "url": "https://raw.githubusercontent.com/appshubcc/bett-rules/sing/geo/geosite/httpdns.srs",
-        "update_interval": "25h23m"
+        "update_interval": "25h24m"
       }
     ],
     "final": "Final"

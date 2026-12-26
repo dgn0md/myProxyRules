@@ -1,7 +1,7 @@
 # myProxyRules Stash 覆写配置（Raw 版）
 # 项目地址：dgn0md/myProxyRules
 # 许可：MIT License；Copyright (c) 2026 dgn0md。
-# 最新 Raw SHA-256：3e9740312279402253e1ef507b7a17f70db89fbebee714261578a35822d430a8
+# 最新 Raw SHA-256：b5b489c0980d74f2468ddbe92e959bf90df4cb638d545a72c35a8ae45a76fb5b
 # Raw 覆写：https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Config/myProxyRules.stoverride
 # CDN 覆写：https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Config/myProxyRules.cdn.stoverride
 # 仅适用于 Stash，直接叠加在已有订阅上使用；完全替换订阅原 hosts / dns / proxy-groups / rule-providers / rules。
@@ -177,13 +177,16 @@ dns: #!replace
     'rule-set:stripe':
       - https://cloudflare-dns.com/dns-query
       - https://dns.quad9.net/dns-query
-    'rule-set:wise':
+    'rule-set:paypal':
+      - https://cloudflare-dns.com/dns-query
+      - https://dns.quad9.net/dns-query
+    'rule-set:schwab':
+      - https://cloudflare-dns.com/dns-query
+      - https://dns.quad9.net/dns-query
+    'rule-set:ibkr':
       - https://cloudflare-dns.com/dns-query
       - https://dns.quad9.net/dns-query
     'rule-set:finance_kyc_dns':
-      - https://cloudflare-dns.com/dns-query
-      - https://dns.quad9.net/dns-query
-    'rule-set:paypal':
       - https://cloudflare-dns.com/dns-query
       - https://dns.quad9.net/dns-query
     'rule-set:patreon':
@@ -1108,42 +1111,6 @@ proxy-groups: #!replace
       - Manual
   - type: select
     name: Finance/KYC
-    proxies:
-      - 🇺🇸 United States
-      - Proxy-Auto
-      - Auto (ex CN,HK)
-      - 🇭🇰 Hong Kong
-      - 🇯🇵 Japan
-      - 🇸🇬 Singapore
-      - 🇹🇼 Taiwan
-      - 🇰🇷 South Korea
-      - 🇦🇺 Australia
-      - 🇮🇩 Indonesia
-      - 🇮🇳 India
-      - 🇨🇦 Canada
-      - 🇩🇪 Germany
-      - 🇬🇧 United Kingdom
-      - 🇫🇷 France
-      - 🇳🇱 Netherlands
-      - 🇪🇸 Spain
-      - 🇷🇺 Russia
-      - 🇺🇦 Ukraine
-      - 🇹🇷 Turkey
-      - 🇳🇴 Norway
-      - 🇨🇭 Switzerland
-      - 🇸🇪 Sweden
-      - 🇮🇪 Ireland
-      - 🇵🇭 Philippines
-      - 🇻🇳 Vietnam
-      - 🇹🇭 Thailand
-      - 🇲🇾 Malaysia
-      - Low Rate
-      - High Rate
-      - Residential
-      - Other
-      - Manual
-  - type: select
-    name: PayPal
     proxies:
       - 🇺🇸 United States
       - Proxy-Auto
@@ -2222,54 +2189,60 @@ rule-providers: #!replace
     format: mrs
     url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geosite/stripe.mrs
     interval: 90300
-  wise:
-    type: http
-    behavior: domain
-    format: mrs
-    url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geosite/wise.mrs
-    interval: 90360
-  finance_kyc:
-    type: http
-    behavior: classical
-    format: text
-    url: https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Rules/finance_kyc.list
-    interval: 90420
   paypal:
     type: http
     behavior: domain
     format: mrs
     url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geosite/paypal.mrs
+    interval: 90360
+  schwab:
+    type: http
+    behavior: domain
+    format: mrs
+    url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geosite/schwab.mrs
+    interval: 90420
+  ibkr:
+    type: http
+    behavior: domain
+    format: mrs
+    url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geosite/ibkr.mrs
     interval: 90480
-  paypal_cdn_regex:
+  finance_kyc:
     type: http
     behavior: classical
     format: text
-    url: https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Rules/paypal_cdn_regex.list
+    url: https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Rules/finance_kyc.list
     interval: 90540
+  finance_kyc_cdn_regex:
+    type: http
+    behavior: classical
+    format: text
+    url: https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Rules/finance_kyc_cdn_regex.list
+    interval: 90600
   patreon:
     type: http
     behavior: domain
     format: mrs
     url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geosite/patreon.mrs
-    interval: 90600
+    interval: 90660
   patreon_cdn_regex:
     type: http
     behavior: classical
     format: text
     url: https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Rules/patreon_cdn_regex.list
-    interval: 90660
+    interval: 90720
   ehentai:
     type: http
     behavior: domain
     format: mrs
     url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geosite/ehentai.mrs
-    interval: 90720
+    interval: 90780
   ehentai_cdn_regex:
     type: http
     behavior: classical
     format: text
     url: https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Rules/ehentai_cdn_regex.list
-    interval: 90780
+    interval: 90840
   category-ads-all:
     type: http
     behavior: domain
@@ -2281,49 +2254,49 @@ rule-providers: #!replace
     behavior: domain
     format: mrs
     url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geosite/httpdns.mrs
-    interval: 90840
+    interval: 90900
   apple_ip:
     type: http
     behavior: ipcidr
     format: mrs
     url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geoip/apple.mrs
-    interval: 90900
+    interval: 90960
   category-cn-expat:
     type: http
     behavior: domain
     format: mrs
     url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geosite/category-cn-expat.mrs
-    interval: 90960
+    interval: 91020
   apple_icloud_content:
     type: http
     behavior: classical
     format: text
     url: https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Rules/apple_icloud_content.list
-    interval: 91020
+    interval: 91080
   apple_siri_regex:
     type: http
     behavior: classical
     format: text
     url: https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Rules/apple_siri_regex.list
-    interval: 91080
+    interval: 91140
   apple_proxy_custom:
     type: http
     behavior: classical
     format: text
     url: https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Rules/apple_proxy_custom.list
-    interval: 91140
+    interval: 91200
   apple_tv:
     type: http
     behavior: domain
     format: mrs
     url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geosite/apple-tvplus.mrs
-    interval: 91200
+    interval: 91260
   apple_media_regex:
     type: http
     behavior: classical
     format: text
     url: https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Rules/apple_media_regex.list
-    interval: 91260
+    interval: 91320
   apple:
     type: http
     behavior: domain
@@ -2335,13 +2308,13 @@ rule-providers: #!replace
     behavior: classical
     format: text
     url: https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Rules/apple_cdn_regex.list
-    interval: 91320
+    interval: 91380
   dns_domestic_cdn:
     type: http
     behavior: classical
     format: text
     url: https://ruleset.skk.moe/Clash/non_ip/domestic_cdn.txt
-    interval: 91380
+    interval: 91440
   direct_bulk_dns:
     type: inline
     behavior: domain
@@ -2726,10 +2699,12 @@ rule-providers: #!replace
     type: inline
     behavior: domain
     payload:
+      - '+.braintree-api.com'
       - '+.chase.com'
       - '+.jpmorgan.com'
       - '+.jpmorganchase.com'
       - '+.bankofamerica.com'
+      - '+.bac.com'
       - '+.bofa.com'
       - '+.wellsfargo.com'
       - '+.wf.com'
@@ -2739,6 +2714,7 @@ rule-providers: #!replace
       - '+.americanexpress.com'
       - '+.amex.com'
       - '+.capitalone.com'
+      - '+.capitalonegslbex.com'
       - '+.discover.com'
       - '+.usbank.com'
       - '+.pnc.com'
@@ -2760,25 +2736,19 @@ rule-providers: #!replace
       - '+.intuit.com'
       - '+.turbotax.com'
       - '+.creditkarma.com'
-      - '+.revolut.com'
-      - '+.airwallex.com'
       - '+.payoneer.com'
       - '+.remitly.com'
-      - '+.worldfirst.com'
-      - '+.schwab.com'
       - '+.fidelity.com'
       - '+.vanguard.com'
-      - '+.interactivebrokers.com'
-      - '+.ibkr.com'
       - '+.robinhood.com'
       - '+.etrade.com'
       - '+.merrilledge.com'
+      - '+.ml.com'
       - '+.morganstanley.com'
       - '+.betterment.com'
       - '+.wealthfront.com'
       - '+.tastytrade.com'
       - '+.firstrade.com'
-      - '+.moomoo.com'
       - '+.webull.com'
       - '+.experian.com'
       - '+.equifax.com'
@@ -2789,23 +2759,40 @@ rule-providers: #!replace
       - '+.yodlee.com'
       - '+.mx.com'
       - '+.dwolla.com'
-      - '+.adyen.com'
       - '+.sardine.ai'
       - '+.socure.com'
       - '+.alloy.com'
       - '+.lexisnexis.com'
+      - '+.lexisnexisrisk.com'
+      - '+.online-metrix.net'
+      - '+.iovation.com'
       - '+.withpersona.com'
       - '+.persona.com'
       - '+.sumsub.com'
+      - '+.idensic.com'
       - '+.jumio.com'
+      - '+.netverify.com'
       - '+.onfido.com'
+      - '+.onfido.co'
       - '+.veriff.com'
+      - '+.veriff.me'
       - '+.trulioo.com'
       - '+.id.me'
       - '+.clearme.com'
       - '+.berbix.com'
       - '+.incode.com'
       - '+.shuftipro.com'
+      - '+.iproov.com'
+      - '+.iproov.me'
+      - '+.iproov.app'
+      - '+.au10tix.com'
+      - '+.vouched.id'
+      - '+.prove.com'
+      - '+.facetec.com'
+      - '+.liveness.com'
+      - '+.miteksystems.com'
+      - '+.idrnd.ai'
+      - '+.microblink.com'
       - '+.irs.gov'
       - '+.ssa.gov'
       - '+.login.gov'
@@ -2876,11 +2863,12 @@ rules: #!replace
   - RULE-SET,spotify_cdn_regex,Spotify
   - RULE-SET,cryptocurrency,Crypto
   - RULE-SET,crypto_custom,Crypto
-  - RULE-SET,stripe,Finance/KYC
-  - RULE-SET,wise,Finance/KYC
+  - AND,((RULE-SET,stripe),(NOT,((DOMAIN-SUFFIX,cn)))),Finance/KYC
+  - AND,((RULE-SET,paypal),(NOT,((DOMAIN-SUFFIX,cn)))),Finance/KYC
+  - AND,((RULE-SET,schwab),(NOT,((DOMAIN-SUFFIX,cn)))),Finance/KYC
+  - AND,((RULE-SET,ibkr),(NOT,((DOMAIN-SUFFIX,cn)))),Finance/KYC
   - RULE-SET,finance_kyc,Finance/KYC
-  - AND,((RULE-SET,paypal),(NOT,((DOMAIN-SUFFIX,cn)))),PayPal
-  - RULE-SET,paypal_cdn_regex,PayPal
+  - RULE-SET,finance_kyc_cdn_regex,Finance/KYC
   - RULE-SET,patreon,Patreon
   - RULE-SET,patreon_cdn_regex,Patreon
   - RULE-SET,ehentai,EHentai

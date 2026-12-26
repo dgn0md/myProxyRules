@@ -29,7 +29,7 @@ flowchart LR
 | **单源四端同构** | 锁定校验内核 `Mihomo v1.19.36`、`sing-box v1.14.11`；Concord 使用原生 `smart` 与顶层 QUIC 规则；构建器与工作台严格校验标准开关名与布尔值 |
 | **订阅隔离与节点整理** | 仅读取节点信息（及受限条件下的 `hosts` 改写），隔离机场 DNS/规则/策略组/控制面；公告过滤、补旗、去重、地区/倍率/家宽归类、保留 TLS SNI、防环路与冗余 RTT |
 | **数据面 / 控制面分离** | `Direct Bulk` 承接 Apple/Microsoft/Games/PikPak 纯数据面与 MCC IP；`Proxy Bulk` 承接必须走代理的非控制面媒体/下载 CDN（不含 `Direct`） |
-| **精细 Apple 与跨组边界** | 四端统一 `apple_proxy_custom`、`apple_tv`、`apple_media_regex`、`apple`、`apple_cdn_regex`；`Game Services` 先于 `Microsoft`，并对 `Game Services`/`BT/PT`/`PayPal` 排除 `.cn` |
+| **精细 Apple 与跨组边界** | 四端统一 `apple_proxy_custom`、`apple_tv`、`apple_media_regex`、`apple`、`apple_cdn_regex`；`Game Services` 先于 `Microsoft`，并对 `Game Services`/`BT/PT`/`Finance/KYC` 排除 `.cn` |
 | **严格加密 DNS 与防泄漏** | 拒绝 `system`/`dhcp`/明文/`skip-cert-verify`，无 `direct-nameserver`；国内阿里+腾讯 DoH，海外无 ECS 的 Cloudflare+Quad9 双 DoH；接管 53、拒绝 853、拦截 DoH 探测与 PCDN |
 | **链式代理与本地工作台** | `Chain Proxy` 经 `Chain Relay` 地区中转并隔离落地节点（多落地节点时服务组直接列出各节点供单独选择）；[`Workbench/`](Workbench/) 本机一键合并多订阅、安全跳过不兼容节点、导出 6 种格式 |
 
@@ -78,7 +78,7 @@ flowchart LR
 | 大流量直连 | `Direct Bulk` | `Direct` | Apple / Microsoft / Games / PikPak 纯数据面域及 MCC IP |
 | 大流量代理 | `Proxy Bulk` | `Proxy-Auto` | 代理媒体/下载 CDN，不含 `Direct`；异常时可手选对应地区 |
 | Apple 服务 | `Siri AI` / `Apple Services` | 优先 `🇺🇸 United States` | 均含 `Proxy-Auto`、`Auto (ex CN,HK)` 与全部地区组；`Apple Services` 可选 `Direct` |
-| 其他海外服务组 | `Google`、`AI`、`Auth/STUN`、`Finance/KYC`、`PayPal`、`TikTok`、`Meta` 等 | 美国 / 日本 / `Auto (ex CN,HK)` / `Proxy-Auto` 分级默认 | 均前置 `Proxy-Auto` 与 `Auto (ex CN,HK)`（不含 `Proxy`）并展示全部地区组；支持多级回退链与 `Chain Proxy` 智能默认 |
+| 其他海外服务组 | `Google`、`AI`、`Auth/STUN`、`Finance/KYC`、`TikTok`、`Meta` 等 | 美国 / 日本 / `Auto (ex CN,HK)` / `Proxy-Auto` 分级默认 | 均前置 `Proxy-Auto` 与 `Auto (ex CN,HK)`（不含 `Proxy`）并展示全部地区组；支持多级回退链与 `Chain Proxy` 智能默认 |
 | 常规服务组 | `Game Services`、`Microsoft`、`Telegram`、`Google FCM` 等 | `Auto (ex CN,HK)` / `Proxy-Auto` | 完整列表见[功能与默认值](docs/feature-matrix.md) |
 | 广告拦截 | `AdBlock` | `REJECT` | 拦截上游广告与 HTTPDNS 集合 |
 

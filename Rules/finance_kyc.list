@@ -1,10 +1,13 @@
-# myProxyRules 自维护美区金融、券商、信用局与 KYC 身份核验补充规则集
-# 注：PayPal（含 Venmo/Xoom/Braintree）、Stripe、Wise 及离岸加密货币平台已由对应上游动态集合覆盖，此处不重复收录。
-# 美区主流银行与数字银行
+# myProxyRules 自维护美区支付跨境、银行券商、信用局与 KYC 身份核验补充规则集
+# 注：PayPal（含 Venmo/Xoom/Braintree）、Stripe、Charles Schwab、IBKR 已由上游动态集合覆盖（且通过 excludeCn 排除 .cn），此处仅补充上游未收录域；
+# 不收录 Wise、Revolut、Airwallex、WorldFirst、Adyen、Moomoo 等非美区支付/跨境/券商及离岸加密货币平台。
+# 美区支付跨境与主流银行、数字银行
+DOMAIN-SUFFIX,braintree-api.com
 DOMAIN-SUFFIX,chase.com
 DOMAIN-SUFFIX,jpmorgan.com
 DOMAIN-SUFFIX,jpmorganchase.com
 DOMAIN-SUFFIX,bankofamerica.com
+DOMAIN-SUFFIX,bac.com
 DOMAIN-SUFFIX,bofa.com
 DOMAIN-SUFFIX,wellsfargo.com
 DOMAIN-SUFFIX,wf.com
@@ -14,6 +17,7 @@ DOMAIN-SUFFIX,citicards.com
 DOMAIN-SUFFIX,americanexpress.com
 DOMAIN-SUFFIX,amex.com
 DOMAIN-SUFFIX,capitalone.com
+DOMAIN-SUFFIX,capitalonegslbex.com
 DOMAIN-SUFFIX,discover.com
 DOMAIN-SUFFIX,usbank.com
 DOMAIN-SUFFIX,pnc.com
@@ -35,56 +39,67 @@ DOMAIN-SUFFIX,zellepay.com
 DOMAIN-SUFFIX,intuit.com
 DOMAIN-SUFFIX,turbotax.com
 DOMAIN-SUFFIX,creditkarma.com
-DOMAIN-SUFFIX,revolut.com
-DOMAIN-SUFFIX,airwallex.com
 DOMAIN-SUFFIX,payoneer.com
 DOMAIN-SUFFIX,remitly.com
-DOMAIN-SUFFIX,worldfirst.com
-# 券商与投资
-DOMAIN-SUFFIX,schwab.com
+# 美区券商与投资（schwab / ibkr 已切至上游动态集合）
 DOMAIN-SUFFIX,fidelity.com
 DOMAIN-SUFFIX,vanguard.com
-DOMAIN-SUFFIX,interactivebrokers.com
-DOMAIN-SUFFIX,ibkr.com
 DOMAIN-SUFFIX,robinhood.com
 DOMAIN-SUFFIX,etrade.com
 DOMAIN-SUFFIX,merrilledge.com
+DOMAIN-SUFFIX,ml.com
 DOMAIN-SUFFIX,morganstanley.com
 DOMAIN-SUFFIX,betterment.com
 DOMAIN-SUFFIX,wealthfront.com
 DOMAIN-SUFFIX,tastytrade.com
 DOMAIN-SUFFIX,firstrade.com
-DOMAIN-SUFFIX,moomoo.com
 DOMAIN-SUFFIX,webull.com
 # 信用局与征信
 DOMAIN-SUFFIX,experian.com
 DOMAIN-SUFFIX,equifax.com
 DOMAIN-SUFFIX,transunion.com
 DOMAIN-SUFFIX,annualcreditreport.com
-# 金融账户连接、支付网关与反欺诈
+# 金融账户连接、反欺诈与设备指纹
 DOMAIN-SUFFIX,plaid.com
 DOMAIN-SUFFIX,finicity.com
 DOMAIN-SUFFIX,yodlee.com
 DOMAIN-SUFFIX,mx.com
 DOMAIN-SUFFIX,dwolla.com
-DOMAIN-SUFFIX,adyen.com
 DOMAIN-SUFFIX,sardine.ai
 DOMAIN-SUFFIX,socure.com
 DOMAIN-SUFFIX,alloy.com
 DOMAIN-SUFFIX,lexisnexis.com
-# KYC 与身份核验
+DOMAIN-SUFFIX,lexisnexisrisk.com
+DOMAIN-SUFFIX,online-metrix.net
+DOMAIN-SUFFIX,iovation.com
+# KYC、活体检测与身份核验（含副域名与 SDK 域名）
 DOMAIN-SUFFIX,withpersona.com
 DOMAIN-SUFFIX,persona.com
 DOMAIN-SUFFIX,sumsub.com
+DOMAIN-SUFFIX,idensic.com
 DOMAIN-SUFFIX,jumio.com
+DOMAIN-SUFFIX,netverify.com
 DOMAIN-SUFFIX,onfido.com
+DOMAIN-SUFFIX,onfido.co
 DOMAIN-SUFFIX,veriff.com
+DOMAIN-SUFFIX,veriff.me
 DOMAIN-SUFFIX,trulioo.com
 DOMAIN-SUFFIX,id.me
 DOMAIN-SUFFIX,clearme.com
 DOMAIN-SUFFIX,berbix.com
 DOMAIN-SUFFIX,incode.com
 DOMAIN-SUFFIX,shuftipro.com
+DOMAIN-SUFFIX,iproov.com
+DOMAIN-SUFFIX,iproov.me
+DOMAIN-SUFFIX,iproov.app
+DOMAIN-SUFFIX,au10tix.com
+DOMAIN-SUFFIX,vouched.id
+DOMAIN-SUFFIX,prove.com
+DOMAIN-SUFFIX,facetec.com
+DOMAIN-SUFFIX,liveness.com
+DOMAIN-SUFFIX,miteksystems.com
+DOMAIN-SUFFIX,idrnd.ai
+DOMAIN-SUFFIX,microblink.com
 # 美国税务与身份门户
 DOMAIN-SUFFIX,irs.gov
 DOMAIN-SUFFIX,ssa.gov

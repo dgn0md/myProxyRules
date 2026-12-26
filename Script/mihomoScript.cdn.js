@@ -4,11 +4,11 @@
  * 来源：最初基于 AIsouler/MyClash（commit 4861619be366c7bacabfed6d581bb8c450de1ca1），现由本项目独立维护。
  * 许可：MIT License；Copyright (c) 2026 dgn0md、AIsouler。
  *
- * 最新 Raw SHA-256：3d3a3b3534dd1b4cf653bd4d7a1064e72e44120a7dd680d7194237469e7bd312
+ * 最新 Raw SHA-256：b1e44002b102f14b57700ae89d74927b0749e72dea3e7ecb093a5b92a8fc66e3
  * Raw 脚本：https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Script/mihomoScript.js
  * CDN 脚本：https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Script/mihomoScript.cdn.js
  *
- * 缓存 CDN SHA-256：3fc30368db7f33e0fe725180847d2a04c342baab49526f124e0df507acc700ab
+ * 缓存 CDN SHA-256：236e564f8f06fcc04e78da77d2388ab980c130762135060303b5b2d903de5d23
  */
 
 // --- 客户端选项和节点设置 ---
@@ -52,8 +52,7 @@ const ruleOptionsEnable = {
   'BT/PT': true, // BT/PT Tracker 与公开 Tracker 集合，可选 Direct
   Spotify: true, // Spotify 服务及 CDN，可选 Direct，其专用 IP 规则随组启停
   Crypto: true, // 交易平台、地区 API 与关联 CDN，优先使用日本地区组
-  'Finance/KYC': true, // 美区银行、券商、信用局与 KYC 身份核验，默认优先美国地区组（Chain Proxy 开启时默认 Chain Exit），不含 Direct
-  PayPal: true, // PayPal 支付域名和关联 CDN，优先使用美国地区组
+  'Finance/KYC': true, // 美区支付跨境（含原 PayPal）、美区银行券商、信用局与 KYC 身份核验，排除 .cn，默认优先美国地区组（Chain Proxy 开启时默认 Chain Exit），不含 Direct
   Patreon: true, // Patreon 服务与关联 CDN，默认优先 Auto (ex CN,HK)
   EHentai: true, // E-Hentai 服务和关联 CDN，优先美国地区组，可选 Direct
   AdBlock: true, // 生成广告和 HTTPDNS 拦截组，首项为 REJECT
@@ -763,24 +762,16 @@ const serviceSpecs = [
     fallbackFirsts: [autoGroup, proxyAutoGroup],
     chainDefault: 'exit',
     allowDirect: false,
-    domains: {
-      stripe: geositeProvider('stripe'),
-      wise: geositeProvider('wise'),
-      finance_kyc: repoRuleProvider('finance_kyc'),
-    },
-    icon: `${iconBaseUrl}common/Mastercard.svg`,
-  },
-  {
-    name: 'PayPal',
-    first: usGroup,
-    fallbackFirsts: [autoGroup, proxyAutoGroup],
-    chainDefault: 'exit',
     excludeCn: true,
     domains: {
+      stripe: geositeProvider('stripe'),
       paypal: geositeProvider('paypal'),
-      paypal_cdn_regex: repoRuleProvider('paypal_cdn_regex'),
+      schwab: geositeProvider('schwab'),
+      ibkr: geositeProvider('ibkr'),
+      finance_kyc: repoRuleProvider('finance_kyc'),
+      finance_kyc_cdn_regex: repoRuleProvider('finance_kyc_cdn_regex'),
     },
-    icon: `${iconBaseUrl}common/PayPal.svg`,
+    icon: `${iconBaseUrl}common/Mastercard.svg`,
   },
   {
     name: 'Patreon',

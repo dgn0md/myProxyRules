@@ -21,14 +21,14 @@ flowchart TD
 ```
 
 - 代理路由后均附带同条件 UDP/443 拒绝回退（不含 `AdBlock`）；开启 `Block Proxy QUIC` 时拒绝代理 QUIC 并豁免直连、生成期首项为 `Direct` 的 `Direct Bulk` 及开启国内直连时的精确 `domestic_cn` 差集。
-- `Game Services`、`BT/PT`、`PayPal` 在 Mihomo/Concord 通过内联 `*_noncn` 差集（`AND NOT DOMAIN-SUFFIX,cn`）同步约束路由与 DNS；Stash 顶层展开为 `AND` 规则，其 `nameserver-policy` 受限于仅接受 `behavior: domain` 集。
+- `Game Services`、`BT/PT`、`Finance/KYC` 在 Mihomo/Concord 通过内联 `*_noncn` 差集（`AND NOT DOMAIN-SUFFIX,cn`）同步约束路由与 DNS；Stash 顶层展开为 `AND` 规则，其 `nameserver-policy` 受限于仅接受 `behavior: domain` 集。
 - DNS 匹配顺序见 [DNS 分工](dns-whitelist.md#dns-policy-匹配顺序)。
 
 ## 上游与参考来源
 
 | 来源 | 用途 | 使用边界 |
 | --- | --- | --- |
-| [Bett Rules](https://github.com/appshubcc/bett-rules) | 服务、广告、STUN、国内/海外域名与 IP、`cn` 与 `category-cn-expat` | `domestic_cn` = `cn AND NOT category-cn-expat AND NOT geolocation-!cn`；`Game Services`/`BT/PT`/`PayPal` 排除 `.cn`；`BT/PT` 含 `tracker` 与 `category-public-tracker`；Mihomo 用 `meta` `.mrs`，sing-box 用 `sing` `.srs` |
+| [Bett Rules](https://github.com/appshubcc/bett-rules) | 服务、广告、STUN、国内/海外域名与 IP、`cn` 与 `category-cn-expat` | `domestic_cn` = `cn AND NOT category-cn-expat AND NOT geolocation-!cn`；`Game Services`/`BT/PT`/`Finance/KYC` 排除 `.cn`；`BT/PT` 含 `tracker` 与 `category-public-tracker`；Mihomo 用 `meta` `.mrs`，sing-box 用 `sing` `.srs` |
 | [Sukka domestic_cdn](https://ruleset.skk.moe/Clash/non_ip/domestic_cdn.txt) | 国内 CDN 前置直连与 DNS | 保留来源许可；不扩大为通用 CDN 或整家云厂商；sing-box 使用同源 `sing-box/non_ip/domestic_cdn.json` |
 | [Apple 企业网络清单](https://support.apple.com/en-us/101555) · [AppleFlow](https://github.com/Kianuni/AppleFlow) | 审查 Apple 传输与控制面的参考 | 保持精细范围，不以整个 Apple、Cloudflare 或 `17/8` 替代；四端统一采用 `apple_proxy_custom`、`apple_tv`、`apple_media_regex`、`apple` 与 `apple_cdn_regex` |
 
@@ -41,9 +41,9 @@ flowchart TD
 | **MCC IP** | `mcc_ip.list` | 用户逐批确认的公网 IPv4 `/32`，仅无域名 TCP/80；见 [MCC 向导](mcc-ip.md) |
 | **运营商 Wi-Fi Calling** | `wificalling_us.list`、`wificalling_hk.list` | 美国（AT&T / T-Mobile / Ultra Mobile / Red Pocket / Verizon 的 ePDG、授权校验、VVM/E911 与 `mcc310–316.pub.3gppnetwork.org`）直指 `🇺🇸 United States`；香港（`mcc454.pub.3gppnetwork.org`）直指 `🇭🇰 Hong Kong`；缺对应地区组时回退 `Proxy`，排在 `domestic_cn` 与 `geolocation-!cn` 之前以避开上游 `cn` 误含 `+.3gppnetwork.org` |
 | **Apple 精细集** | `apple_siri_domains`、`apple_icloud_content`、`apple_siri_regex`、`apple_proxy_custom`、`apple_media_regex`、`apple_cdn_regex` | Siri 免 Fake-IP、控制面与产品域、媒体与 CDN 兜底；见 [Apple 路由](apple-routing.md) |
-| **服务精确补充** | `auth_custom`、`finance_kyc`、`ai_custom`、`googlefcm_device`、`microsoft_365`、`tiktok_custom`、`crypto_custom`、`emby_custom` | 跨组提权与补充；`auth_custom`（`auth0.com`、`workos.com`、`challenges.cloudflare.com`、`hcaptcha.com`）先于 `AI` 与业务组匹配并与非 Google STUN 共用 `Auth/STUN`；`finance_kyc` 搭配上游 `stripe`/`wise` 补充美区银行、券商、信用局与 KYC 身份核验（排除已被 `paypal`/`stripe`/`wise`/`cryptocurrency` 覆盖的域与 `.cn` 域） |
+| **服务精确补充** | `auth_custom`、`finance_kyc`、`ai_custom`、`googlefcm_device`、`microsoft_365`、`tiktok_custom`、`crypto_custom`、`emby_custom` | 跨组提权与补充；`auth_custom`（`auth0.com`、`workos.com`、`challenges.cloudflare.com`、`hcaptcha.com`）先于 `AI` 与业务组匹配并与非 Google STUN 共用 `Auth/STUN`；`finance_kyc` 搭配上游 `stripe`/`paypal`/`schwab`/`ibkr`（均排除 `.cn`）补充美区支付跨境、银行券商、信用局、反欺诈/设备指纹与 KYC/活体身份核验（含 `braintree-api.com` 及副域名/SDK 域；不收录 `wise`/`revolut`/`airwallex`/`worldfirst`/`adyen`/`moomoo` 与离岸加密货币平台） |
 | **国内补充** | `domestic_custom_domains`、`domestic_media_custom` | 动态集合之外的国内站点与直连影视动漫有限补充 |
-| **伴生 CDN 正则（12 份）** | `github`、`telegram`、`overseas_games`、`twitter`、`meta`、`line`、`netflix`、`pikpak`、`spotify`、`paypal`、`patreon`、`ehentai` 各 `*_cdn_regex.list` | 以 `(^|\.)` 或 `^` 紧锚定服务自有域，不泛放公共 CDN 或公共云根域 |
+| **伴生 CDN 正则（12 份）** | `github`、`telegram`、`overseas_games`、`twitter`、`meta`、`line`、`netflix`、`pikpak`、`spotify`、`finance_kyc`、`patreon`、`ehentai` 各 `*_cdn_regex.list` | 以 `(^|\.)` 或 `^` 紧锚定服务自有域（`finance_kyc_cdn_regex` 已并入原 `paypal_cdn_regex` 并补充 Stripe/美区银行券商/信用局/IRS/SSA/AU10TIX CDN CNAME），不泛放公共 CDN 或公共云根域 |
 
 ## 规则维护准则
 

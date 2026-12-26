@@ -210,10 +210,12 @@ test('Stash routing pins DoH endpoints before body rules and strips Mihomo-speci
     rules.includes('AND,((RULE-SET,overseas_games),(NOT,((DOMAIN-SUFFIX,cn)))),Game Services'),
     'must expand *_noncn inline providers to top-level AND rules in Stash',
   );
-  assert.ok(
-    rules.includes('AND,((RULE-SET,paypal),(NOT,((DOMAIN-SUFFIX,cn)))),PayPal'),
-    'must expand paypal_noncn inline provider to top-level AND rule in Stash',
-  );
+  for (const setName of ['stripe', 'paypal', 'schwab', 'ibkr']) {
+    assert.ok(
+      rules.includes(`AND,((RULE-SET,${setName}),(NOT,((DOMAIN-SUFFIX,cn)))),Finance/KYC`),
+      `must expand ${setName}_noncn inline provider to top-level AND rule in Stash`,
+    );
+  }
 });
 
 test('Stash proxy-groups graph is valid, clean, and safe under include-all / exclude-filter', () => {
@@ -292,8 +294,9 @@ test('Stash rule-providers are pruned, clean, and rewrite URLs in CDN mode', () 
   const raw = buildStashOverride({ cdn: false }).config;
   const cdn = buildStashOverride({ cdn: true }).config;
   assert.equal(Object.hasOwn(raw['rule-providers'], 'domestic_cn'), false, 'must prune inline domestic_cn provider');
-  assert.equal(Object.hasOwn(raw['rule-providers'], 'overseas_games_noncn'), false, 'must prune *_noncn provider');
-  assert.equal(Object.hasOwn(raw['rule-providers'], 'paypal_noncn'), false, 'must prune *_noncn provider');
+  for (const setName of ['overseas_games_noncn', 'stripe_noncn', 'paypal_noncn', 'schwab_noncn', 'ibkr_noncn']) {
+    assert.equal(Object.hasOwn(raw['rule-providers'], setName), false, `must prune ${setName} provider`);
+  }
 
   for (const [name, provider] of Object.entries(raw['rule-providers'])) {
     assert.equal(Object.hasOwn(provider, 'path'), false, `${name} must not have path`);
