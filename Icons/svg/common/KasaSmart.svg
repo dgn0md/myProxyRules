@@ -1,12 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="144" height="144">
-  <title>KasaSmart</title>
-  <desc>Qure-style KasaSmart icon. Kasa Smart 广受欢迎的智能插座、照明与家用安防产品线</desc>
-  <defs>
-    <linearGradient id="p11-kasasmart-grad" gradientUnits="userSpaceOnUse" x1="72" y1="12" x2="72" y2="132">
-      <stop offset="0.0" stop-color="#7ED7DF" />
-      <stop offset="0.5" stop-color="#4ACBD6" />
-      <stop offset="1.0" stop-color="#26B1BC" />
-    </linearGradient>
-  </defs>
-  <path d="M 72,12 c -2.5,0 -5,1.25 -7.5,3.75 L 51.85,28.4 l 44.15,44.15 c 5,5 7.5,10 7.5,15 L 103.5,132 l 16.5,0 c 8,0 12,-4 12,-12 l 0,-44.25 c 0,-5 -2.5,-10 -7.5,-15 l -45,-45 C 77,13.25 74.5,12 72,12 z M 46.5,33.7 L 26.45,53.85 L 60,87.5 c 5,5 7.5,10 7.5,15 L 67.5,132 l 28.5,0 l 0,-44.45 c -0.15,-4.15 -3,-7.3 -5.3,-9.7 L 46.55,33.7 z m -25.4,25.5 l -1.6,1.55 c -5,5 -7.5,10 -7.5,15 l 0,44.25 C 12,128 16,132 24,132 l 36,0 l 0,-29.5 c -0.15,-4 -2.8,-7.1 -5.3,-9.75 Z" fill="url(#p11-kasasmart-grad)" />
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="144" height="144"><defs><linearGradient id="p11-kasasmart-grad" gradientUnits="userSpaceOnUse" x1="72" y1="2" x2="72" y2="142"><stop offset="0" stop-color="#7ED7DF"/><stop offset="0.5" stop-color="#4ACBD6"/><stop offset="1" stop-color="#26B1BC"/></linearGradient></defs><path d="M72 2C69.08 2 66.17 3.46 63.25 6.38L48.49 21.13L100 72.64c5.83 5.83 8.75 11.67 8.75 17.5V142H128c9.33 0 14 -4.67 14 -14V76.38c0 -5.83 -2.92 -11.67 -8.75 -17.5L80.75 6.38C77.83 3.46 74.92 2 72 2ZM42.25 27.32L18.86 50.83L58 90.08c5.83 5.83 8.75 11.67 8.75 17.5V142H100V90.14C99.83 85.3 96.5 81.63 93.82 78.83L42.31 27.32ZM12.62 57.07l-1.87 1.81C4.92 64.71 2 70.54 2 76.38V128c0 9.33 4.67 14 14 14H58V107.58C57.83 102.92 54.73 99.3 51.82 96.21Z" fill="url(#p11-kasasmart-grad)"/></svg>

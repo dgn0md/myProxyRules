@@ -1,12 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="144" height="144">
-  <title>PaloAltoNetworks</title>
-  <desc>Qure-style PaloAltoNetworks icon. Palo Alto Networks 全球下一代防火墙与云安全防御系统领军者</desc>
-  <defs>
-    <linearGradient id="p10-paloaltonetworks-grad" gradientUnits="userSpaceOnUse" x1="72" y1="12" x2="72" y2="132">
-      <stop offset="0.0" stop-color="#F07E60" />
-      <stop offset="0.5" stop-color="#F04E23" />
-      <stop offset="1.0" stop-color="#CD3209" />
-    </linearGradient>
-  </defs>
-  <path d="m 63.246496574,89.501911519 l 8.667082765,8.667082765 l -17.415498858,17.415498858 l -17.420582191,-17.415498858 l 43.675997136,-43.670913803 l -8.667082765,-8.667082765 l 17.415498858,-17.415498858 l 17.420582191,17.415498858 l -43.675997136,43.670913803 z M 11,72.086412661 l 17.415498858,17.415498858 l 43.670913803,-43.66583047 l -17.415498858,-17.420582191 L 11,72.086412661 z m 60.913579339,26.07749829 l 17.415498858,17.420582191 L 132.999992,71.913579339 l -17.415498858,-17.415498858 l -43.670913803,43.66583047 z" fill="url(#p10-paloaltonetworks-grad)" />
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="144" height="144"><defs><linearGradient id="p10-paloaltonetworks-grad" gradientUnits="userSpaceOnUse" x1="72" y1="3.15" x2="72" y2="140.85"><stop offset="0" stop-color="#F07E60"/><stop offset="0.5" stop-color="#F04E23"/><stop offset="1" stop-color="#CD3209"/></linearGradient></defs><path d="M61.95 92.08l9.95 9.95L51.92 122.01L31.92 102.03L82.04 51.92L72.1 41.97L92.08 21.98l19.99 19.98ZM2 72.1L21.98 92.08L72.1 41.98L52.11 21.98ZM71.9 102.02l19.98 19.99L142 71.9L122.01 51.92Z" fill="url(#p10-paloaltonetworks-grad)"/></svg>

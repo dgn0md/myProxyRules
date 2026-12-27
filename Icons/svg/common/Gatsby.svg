@@ -1,12 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="144" height="144">
-  <title>Gatsby</title>
-  <desc>Qure-style Gatsby icon. Gatsby 基于 React 与 GraphQL 的现代化闪电速度网站开发框架</desc>
-  <defs>
-    <linearGradient id="p11-gatsby-grad" gradientUnits="userSpaceOnUse" x1="72" y1="12" x2="72" y2="132">
-      <stop offset="0.0" stop-color="#854ABF" />
-      <stop offset="0.5" stop-color="#663399" />
-      <stop offset="1.0" stop-color="#47226D" />
-    </linearGradient>
-  </defs>
-  <path d="M 72,12 C 39,12 12,39 12,72 s 27,60 60,60 s 60,-27 60,-60 S 105,12 72,12 z m 0,12.855 c 15.855,0 29.575,7.715 38.145,19.29 l -6.43,5.575 C 96.43,39.86 84.855,33.43 72,33.43 c -16.715,0 -30.855,10.715 -36.43,25.715 l 49.285,49.285 c 12.43,-4.285 21.865,-15 24.865,-27.86 l -20.575,0 L 89.145,72 l 30,0 c 0,22.285 -15.86,41.14 -36.86,45.85 L 26.15,61.72 C 30.86,40.715 49.715,24.85 72,24.85 z m -47.145,48 l 46.72,46.29 c -12,-0.43 -24.005,-4.715 -33.005,-13.715 c -9,-9 -13.715,-21.005 -13.715,-32.575 z" fill="url(#p11-gatsby-grad)" />
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="144" height="144"><defs><linearGradient id="p11-gatsby-grad" gradientUnits="userSpaceOnUse" x1="72.12" y1="2.12" x2="72.12" y2="141.88"><stop offset="0" stop-color="#854ABF"/><stop offset="0.5" stop-color="#663399"/><stop offset="1" stop-color="#47226D"/></linearGradient></defs><path d="M72.12 2.12C33.68 2.12 2.23 33.56 2.23 72s31.45 69.88 69.88 69.88S142 110.44 142 72S110.55 2.12 72.12 2.12ZM72.12 17.09c18.47 0 34.45 8.99 44.43 22.47l-7.49 6.49C100.57 34.57 87.09 27.08 72.12 27.08c-19.47 0 -35.94 12.48 -42.43 29.95l57.4 57.4c14.48 -4.99 25.47 -17.47 28.96 -32.45H92.09V72h34.94c0 25.96 -18.47 47.92 -42.93 53.4L18.71 60.03C24.2 35.56 46.16 17.08 72.12 17.08ZM17.21 73l54.42 53.92C57.64 126.41 43.66 121.42 33.18 110.94S17.21 86.47 17.21 73Z" fill="url(#p11-gatsby-grad)"/></svg>

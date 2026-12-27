@@ -1,15 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="144" height="144">
-  <title>小黑盒</title>
-  <desc>Qure standard boutique pure vector icon for 小黑盒. Transparent background, no squircle baseplate.</desc>
-  <defs>
-    <linearGradient id="p12-xiaoheihe-grad" gradientUnits="userSpaceOnUse" x1="72" y1="16" x2="72" y2="128">
-      <stop offset="0.0" stop-color="#38383D" />
-      <stop offset="0.5" stop-color="#1C1C1F" />
-      <stop offset="1.0" stop-color="#0A0A0D" />
-    </linearGradient>
-  </defs>
-  <path d="M 32 18 H 112 A 16 16 0 0 1 128 34 V 110 A 16 16 0 0 1 112 126 H 32 A 16 16 0 0 1 16 110 V 34 A 16 16 0 0 1 32 18 Z" fill="url(#p12-xiaoheihe-grad)" />
-  <path d="M 48 56 H 60 V 44 H 70 V 56 H 82 V 66 H 70 V 78 H 60 V 66 H 48 Z" fill="#FFFFFF" />
-  <path d="M 96 52 A 6 6 0 1 1 95.9 52 Z" fill="#FFFFFF" />
-  <path d="M 106 68 A 6 6 0 1 1 105.9 68 Z" fill="#FFFFFF" />
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="144" height="144"><defs><linearGradient id="p12-xiaoheihe-grad" gradientUnits="userSpaceOnUse" x1="72" y1="2" x2="72" y2="142"><stop offset="0" stop-color="#38383D"/><stop offset="0.5" stop-color="#1C1C1F"/><stop offset="1" stop-color="#0A0A0D"/></linearGradient></defs><path d="M59.35 4.5H84.65C109.38 4.5 121.75 4.5 130.19 11.16A31 31 0 0 1 135.34 16.31C142 24.75 142 37.12 142 61.85V82.15C142 106.88 142 119.25 135.34 127.69A31 31 0 0 1 130.19 132.84C121.75 139.5 109.38 139.5 84.65 139.5H59.35C34.62 139.5 22.25 139.5 13.81 132.84A31 31 0 0 1 8.66 127.69C2 119.25 2 106.88 2 82.15V61.85C2 37.12 2 24.75 8.66 16.31A31 31 0 0 1 13.81 11.16C22.25 4.5 34.62 4.5 59.35 4.5Z" fill="url(#p12-xiaoheihe-grad)"/><path d="M42 52H57V37H69.5V52h15V64.5h-15v15H57v-15H42Z" fill="#FFFFFF"/><path d="M102 47A7.5 7.5 0 1 1 101.88 47Z" fill="#FFFFFF"/><path d="M114.5 67A7.5 7.5 0 1 1 114.38 67Z" fill="#FFFFFF"/></svg>

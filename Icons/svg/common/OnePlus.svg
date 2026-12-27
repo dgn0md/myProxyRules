@@ -1,12 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="144" height="144">
-  <title>OnePlus</title>
-  <desc>Qure-style OnePlus icon. 一加 极客高性能智能手机</desc>
-  <defs>
-    <linearGradient id="p7-oneplus-grad" gradientUnits="userSpaceOnUse" x1="72" y1="12" x2="72" y2="132">
-      <stop offset="0.0" stop-color="#F93A43" />
-      <stop offset="0.5" stop-color="#F5010C" />
-      <stop offset="1.0" stop-color="#B90008" />
-    </linearGradient>
-  </defs>
-  <path d="M 12,30.7 L 12,132 l 101.3,0 L 113.3,74.14 l -11.28,0 l 0,46.585 L 23.27,120.725 L 23.27,41.975 l 46.59,0 L 69.86,30.71 z M 102.02,12 l 0,18.7 l -18.79,0 l 0,11.28 l 18.79,0 l 0,18.79 l 11.275,0 L 113.295,41.98 L 132,41.98 L 132,30.7 l -18.79,0 L 113.21,12 z m -32.25,93.78 L 69.77,56.31 L 59.81,56.31 c 0,3.41 -1.14,5.945 -2.885,7.52 c -1.835,1.485 -4.55,2.185 -7.78,2.185 l -1.225,0 l 0,8.125 l 10.665,0 l 0,31.55 l 11.185,0 z" fill="url(#p7-oneplus-grad)" />
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="144" height="144"><defs><linearGradient id="p7-oneplus-grad" gradientUnits="userSpaceOnUse" x1="72" y1="2" x2="72" y2="142"><stop offset="0" stop-color="#F93A43"/><stop offset="0.5" stop-color="#F5010C"/><stop offset="1" stop-color="#B90008"/></linearGradient></defs><path d="M2 23.82V142H120.18V74.5H107.02v54.35H15.15V36.97H69.5V23.83ZM107.02 2V23.82H85.1V36.98h21.92V58.9h13.15V36.98H142V23.82H120.08V2ZM69.4 111.41V53.7H57.78c0 3.98 -1.33 6.94 -3.37 8.77c-2.14 1.73 -5.31 2.55 -9.08 2.55H43.91V74.5H56.35v36.81H69.4Z" fill="url(#p7-oneplus-grad)"/></svg>

@@ -1,12 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="144" height="144">
-  <title>MLflow</title>
-  <desc>Qure-style MLflow icon. MLflow 管理端到端机器学习生命周期的工业级 MLOps 开源平台</desc>
-  <defs>
-    <linearGradient id="p11-mlflow-grad" gradientUnits="userSpaceOnUse" x1="72" y1="12" x2="72" y2="132">
-      <stop offset="0.0" stop-color="#28B0F9" />
-      <stop offset="0.5" stop-color="#0194E2" />
-      <stop offset="1.0" stop-color="#006CA6" />
-    </linearGradient>
-  </defs>
-  <path d="M 71.415057039,12.006200666 a 60.224,60.224 0 0,0 -46.633105558,97.321481179 l 18.341221444,-13.470897102 A 37.8675,37.8675 0 0,1 72.215110319,34.24768185 l 0,14.335954711 l 34.542300364,-25.70171162 A 60.064,60.064 0 0,0 71.415057039,12.006200666 z m 47.813184146,22.666509489 L 100.887019741,48.14860759 a 37.8675,37.8675 0 0,1 -29.091937394,61.614103226 l 0,-14.335954711 l -34.542300364,25.70171162 a 60.234,60.234 0 0,0 81.975459202,-86.45575757 z" fill="url(#p11-mlflow-grad)" />
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="144" height="144"><defs><linearGradient id="p11-mlflow-grad" gradientUnits="userSpaceOnUse" x1="72.12" y1="2.12" x2="72.12" y2="141.88"><stop offset="0" stop-color="#28B0F9"/><stop offset="0.5" stop-color="#0194E2"/><stop offset="1" stop-color="#006CA6"/></linearGradient></defs><path d="M71.44 2.12A70.14 70.14 0 0 0 17.12 115.48L38.48 99.79A44.11 44.11 0 0 1 72.37 28.03v16.7L112.6 14.79A69.96 69.96 0 0 0 71.44 2.12ZM127.12 28.52l-21.36 15.7A44.11 44.11 0 0 1 71.88 115.98V99.29L31.65 129.22A70.16 70.16 0 0 0 127.12 28.52Z" fill="url(#p11-mlflow-grad)"/></svg>

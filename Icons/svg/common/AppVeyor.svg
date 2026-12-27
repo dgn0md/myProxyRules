@@ -1,12 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="144" height="144">
-  <title>AppVeyor</title>
-  <desc>Qure-style AppVeyor icon. AppVeyor 专注于 Windows 与多平台自动化持续集成交付服务</desc>
-  <defs>
-    <linearGradient id="p10-appveyor-grad" gradientUnits="userSpaceOnUse" x1="72" y1="12" x2="72" y2="132">
-      <stop offset="0.0" stop-color="#24CEF9" />
-      <stop offset="0.5" stop-color="#00B3E0" />
-      <stop offset="1.0" stop-color="#0082A3" />
-    </linearGradient>
-  </defs>
-  <path d="M 72,12 C 105,12 132,39 132,72 C 132,105 105,132 72,132 C 39,132 12,105 12,72 C 12,39 39,12 72,12 Z m 14.7,71.7 C 93.3,75.3 92.4,63.3 84,57 C 75.9,50.7 63.9,52.2 57,60.6 C 50.4,69 51.3,81 59.7,87.3 c 8.4,6.3 20.4,4.8 27,-3.6 z m -32.1,39 c 3.6,1.5 11.4,3 15.3,3 l 26.1,-37.8 c 8.4,-12.6 6.3,-29.7 -5.4,-39 c -10.5,-8.4 -25.2,-8.1 -35.7,0 l -36.3,27.9 c 0.9,9.6 3.6,14.4 3.6,14.7 l 20.7,-22.5 c -1.5,9.9 2.1,20.1 10.5,26.4 c 7.2,5.7 15.9,7.2 24.3,5.4 z" fill="url(#p10-appveyor-grad)" />
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="144" height="144"><defs><linearGradient id="p10-appveyor-grad" gradientUnits="userSpaceOnUse" x1="72.12" y1="2.12" x2="72.12" y2="141.88"><stop offset="0" stop-color="#24CEF9"/><stop offset="0.5" stop-color="#00B3E0"/><stop offset="1" stop-color="#0082A3"/></linearGradient></defs><path d="M72.12 2.12C110.55 2.12 142 33.56 142 72s-31.45 69.88 -69.88 69.88S2.23 110.44 2.23 72S33.68 2.12 72.12 2.12ZM89.24 85.63c7.69 -9.78 6.64 -23.76 -3.14 -31.1C76.66 47.19 62.68 48.94 54.65 58.72c-7.69 9.78 -6.64 23.76 3.14 31.1s23.76 5.59 31.45 -4.19ZM51.85 131.05c4.19 1.75 13.28 3.49 17.82 3.49l30.4 -44.03c9.78 -14.68 7.34 -34.59 -6.29 -45.42C81.55 35.31 64.43 35.66 52.2 45.09L9.92 77.59c1.05 11.18 4.19 16.77 4.19 17.12L38.22 68.51c-1.75 11.53 2.45 23.41 12.23 30.75c8.39 6.64 18.52 8.39 28.3 6.29Z" fill="url(#p10-appveyor-grad)"/></svg>

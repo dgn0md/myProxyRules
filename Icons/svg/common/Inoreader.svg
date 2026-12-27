@@ -1,12 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="144" height="144">
-  <title>Inoreader</title>
-  <desc>Qure-style Inoreader icon. Inoreader 高级 RSS 资讯订阅工具</desc>
-  <defs>
-    <linearGradient id="p7-inoreader-grad" gradientUnits="userSpaceOnUse" x1="72" y1="12" x2="72" y2="132">
-      <stop offset="0.0" stop-color="#3392FA" />
-      <stop offset="0.5" stop-color="#0072F0" />
-      <stop offset="1.0" stop-color="#0055B3" />
-    </linearGradient>
-  </defs>
-  <path d="M 72,12 c 33.135,0 60,26.865 60,60 s -26.865,60 -60,60 S 12,105.135 12,72 S 38.865,12 72,12 m 18,24 a 18,18 0 0,0 0,36 a 18,18 0 0,0 0,-36" fill="url(#p7-inoreader-grad)" />
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="144" height="144"><defs><linearGradient id="p7-inoreader-grad" gradientUnits="userSpaceOnUse" x1="72" y1="2" x2="72" y2="142"><stop offset="0" stop-color="#3392FA"/><stop offset="0.5" stop-color="#0072F0"/><stop offset="1" stop-color="#0055B3"/></linearGradient></defs><path d="M72 2c38.66 0 70 31.34 70 70s-31.34 70 -70 70S2 110.66 2 72S33.34 2 72 2ZM93 30A21 21 0 0 0 93 72A21 21 0 0 0 93 30Z" fill="url(#p7-inoreader-grad)"/></svg>

@@ -1,12 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="144" height="144">
-  <title>TechCrunch</title>
-  <desc>Qure-style TechCrunch icon. TechCrunch 全球创业投资、硅谷独角兽与突破性科技风向标媒体</desc>
-  <defs>
-    <linearGradient id="p11-techcrunch-grad" gradientUnits="userSpaceOnUse" x1="72" y1="12" x2="72" y2="132">
-      <stop offset="0.0" stop-color="#08D706" />
-      <stop offset="0.5" stop-color="#029F00" />
-      <stop offset="1.0" stop-color="#016200" />
-    </linearGradient>
-  </defs>
-  <path d="M 11,41.499998 l 0,20.333332 l 20.333332,0 l 0,40.666664 l 20.333332,0 l 0,-40.666664 l 20.333332,0 L 71.999996,41.499998 Z m 60.999996,20.333332 l 0,40.666664 l 60.999996,0 l 0,-20.333332 l -40.666664,0 l 0,-20.333332 z m 20.333332,0 l 40.666664,0 L 132.999992,41.499998 l -40.666664,0 z" fill="url(#p11-techcrunch-grad)" />
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="144" height="144"><defs><linearGradient id="p11-techcrunch-grad" gradientUnits="userSpaceOnUse" x1="72" y1="3.15" x2="72" y2="140.85"><stop offset="0" stop-color="#08D706"/><stop offset="0.5" stop-color="#029F00"/><stop offset="1" stop-color="#016200"/></linearGradient></defs><path d="M2 37V60.33H25.33V107H48.67V60.33H72V37ZM72 60.33V107h70V83.67H95.33V60.33ZM95.33 60.33H142V37H95.33Z" fill="url(#p11-techcrunch-grad)"/></svg>

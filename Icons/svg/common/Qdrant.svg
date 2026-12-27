@@ -1,12 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="144" height="144">
-  <title>Qdrant</title>
-  <desc>Qure-style Qdrant icon. Qdrant 基于 Rust 开发的高性能、具备丰富载荷过滤的向量数据库</desc>
-  <defs>
-    <linearGradient id="p11-qdrant-grad" gradientUnits="userSpaceOnUse" x1="72" y1="12" x2="72" y2="132">
-      <stop offset="0.0" stop-color="#E15C79" />
-      <stop offset="0.5" stop-color="#DC244C" />
-      <stop offset="1.0" stop-color="#AB1738" />
-    </linearGradient>
-  </defs>
-  <path d="m 72,94.5 l 19.485,-11.25 l 0,-22.5 L 72,49.5 L 52.515,60.75 l 0,22.5 z M 20.035,102 L 72,132 l 19.485,-11.25 l 0,-22.5 L 72,109.5 l -32.475,-18.75 l 0,-37.5 L 72,34.5 l 32.475,18.75 l 0,75 L 123.965,117 L 123.965,42 L 72,12 L 20.035,42 Z" fill="url(#p11-qdrant-grad)" />
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="144" height="144"><defs><linearGradient id="p11-qdrant-grad" gradientUnits="userSpaceOnUse" x1="72" y1="2" x2="72" y2="142"><stop offset="0" stop-color="#E15C79"/><stop offset="0.5" stop-color="#DC244C"/><stop offset="1" stop-color="#AB1738"/></linearGradient></defs><path d="M72 98.25L94.73 85.13V58.88L72 45.75L49.27 58.88V85.13ZM11.37 107L72 142L94.73 128.88V102.63L72 115.75L34.11 93.88V50.13L72 28.25l37.89 21.88v87.5L132.63 124.5V37L72 2L11.37 37Z" fill="url(#p11-qdrant-grad)"/></svg>

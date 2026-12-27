@@ -1,12 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="144" height="144">
-  <title>Atlassian</title>
-  <desc>Qure-style Atlassian icon. Atlassian Jira 与 Confluence 研发协同巨头</desc>
-  <defs>
-    <linearGradient id="p8-atlassian-grad" gradientUnits="userSpaceOnUse" x1="72" y1="12" x2="72" y2="132">
-      <stop offset="0.0" stop-color="#106EF9" />
-      <stop offset="0.5" stop-color="#0052CC" />
-      <stop offset="1.0" stop-color="#00398F" />
-    </linearGradient>
-  </defs>
-  <path d="M 47.58304808,67.417668556 a 3.41719,3.41719 0 0,0 -5.80372244,0.630404334 L 12.335440675,126.905823566 a 3.51726,3.51726 0 0,0 3.15202167,5.093266762 l 40.97628171,0 a 3.39218,3.39218 0 0,0 3.15202167,-1.95125151 c 8.840670303,-18.26171285 3.482233464,-46.044532427 -12.037720854,-62.64017668 z M 69.166891706,13.893338674 a 77.6248,77.6248 0 0,0 -4.532907354,76.634152253 l 19.76267555,39.5253511 a 3.51726,3.51726 0 0,0 3.142015252,1.941245092 l 40.97628171,0 a 3.51726,3.51726 0 0,0 3.15202167,-5.088263553 L 75.15072967,13.86331942 a 3.32213,3.32213 0 0,0 -5.983837964,0.030019254 z" fill="url(#p8-atlassian-grad)" />
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="144" height="144"><defs><linearGradient id="p8-atlassian-grad" gradientUnits="userSpaceOnUse" x1="72" y1="2.23" x2="72" y2="141.77"><stop offset="0" stop-color="#106EF9"/><stop offset="0.5" stop-color="#0052CC"/><stop offset="1" stop-color="#00398F"/></linearGradient></defs><path d="M43.61 66.67A3.97 3.97 0 0 0 36.86 67.4L5.14 130.82c-2.24 4.48 -3.36 6.72 -2.63 8.46A4.09 4.09 0 0 0 3.17 140.33c1.22 1.44 3.73 1.44 8.74 1.44H53.93A3.94 3.94 0 0 0 57.6 139.5C67.88 118.26 61.65 85.96 43.6 66.66ZM68.71 4.43A90.26 90.26 0 0 0 63.43 93.54l22.02 44.03c0.93 1.87 1.4 2.8 2.19 3.38A4.09 4.09 0 0 0 88.22 141.32c0.87 0.44 1.92 0.44 4 0.44H132.1c5.01 0 7.51 0 8.74 -1.44A4.09 4.09 0 0 0 141.49 139.27c0.74 -1.74 -0.38 -3.98 -2.62 -8.46L75.66 4.4A3.86 3.86 0 0 0 68.71 4.43Z" fill="url(#p8-atlassian-grad)"/></svg>

@@ -1,12 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="144" height="144">
-  <title>Depositphotos</title>
-  <desc>Qure-style Depositphotos icon. Depositphotos 全球数亿正版免版税高精度摄影素材与矢量插画库</desc>
-  <defs>
-    <linearGradient id="p10-depositphotos-grad" gradientUnits="userSpaceOnUse" x1="72" y1="12" x2="72" y2="132">
-      <stop offset="0.0" stop-color="#4A4A4E" />
-      <stop offset="0.5" stop-color="#2B2B2F" />
-      <stop offset="1.0" stop-color="#16161A" />
-    </linearGradient>
-  </defs>
-  <path d="M 71.995,132 c 25.595,0 45.305,-19.71 45.305,-45.3 S 97.59,41.4 71.995,41.4 c -25.585,0 -45.295,19.71 -45.295,45.3 S 46.41,132 71.995,132 Z m 0,-27.99 c -9.77,0 -17.305,-7.54 -17.305,-17.31 c 0,-9.775 7.535,-17.31 17.305,-17.31 c 9.775,0 17.31,7.535 17.31,17.31 c 0,9.77 -7.535,17.31 -17.31,17.31 Z m 13.17,-61.205 l 30.805,0 L 115.97,12 l -30.805,0 l 0,30.805 Z" fill="url(#p10-depositphotos-grad)" />
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="144" height="144"><defs><linearGradient id="p10-depositphotos-grad" gradientUnits="userSpaceOnUse" x1="72" y1="2" x2="72" y2="142"><stop offset="0" stop-color="#4A4A4E"/><stop offset="0.5" stop-color="#2B2B2F"/><stop offset="1" stop-color="#16161A"/></linearGradient></defs><path d="M71.99 142c29.86 0 52.86 -23 52.86 -52.85S101.86 36.3 71.99 36.3S19.15 59.3 19.15 89.15S42.15 142 71.99 142ZM71.99 109.35c-11.4 0 -20.19 -8.8 -20.19 -20.2S60.6 68.96 71.99 68.96s20.2 8.79 20.2 20.2s-8.79 20.2 -20.2 20.2ZM87.36 37.94H123.3V2H87.36V37.94Z" fill="url(#p10-depositphotos-grad)"/></svg>

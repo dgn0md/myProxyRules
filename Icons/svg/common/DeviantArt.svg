@@ -1,12 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="144" height="144">
-  <title>DeviantArt</title>
-  <desc>Qure-style DeviantArt icon. DeviantArt 全球综合艺术创作社区</desc>
-  <defs>
-    <linearGradient id="p7-deviantart-grad" gradientUnits="userSpaceOnUse" x1="72" y1="12" x2="72" y2="132">
-      <stop offset="0.0" stop-color="#1BF463" />
-      <stop offset="0.5" stop-color="#05CC47" />
-      <stop offset="1.0" stop-color="#009431" />
-    </linearGradient>
-  </defs>
-  <path d="M 108.03,35.97 l 1.15,-2.15 L 109.18,12 L 87.345,12 l -2.18,2.2 l -10.29,19.625 l -3.23,2.18 L 34.895,36.005 l 0,29.965 l 20.2,0 l 1.8,2.18 l -20.875,39.9 l -1.2,2.15 L 34.82,132 L 56.645,132 l 2.18,-2.2 l 10.35,-19.625 l 3.22,-2.18 l 36.75,0 l 0,-29.965 l -20.25,0 l -1.8,-2.19 l 20.93,-39.885 z" fill="url(#p7-deviantart-grad)" />
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="144" height="144"><defs><linearGradient id="p7-deviantart-grad" gradientUnits="userSpaceOnUse" x1="72" y1="2" x2="72" y2="142"><stop offset="0" stop-color="#1BF463"/><stop offset="0.5" stop-color="#05CC47"/><stop offset="1" stop-color="#009431"/></linearGradient></defs><path d="M114.04 29.97l1.34 -2.51V2H89.9L87.36 4.57L75.35 27.46l-3.77 2.54H28.71V64.97H52.28l2.1 2.54L30.02 114.06l-1.4 2.51V142H54.09l2.54 -2.57L68.7 116.54l3.76 -2.54h42.88V79.04H91.71l-2.1 -2.56L114.03 29.95Z" fill="url(#p7-deviantart-grad)"/></svg>

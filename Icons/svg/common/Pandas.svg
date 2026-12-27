@@ -1,12 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="144" height="144">
-  <title>Pandas</title>
-  <desc>Qure-style Pandas icon. pandas 专为数据分析、清洗与结构化数据处理设计的核心库</desc>
-  <defs>
-    <linearGradient id="p11-pandas-grad" gradientUnits="userSpaceOnUse" x1="72" y1="12" x2="72" y2="132">
-      <stop offset="0.0" stop-color="#250A8F" />
-      <stop offset="0.5" stop-color="#150458" />
-      <stop offset="1.0" stop-color="#090128" />
-    </linearGradient>
-  </defs>
-  <path d="M 96.61,12 l 13.115,0 l 0,90.52 l -13.115,0 z m -20.63,64.7 l 13.115,0 l 0,12.85 l -13.115,0 z m 0,-35.185 l 13.115,0 l 0,27.23 l -13.115,0 z m 0,55.985 l 13.115,0 l 0,27.23 l -13.115,0 z M 34.28,41.48 l 13.11,0 L 47.39,132 L 34.275,132 z m 21.065,12.795 l 13.115,0 l 0,12.85 L 55.35,67.125 z m 0,20.755 l 13.115,0 l 0,27.235 L 55.35,102.265 z m 0,-55.935 l 13.115,0 l 0,27.23 L 55.35,46.325 Z" fill="url(#p11-pandas-grad)" />
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="144" height="144"><defs><linearGradient id="p11-pandas-grad" gradientUnits="userSpaceOnUse" x1="72" y1="2" x2="72" y2="142"><stop offset="0" stop-color="#250A8F"/><stop offset="0.5" stop-color="#150458"/><stop offset="1" stop-color="#090128"/></linearGradient></defs><path d="M100.71 2h15.3V107.61h-15.3ZM76.64 77.48h15.3V92.48H76.64ZM76.64 36.43h15.3V68.2H76.64ZM76.64 101.75h15.3v31.77H76.64ZM27.99 36.39h15.3V142H27.99ZM52.57 51.32h15.3V66.31H52.58ZM52.57 75.54h15.3v31.77H52.58ZM52.57 10.28h15.3V42.05H52.58Z" fill="url(#p11-pandas-grad)"/></svg>

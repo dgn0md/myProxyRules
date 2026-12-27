@@ -1,12 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="144" height="144">
-  <title>PicartoTV</title>
-  <desc>Qure-style PicartoTV icon. Picarto.TV 全球艺术画师、插画插图绘制与概念设计专属直播分享站</desc>
-  <defs>
-    <linearGradient id="p11-picartodottv-grad" gradientUnits="userSpaceOnUse" x1="72" y1="12" x2="72" y2="132">
-      <stop offset="0.0" stop-color="#2BD472" />
-      <stop offset="0.5" stop-color="#1DA456" />
-      <stop offset="1.0" stop-color="#11723A" />
-    </linearGradient>
-  </defs>
-  <path d="M 72,12 C 38.865,12 12,38.865 12,72 s 26.865,60 60,60 c 33.14,0 60,-26.865 60,-60 S 105.14,12 72,12 z M 47.4,32.91 l 13.905,0 c 1.165,0 2.1,1.05 2.1,2.35 l 0,73.48 c 0,1.3 -0.935,2.35 -2.1,2.35 l -13.9,0 c -1.165,0 -2.1,-1.05 -2.1,-2.35 L 45.305,35.26 c 0,-1.3 0.935,-2.35 2.1,-2.35 z m 23.32,0 a 3.12,3.12 0 0,1 1.63,0.455 c 1.775,1.045 37.255,22.1 40.285,23.9 a 3.02,3.02 0 0,1 0,5.195 c -2.18,1.32 -37.79,22.475 -40.37,23.945 a 2.885,2.885 0 0,1 -4.365,-2.56 l 0,-9.06 c 0,-8.56 14.81,-11.005 16.99,-12.325 a 3.02,3.02 0 0,0 0,-5.2 c -3.025,-1.8 -16.99,-3.73 -16.99,-12.26 L 67.9,35.95 c 0,-1.67 1.255,-3.025 2.82,-3.05 z" fill="url(#p11-picartodottv-grad)" />
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="144" height="144"><defs><linearGradient id="p11-picartodottv-grad" gradientUnits="userSpaceOnUse" x1="72" y1="2" x2="72" y2="142"><stop offset="0" stop-color="#2BD472"/><stop offset="0.5" stop-color="#1DA456"/><stop offset="1" stop-color="#11723A"/></linearGradient></defs><path d="M72 2C33.34 2 2 33.34 2 72s31.34 70 70 70s70 -31.34 70 -70S110.66 2 72 2ZM43.3 26.4H59.52c1.36 0 2.45 1.23 2.45 2.74v85.73c0 1.52 -1.09 2.74 -2.45 2.74H43.31c-1.36 0 -2.45 -1.23 -2.45 -2.74V29.14c0 -1.52 1.09 -2.74 2.45 -2.74ZM70.51 26.4A3.64 3.64 0 0 1 72.41 26.93c2.07 1.22 43.46 25.78 47 27.88A3.52 3.52 0 0 1 119.41 60.87c-2.54 1.54 -44.09 26.22 -47.1 27.94A3.37 3.37 0 0 1 67.22 85.82V75.25c0 -9.99 17.28 -12.84 19.82 -14.38A3.52 3.52 0 0 0 87.04 54.8C83.51 52.7 67.22 50.45 67.22 40.5V29.94c0 -1.95 1.46 -3.53 3.29 -3.56Z" fill="url(#p11-picartodottv-grad)"/></svg>

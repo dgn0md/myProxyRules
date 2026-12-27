@@ -1,12 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="144" height="144">
-  <title>Bitdefender</title>
-  <desc>Qure-style Bitdefender icon. Bitdefender 全球享有盛誉的杀毒软件与终点网络威胁防护</desc>
-  <defs>
-    <linearGradient id="p10-bitdefender-grad" gradientUnits="userSpaceOnUse" x1="72" y1="12" x2="72" y2="132">
-      <stop offset="0.0" stop-color="#EE595E" />
-      <stop offset="0.5" stop-color="#ED1C24" />
-      <stop offset="1.0" stop-color="#C10B12" />
-    </linearGradient>
-  </defs>
-  <path d="M 20.4225,12 l 0,1.785 l 6.16,5.23 c 7.385,6.02 8.35,7.195 8.35,12.63 L 34.9325,132 l 43.23,0 c 22.685,0 45.415,-8.145 45.415,-34.245 c 0,-15.41 -10.87,-27.29 -25.93,-28.985 l 0,-0.335 c 12.375,-3.725 20.845,-12.7 20.845,-26.265 c 0,-21.86 -18.65,-30.16 -36.745,-30.16 L 20.4275,12 z m 35.88,18.32 l 17.62,0 c 11.915,0 15.605,1.635 19.22,5.065 c 2.74,2.605 3.995,6.185 4.005,10.35 c 0,3.875 -1.335,7.33 -4.155,10.02 c -3.525,3.38 -8.37,5.055 -17.215,5.055 L 56.3075,60.81 L 56.3075,30.32 z m 0,48.79 l 20.495,0 c 17.28,0 25.425,4.405 25.425,16.95 c 0,15.765 -15.275,17.63 -26.28,17.63 L 56.2975,113.69 l 0,-34.58 z" fill="url(#p10-bitdefender-grad)" />
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="144" height="144"><defs><linearGradient id="p10-bitdefender-grad" gradientUnits="userSpaceOnUse" x1="72" y1="2" x2="72" y2="142"><stop offset="0" stop-color="#EE595E"/><stop offset="0.5" stop-color="#ED1C24"/><stop offset="1" stop-color="#C10B12"/></linearGradient></defs><path d="M11.83 2V4.08l7.19 6.1c8.62 7.02 9.74 8.39 9.74 14.74V142H79.19c26.47 0 52.98 -9.5 52.98 -39.95c0 -17.98 -12.68 -31.84 -30.25 -33.82V67.84C116.36 63.5 126.24 53.02 126.24 37.2C126.24 11.7 104.48 2.01 83.37 2.01L11.83 2ZM53.69 23.37H74.24c13.9 0 18.21 1.91 22.42 5.91c3.2 3.04 4.66 7.22 4.67 12.08c0 4.52 -1.56 8.55 -4.85 11.69c-4.11 3.94 -9.77 5.9 -20.08 5.9H53.69V23.37ZM53.69 80.3H77.6c20.16 0 29.66 5.14 29.66 19.78c0 18.39 -17.82 20.57 -30.66 20.57H53.68V80.3Z" fill="url(#p10-bitdefender-grad)"/></svg>

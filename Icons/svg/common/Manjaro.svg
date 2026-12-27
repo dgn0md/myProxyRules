@@ -1,12 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="144" height="144">
-  <title>Manjaro</title>
-  <desc>Qure-style Manjaro icon. Manjaro 基于 Arch Linux 打造的直观友好滚动更新发行版</desc>
-  <defs>
-    <linearGradient id="p10-manjaro-grad" gradientUnits="userSpaceOnUse" x1="72" y1="12" x2="72" y2="132">
-      <stop offset="0.0" stop-color="#62D0BA" />
-      <stop offset="0.5" stop-color="#35BFA4" />
-      <stop offset="1.0" stop-color="#25927C" />
-    </linearGradient>
-  </defs>
-  <path d="M 22.909995636,12 A 10.885,10.885 0 0,0 12,22.909995636 l 0,98.179960728 C 12,127.134953946 16.864998054,131.999952 22.909995636,131.999952 l 21.814991274,0 L 44.72498691,44.72498691 l 43.639982544,0 L 88.364969454,12 Z m 76.364969454,0 l 0,119.999952 l 21.814991274,0 A 10.885,10.885 0 0,0 131.999952,121.089956364 L 131.999952,22.909995636 A 10.885,10.885 0 0,0 121.089956364,12 Z M 55.634982546,55.634982546 L 55.634982546,131.999952 l 32.729986908,0 L 88.364969454,55.634982546 Z" fill="url(#p10-manjaro-grad)" />
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="144" height="144"><defs><linearGradient id="p10-manjaro-grad" gradientUnits="userSpaceOnUse" x1="72" y1="2" x2="72" y2="142"><stop offset="0" stop-color="#62D0BA"/><stop offset="0.5" stop-color="#35BFA4"/><stop offset="1" stop-color="#25927C"/></linearGradient></defs><path d="M25.49 2C15.36 2 10.3 2 6.84 4.73A12.7 12.7 0 0 0 4.73 6.84C2 10.3 2 15.36 2 25.49v92.96c0 10.16 0 15.23 2.73 18.7A12.73 12.73 0 0 0 6.85 139.27C10.31 142 15.39 142 25.55 142H40.18V40.18H91.09V2ZM103.82 2V142h14.69c10.13 0 15.2 0 18.66 -2.73A12.7 12.7 0 0 0 139.27 137.16C142 133.7 142 128.64 142 118.51V25.49c0 -10.13 0 -15.2 -2.73 -18.66A12.7 12.7 0 0 0 137.16 4.73C133.7 2 128.64 2 118.51 2ZM52.91 52.91V142H91.09V52.91Z" fill="url(#p10-manjaro-grad)"/></svg>

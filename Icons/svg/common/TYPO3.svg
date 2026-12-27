@@ -1,12 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="144" height="144">
-  <title>TYPO3</title>
-  <desc>Qure-style TYPO3 icon. TYPO3 欧洲广泛采纳的企业级大型内容管理系统与门户基石</desc>
-  <defs>
-    <linearGradient id="p11-typo3-grad" gradientUnits="userSpaceOnUse" x1="72" y1="12" x2="72" y2="132">
-      <stop offset="0.0" stop-color="#FAA442" />
-      <stop offset="0.5" stop-color="#FF8700" />
-      <stop offset="1.0" stop-color="#C26700" />
-    </linearGradient>
-  </defs>
-  <path d="M 102.3975,94.695 c -1.78,0.525 -3.2,0.72 -5.06,0.72 c -15.24,0 -37.62,-53.26 -37.62,-70.985 c 0,-6.525 1.55,-8.7 3.725,-10.57 C 44.7975,16.04 22.4075,22.885 15.2525,31.585 c -1.55,2.18 -2.485,5.6 -2.485,9.95 C 12.7675,69.21 42.2975,132 63.1375,132 c 9.64,0 25.89,-15.84 39.26,-37.3 M 92.6675,12 c 19.275,0 38.565,3.11 38.565,13.99 c 0,22.075 -14,48.825 -21.15,48.825 c -12.745,0 -28.6,-35.45 -28.6,-53.175 C 81.4825,13.55 84.5875,12 92.6675,12" fill="url(#p11-typo3-grad)" />
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="144" height="144"><defs><linearGradient id="p11-typo3-grad" gradientUnits="userSpaceOnUse" x1="72" y1="2" x2="72" y2="142"><stop offset="0" stop-color="#FAA442"/><stop offset="0.5" stop-color="#FF8700"/><stop offset="1" stop-color="#C26700"/></linearGradient></defs><path d="M107.46 98.48c-2.08 0.61 -3.73 0.84 -5.9 0.84C83.78 99.32 57.67 37.18 57.67 16.5c0 -7.61 1.81 -10.15 4.35 -12.33C40.26 6.71 14.14 14.7 5.79 24.85C3.99 27.39 2.9 31.38 2.9 36.46C2.9 68.75 37.35 142 61.66 142c11.25 0 30.21 -18.48 45.8 -43.52ZM96.11 2C118.6 2 141.1 5.63 141.1 18.32c0 25.75 -16.33 56.96 -24.68 56.96C101.56 75.28 83.06 33.93 83.06 13.25C83.06 3.81 86.69 2 96.11 2Z" fill="url(#p11-typo3-grad)"/></svg>

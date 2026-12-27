@@ -1,12 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="144" height="144">
-  <title>Bitbucket</title>
-  <desc>Qure-style Bitbucket icon. Bitbucket Atlassian 出品深度集成 Jira 的专业企业代码托管服务</desc>
-  <defs>
-    <linearGradient id="p11-bitbucket-grad" gradientUnits="userSpaceOnUse" x1="72" y1="12" x2="72" y2="132">
-      <stop offset="0.0" stop-color="#106EF9" />
-      <stop offset="0.5" stop-color="#0052CC" />
-      <stop offset="1.0" stop-color="#00398F" />
-    </linearGradient>
-  </defs>
-  <path d="M 14.955231518,17.163580503 a 3.904,3.904 0 0,0 -3.903998208,4.534331252 l 16.586909053,100.70078711 c 0.426999804,2.5416655 2.617915465,4.412331308 5.195164282,4.437747963 L 112.41285345,126.836446828 a 3.92433,3.92433 0 0,0 3.91416487,-3.283831826 l 16.62249237,-101.81911993 a 3.904,3.904 0 0,0 -3.903998208,-4.529247921 z M 84.81036612,89.94163043 L 59.403877782,89.94163043 L 52.53121427,54.032980246 l 38.435065691,0 z" fill="url(#p11-bitbucket-grad)" />
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="144" height="144"><defs><linearGradient id="p11-bitbucket-grad" gradientUnits="userSpaceOnUse" x1="72" y1="3.15" x2="72" y2="140.85"><stop offset="0" stop-color="#106EF9"/><stop offset="0.5" stop-color="#0052CC"/><stop offset="1" stop-color="#00398F"/></linearGradient></defs><path d="M10.97 9.07c-4.15 0 -6.22 0 -7.5 1.16A4.48 4.48 0 0 0 2.72 11.12c-0.94 1.45 -0.6 3.5 0.07 7.59l18.3 111.13c0.49 2.92 3 5.06 5.96 5.09h88.12c3.1 0 4.64 0 5.79 -0.78A4.5 4.5 0 0 0 121.69 133.53c0.96 -1.01 1.21 -2.53 1.71 -5.59L141.22 18.74c0.67 -4.08 1 -6.13 0.06 -7.58A4.48 4.48 0 0 0 140.53 10.28C139.25 9.12 137.18 9.12 133.04 9.12ZM86.7 92.59H57.55L49.66 51.38H93.76Z" fill="url(#p11-bitbucket-grad)"/></svg>

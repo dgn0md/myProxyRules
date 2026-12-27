@@ -1,12 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="144" height="144">
-  <title>RockyLinux</title>
-  <desc>Qure-style RockyLinux icon. Rocky Linux 100% 兼容 RHEL 的企业级 Linux 发行版</desc>
-  <defs>
-    <linearGradient id="p10-rockylinux-grad" gradientUnits="userSpaceOnUse" x1="72" y1="12" x2="72" y2="132">
-      <stop offset="0.0" stop-color="#20E6A4" />
-      <stop offset="0.5" stop-color="#10B981" />
-      <stop offset="1.0" stop-color="#08845B" />
-    </linearGradient>
-  </defs>
-  <path d="M 128.66,91.785 c 2.165,-6.195 3.34,-12.85 3.34,-19.785 c 0,-33.135 -26.865,-60 -60,-60 S 12,38.865 12,72 c 0,16.4 6.575,31.255 17.235,42.085 L 90.1,53.225 l 15.025,15.025 z m -10.96,19.095 l -27.6,-27.6 L 46.875,126.5 c 7.64,3.53 16.15,5.5 25.125,5.5 c 18.305,0 34.7,-8.2 45.7,-21.12 z" fill="url(#p10-rockylinux-grad)" />
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="144" height="144"><defs><linearGradient id="p10-rockylinux-grad" gradientUnits="userSpaceOnUse" x1="72.12" y1="2.12" x2="72.12" y2="141.88"><stop offset="0" stop-color="#20E6A4"/><stop offset="0.5" stop-color="#10B981"/><stop offset="1" stop-color="#08845B"/></linearGradient></defs><path d="M138.11 95.04C140.63 87.83 142 80.08 142 72C142 33.41 110.71 2.12 72.12 2.12S2.23 33.41 2.23 72c0 19.1 7.66 36.4 20.07 49.02L93.2 50.13l17.5 17.5ZM125.34 117.28L93.2 85.14L42.85 135.48c8.9 4.11 18.81 6.41 29.26 6.41c21.32 0 40.42 -9.55 53.23 -24.6Z" fill="url(#p10-rockylinux-grad)"/></svg>

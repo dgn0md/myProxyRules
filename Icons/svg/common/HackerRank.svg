@@ -1,12 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="144" height="144">
-  <title>HackerRank</title>
-  <desc>Qure-style HackerRank icon. HackerRank 业界标准的算法面试、编程实战测评与技能认证题库</desc>
-  <defs>
-    <linearGradient id="p11-hackerrank-grad" gradientUnits="userSpaceOnUse" x1="72" y1="12" x2="72" y2="132">
-      <stop offset="0.0" stop-color="#2EFA85" />
-      <stop offset="0.5" stop-color="#00EA64" />
-      <stop offset="1.0" stop-color="#00AD4A" />
-    </linearGradient>
-  </defs>
-  <path d="M 12,12 l 0,120 l 120,0 L 132,12 z m 49.75,40.01 l 9.025,0 c 0.305,0 0.555,0.25 0.555,0.555 l 0,38.835 c 0,0.305 -0.25,0.555 -0.55,0.555 L 61.75,91.955 c -0.305,0 -0.555,-0.25 -0.555,-0.55 l 0,-14.35 L 51.47,77.055 l 0,14.35 c 0,0.3 -0.25,0.55 -0.55,0.55 L 41.88,91.955 a 0.55,0.55 0 0,1 -0.55,-0.55 L 41.33,52.56 c 0,-0.3 0.25,-0.55 0.55,-0.55 l 9.03,0 c 0.305,0 0.55,0.25 0.55,0.55 l 0,14.345 L 61.2,66.905 l 0,-14.35 c 0,-0.3 0.25,-0.55 0.55,-0.55 z m 14.995,0 l 28.89,0 c 0.305,0 0.555,0.25 0.555,0.55 l 0,38.835 a 0.55,0.55 0 0,1 -0.55,0.56 l -28.9,0 a 0.55,0.55 0 0,1 -0.55,-0.55 L 76.19,52.555 c 0,-0.3 0.25,-0.55 0.55,-0.55 z" fill="url(#p11-hackerrank-grad)" />
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="144" height="144"><defs><linearGradient id="p11-hackerrank-grad" gradientUnits="userSpaceOnUse" x1="72" y1="2" x2="72" y2="142"><stop offset="0" stop-color="#2EFA85"/><stop offset="0.5" stop-color="#00EA64"/><stop offset="1" stop-color="#00AD4A"/></linearGradient><clipPath id="g2c-hackerrank" clipPathUnits="userSpaceOnUse"><path d="M59.35 2H84.65C109.38 2 121.75 2 130.19 8.66A31 31 0 0 1 135.34 13.81C142 22.25 142 34.62 142 59.35V84.65C142 109.38 142 121.75 135.34 130.19A31 31 0 0 1 130.19 135.34C121.75 142 109.38 142 84.65 142H59.35C34.62 142 22.25 142 13.81 135.34A31 31 0 0 1 8.66 130.19C2 121.75 2 109.38 2 84.65V59.35C2 34.62 2 22.25 8.66 13.81A31 31 0 0 1 13.81 8.66C22.25 2 34.62 2 59.35 2Z"/></clipPath></defs><g clip-path="url(#g2c-hackerrank)"><path d="M2 2V142H142V2ZM60.04 48.68H70.57c.36 0 .65.29.65.65v45.3c0 .36-.29.65-.64.65H60.04c-.36 0-.65-.29-.65-.64V77.9H48.05V94.64c0 .35-.29.64-.64.64H36.86a.64.64 0 01-.64-.64V49.32c0-.35.29-.64.64-.64H47.4c.36 0 .64.29.64.64V66.06H59.4V49.31c0-.35.29-.64.64-.64Zm17.5 0h33.71c.36 0 .65.29.65.64V94.63a.64.64 0 01-.65.65H77.53a.64.64 0 01-.64-.64V49.31c0-.35.29-.64.64-.64Z" fill="url(#p11-hackerrank-grad)"/></g></svg>

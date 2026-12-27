@@ -1,12 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="144" height="144">
-  <title>Discourse</title>
-  <desc>Qure-style Discourse icon. Discourse 现代化开源社区论坛系统</desc>
-  <defs>
-    <linearGradient id="p7-discourse-grad" gradientUnits="userSpaceOnUse" x1="72" y1="12" x2="72" y2="132">
-      <stop offset="0.0" stop-color="#4A4A4E" />
-      <stop offset="0.5" stop-color="#2B2B2F" />
-      <stop offset="1.0" stop-color="#16161A" />
-    </linearGradient>
-  </defs>
-  <path d="M 72.515,12 C 105.33,12 132,39.425 132,71.985 c 0,32.55 -26.65,59.95 -59.5,59.95 L 12,132 L 12,70.95 C 12,38.4 39.66,12 72.515,12 z m 0.58,22.815 c -12.965,-0.015 -24.98,6.76 -31.685,17.85 c -6.65,11.04 -6.935,24.785 -0.74,36.1 L 34,110.05 l 23.97,-5.37 c 13.725,6.125 29.825,3.38 40.68,-6.95 c 10.85,-10.27 14.3,-26.14 8.685,-39.985 c -5.675,-13.89 -19.2,-22.95 -34.2,-22.925 l -0.04,0 z" fill="url(#p7-discourse-grad)" />
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="144" height="144"><defs><linearGradient id="p7-discourse-grad" gradientUnits="userSpaceOnUse" x1="72" y1="2" x2="72" y2="142"><stop offset="0" stop-color="#4A4A4E"/><stop offset="0.5" stop-color="#2B2B2F"/><stop offset="1" stop-color="#16161A"/></linearGradient></defs><path d="M72.6 2C110.89 2 142 34 142 71.98s-31.09 69.94 -69.42 69.94L2 142V70.78C2 32.8 34.27 2 72.6 2ZM73.28 28.62C58.15 28.6 44.13 36.5 36.31 49.44C28.55 62.32 28.22 78.36 35.45 91.56l-7.78 24.83l27.97 -6.27c16.01 7.15 34.8 3.94 47.46 -8.11c12.66 -11.98 16.68 -30.5 10.13 -46.65C106.6 39.16 90.82 28.59 73.32 28.62H73.28Z" fill="url(#p7-discourse-grad)"/></svg>

@@ -1,12 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="144" height="144">
-  <title>Esbuild</title>
-  <desc>Qure-style Esbuild icon. esbuild 基于 Go 编写的极速现代前端编译与打包引擎</desc>
-  <defs>
-    <linearGradient id="p10-esbuild-grad" gradientUnits="userSpaceOnUse" x1="72" y1="12" x2="72" y2="132">
-      <stop offset="0.0" stop-color="#FAD742" />
-      <stop offset="0.5" stop-color="#FFCF00" />
-      <stop offset="1.0" stop-color="#C29D00" />
-    </linearGradient>
-  </defs>
-  <path d="M 72,12 A 60,60 0 0,0 12,72 a 60,60 0 0,0 60,60 a 60,60 0 0,0 60,-60 A 60,60 0 0,0 72,12 z M 45.59,38.41 L 79.18,72 l -33.59,33.59 l -10.18,-10.18 L 58.82,72 L 35.41,48.59 z m 36,0 L 115.18,72 l -33.59,33.59 l -10.18,-10.18 L 94.82,72 l -23.41,-23.41 z" fill="url(#p10-esbuild-grad)" />
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="144" height="144"><defs><linearGradient id="p10-esbuild-grad" gradientUnits="userSpaceOnUse" x1="72" y1="2" x2="72" y2="142"><stop offset="0" stop-color="#FAD742"/><stop offset="0.5" stop-color="#FFCF00"/><stop offset="1" stop-color="#C29D00"/></linearGradient></defs><path d="M72 2A70 70 0 0 0 2 72A70 70 0 0 0 72 142A70 70 0 0 0 142 72A70 70 0 0 0 72 2ZM41.19 32.81L80.38 72L41.19 111.19L29.31 99.31L56.62 72L29.31 44.69ZM83.19 32.81L122.38 72L83.19 111.19L71.31 99.31L98.62 72L71.31 44.69Z" fill="url(#p10-esbuild-grad)"/></svg>

@@ -1,12 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="144" height="144">
-  <title>CleverCloud</title>
-  <desc>Qure-style CleverCloud icon. Clever Cloud 欧洲领先的高性能 IT 自动化 PaaS 云应用平台</desc>
-  <defs>
-    <linearGradient id="p10-clevercloud-grad" gradientUnits="userSpaceOnUse" x1="72" y1="12" x2="72" y2="132">
-      <stop offset="0.0" stop-color="#2B3360" />
-      <stop offset="0.5" stop-color="#171C36" />
-      <stop offset="1.0" stop-color="#0C0F1D" />
-    </linearGradient>
-  </defs>
-  <path d="M 36.115,67.695 L 68.265,12 L 20.04,39.85 z M 18.175,45.23 l 0,53.54 L 33.625,72 z M 72,129.85 l 32.15,-55.7 L 39.85,74.15 z M 72,14.15 L 39.85,69.85 l 64.3,0 z m 53.82,84.62 L 125.82,45.23 L 110.37,72 z m 0.00500000000001,4.31 l -1.87,1.075 l -16.075,-27.85 L 75.73,132 z m 0,-62.155 L 75.725,12 l 32.155,55.695 l 16.075,-27.85 z M 18.175,103.08 L 68.27,132 l -32.15,-55.69 l -16.08,27.845 z" fill="url(#p10-clevercloud-grad)" />
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="144" height="144"><defs><linearGradient id="p10-clevercloud-grad" gradientUnits="userSpaceOnUse" x1="72" y1="2" x2="72" y2="142"><stop offset="0" stop-color="#2B3360"/><stop offset="0.5" stop-color="#171C36"/><stop offset="1" stop-color="#0C0F1D"/></linearGradient></defs><path d="M30.13 66.98L67.64 2L11.38 34.49ZM9.2 40.77v62.46L27.23 72ZM72 139.49L109.51 74.51H34.49ZM72 4.51L34.49 69.49h75.02ZM134.79 103.23V40.77L116.77 72ZM134.8 108.26l-2.18 1.25L113.86 77.02L76.35 142ZM134.8 35.75L76.35 2l37.51 64.98L132.61 34.49ZM9.2 108.26L67.65 142L30.14 77.03L11.38 109.51Z" fill="url(#p10-clevercloud-grad)"/></svg>

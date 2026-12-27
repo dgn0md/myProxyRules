@@ -1,12 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="144" height="144">
-  <title>DeutscheBank</title>
-  <desc>Qure-style DeutscheBank icon. Deutsche Bank 德意志银行 德国最大的全能投资与企业跨国银行</desc>
-  <defs>
-    <linearGradient id="p11-deutschebank-grad" gradientUnits="userSpaceOnUse" x1="72" y1="12" x2="72" y2="132">
-      <stop offset="0.0" stop-color="#0625DF" />
-      <stop offset="0.5" stop-color="#0018A8" />
-      <stop offset="1.0" stop-color="#000F6B" />
-    </linearGradient>
-  </defs>
-  <path d="M 28.875,28.875 l 0,86.25 l 86.25,0 L 115.125,28.875 L 28.875,28.875 z M 12,12 l 120,0 l 0,120 L 12,132 L 12,12 z m 26.25,91.125 l 45.75,-62.25 l 21.75,0 L 60,103.125 L 38.25,103.125 z" fill="url(#p11-deutschebank-grad)" />
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="144" height="144"><defs><linearGradient id="p11-deutschebank-grad" gradientUnits="userSpaceOnUse" x1="72" y1="2" x2="72" y2="142"><stop offset="0" stop-color="#0625DF"/><stop offset="0.5" stop-color="#0018A8"/><stop offset="1" stop-color="#000F6B"/></linearGradient></defs><path fill="url(#p11-deutschebank-grad)" fill-rule="evenodd" d="M59.35 2H84.65C109.38 2 121.75 2 130.19 8.66A31 31 0 0 1 135.34 13.81C142 22.25 142 34.62 142 59.35V84.65C142 109.38 142 121.75 135.34 130.19A31 31 0 0 1 130.19 135.34C121.75 142 109.38 142 84.65 142H59.35C34.62 142 22.25 142 13.81 135.34A31 31 0 0 1 8.66 130.19C2 121.75 2 109.38 2 84.65V59.35C2 34.62 2 22.25 8.66 13.81A31 31 0 0 1 13.81 8.66C22.25 2 34.62 2 59.35 2ZM42.61 21.69H101.39C110.41 21.69 114.92 21.69 118 24.12A11.31 11.31 0 0 1 119.88 26C122.31 29.08 122.31 33.59 122.31 42.61V101.39C122.31 110.41 122.31 114.92 119.88 118A11.31 11.31 0 0 1 118 119.88C114.92 122.31 110.41 122.31 101.39 122.31H42.61C33.59 122.31 29.08 122.31 26 119.88A11.31 11.31 0 0 1 24.12 118C21.69 114.92 21.69 110.41 21.69 101.39V42.61C21.69 33.59 21.69 29.08 24.12 26A11.31 11.31 0 0 1 26 24.12C29.08 21.69 33.59 21.69 42.61 21.69ZM 32.63,108.31 L 86.0,35.69 L 111.38,35.69 L 58.0,108.31 L 32.63,108.31"/></svg>

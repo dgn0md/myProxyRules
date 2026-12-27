@@ -1,12 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="144" height="144">
-  <title>PocketCasts</title>
-  <desc>Qure-style PocketCasts icon. Pocket Casts 顶级跨平台播客播放器</desc>
-  <defs>
-    <linearGradient id="p7-pocketcasts-grad" gradientUnits="userSpaceOnUse" x1="72" y1="12" x2="72" y2="132">
-      <stop offset="0.0" stop-color="#F47974" />
-      <stop offset="0.5" stop-color="#F43E37" />
-      <stop offset="1.0" stop-color="#E70F07" />
-    </linearGradient>
-  </defs>
-  <path d="M 72,12 C 38.86,12 12,38.86 12,72 c 0,33.14 26.86,60 60,60 c 33.14,0 60,-26.86 60,-60 C 132,38.86 105.14,12 72,12 z M 89.82,72 c 0,-9.84 -7.98,-17.82 -17.82,-17.82 c -9.84,0 -17.82,7.975 -17.82,17.82 c 0,9.84 7.975,17.82 17.82,17.82 L 72,100 c -15.465,0 -28,-12.535 -28,-28 c 0,-15.465 12.535,-28 28,-28 c 15.465,0 28,12.535 28,28 L 89.82,72 z M 107,72 c 0,-19.33 -15.67,-35 -35,-35 c -19.33,0 -35,15.67 -35,35 c 0,19.33 15.67,35 35,35 l 0,11.665 c -25.775,0 -46.665,-20.895 -46.665,-46.665 c 0,-25.775 20.895,-46.665 46.665,-46.665 c 25.775,0 46.665,20.895 46.665,46.665 L 107,72 z" fill="url(#p7-pocketcasts-grad)" />
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="144" height="144"><defs><linearGradient id="p7-pocketcasts-grad" gradientUnits="userSpaceOnUse" x1="72.12" y1="2.12" x2="72.12" y2="141.88"><stop offset="0" stop-color="#F47974"/><stop offset="0.5" stop-color="#F43E37"/><stop offset="1" stop-color="#E70F07"/></linearGradient></defs><path d="M72.12 2.12C33.52 2.12 2.23 33.4 2.23 72s31.28 69.88 69.88 69.88S142 110.6 142 72S110.72 2.12 72.12 2.12ZM92.87 72C92.87 60.54 83.58 51.24 72.12 51.24S51.36 60.53 51.36 72s9.29 20.76 20.76 20.76v11.86C54.1 104.61 39.5 90.01 39.5 72S54.1 39.39 72.12 39.39S104.73 53.99 104.73 72ZM112.88 72C112.88 49.49 94.63 31.23 72.12 31.23S31.35 49.49 31.35 72s18.25 40.77 40.77 40.77v13.59C42.1 126.35 17.76 102.01 17.76 72S42.1 17.65 72.12 17.65S126.47 41.99 126.47 72Z" fill="url(#p7-pocketcasts-grad)"/></svg>

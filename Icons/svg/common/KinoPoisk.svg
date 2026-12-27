@@ -1,12 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="144" height="144">
-  <title>KinoPoisk</title>
-  <desc>Qure-style KinoPoisk icon. KinoPoisk 俄罗斯与东欧最大影视评分与流媒体</desc>
-  <defs>
-    <linearGradient id="p9-kinopoisk-grad" gradientUnits="userSpaceOnUse" x1="72" y1="12" x2="72" y2="132">
-      <stop offset="0.0" stop-color="#FA8C42" />
-      <stop offset="0.5" stop-color="#FF6600" />
-      <stop offset="1.0" stop-color="#C24E00" />
-    </linearGradient>
-  </defs>
-  <path d="M 72.245,12 C 39.25,12 12.52,38.865 12.52,72 S 39.25,132 72.245,132 c 19.64,0 37.07,-9.52 47.96,-24.22 l -49.015,-25.87 l 31.28,32.09 l -17.795,0 l -21.865,-30.43 L 62.81,114 l -14.45,0 L 48.36,30 l 14.45,0 l 0,30.475 L 84.675,30 l 17.795,0 l -32.11,33.135 l 49.9,-26.84 C 109.38,21.555 91.92,12 72.25,12 z m 54.62,35.665 l -49.97,20.135 l 54.585,-3.565 a 59.815,59.815 0 0,0 -4.615,-16.57 z m -50.325,28.4 l 50.325,20.27 c 2.29,-5.18 3.87,-10.745 4.615,-16.57 l -54.94,-3.7 z" fill="url(#p9-kinopoisk-grad)" />
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="144" height="144"><defs><linearGradient id="p9-kinopoisk-grad" gradientUnits="userSpaceOnUse" x1="72" y1="2" x2="72" y2="142"><stop offset="0" stop-color="#FA8C42"/><stop offset="0.5" stop-color="#FF6600"/><stop offset="1" stop-color="#C24E00"/></linearGradient></defs><path d="M72.29 2C33.79 2 2.61 33.34 2.61 72s31.19 70 69.68 70c22.91 0 43.25 -11.11 55.95 -28.26L71.06 83.56L107.55 121H86.79L61.28 85.5V121H44.42V23H61.28V58.55L86.79 23h20.76L70.09 61.66L128.3 30.34C115.61 13.15 95.24 2 72.29 2ZM136.01 43.61L77.71 67.1l63.68 -4.16A69.78 69.78 0 0 0 136.01 43.61ZM77.3 76.74l58.71 23.65c2.67 -6.04 4.52 -12.54 5.38 -19.33L77.3 76.74Z" fill="url(#p9-kinopoisk-grad)"/></svg>

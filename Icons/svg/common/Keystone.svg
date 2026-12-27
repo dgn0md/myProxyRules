@@ -1,12 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="144" height="144">
-  <title>Keystone</title>
-  <desc>Qure-style Keystone icon. KeystoneJS 强大灵活、以 GraphQL 为核心的开源 Node.js 无头 CMS</desc>
-  <defs>
-    <linearGradient id="p11-keystone-grad" gradientUnits="userSpaceOnUse" x1="72" y1="12" x2="72" y2="132">
-      <stop offset="0.0" stop-color="#5793FB" />
-      <stop offset="0.5" stop-color="#166BFF" />
-      <stop offset="1.0" stop-color="#004FD8" />
-    </linearGradient>
-  </defs>
-  <path d="M 34.5,12 A 22.5,22.5 0 0,0 12,34.5 l 0,75 A 22.5,22.5 0 0,0 34.5,132 l 75,0 a 22.5,22.5 0 0,0 22.5,-22.5 l 0,-75 A 22.5,22.5 0 0,0 109.5,12 z m 27.35,73.945 l 0,17.93 L 45.72,103.875 L 45.72,40.46 L 61.85,40.46 l 0,27.25 l 0.835,0 l 21.09,-27.25 l 17.315,0 l -21.925,27.995 l 23.2,35.42 l -18.94,0 l -16,-25.005 z" fill="url(#p11-keystone-grad)" />
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="144" height="144"><defs><linearGradient id="p11-keystone-grad" gradientUnits="userSpaceOnUse" x1="72" y1="2" x2="72" y2="142"><stop offset="0" stop-color="#5793FB"/><stop offset="0.5" stop-color="#166BFF"/><stop offset="1" stop-color="#004FD8"/></linearGradient></defs><path d="M50.56 2C29.62 2 19.15 2 12 7.64A26.25 26.25 0 0 0 7.64 12C2 19.15 2 29.62 2 50.56V93.44C2 114.38 2 124.85 7.64 132A26.25 26.25 0 0 0 12 136.36C19.15 142 29.62 142 50.56 142H93.44c20.94 0 31.42 0 38.56 -5.64A26.25 26.25 0 0 0 136.36 132C142 124.85 142 114.38 142 93.44V50.56C142 29.62 142 19.15 136.36 12A26.25 26.25 0 0 0 132 7.64C124.85 2 114.38 2 93.44 2ZM60.16 88.27v20.92H41.34V35.2H60.16V67h0.97L85.74 35.2h20.2L80.36 67.86l27.07 41.32H85.33L66.66 80.02Z" fill="url(#p11-keystone-grad)"/></svg>

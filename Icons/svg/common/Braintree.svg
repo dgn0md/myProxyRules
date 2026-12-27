@@ -1,12 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="144" height="144">
-  <title>Braintree</title>
-  <desc>Qure-style Braintree icon. Braintree PayPal 旗下支持全渠道支付与全球化结算的开发者网关</desc>
-  <defs>
-    <linearGradient id="p11-braintree-grad" gradientUnits="userSpaceOnUse" x1="72" y1="12" x2="72" y2="132">
-      <stop offset="0.0" stop-color="#4A4A4E" />
-      <stop offset="0.5" stop-color="#2B2B2F" />
-      <stop offset="1.0" stop-color="#16161A" />
-    </linearGradient>
-  </defs>
-  <path d="M 53.3825,114.41 l 23.585,0 c 18.205,0 27.31,-6 27.31,-17.585 c 0,-11.375 -9.725,-17.585 -28.76,-17.585 L 53.3825,79.24 Z m 0,-84.825 l 0,32.69 l 20.69,0 c 15.515,0 23.585,-5.795 23.585,-16.345 c 0,-10.76 -8.275,-16.345 -23.795,-16.345 z M 20.4825,132 l 0,-17.59 L 34.3525,114.41 L 34.3525,29.585 L 20.4875,29.585 L 20.4875,12 l 55.445,0 c 25.45,0 40.965,11.79 40.965,32.275 c 0,13.45 -7.86,21.725 -17.79,25.655 c 14.275,3.935 24.41,14.07 24.41,27.93 c 0,21.93 -16.965,34.14 -44.69,34.14 L 20.4875,132" fill="url(#p11-braintree-grad)" />
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="144" height="144"><defs><linearGradient id="p11-braintree-grad" gradientUnits="userSpaceOnUse" x1="72" y1="2" x2="72" y2="142"><stop offset="0" stop-color="#4A4A4E"/><stop offset="0.5" stop-color="#2B2B2F"/><stop offset="1" stop-color="#16161A"/></linearGradient></defs><path d="M50.28 121.48H77.8c21.24 0 31.86 -7 31.86 -20.52C109.66 87.69 98.31 80.45 76.1 80.45H50.28ZM50.28 22.52V60.65H74.42c18.1 0 27.52 -6.76 27.52 -19.07c0 -12.55 -9.65 -19.07 -27.76 -19.07ZM11.9 142V121.48H28.08V22.52H11.9V2H76.59c29.69 0 47.79 13.76 47.79 37.65c0 15.69 -9.17 25.35 -20.76 29.93C120.28 74.18 132.1 86 132.1 102.17C132.1 127.76 112.31 142 79.97 142Z" fill="url(#p11-braintree-grad)"/></svg>

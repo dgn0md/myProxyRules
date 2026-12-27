@@ -1,12 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="144" height="144">
-  <title>IndieHackers</title>
-  <desc>Qure-style IndieHackers icon. Indie Hackers 独立开发者交流独立盈利副业项目与出海经验的核心社区</desc>
-  <defs>
-    <linearGradient id="p11-indiehackers-grad" gradientUnits="userSpaceOnUse" x1="72" y1="12" x2="72" y2="132">
-      <stop offset="0.0" stop-color="#1C4368" />
-      <stop offset="0.5" stop-color="#0E2439" />
-      <stop offset="1.0" stop-color="#071521" />
-    </linearGradient>
-  </defs>
-  <path d="M 12,12 l 120,0 l 0,120 L 12,132 L 12,12 Z m 27,86 l 12,0 L 51,46 L 39,46 l 0,52 Z m 24,0 l 12,0 l 0,-20 l 18,0 l 0,20 l 12,0 L 105,46 l -12,0 l 0,20 l -18,0 l 0,-20 l -12,0 l 0,52 Z" fill="url(#p11-indiehackers-grad)" />
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="144" height="144"><defs><linearGradient id="p11-indiehackers-grad" gradientUnits="userSpaceOnUse" x1="72" y1="2" x2="72" y2="142"><stop offset="0" stop-color="#1C4368"/><stop offset="0.5" stop-color="#0E2439"/><stop offset="1" stop-color="#071521"/></linearGradient><clipPath id="g2c-indiehackers" clipPathUnits="userSpaceOnUse"><path d="M59.35 2H84.65C109.38 2 121.75 2 130.19 8.66A31 31 0 0 1 135.34 13.81C142 22.25 142 34.62 142 59.35V84.65C142 109.38 142 121.75 135.34 130.19A31 31 0 0 1 130.19 135.34C121.75 142 109.38 142 84.65 142H59.35C34.62 142 22.25 142 13.81 135.34A31 31 0 0 1 8.66 130.19C2 121.75 2 109.38 2 84.65V59.35C2 34.62 2 22.25 8.66 13.81A31 31 0 0 1 13.81 8.66C22.25 2 34.62 2 59.35 2Z"/></clipPath></defs><g clip-path="url(#g2c-indiehackers)"><path d="M2 2H142V142H2ZM33.5 102.33h14V41.67h-14ZM61.5 102.33h14V79h21v23.33h14V41.67h-14V65h-21V41.67h-14Z" fill="url(#p11-indiehackers-grad)"/></g></svg>

@@ -1,12 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="144" height="144">
-  <title>TuxedoComputers</title>
-  <desc>Qure-style TuxedoComputers icon. TUXEDO 德国专为 Linux 原生打造的高性能硬件笔记本与工作站</desc>
-  <defs>
-    <linearGradient id="p11-tuxedocomputers-grad" gradientUnits="userSpaceOnUse" x1="72" y1="12" x2="72" y2="132">
-      <stop offset="0.0" stop-color="#4A4A4E" />
-      <stop offset="0.5" stop-color="#2B2B2F" />
-      <stop offset="1.0" stop-color="#16161A" />
-    </linearGradient>
-  </defs>
-  <path d="m 81.953162014,67.57499629 l 23.368081801,37.840330852 l -17.837415497,0 l -14.94499902,-25.015081693 l -22.026081889,32.355414545 L 132.999992,112.501493344 c -0.376166642,3.685416425 -0.731999952,7.37083285 -1.092916595,11.051165942 c -62.987579203,0.264333316 -38.313080821,0.533749965 -101.300660024,0.533749965 l 36.559330936,-51.966913259 l -20.63833198,-33.885497778 l 17.776415501,0 l 12.128832538,20.821331968 l 17.74083217,-28.034581495 C 37.443498266,30.756415371 67.78082961,31.264748671 11,31.142748679 L 12.133583259,20.1474994 c 62.992662536,-0.076249995 38.114830834,-0.233833318 101.102410037,-0.233833318 z" fill="url(#p11-tuxedocomputers-grad)" />
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="144" height="144"><defs><linearGradient id="p11-tuxedocomputers-grad" gradientUnits="userSpaceOnUse" x1="72" y1="3.15" x2="72" y2="140.85"><stop offset="0" stop-color="#4A4A4E"/><stop offset="0.5" stop-color="#2B2B2F"/><stop offset="1" stop-color="#16161A"/></linearGradient></defs><path d="M83.42 66.92l26.82 43.42H89.77L72.62 81.64L47.34 118.77L142 118.48c-0.43 4.23 -0.84 8.46 -1.25 12.68c-72.28 0.3 -43.97 0.61 -116.25 0.61L66.45 72.14L42.77 33.25h20.4L77.09 57.15L97.44 24.97C32.34 24.67 67.16 25.25 2 25.11L3.3 12.5C75.59 12.41 47.04 12.23 119.32 12.23Z" fill="url(#p11-tuxedocomputers-grad)"/></svg>

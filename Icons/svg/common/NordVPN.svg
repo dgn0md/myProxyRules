@@ -1,12 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="144" height="144">
-  <title>NordVPN</title>
-  <desc>Qure-style NordVPN icon. NordVPN 知名虚拟专用网络与加密</desc>
-  <defs>
-    <linearGradient id="p7-nordvpn-grad" gradientUnits="userSpaceOnUse" x1="72" y1="12" x2="72" y2="132">
-      <stop offset="0.0" stop-color="#86B0FC" />
-      <stop offset="0.5" stop-color="#4687FF" />
-      <stop offset="1.0" stop-color="#095FFF" />
-    </linearGradient>
-  </defs>
-  <path d="M 22.6093999188,120.502058696 A 60.9318,60.9318 0 0,1 11.0001,84.6229271232 C 11.0001,50.8625258268 38.3112856002,23.4979653036 72.000012,23.4979653036 c 33.6917763954,0 60.999912,27.3645605232 60.999912,61.1249618196 a 60.9252,60.9252 0 0,1 -11.6092999188,35.8791315732 l -29.2982577336,-47.6729562258 l -2.828870919,4.7879847594 l 2.869537527,13.3111974636 L 72.000012,56.4135178188 l -12.4541487,21.0688612722 l 2.9010541482,13.4459056026 l -10.5550181064,-18.073765593 l -29.282499423,47.6475395958 z" fill="url(#p7-nordvpn-grad)" />
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="144" height="144"><defs><linearGradient id="p7-nordvpn-grad" gradientUnits="userSpaceOnUse" x1="72.11" y1="3.26" x2="72.11" y2="140.74"><stop offset="0" stop-color="#86B0FC"/><stop offset="0.5" stop-color="#4687FF"/><stop offset="1" stop-color="#095FFF"/></linearGradient></defs><path d="M15.53 127.57A69.81 69.81 0 0 1 2.23 86.46C2.23 47.78 33.52 16.43 72.11 16.43S142 47.78 142 86.46A69.8 69.8 0 0 1 128.7 127.57L95.13 72.95l-3.24 5.49l3.29 15.25L72.11 54.14L57.85 78.28l3.32 15.4L49.08 72.98L15.53 127.57Z" fill="url(#p7-nordvpn-grad)"/></svg>

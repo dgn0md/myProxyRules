@@ -1,12 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="144" height="144">
-  <title>Vitest</title>
-  <desc>Qure-style Vitest icon. Vitest 基于 Vite 驱动的超快现代化原生 ESM 单元测试框架</desc>
-  <defs>
-    <linearGradient id="p11-vitest-grad" gradientUnits="userSpaceOnUse" x1="72" y1="12" x2="72" y2="132">
-      <stop offset="0.0" stop-color="#42FA96" />
-      <stop offset="0.5" stop-color="#00FF74" />
-      <stop offset="1.0" stop-color="#00C258" />
-    </linearGradient>
-  </defs>
-  <path d="M 69.68674468,129.4417832 a 3.11607,3.11607 0 0,1 -4.54955708,1.001410888 L 12.280992608,92.008332544 A 3.10082,3.10082 0 0,1 11,89.481930456 L 11,43.1526978 c 0,-2.551818608 2.892399976,-4.025976768 4.9562214,-2.526402088 l 32.319646832,23.505197696 c 3.019482576,2.201070632 7.279291328,1.270826 9.114364072,-1.98248856 L 84.163994472,14.5591128 a 3.15165,3.15165 0 0,1 2.71956764,-1.596157456 l 42.97933532,0 a 3.11607,3.11607 0 0,1 2.729734248,4.656306464 z" fill="url(#p11-vitest-grad)" />
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="144" height="144"><defs><linearGradient id="p11-vitest-grad" gradientUnits="userSpaceOnUse" x1="71.89" y1="3.26" x2="71.89" y2="140.74"><stop offset="0" stop-color="#42FA96"/><stop offset="0.5" stop-color="#00FF74"/><stop offset="1" stop-color="#00C258"/></linearGradient></defs><path d="M70.9 134.85c-1.55 2.76 -2.33 4.14 -3.59 4.59A3.57 3.57 0 0 1 66.43 139.62c-1.33 0.12 -2.61 -0.81 -5.17 -2.67L4.71 95.82C3.49 94.94 2.88 94.5 2.51 93.88A3.55 3.55 0 0 1 2.28 93.43C2 92.77 2 92.01 2 90.51V38.95C2 36.03 5.31 34.34 7.68 36.06L44.71 62.99c3.46 2.52 8.34 1.46 10.44 -2.27L84.93 7.77C85.79 6.25 86.22 5.48 86.9 5.01A3.61 3.61 0 0 1 87.39 4.72C88.14 4.36 89.01 4.36 90.76 4.36h42.26c4.59 0 6.88 0 7.95 1.31A3.57 3.57 0 0 1 141.53 6.63c0.62 1.58 -0.51 3.58 -2.76 7.57Z" fill="url(#p11-vitest-grad)"/></svg>

@@ -1,12 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="144" height="144">
-  <title>Keras</title>
-  <desc>Qure-style Keras icon. Keras 优雅直观、高级易用且可在多后端运行的深度学习 API</desc>
-  <defs>
-    <linearGradient id="p11-keras-grad" gradientUnits="userSpaceOnUse" x1="72" y1="12" x2="72" y2="132">
-      <stop offset="0.0" stop-color="#F91414" />
-      <stop offset="0.5" stop-color="#D00000" />
-      <stop offset="1.0" stop-color="#930000" />
-    </linearGradient>
-  </defs>
-  <path d="M 132,12 L 12,12 l 0,120 l 120,0 L 132,12 z M 54.25,37.8 l 1,0.85 l 0,31.2 l 32.3,-32.25 l 9.8,0 l 1,2 l -25.7,25.5 l 27.35,39.7 l -1,1.5 l -9.7,0 l -23.25,-34.4 l -10.8,10.4 l 0,23 l -0.95,1 L 47,106.3 l -1,-1 L 46,38.65 l 0.85,-0.85 l 7.4,0 z" fill="url(#p11-keras-grad)" />
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="144" height="144"><defs><linearGradient id="p11-keras-grad" gradientUnits="userSpaceOnUse" x1="72" y1="2" x2="72" y2="142"><stop offset="0" stop-color="#F91414"/><stop offset="0.5" stop-color="#D00000"/><stop offset="1" stop-color="#930000"/></linearGradient><clipPath id="g2c-keras" clipPathUnits="userSpaceOnUse"><path d="M59.35 2H84.65C109.38 2 121.75 2 130.19 8.66A31 31 0 0 1 135.34 13.81C142 22.25 142 34.62 142 59.35V84.65C142 109.38 142 121.75 135.34 130.19A31 31 0 0 1 130.19 135.34C121.75 142 109.38 142 84.65 142H59.35C34.62 142 22.25 142 13.81 135.34A31 31 0 0 1 8.66 130.19C2 121.75 2 109.38 2 84.65V59.35C2 34.62 2 22.25 8.66 13.81A31 31 0 0 1 13.81 8.66C22.25 2 34.62 2 59.35 2Z"/></clipPath></defs><g clip-path="url(#g2c-keras)"><path d="M142 2H2V142H142ZM51.29 32.1l1.17 0.99v36.4L90.14 31.87h11.43l1.17 2.33L72.76 63.95l31.91 46.32l-1.17 1.75H92.18L65.06 71.88L52.46 84.02v26.83l-1.11 1.17H42.83l-1.17 -1.17V33.09L42.66 32.1Z" fill="url(#p11-keras-grad)"/></g></svg>
