@@ -54,4 +54,5 @@ DoH、Fake-IP 与 `no-resolve` 本身均不证明零 DNS 泄漏。
 | 场景 | 检查项 |
 | --- | --- |
 | **全平台通用** | TUN 接管、TCP / UDP / QUIC / IPv6、切网与休眠恢复、退出后系统 DNS 恢复 |
+| **部署与环境卫生** | 优先使用 TUN 模式并保持 `mixed-port` 留空（避开默认 `7890`），减少 UDP 与非 HTTP 代理连接旁路；日常不启用 HTTPS 解密或安装自签根证书，系统 `hosts` 不改写业务、验证、支付或遥测域名 |
 | **Apple 场景** | Siri、Apple News、Apple TV 及国区直连模式切换 |

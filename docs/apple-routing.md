@@ -41,7 +41,7 @@ flowchart TD
 
 | 归属 | 规则集 |
 | --- | --- |
-| **Siri 与控制面** | [`apple_siri_domains.list`](../Rules/apple_siri_domains.list)、[`apple_icloud_content.list`](../Rules/apple_icloud_content.list)、[`apple_siri_regex.list`](../Rules/apple_siri_regex.list)（含 `gateway.icloud.com`、`setup.icloud.com`、`api-siri-prod.apple.com`、`gateway.fe*.apple-dns.net`、`mask*`、`apple-relay*`） |
+| **Siri 与控制面** | [`apple_siri_domains.list`](../Rules/apple_siri_domains.list)、[`apple_icloud_content.list`](../Rules/apple_icloud_content.list)、[`apple_siri_regex.list`](../Rules/apple_siri_regex.list)（含 `gateway.icloud.com`、`setup.icloud.com`、`api-siri-prod.apple.com`、`devicecheck.apple.com`、`appattest.apple.com`、`gateway.fe*.apple-dns.net`、`mask*`、`apple-relay*`） |
 | **产品入口与通用兜底** | [`apple_proxy_custom.list`](../Rules/apple_proxy_custom.list)、上游 `apple-tvplus`、[`apple_media_regex.list`](../Rules/apple_media_regex.list)、上游 `apple`、[`apple_cdn_regex.list`](../Rules/apple_cdn_regex.list) |
 
 ## DNS、Fake-IP 与 QUIC

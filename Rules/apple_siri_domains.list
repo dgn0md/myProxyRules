@@ -4,6 +4,8 @@ DOMAIN,sequoia.apple.com
 DOMAIN,swallow.apple.com
 DOMAIN,swallow-apple-com.v.aaplimg.com
 DOMAIN-SUFFIX,issuer.apple.com
+DOMAIN-SUFFIX,devicecheck.apple.com
+DOMAIN-SUFFIX,appattest.apple.com
 DOMAIN-SUFFIX,ropes.apple.com
 DOMAIN-SUFFIX,app.apple.com
 DOMAIN,cp4.cloudflare.com

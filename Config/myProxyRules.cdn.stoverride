@@ -1,10 +1,10 @@
 # myProxyRules Stash 覆写配置（CDN 版）
 # 项目地址：dgn0md/myProxyRules
 # 许可：MIT License；Copyright (c) 2026 dgn0md。
-# 最新 Raw SHA-256：2937d923b59ca152b17f828c15c2a59ecda366cd8bb12a19d020ea6f7c7bfe61
+# 最新 Raw SHA-256：bd85ad7ccda82abe4e64d9da79c5665c548fcbd4a787baae63d426261056d608
 # Raw 覆写：https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Config/myProxyRules.stoverride
 # CDN 覆写：https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Config/myProxyRules.cdn.stoverride
-# 缓存 CDN SHA-256：b2856c51ca5cf2bcedfe20bb34a78446102d89ff6357818e3ae659a06541f520
+# 缓存 CDN SHA-256：5533a559616536b969de957549ac6c6a8432818154f3ac507491861f21a35f1b
 # 仅适用于 Stash 5.1+（自动组使用原生 smart），直接叠加在已有订阅上使用；完全替换订阅原 hosts / dns / proxy-groups / rule-providers / rules。
 # 本覆写启用 dns.follow-rule: true 并将 DoH 端点路由前置，不提供本地命令行或开关编译能力。
 
@@ -2352,6 +2352,8 @@ rule-providers: #!replace
       - swallow.apple.com
       - swallow-apple-com.v.aaplimg.com
       - '+.issuer.apple.com'
+      - '+.devicecheck.apple.com'
+      - '+.appattest.apple.com'
       - '+.ropes.apple.com'
       - '+.app.apple.com'
       - cp4.cloudflare.com
@@ -2503,6 +2505,12 @@ rule-providers: #!replace
     behavior: domain
     payload:
       - openai-api.arkoselabs.com
+      - browser-intake-us5-datadoghq.com
+      - '+.statsig.com'
+      - '+.statsigapi.net'
+      - '+.featureassets.org'
+      - '+.prodregistryv2.org'
+      - '+.beyondwickedmapping.org'
       - daily-cloudcode-pa.sandbox.googleapis.com
       - copilot.github.com
       - '+.ai.com'
@@ -2639,6 +2647,8 @@ rule-providers: #!replace
       - '+.lexisnexisrisk.com'
       - '+.online-metrix.net'
       - '+.iovation.com'
+      - '+.sift.com'
+      - '+.siftscience.com'
       - '+.withpersona.com'
       - '+.persona.com'
       - '+.sumsub.com'

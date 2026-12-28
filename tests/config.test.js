@@ -1838,6 +1838,8 @@ test('AppleFlow PCC and Siri endpoints use the eligible selector with US default
   const config = build({ subscription: clean(), settings: { options: { 'Block Proxy QUIC': true } } }).config;
   const expectedSiriDomains = [
     '+.issuer.apple.com',
+    '+.devicecheck.apple.com',
+    '+.appattest.apple.com',
     '+.ropes.apple.com',
     '+.app.apple.com',
     'cp4.cloudflare.com',
@@ -2086,6 +2088,8 @@ test('Apple real-IP DNS exceptions preserve encrypted route-specific resolvers a
   const siriDomains = providerPayload(config, 'apple_siri_domains');
   for (const domain of [
     '+.issuer.apple.com',
+    '+.devicecheck.apple.com',
+    '+.appattest.apple.com',
     '+.ropes.apple.com',
     '+.app.apple.com',
     'cp4.cloudflare.com',
@@ -2154,6 +2158,12 @@ test('dynamic AI provider and DNS policy share the AI egress group and precede G
   );
   for (const domain of [
     'openai-api.arkoselabs.com',
+    'browser-intake-us5-datadoghq.com',
+    '+.statsig.com',
+    '+.statsigapi.net',
+    '+.featureassets.org',
+    '+.prodregistryv2.org',
+    '+.beyondwickedmapping.org',
     'daily-cloudcode-pa.sandbox.googleapis.com',
     '+.ai.com',
     'cloud.zed.dev',
@@ -2220,6 +2230,7 @@ test('service CDN CNAME regex providers cover anchored variants with strict boun
     'claude.ai.cdn.cloudflare.net',
     'claude.site.cdn.cloudflare.net',
     'assets.claudeusercontent.com.cdn.cloudflare.net',
+    'assets.claudemcpcontent.com.cdn.cloudflare.net',
     'chatgpt.com.cdn.cloudflare.net',
     'codex.openai.com.cdn.cloudflare.net',
     'cdn.oaistatic.com.cdn.cloudflare.net',
@@ -2598,6 +2609,8 @@ test('public service endpoints and supplemental Tracker provider preserve scoped
     assert.ok(config.rules.includes('RULE-SET,schwab_noncn,Finance/KYC'));
     assert.ok(config.rules.includes('RULE-SET,ibkr_noncn,Finance/KYC'));
     assert.ok(config.rules.includes('RULE-SET,finance_kyc,Finance/KYC'));
+    assert.ok(providerPayload(config, 'finance_kyc').includes('+.sift.com'));
+    assert.ok(providerPayload(config, 'finance_kyc').includes('+.siftscience.com'));
     assert.ok(config.rules.includes('RULE-SET,finance_kyc_cdn_regex,Finance/KYC'));
     assert.deepEqual(providerPayload(config, 'overseas_games_noncn'), [
       'AND,((RULE-SET,overseas_games),(NOT,((DOMAIN-SUFFIX,cn))))',

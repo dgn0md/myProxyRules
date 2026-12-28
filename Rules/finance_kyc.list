@@ -72,6 +72,8 @@ DOMAIN-SUFFIX,lexisnexis.com
 DOMAIN-SUFFIX,lexisnexisrisk.com
 DOMAIN-SUFFIX,online-metrix.net
 DOMAIN-SUFFIX,iovation.com
+DOMAIN-SUFFIX,sift.com
+DOMAIN-SUFFIX,siftscience.com
 # KYC、活体检测与身份核验（含副域名与 SDK 域名）
 DOMAIN-SUFFIX,withpersona.com
 DOMAIN-SUFFIX,persona.com
