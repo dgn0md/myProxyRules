@@ -4,11 +4,11 @@
  * 来源：最初基于 AIsouler/MyClash（commit 4861619be366c7bacabfed6d581bb8c450de1ca1），现由本项目独立维护。
  * 许可：MIT License；Copyright (c) 2026 dgn0md、AIsouler。
  *
- * 最新 Raw SHA-256：f3ffd383730eee50a5523a24efdf5d0faea228e70a2e78e9306901409a448c64
+ * 最新 Raw SHA-256：6580bbc63ab6f13820b29218666ffe149f1a5da8f506c3f8fe567d334c52960f
  * Raw 脚本：https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Script/mihomoScript.js
  * CDN 脚本：https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Script/mihomoScript.cdn.js
  *
- * 缓存 CDN SHA-256：02a79cee2714457f03cee7f048bd29d4100c39a9b64e49d523fa640f77f464d4
+ * 缓存 CDN SHA-256：5b195af11c62ad4c7de7596094a87670a4ec4c100a7af33cb5b20181d584d703
  */
 
 // --- 客户端选项和节点设置 ---
@@ -69,7 +69,7 @@ const ruleOptionsEnable = {
   TUN: true, // 接管 DNS 所必需；关闭仅适合上级路由器已经接管 DNS 的环境
   'Domain Sniffing': true, // 从 HTTP/TLS/QUIC 补充缺失域名，避免纯 IP 入站误走服务 IP 规则
   IPv6: true, // DNS AAAA 与全局 IPv6 同步；关闭后不返回 AAAA
-  'Allow LAN': false, // 是否将 mixed-port 暴露给局域网
+  'Allow LAN': false, // 是否将显式配置的混合端口（mixed-port）暴露给局域网
   'Block PCDN': true, // 将 Bilibili PCDN hosts 加入黑洞规则
 
   // 节点分类、筛选与策略组展示
@@ -1783,7 +1783,6 @@ function main(subscription) {
   const newConfig = {
     dns,
     hosts,
-    'mixed-port': 7890,
     'allow-lan': true,
     ipv6: true,
     mode: 'rule',

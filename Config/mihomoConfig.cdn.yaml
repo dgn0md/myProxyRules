@@ -1,10 +1,10 @@
 # myProxyRules Mihomo 全量静态配置
 # 来源：最初基于 AIsouler/MyClash（commit 4861619be366c7bacabfed6d581bb8c450de1ca1），现由本项目独立维护。
 # 许可：MIT License；Copyright (c) 2026 dgn0md、AIsouler。
-# 最新 Raw SHA-256：c8bb428c0b29be249c9cf98947060db098126d039921060fec52852fb71ab7d6
+# 最新 Raw SHA-256：72b02f66e07783c33303da09d69f8acced0b26ca1bdaefba61e6690b75ff1498
 # Raw 配置：https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Config/mihomoConfig.yaml
 # CDN 配置：https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Config/mihomoConfig.cdn.yaml
-# 缓存 CDN SHA-256：f1f6ded6fe0c31983f3f860f8771eb39db524748ac3521ab404ed6485ca62737
+# 缓存 CDN SHA-256：a6a03dcab1e8ee215294dc8beb35c3fb126254c5ba1f8d0acf5465ed7705a7bb
 # 仅适用于 Mihomo。关闭客户端 DNS 覆写。第一次使用请填 proxy-providers.Subscription.url。
 # 此 YAML 的开关由生成器读取，Mihomo 不执行 x-myProxyRules。修改开关并推送后由 GitHub Actions 重新生成。
 # 机场非节点设置不会继承；需处理实际节点与节点 hosts 映射时使用 --subscription .local/subscription.yaml。
@@ -47,7 +47,7 @@ x-myProxyRules:
     TUN: true # 接管 DNS 所必需；关闭仅适合上级路由器已经接管 DNS 的环境
     Domain Sniffing: true # 从 HTTP/TLS/QUIC 补充缺失域名，避免纯 IP 入站误走服务 IP 规则
     IPv6: true # DNS AAAA 与全局 IPv6 同步；关闭后不返回 AAAA
-    Allow LAN: false # 是否将 mixed-port 暴露给局域网
+    Allow LAN: false # 是否将显式配置的混合端口（mixed-port）暴露给局域网
     Block PCDN: true # 将 Bilibili PCDN hosts 加入黑洞规则
     Region Auto Groups: true # 是否生成地区自动选择策略组
     Hide Manual Region Groups: false # 隐藏节点分类手选组与 Direct
@@ -215,7 +215,6 @@ hosts:
     - 0.0.0.0
   +.h2.smtcdns.net:
     - 0.0.0.0
-mixed-port: 7890
 allow-lan: false
 ipv6: true
 mode: rule

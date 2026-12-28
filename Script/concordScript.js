@@ -4,7 +4,7 @@
  * 来源：最初基于 AIsouler/MyClash（commit 4861619be366c7bacabfed6d581bb8c450de1ca1），现由本项目独立维护。
  * 许可：MIT License；Copyright (c) 2026 dgn0md、AIsouler。
  *
- * 最新 Raw SHA-256：c0225cc9244862200ca52eefefc7d88a331699d38cf89bdd8fcd01be990ce9b4
+ * 最新 Raw SHA-256：b5e45700354dd75ebb8c43406ee26be650edc5a3977c6783499b3098caeba8fe
  * Raw 脚本：https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Script/concordScript.js
  * CDN 脚本：https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Script/concordScript.cdn.js
  */
@@ -67,7 +67,7 @@ const ruleOptionsEnable = {
   TUN: true, // 接管 DNS 所必需；关闭仅适合上级路由器已经接管 DNS 的环境
   'Domain Sniffing': true, // 从 HTTP/TLS/QUIC 补充缺失域名，避免纯 IP 入站误走服务 IP 规则
   IPv6: true, // DNS AAAA 与全局 IPv6 同步；关闭后不返回 AAAA
-  'Allow LAN': false, // 是否将 mixed-port 暴露给局域网
+  'Allow LAN': false, // 是否将显式配置的混合端口（mixed-port）暴露给局域网
   'Block PCDN': true, // 将 Bilibili PCDN hosts 加入黑洞规则
 
   // 节点分类、筛选与策略组展示
@@ -1808,7 +1808,6 @@ function main(subscription) {
   const newConfig = {
     dns,
     hosts,
-    'mixed-port': 7890,
     'allow-lan': true,
     ipv6: true,
     mode: 'rule',

@@ -109,10 +109,12 @@ function buildCustomOverrideScript(
   }
 
   const normalizedPort = normalizeMixedPort(mixedPort);
-  if (normalizedPort === 0) {
-    source = source.replace(/^\s*'mixed-port': 7890,\n/m, '');
-  } else if (normalizedPort != null) {
-    source = source.replace("'mixed-port': 7890,", () => `'mixed-port': ${normalizedPort},`);
+  if (normalizedPort != null && normalizedPort !== 0) {
+    const anchor = "    'allow-lan': true,\n";
+    if (!source.includes(anchor)) {
+      throw new Error("无法在脚本中定位 'allow-lan': true, 以写入 mixed-port");
+    }
+    source = source.replace(anchor, () => `    'mixed-port': ${normalizedPort},\n${anchor}`);
   }
 
   const sandbox = {};

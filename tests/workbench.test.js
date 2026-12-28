@@ -691,6 +691,16 @@ test('unified workbench schema and all 6 export targets', async () => {
   assert.equal(executed['mixed-port'], 7895);
   assert.equal(executed['proxy-groups'].find((g) => g.name === 'AI').proxies[0], '🇯🇵 Japan');
 
+  const noPortScriptRes = await requestWorkbench({ target: 'mihomo-script', ...basePayload, mixedPort: null });
+  assert.equal(noPortScriptRes.status, 200);
+  const noPortSandbox = {};
+  vm.createContext(noPortSandbox);
+  vm.runInContext(`${noPortScriptRes.body.text}; globalThis.__main = main;`, noPortSandbox);
+  const noPortExecuted = noPortSandbox.__main({
+    proxies: [{ name: 'US 01', type: 'ss', server: '192.0.2.10', port: 443, cipher: 'aes-128-gcm', password: 'pw' }],
+  });
+  assert.equal(Object.hasOwn(noPortExecuted, 'mixed-port'), false);
+
   const concordRes = await requestWorkbench({
     target: 'concord-script',
     ...basePayload,
@@ -707,6 +717,7 @@ test('unified workbench schema and all 6 export targets', async () => {
       { name: 'HK 01', type: 'ss', server: '192.0.2.11', port: 443, cipher: 'aes-128-gcm', password: 'pw' },
     ],
   });
+  assert.equal(concordExecuted['mixed-port'], 7895);
   assert.equal(concordExecuted['proxy-groups'].find((g) => g.name === 'Auto (ex CN,HK)').type, 'smart');
   assert.equal(concordExecuted.proxies.find((p) => p.name === '🇯🇵 JP Custom').password, "p$&w$'123");
   assert.ok(

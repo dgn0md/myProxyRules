@@ -3259,7 +3259,10 @@ test('Chain Proxy rejects removed Cloudflare WARP switch and dnsForeign rewrites
   assert.deepEqual(policyForRuleSet(directEmbyConfig, 'emby'), domesticDnsResolvers);
   assert.deepEqual(policyForRuleSet(directEmbyConfig, 'apple'), siriDnsResolvers);
 
-  // Invalid mixedPort rejected consistently (F4)
+  // Default omits mixed-port (no hardcoded 7890); explicit mixedPort injects or deletes; invalid rejected (F4)
+  assert.equal(Object.hasOwn(build().config, 'mixed-port'), false);
+  assert.equal(build({ mixedPort: 17890 }).config['mixed-port'], 17890);
+  assert.equal(Object.hasOwn(build({ mixedPort: 0 }).config, 'mixed-port'), false);
   assert.throws(() => build({ mixedPort: 99999 }), /无效混合端口/);
 });
 
