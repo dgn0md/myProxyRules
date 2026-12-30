@@ -510,4 +510,5 @@ test('Stash includes Apple Location group with REJECT option and extracted stati
   assert.ok(config['rule-providers'].apple_location_dns.payload.includes('iphone-ld.apple.com'));
   assert.ok(config['rule-providers'].apple_location_dns.payload.includes('gsp85-cn-ssl.ls.apple.com'));
   assert.ok(config['rule-providers'].apple_location_dns.payload.includes('gspe79-ssl.ls.apple.com'));
+  assert.ok(config['rule-providers'].apple_location_dns.payload.includes('gspe19-2-cn-ssl.ls.apple.com'));
 });

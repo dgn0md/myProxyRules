@@ -10,7 +10,7 @@
 | --- | --- | --- |
 | `Direct Bulk` | `Direct` | Apple / Microsoft / 海外游戏 / PikPak 纯数据面域及 MCC IP；可手选代理 |
 | `Proxy Bulk` / `Google FCM` / `Emby` | `Proxy-Auto`（回退 `Auto (ex CN,HK)`） | 低延迟/带宽优先（`Proxy Bulk` 不含 `Direct`、不豁免 QUIC；`Google FCM` 走国内 DoH） |
-| `Apple Location` | 优先 `🇺🇸 United States`（`Chain Proxy` 时 `Chain Exit`） | CoreLocation 定位（`gs-loc*`/`cl*`/`iphone-ld*`/`gsp85-cn-ssl`/`gspe79-ssl` 及 CDN CNAME），内置 `Direct` 与 `REJECT`（sing-box `1.14+` selector 不含 `REJECT`），保留 `gspe1-ssl`（`/pep/gcc` 归 `Siri AI`）及其他 Apple Maps 端点 |
+| `Apple Location` | 优先 `🇺🇸 United States`（`Chain Proxy` 时 `Chain Exit`） | CoreLocation 定位（`gs-loc*`/`cl*`/`iphone-ld*`）及 `gsp*`/`gspe*.ls.apple.com`（含 `-cn` 与 CDN CNAME），内置 `Direct` 与 `REJECT`（sing-box `1.14+` selector 不含 `REJECT`）；保留 `gspe1-ssl`（`/pep/gcc`）与 `configuration.ls.apple.com` 归 `Siri AI` |
 | `Siri AI` | 优先 `🇺🇸 United States`（`Chain Proxy` 时 `Chain Exit`） | 缺美国回退 `Auto (ex CN,HK)` → `Proxy-Auto`；含全部地区组 |
 | `Apple Services` | 优先 `🇺🇸 United States` | 含 Apple TV+ 及 `apple_ip` 兜底；可选 `Direct`，缺美国回退 `Auto (ex CN,HK)` → `Proxy-Auto` |
 | `AI`、`Auth/STUN`、`Finance/KYC`、`Google` | 优先 `🇺🇸 United States`（`Chain Proxy` 时 `Chain Exit`） | 高敏/强地区风控组；缺美国回退 `Auto (ex CN,HK)` → `Proxy-Auto`（均不含 `Proxy` 与 `Direct`、不走国内 DoH；`Finance/KYC` 已并入 `PayPal` 并排除 `.cn`） |

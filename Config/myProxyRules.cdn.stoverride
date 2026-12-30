@@ -1,10 +1,10 @@
 # myProxyRules Stash 覆写配置（CDN 版）
 # 项目地址：dgn0md/myProxyRules
 # 许可：MIT License；Copyright (c) 2026 dgn0md。
-# 最新 Raw SHA-256：d6558d5feaf4f61b83764afb74088afd0df0ab8cc93a6735bcd13ec2cb742769
+# 最新 Raw SHA-256：878f75b472deecf6f9659faffdb27ea80842b30856f80366003ffd95ca68f41b
 # Raw 覆写：https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Config/myProxyRules.stoverride
 # CDN 覆写：https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Config/myProxyRules.cdn.stoverride
-# 缓存 CDN SHA-256：9bd8ae1fda1645967e15b9b9255b6800f4eb28dfde9c15fa14a0c9fb069701d5
+# 缓存 CDN SHA-256：c9fb095a87ad1759cd0b9430ee164c593941876b96817f947698e6a10af62b36
 # 仅适用于 Stash 5.1+（自动组使用原生 smart），直接叠加在已有订阅上使用；完全替换订阅原 hosts / dns / proxy-groups / rule-providers / rules。
 # 本覆写启用 dns.follow-rule: true 并将 DoH 端点路由前置，不提供本地命令行或开关编译能力。
 
@@ -2407,6 +2407,7 @@ rule-providers: #!replace
       - iphone-ld.apple.com
       - gsp85-cn-ssl.ls.apple.com
       - gspe79-ssl.ls.apple.com
+      - gspe19-2-cn-ssl.ls.apple.com
   apple_siri_domains_dns:
     type: inline
     behavior: domain
