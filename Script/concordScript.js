@@ -4,7 +4,7 @@
  * 来源：最初基于 AIsouler/MyClash（commit 4861619be366c7bacabfed6d581bb8c450de1ca1），现由本项目独立维护。
  * 许可：MIT License；Copyright (c) 2026 dgn0md、AIsouler。
  *
- * 最新 Raw SHA-256：b81b935d239c695954b2b32b68a848b73aa1d48e375a4b7f88a50f46d808dfe0
+ * 最新 Raw SHA-256：59af987f99ad36797f4cee89ba4d21e856dd3ff72223cf62689e783e417c637e
  * Raw 脚本：https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Script/concordScript.js
  * CDN 脚本：https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Script/concordScript.cdn.js
  */
@@ -1296,6 +1296,7 @@ function validateGroupDefaults(defaults, options, customGroupName = null, custom
       ...customExitNames,
       ...allRegions,
       ...(spec.allowDirect ? ['Direct'] : []),
+      ...(spec.allowReject ? ['REJECT'] : []),
     ];
     if (typeof selected !== 'string' || !allowed.includes(selected)) {
       throw new Error(`策略组 ${name} 不允许默认出口 ${selected}`);

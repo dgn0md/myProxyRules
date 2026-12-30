@@ -297,6 +297,7 @@ function buildTemplateOutbounds(api, options, active) {
   };
   for (const spec of api.displayOrder.filter((item) => activeSet.has(item))) {
     if (spec.members === 'block') continue; // AdBlock uses route action: "reject" in sing-box 1.12+
+    if (spec.allowReject && spec.first === 'REJECT') continue; // Route rule uses action: "reject" when defaulted to REJECT
     if (spec.members !== 'nodes') placeAutoAndChainOutbounds();
     let members;
     if (spec.members === 'nodes') {
@@ -467,8 +468,9 @@ function collectSingboxRoutes(api, options, active) {
 
   for (const spec of api.appleSpecs) {
     if (!enabled.has(spec)) continue;
-    pushDomainSets(appleEarly, spec.earlyDomains, spec.name);
-    pushDomainSets(appleEarly, spec.domains, spec.name);
+    const target = spec.allowReject && spec.first === 'REJECT' ? 'REJECT' : spec.name;
+    pushDomainSets(appleEarly, spec.earlyDomains, target);
+    pushDomainSets(appleEarly, spec.domains, target);
   }
 
   for (const spec of api.serviceSpecs) {
@@ -710,7 +712,11 @@ function buildIsomorphicHybridDns(
     if (enabled.has(spec)) addBulkRule(spec);
   }
   if (appleLocationEnabled) {
-    emitDnsServerRules(rules, { rule_set: ['apple_location'] }, siriGroup.tags, nextEvalId);
+    if (appleLocationSpec.first === 'REJECT') {
+      rules.push({ rule_set: ['apple_location'], action: 'predefined', rcode: 'NXDOMAIN' });
+    } else {
+      emitDnsServerRules(rules, { rule_set: ['apple_location'] }, siriGroup.tags, nextEvalId);
+    }
   }
   if (siriEnabled) {
     emitDnsServerRules(rules, { rule_set: ['apple_siri_domains', 'apple_siri_regex'] }, siriGroup.tags, nextEvalId);
@@ -1197,8 +1203,15 @@ function buildSingbox({
   const warnings = [];
   const requestedDefaults = { ...api.groupDefaults, ...(settings.groupDefaults || {}) };
   const actualDefaults = { ...requestedDefaults };
+  const rejectedByRoute = new Set(
+    api.displayOrder
+      .filter(
+        (spec) => activeGroupNames.has(spec.name) && spec.allowReject && requestedDefaults[spec.name] === 'REJECT',
+      )
+      .map((spec) => spec.name),
+  );
   for (const [group, requested] of Object.entries(requestedDefaults)) {
-    if (!activeGroupNames.has(group)) continue;
+    if (!activeGroupNames.has(group) || rejectedByRoute.has(group)) continue;
     const selected = config.outbounds.find((outbound) => outbound.tag === group)?.default;
     if (selected !== requested) {
       warnings.push({ group, requested, selected: selected || null });

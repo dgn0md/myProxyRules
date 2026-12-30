@@ -22,7 +22,7 @@ flowchart TD
 | 策略组 | 默认选择 | 范围 |
 | --- | --- | --- |
 | `Direct Bulk` | `Direct` | Apple 分段覆盖系统更新、App Store、Apple 媒体传输及限定 iCloud 数据面；可手选代理 |
-| `Apple Location` | 优先美国地区组 | CoreLocation 定位（`gs-loc*`、`cl[0-9]+*`、`iphone-ld*` 及其 `-cn` 与 CDN CNAME）；先于 `Siri AI`、`Apple Services` 与 `AdBlock`，免 Fake-IP，内置 `Direct` 与 **`REJECT`**（Mihomo / Concord / Stash 可在组内直接切 `REJECT` 屏蔽辅助定位；sing-box `1.14+` 因移除 `block` outbound 不在 selector 内置 `REJECT`），不影响 Apple Maps（`*.ls.apple.com`、`gsp*`、`gspe*`、`apple-mapkit.com`） |
+| `Apple Location` | 优先美国地区组 | CoreLocation 定位（`gs-loc*`、`cl[0-9]+*`、`iphone-ld*` 及其 `-cn` 与 CDN CNAME）；先于 `Siri AI`、`Apple Services` 与 `AdBlock`，免 Fake-IP，内置 `Direct` 与 **`REJECT`**（Mihomo / Concord / Stash 可在组内直接切 `REJECT` 屏蔽辅助定位；sing-box `1.14+` 因移除 `block` outbound 不在 selector 内置 `REJECT`，但在工作台 / `groupDefaults` 设为 `REJECT` 时会转为路由 `action: "reject"` 与 DNS `NXDOMAIN`），不影响 Apple Maps（`*.ls.apple.com`、`gsp*`、`gspe*`、`apple-mapkit.com`） |
 | `Siri AI` | 优先美国地区组 | Siri、Apple Intelligence、PCC、中继、国际 iCloud 与配置端点；含 `Proxy-Auto`、`Auto (ex CN,HK)` 与全部地区组（`Chain Proxy` 开启时 `Chain Exit` 紧随双自动组、位于地区组前） |
 | `Apple Services` | 优先美国地区组 | Apple 产品入口、通用 Apple 域名及 `apple_ip` 兜底；可选 `Direct`，缺美国回退 `Auto (ex CN,HK)` → `Proxy-Auto` |
 

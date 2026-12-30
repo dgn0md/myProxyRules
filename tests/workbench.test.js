@@ -647,6 +647,11 @@ test('unified workbench schema and all 6 export targets', async () => {
   assert.ok(s.regions.some((r) => r.name === '🇺🇸 United States' && r.strictEligible));
   assert.ok(s.regions.some((r) => r.name === '🇭🇰 Hong Kong' && !r.strictEligible));
   assert.equal(s.groups.find((g) => g.name === 'Siri AI').siriOnly, true);
+  const appleLocGroup = s.groups.find((g) => g.name === 'Apple Location');
+  assert.equal(appleLocGroup.allowReject, true);
+  assert.ok(appleLocGroup.choices.includes('REJECT'));
+  assert.equal(s.groups.find((g) => g.name === 'Siri AI').allowReject, false);
+  assert.ok(!s.groups.find((g) => g.name === 'Siri AI').choices.includes('REJECT'));
   assert.equal(s.warpDefaults, undefined);
 
   const removedRoute = await requestWorkbench({ text: '' }, { route: '/api/parse-wgcf' });
@@ -779,4 +784,51 @@ test('unified workbench schema and all 6 export targets', async () => {
     assert.equal(badPort.status, 400, `${target} must reject invalid mixedPort`);
     assert.match(badPort.body.error, /无效混合端口/);
   }
+});
+
+test('Apple Location REJECT default works across workbench targets and stays rejected on other groups', async () => {
+  const input = source('a', 'A', '192.0.2.10');
+  const sources = [{ id: input.id, label: input.label, kind: 'file', content: JSON.stringify(input.subscription) }];
+  const rejectDefaults = { 'Apple Location': 'REJECT' };
+
+  const sb = await requestWorkbench({ target: 'singbox-json', sources, groupDefaults: rejectDefaults });
+  assert.equal(sb.status, 200);
+  assert.equal(sb.body.warnings.length, 0);
+  assert.equal(
+    sb.body.config.outbounds.some((o) => o.tag === 'Apple Location'),
+    false,
+  );
+  assert.ok(sb.body.config.route.rules.some((r) => r.rule_set?.includes('apple_location') && r.action === 'reject'));
+  assert.ok(
+    sb.body.config.dns.rules.some(
+      (r) => r.rule_set?.includes('apple_location') && r.action === 'predefined' && r.rcode === 'NXDOMAIN',
+    ),
+  );
+
+  for (const target of ['mihomo-script', 'concord-script']) {
+    const res = await requestWorkbench({ target, groupDefaults: rejectDefaults });
+    assert.equal(res.status, 200);
+    const sandbox = {};
+    vm.createContext(sandbox);
+    vm.runInContext(`${res.body.text}; globalThis.__main = main;`, sandbox);
+    const executed = sandbox.__main({
+      proxies: [{ name: 'US 01', type: 'ss', server: '192.0.2.10', port: 443, cipher: 'aes-128-gcm', password: 'pw' }],
+    });
+    assert.equal(executed['proxy-groups'].find((g) => g.name === 'Apple Location').proxies[0], 'REJECT');
+  }
+
+  const yamlRes = await requestWorkbench({ target: 'mihomo-yaml', sources, groupDefaults: rejectDefaults });
+  assert.equal(yamlRes.status, 200);
+  const parsedYaml = YAML.parse(yamlRes.body.text);
+  assert.equal(parsedYaml['proxy-groups'].find((g) => g.name === 'Apple Location').proxies[0], 'REJECT');
+
+  const stashRes = await requestWorkbench({ target: 'stash-stoverride', groupDefaults: rejectDefaults });
+  assert.equal(stashRes.status, 200);
+  const parsedStash = YAML.parse(stashRes.body.text);
+  assert.equal(parsedStash['proxy-groups'].find((g) => g.name === 'Apple Location').proxies[0], 'REJECT');
+
+  assert.throws(
+    () => buildSingbox({ sources: [input], settings: { groupDefaults: { 'Siri AI': 'REJECT' } } }),
+    /不允许默认出口/,
+  );
 });

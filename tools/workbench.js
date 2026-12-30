@@ -529,6 +529,7 @@ function schema() {
         siriOnly: spec.name === api.siriGroup,
         restricted: false,
         allowDirect: Boolean(spec.allowDirect),
+        allowReject: Boolean(spec.allowReject),
         choices: [
           api.proxyAutoGroup,
           api.autoGroup,
@@ -536,6 +537,7 @@ function schema() {
           'Other',
           'Manual',
           ...(spec.allowDirect ? ['Direct'] : []),
+          ...(spec.allowReject ? ['REJECT'] : []),
         ],
       })),
     targets: EXPORT_TARGETS,

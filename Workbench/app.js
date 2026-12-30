@@ -315,7 +315,10 @@
             save();
           }),
         );
-        card.append(top, node('p', '', option.description));
+        const desc = group.allowReject
+          ? `${option.description}（选 REJECT 时：Mihomo/Concord/Stash 设为组内默认；sing-box 1.14+ 转为路由拒绝与 DNS NXDOMAIN）`
+          : option.description;
+        card.append(top, node('p', '', desc));
         select.addEventListener('change', () => {
           if (select.value === effectiveDefault) delete state.groupDefaults[group.name];
           else state.groupDefaults[group.name] = select.value;

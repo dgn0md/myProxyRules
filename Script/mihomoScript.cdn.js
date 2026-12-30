@@ -4,11 +4,11 @@
  * 来源：最初基于 AIsouler/MyClash（commit 4861619be366c7bacabfed6d581bb8c450de1ca1），现由本项目独立维护。
  * 许可：MIT License；Copyright (c) 2026 dgn0md、AIsouler。
  *
- * 最新 Raw SHA-256：95a9dadb42eb442c29b95d7ccc2d3de94cea5d2077dd88bc2383d2ddcf0b440f
+ * 最新 Raw SHA-256：fab4c389feedd8b8090235cf1fc35114f3bd0a444cac66075be51d2a3ea40eb5
  * Raw 脚本：https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Script/mihomoScript.js
  * CDN 脚本：https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Script/mihomoScript.cdn.js
  *
- * 缓存 CDN SHA-256：1d60a1281f7d5c9a0a770ccae8e988fbe34561e88f36c5ec883adf91df5abc92
+ * 缓存 CDN SHA-256：949aa585e943ede48bb5f590699482637da6b858a2efedf7a0eab079264aaed2
  */
 
 // --- 客户端选项和节点设置 ---
@@ -1271,6 +1271,7 @@ function validateGroupDefaults(defaults, options, customGroupName = null, custom
       ...customExitNames,
       ...allRegions,
       ...(spec.allowDirect ? ['Direct'] : []),
+      ...(spec.allowReject ? ['REJECT'] : []),
     ];
     if (typeof selected !== 'string' || !allowed.includes(selected)) {
       throw new Error(`策略组 ${name} 不允许默认出口 ${selected}`);
