@@ -198,6 +198,7 @@ const CASES = [
   ['is-ssl.mzstatic.com-cn-lb.itunes-apple.com.akadns.net', DIRECT_BULK_GROUP, 'direct_bulk'],
   ['cl2-cn.apple.com', APPLE_LOCATION_GROUP, 'apple_location'],
   ['cl4-cn.apple.com', APPLE_LOCATION_GROUP, 'apple_location'],
+  ['cl4-cn.apple.com.w.cdngslb.com', APPLE_LOCATION_GROUP, 'apple_location'],
   ['icloud.com.cn', APPLE_PROXY_GROUP, 'apple'],
   ['cstat.cdn-apple.com', APPLE_PROXY_GROUP, 'apple'],
   // icloud-content.com 区域分片存储节点/cvws 直连 vs 其余后缀及伪后缀边界（同时供 verifyAppleDnsPolicy 复用）
