@@ -77,7 +77,7 @@ flowchart LR
 | 核心出口 | `Proxy` | `Auto (ex CN,HK)` | 排除大陆与香港节点，保留台湾节点 |
 | 大流量直连 | `Direct Bulk` | `Direct` | Apple / Microsoft / Games / PikPak 纯数据面域及 MCC IP |
 | 大流量代理 | `Proxy Bulk` | `Proxy-Auto` | 代理媒体/下载 CDN，不含 `Direct`；异常时可手选对应地区 |
-| Apple 服务 | `Apple Location` / `Siri AI` / `Apple Services` | 优先 `🇺🇸 United States` | 均含 `Proxy-Auto`、`Auto (ex CN,HK)` 与全部地区组；`Apple Location` 独立承载 CoreLocation 定位并内置 `Direct` 与 `REJECT`（保留 Apple Maps）；`Apple Services` 可选 `Direct` |
+| Apple 服务 | `Apple Location` / `Siri AI` / `Apple Services` | 优先 `🇺🇸 United States` | 均含 `Proxy-Auto`、`Auto (ex CN,HK)` 与全部地区组；`Apple Location` 独立承载 CoreLocation 定位及 `gsp85-cn-ssl`/`gspe79-ssl`，内置 `Direct` 与 `REJECT`（保留 `gspe1-ssl` 归 `Siri AI` 及其他 Apple Maps 端点）；`Apple Services` 可选 `Direct` |
 | 其他海外服务组 | `Google`、`AI`、`Auth/STUN`、`Finance/KYC`、`TikTok`、`Meta` 等 | 美国 / 日本 / `Auto (ex CN,HK)` / `Proxy-Auto` 分级默认 | 均前置 `Proxy-Auto` 与 `Auto (ex CN,HK)`（不含 `Proxy`）并展示全部地区组；支持多级回退链与 `Chain Proxy` 智能默认 |
 | 常规服务组 | `Game Services`、`Microsoft`、`Telegram`、`Google FCM` 等 | `Auto (ex CN,HK)` / `Proxy-Auto` | 完整列表见[功能与默认值](docs/feature-matrix.md) |
 | 广告拦截 | `AdBlock` | `REJECT` | 拦截上游广告与 HTTPDNS 集合 |

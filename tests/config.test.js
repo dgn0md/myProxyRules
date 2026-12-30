@@ -3547,13 +3547,17 @@ test('Apple Location rule set isolates positioning endpoints with Direct/REJECT 
   const matchesLocation = (host) => {
     const h = host.toLowerCase();
     return payload.some((rule) => {
+      if (rule.startsWith('+.')) {
+        const suffix = rule.slice('+.'.length).toLowerCase();
+        return h === suffix || h.endsWith(`.${suffix}`);
+      }
       if (rule.startsWith('DOMAIN,')) return h === rule.slice('DOMAIN,'.length).toLowerCase();
       if (rule.startsWith('DOMAIN-SUFFIX,')) {
         const suffix = rule.slice('DOMAIN-SUFFIX,'.length).toLowerCase();
         return h === suffix || h.endsWith(`.${suffix}`);
       }
       if (rule.startsWith('DOMAIN-REGEX,')) return new RegExp(rule.slice('DOMAIN-REGEX,'.length), 'i').test(h);
-      return false;
+      return h === rule.toLowerCase();
     });
   };
   for (const hit of [
@@ -3581,6 +3585,11 @@ test('Apple Location rule set isolates positioning endpoints with Direct/REJECT 
     'iphone-ld.origin-apple.com.akadns.net',
     'iphone-ld-apple-com.v.aaplimg.com',
     'iphone-ld.apple.com.edgesuite.net',
+    'gsp85-cn-ssl.ls.apple.com',
+    'gsp85-cn-ssl.ls.apple.com.edgesuite.net',
+    'gspe79-ssl.ls.apple.com',
+    'gspe79-ssl.ls.apple.com.edgekey.net.globalredir.akadns.net',
+    'gspe79-ssl.ls.apple.com.v.aaplimg.com',
   ]) {
     assert.ok(matchesLocation(hit), `expected apple_location to match ${hit}`);
   }
@@ -3589,6 +3598,8 @@ test('Apple Location rule set isolates positioning endpoints with Direct/REJECT 
     'gspe79-cdn.g.aaplimg.com',
     'gspe1-ssl.ls.apple.com',
     'gsp4-cn.ls.apple.com',
+    'gsp85-cn-ssl.ls.apple.com.example.test',
+    'gspe79-ssl.ls.apple.com.example.test',
     'configuration.ls.apple.com',
     'cdn-cn.apple-mapkit.com',
     'cloud.apple.com',
