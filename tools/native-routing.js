@@ -177,6 +177,8 @@ const CASES = [
   ['gsp85-cn-ssl.ls.apple.com.edgesuite.net', APPLE_LOCATION_GROUP, 'apple_location'],
   ['gspe79-ssl.ls.apple.com', APPLE_LOCATION_GROUP, 'apple_location'],
   ['gspe79-ssl.ls.apple.com.edgekey.net', APPLE_LOCATION_GROUP, 'apple_location'],
+  ['gspe79-cdn.g.aaplimg.com', APPLE_LOCATION_GROUP, 'apple_location'],
+  ['cl4-cn.ls-apple.com.akadns.net', APPLE_LOCATION_GROUP, 'apple_location'],
   ['gspe1-ssl.ls.apple.com', APPLE_AI_GROUP, 'apple_siri_domains'],
   ['gspe1-ssl.ls.apple.com.edgesuite.net', APPLE_AI_GROUP, 'apple_siri_regex'],
   ['gspe1-ssl.ls.apple.com.aaplimg.com', APPLE_AI_GROUP, 'apple_siri_regex'],

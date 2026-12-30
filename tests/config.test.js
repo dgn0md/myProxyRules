@@ -3579,6 +3579,7 @@ test('Apple Location rule set isolates positioning endpoints with Direct/REJECT 
     'cl1-cdn.origin-apple.com.akadns.net',
     'cl2.apple.com.edgekey.net.globalredir.akadns.net',
     'cl2-cn.apple.com.edgekey.net.globalredir.akadns.net',
+    'cl4-cn.ls-apple.com.akadns.net',
     'cl5-cdn.origin-apple.com.akadns.net',
     'cl2-apple-com.v.aaplimg.com',
     'iphone-ld.apple.com',
@@ -3590,13 +3591,15 @@ test('Apple Location rule set isolates positioning endpoints with Direct/REJECT 
     'gspe79-ssl.ls.apple.com',
     'gspe79-ssl.ls.apple.com.edgekey.net.globalredir.akadns.net',
     'gspe79-ssl.ls.apple.com.v.aaplimg.com',
+    'gspe79-cdn.g.aaplimg.com',
+    'gspe79-applecdn-cutover.ls-apple.com.akadns.net',
   ]) {
     assert.ok(matchesLocation(hit), `expected apple_location to match ${hit}`);
   }
   for (const miss of [
     'gspe79-cn-ssl.ls.apple.com',
-    'gspe79-cdn.g.aaplimg.com',
     'gspe1-ssl.ls.apple.com',
+    'gspe1-cdn.g.aaplimg.com',
     'gsp4-cn.ls.apple.com',
     'gsp85-cn-ssl.ls.apple.com.example.test',
     'gspe79-ssl.ls.apple.com.example.test',
