@@ -681,14 +681,14 @@ test('Apple download direct, Siri, and AppleProxy precede advertising and genera
   assert.ok(
     providerPayload(config, 'apple_siri_regex').some(
       (rule) =>
-        rule.includes('mesu|bag|configuration|gdmf|swallow|sequoia|dejavu|gs-loc') &&
+        rule.includes('mesu|bag|configuration|gdmf|swallow|sequoia|dejavu') &&
         rule.includes('edgesuite') &&
         rule.includes('aaplimg'),
     ),
     'missing anchored Apple CDN CNAME regex in apple_siri_regex',
   );
   const lsRule = providerPayload(config, 'apple_siri_regex').find((rule) => rule.includes('ssl\\.ls\\.apple\\.com'));
-  const cdnRule = providerPayload(config, 'apple_siri_regex').find((rule) => rule.includes('gs-loc'));
+  const cdnRule = providerPayload(config, 'apple_siri_regex').find((rule) => rule.includes('mesu|bag|configuration'));
   const gatewayRule = providerPayload(config, 'apple_siri_regex').find((rule) => rule.includes('gateway|setup'));
   const extractAndNotRegexes = (rule) => {
     const match = rule.match(/^AND,\(\(DOMAIN-REGEX,(.+)\),\(NOT,\(\(DOMAIN-REGEX,(.+)\)\)\)\)$/);
@@ -705,13 +705,10 @@ test('Apple download direct, Siri, and AppleProxy precede advertising and genera
   ]) {
     assert.ok(lsMatch.test(host) && !lsNotCn.test(host), `expected apple_siri_regex to match ${host}`);
   }
-  for (const host of [
-    'configuration.ls.apple.com.edgesuite.net',
-    'gs-loc.apple.com.edgesuite.net',
-    'mesu-cdn.origin-apple.com.akadns.net',
-  ]) {
+  for (const host of ['configuration.ls.apple.com.edgesuite.net', 'mesu-cdn.origin-apple.com.akadns.net']) {
     assert.ok(cdnMatch.test(host) && !cdnNotCn.test(host), `expected apple_siri_regex CDN rule to match ${host}`);
   }
+  assert.ok(!cdnMatch.test('gs-loc.apple.com.edgesuite.net'), 'gs-loc CDN CNAME moved to apple_location');
   for (const host of [
     'gateway.icloud.com.edgesuite.net',
     'tis.gateway.icloud.com.akadns.net',
@@ -1618,12 +1615,6 @@ test('AppleProxy and Apple product endpoints share one regional group; overseas 
     'xp.apple.com',
     'ocsp2.apple.com',
     'experiments.apple.com',
-    'cl1.apple.com',
-    'cl2.apple.com',
-    'cl3.apple.com',
-    'cl4.apple.com',
-    'cl5.apple.com',
-    'iphone-ld.apple.com',
     'init.gc.apple.com',
     'ontology.health.apple.com',
     'amp-api.media.apple.com',
@@ -1659,7 +1650,7 @@ test('AppleProxy and Apple product endpoints share one regional group; overseas 
     'AND,((DOMAIN-REGEX,^mask(-[a-z0-9]+)?(\\.[a-z0-9-]+)*\\.(icloud\\.com|apple-dns\\.net)(\\.(?:(?:edgesuite|edgekey|akamaized)\\.net(?:\\.globalredir\\.akadns\\.net)?|akadns\\.net))?$),(NOT,((DOMAIN-REGEX,(^|[.-])(?:cn|china)[0-9]*(?:[.-]|$)))))',
     'DOMAIN-REGEX,(^|\\.)apple-relay\\.(apple\\.com|cloudflare\\.com|fastly-edge\\.com|akamaized\\.net|(mask\\.)?apple-dns\\.net)$',
     'AND,((DOMAIN-REGEX,^(?:[a-z0-9-]+-)?ssl\\.ls\\.apple\\.com(\\.(?:(?:edgesuite|edgekey|akamaized)\\.net(?:\\.globalredir\\.akadns\\.net)?|akadns\\.net)|\\.(?:[a-z0-9-]+\\.)*aaplimg\\.com)?$|(^|\\.)ls-apple\\.com\\.akadns\\.net$),(NOT,((DOMAIN-REGEX,(^|[.-])(?:cn|china)[0-9]*(?:[.-]|$)))))',
-    'AND,((DOMAIN-REGEX,^((mesu|bag|configuration|gdmf|swallow|sequoia|dejavu|gs-loc)(-[a-z0-9]+)*(\\.(itunes|ls))?\\.(apple\\.com\\.(?:(?:edgesuite|edgekey|akamaized)\\.net(?:\\.globalredir\\.akadns\\.net)?|akadns\\.net)|(?:edge-)?itunes-apple\\.com\\.akadns\\.net|(?:[a-z0-9-]+\\.)*aaplimg\\.com)|mesu-cdn\\.origin-apple\\.com\\.akadns\\.net)$),(NOT,((DOMAIN-REGEX,(^|[.-])(?:cn|china)[0-9]*(?:[.-]|$)))))',
+    'AND,((DOMAIN-REGEX,^((mesu|bag|configuration|gdmf|swallow|sequoia|dejavu)(-[a-z0-9]+)*(\\.(itunes|ls))?\\.(apple\\.com\\.(?:(?:edgesuite|edgekey|akamaized)\\.net(?:\\.globalredir\\.akadns\\.net)?|akadns\\.net)|(?:edge-)?itunes-apple\\.com\\.akadns\\.net|(?:[a-z0-9-]+\\.)*aaplimg\\.com)|mesu-cdn\\.origin-apple\\.com\\.akadns\\.net)$),(NOT,((DOMAIN-REGEX,(^|[.-])(?:cn|china)[0-9]*(?:[.-]|$)))))',
     'AND,((DOMAIN-REGEX,^(((tis\\.)?gateway|setup)\\.icloud\\.com\\.(?:(?:edgesuite|edgekey|akamaized)\\.net(?:\\.globalredir\\.akadns\\.net)?|akadns\\.net)|gateway\\.fe[0-9]*\\.apple-dns\\.net(\\.(?:(?:edgesuite|edgekey|akamaized)\\.net(?:\\.globalredir\\.akadns\\.net)?|akadns\\.net))?|api-siri-prod\\.apple\\.com(\\.(?:(?:edgesuite|edgekey|akamaized)\\.net(?:\\.globalredir\\.akadns\\.net)?|akadns\\.net))?)$),(NOT,((DOMAIN-REGEX,(^|[.-])(?:cn|china)[0-9]*(?:[.-]|$)))))',
   ]);
   const siriDomainRegexes = providerPayload(defaults, 'apple_siri_regex')
@@ -1859,10 +1850,16 @@ test('AppleFlow PCC and Siri endpoints use the eligible selector with US default
     'bag.itunes.g.aaplimg.com',
     'configuration.ls.apple.com',
     'configuration.apple.com',
-    'gs-loc.apple.com',
   ];
   const quicReject = config.rules.indexOf('RULE-SET,block_foreign_quic,REJECT');
   assert.ok(quicReject >= 0, 'QUIC reject rule is enabled for this test');
+  for (const provider of ['apple_location']) {
+    const idx = config.rules.indexOf(`RULE-SET,${provider},Apple Location`);
+    assert.ok(idx > quicReject, `${provider} must follow global QUIC rejection`);
+    assert.ok(idx < config.rules.indexOf(`RULE-SET,apple_siri_domains,${siriAiGroup}`));
+    assert.ok(policyForRuleSet(config, provider)?.every((dns) => dnsRouteFor(dns) === siriAiGroup));
+    assert.ok(config.dns['fake-ip-filter'].includes(`rule-set:${provider}`));
+  }
   for (const provider of ['apple_siri_domains', 'apple_siri_regex']) {
     const idx = config.rules.indexOf(`RULE-SET,${provider},${siriAiGroup}`);
     assert.ok(idx > quicReject, `${provider} must follow global QUIC rejection`);
@@ -2108,9 +2105,10 @@ test('Apple real-IP DNS exceptions preserve encrypted route-specific resolvers a
     'bag.itunes.g.aaplimg.com',
     'configuration.ls.apple.com',
     'configuration.apple.com',
-    'gs-loc.apple.com',
   ])
     assert.ok(siriDomains.includes(domain), `missing real-IP domain ${domain}`);
+  assert.ok(config.dns['fake-ip-filter'].includes('rule-set:apple_location'));
+  assert.ok(policyForRuleSet(config, 'apple_location').every((dns) => dnsRouteFor(dns) === siriAiGroup));
   assert.ok(!siriDomains.includes('+.smoot.apple.com'));
   assert.ok(!siriDomains.includes('+.icloud-content.com'));
   assert.ok(!siriDomains.includes('+.apple-dns.net'));
@@ -2401,12 +2399,6 @@ test('service CDN CNAME regex providers cover anchored variants with strict boun
         'ocsp2-apple-com.v.aaplimg.com',
         'experiments.apple.com',
         'experiments.g.aaplimg.com',
-        'cl1.apple.com',
-        'cl1-cdn.origin-apple.com.akadns.net',
-        'cl2.apple.com.edgekey.net.globalredir.akadns.net',
-        'cl5-cdn.origin-apple.com.akadns.net',
-        'iphone-ld.apple.com',
-        'iphone-ld.origin-apple.com.akadns.net',
         'init.gc.apple.com',
         'init.gc-lb.apple.com.akadns.net',
         'init.gc.apple.com.akamaized.net',
@@ -2792,12 +2784,14 @@ test('service presentation places Direct Bulk and Proxy Bulk before Siri AI', ()
   for (const subscription of [undefined, clean()]) {
     const names = build({ subscription }).config['proxy-groups'].map(({ name }) => name);
     const directBulk = names.indexOf('Direct Bulk');
-    assert.deepEqual(names.slice(directBulk, directBulk + 4), [
+    assert.deepEqual(names.slice(directBulk, directBulk + 5), [
       'Direct Bulk',
       'Proxy Bulk',
+      'Apple Location',
       'Siri AI',
       'Apple Services',
     ]);
+    assert.ok(names.indexOf('Apple Location') < names.indexOf('Siri AI'));
     assert.ok(names.indexOf('Siri AI') < names.indexOf('Google FCM'));
   }
 });
@@ -3530,4 +3524,86 @@ test('wificalling_us and wificalling_hk route directly to US/HK regions, precede
     policyForRuleSet(sgOnly, 'wificalling_hk').map((entry) => dnsRouteFor(entry)),
     ['Proxy', 'Proxy'],
   );
+});
+
+test('Apple Location rule set isolates positioning endpoints with Direct/REJECT choices and preserves Maps', () => {
+  const { config } = build({ subscription: clean() });
+  const group = config['proxy-groups'].find((g) => g.name === 'Apple Location');
+  assert.ok(group, 'Apple Location group must exist');
+  assert.equal(group.proxies[0], '🇺🇸 United States');
+  assert.ok(group.proxies.includes('Direct'), 'Apple Location must allow Direct');
+  assert.ok(group.proxies.includes('REJECT'), 'Apple Location must allow user-selectable REJECT');
+  assert.ok(!group.proxies.includes('Proxy'), 'Apple Location must follow service group convention without Proxy');
+
+  const locIdx = config.rules.indexOf('RULE-SET,apple_location,Apple Location');
+  assert.ok(locIdx >= 0);
+  assert.ok(locIdx < config.rules.indexOf(`RULE-SET,apple_siri_domains,${siriAiGroup}`));
+  assert.ok(locIdx < config.rules.indexOf(`RULE-SET,apple_proxy_custom,${appleProxyGroup}`));
+  assert.ok(locIdx < config.rules.indexOf('RULE-SET,category-ads-all,AdBlock'));
+  assert.ok(config.dns['fake-ip-filter'].includes('rule-set:apple_location'));
+  assert.ok(policyForRuleSet(config, 'apple_location').every((dns) => dnsRouteFor(dns) === siriAiGroup));
+
+  const payload = providerPayload(config, 'apple_location');
+  const matchesLocation = (host) => {
+    const h = host.toLowerCase();
+    return payload.some((rule) => {
+      if (rule.startsWith('DOMAIN,')) return h === rule.slice('DOMAIN,'.length).toLowerCase();
+      if (rule.startsWith('DOMAIN-SUFFIX,')) {
+        const suffix = rule.slice('DOMAIN-SUFFIX,'.length).toLowerCase();
+        return h === suffix || h.endsWith(`.${suffix}`);
+      }
+      if (rule.startsWith('DOMAIN-REGEX,')) return new RegExp(rule.slice('DOMAIN-REGEX,'.length), 'i').test(h);
+      return false;
+    });
+  };
+  for (const hit of [
+    'gs-loc.apple.com',
+    'sub.gs-loc.apple.com',
+    'gs-loc-cn.apple.com',
+    'gs-loc-us.apple.com',
+    'gs-loc.apple.com.edgesuite.net',
+    'gs-loc.apple.com.edgekey.net.globalredir.akadns.net',
+    'gs-loc-cn.apple.com.akamaized.net',
+    'gs-loc.v.aaplimg.com',
+    'cl1.apple.com',
+    'cl2.apple.com',
+    'cl3.apple.com',
+    'cl4.apple.com',
+    'cl5.apple.com',
+    'cl2-cn.apple.com',
+    'cl4-cn.apple.com',
+    'cl1-cdn.origin-apple.com.akadns.net',
+    'cl2.apple.com.edgekey.net.globalredir.akadns.net',
+    'cl2-cn.apple.com.edgekey.net.globalredir.akadns.net',
+    'cl5-cdn.origin-apple.com.akadns.net',
+    'cl2-apple-com.v.aaplimg.com',
+    'iphone-ld.apple.com',
+    'iphone-ld.origin-apple.com.akadns.net',
+    'iphone-ld-apple-com.v.aaplimg.com',
+    'iphone-ld.apple.com.edgesuite.net',
+  ]) {
+    assert.ok(matchesLocation(hit), `expected apple_location to match ${hit}`);
+  }
+  for (const miss of [
+    'gspe79-cn-ssl.ls.apple.com',
+    'gspe79-cdn.g.aaplimg.com',
+    'gspe1-ssl.ls.apple.com',
+    'gsp4-cn.ls.apple.com',
+    'configuration.ls.apple.com',
+    'cdn-cn.apple-mapkit.com',
+    'cloud.apple.com',
+    'clips.apple.com',
+    'notgs-loc.apple.com',
+    'gs-loc.example.com',
+    'ocsp2.apple.com',
+  ]) {
+    assert.ok(!matchesLocation(miss), `expected apple_location NOT to match ${miss}`);
+  }
+
+  // Disabling Apple Location removes its group, route, provider, and fake-ip-filter entry
+  const disabled = build({ settings: { options: { 'Apple Location': false } }, subscription: clean() }).config;
+  assert.ok(!disabled['proxy-groups'].some((g) => g.name === 'Apple Location'));
+  assert.ok(!disabled.rules.some((r) => r.includes('apple_location')));
+  assert.equal(disabled['rule-providers'].apple_location, undefined);
+  assert.ok(!disabled.dns['fake-ip-filter'].includes('rule-set:apple_location'));
 });

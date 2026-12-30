@@ -4,15 +4,16 @@
  * 来源：最初基于 AIsouler/MyClash（commit 4861619be366c7bacabfed6d581bb8c450de1ca1），现由本项目独立维护。
  * 许可：MIT License；Copyright (c) 2026 dgn0md、AIsouler。
  *
- * 最新 Raw SHA-256：6580bbc63ab6f13820b29218666ffe149f1a5da8f506c3f8fe567d334c52960f
+ * 最新 Raw SHA-256：95a9dadb42eb442c29b95d7ccc2d3de94cea5d2077dd88bc2383d2ddcf0b440f
  * Raw 脚本：https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Script/mihomoScript.js
  * CDN 脚本：https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Script/mihomoScript.cdn.js
  *
- * 缓存 CDN SHA-256：5b195af11c62ad4c7de7596094a87670a4ec4c100a7af33cb5b20181d584d703
+ * 缓存 CDN SHA-256：1d60a1281f7d5c9a0a770ccae8e988fbe34561e88f36c5ec883adf91df5abc92
  */
 
 // --- 客户端选项和节点设置 ---
 
+const appleLocationGroup = 'Apple Location';
 const siriGroup = 'Siri AI';
 const appleProxyGroup = 'Apple Services';
 const directBulkGroup = 'Direct Bulk';
@@ -58,6 +59,7 @@ const ruleOptionsEnable = {
   AdBlock: true, // 生成广告和 HTTPDNS 拦截组，首项为 REJECT
 
   // Apple 服务与独立大流量组
+  'Apple Location': true, // Apple CoreLocation 定位（gs-loc/cl*/iphone-ld 及相关 CDN CNAME），默认优先美国地区组，可选 Direct/REJECT（不影响 Apple Maps）
   'Apple Intelligence': true, // PCC、Apple Intelligence、Siri、地区检测及部分共享端点，默认优先美国地区组（缺美国回退 Auto (ex CN,HK) → Proxy-Auto）
   'Apple Services': true, // Apple Services 精确/动态集合、通用 Apple 兜底与 Apple IP，默认美国并可选直连
   'Direct Bulk': true, // 统一大流量直连组（Apple/Microsoft/Games/PikPak 下载数据面与已确认的 MCC IP），默认直连
@@ -820,6 +822,20 @@ const appleIcon = `${iconBaseUrl}common/Apple.svg`;
 // Apple 精确规则先于广告。通用 Apple 兜底放在服务组之后，由 Apple Services 或 Proxy 承接。
 const appleSpecs = [
   {
+    name: appleLocationGroup,
+    members: 'regions',
+    first: usGroup,
+    fallbackFirsts: [autoGroup, proxyAutoGroup],
+    allowDirect: true,
+    allowReject: true,
+    chainDefault: 'exit',
+    icon: `${iconBaseUrl}common/FindMy.svg`,
+    earlyDomains: {
+      apple_location: repoRuleProvider('apple_location'),
+    },
+    fakeIpExclusions: ['rule-set:apple_location'],
+  },
+  {
     name: siriGroup,
     option: 'Apple Intelligence',
     members: 'regions',
@@ -1405,6 +1421,7 @@ function buildPolicyGroups(filteredProxies, regionGroups, customGroup, active, o
     members,
     base = selectBaseOption,
     allowDirect,
+    allowReject,
     exclude,
     first,
     fallbackFirsts,
@@ -1419,7 +1436,7 @@ function buildPolicyGroups(filteredProxies, regionGroups, customGroup, active, o
     } else if (members === 'block') {
       candidates = ['REJECT', 'REJECT-DROP', 'PASS'];
     } else {
-      candidates = allowDirect ? [...serviceMembers, 'Direct'] : [...serviceMembers];
+      candidates = [...serviceMembers, ...(allowDirect ? ['Direct'] : []), ...(allowReject ? ['REJECT'] : [])];
     }
 
     const defaultTarget = Object.hasOwn(defaults, name)

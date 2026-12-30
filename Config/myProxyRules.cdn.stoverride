@@ -1,10 +1,10 @@
 # myProxyRules Stash 覆写配置（CDN 版）
 # 项目地址：dgn0md/myProxyRules
 # 许可：MIT License；Copyright (c) 2026 dgn0md。
-# 最新 Raw SHA-256：bd85ad7ccda82abe4e64d9da79c5665c548fcbd4a787baae63d426261056d608
+# 最新 Raw SHA-256：eb251bd9e480e22d67e1c3946544a6fac3def9dc85e4ae9fdb63dca975848f0a
 # Raw 覆写：https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Config/myProxyRules.stoverride
 # CDN 覆写：https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Config/myProxyRules.cdn.stoverride
-# 缓存 CDN SHA-256：5533a559616536b969de957549ac6c6a8432818154f3ac507491861f21a35f1b
+# 缓存 CDN SHA-256：1cef94902d3fc80b9db4ebf47cd008d7f28e145036d95ad6426f10467ca2e501
 # 仅适用于 Stash 5.1+（自动组使用原生 smart），直接叠加在已有订阅上使用；完全替换订阅原 hosts / dns / proxy-groups / rule-providers / rules。
 # 本覆写启用 dns.follow-rule: true 并将 DoH 端点路由前置，不提供本地命令行或开关编译能力。
 
@@ -47,6 +47,7 @@ dns: #!replace
   fake-ip-filter:
     - 'rule-set:private'
     - 'rule-set:fakeip_filter'
+    - 'rule-set:apple_location_dns'
     - 'rule-set:apple_siri_domains_dns'
     - 'rule-set:wificalling_us_dns'
   nameserver:
@@ -62,6 +63,9 @@ dns: #!replace
     'rule-set:direct_bulk_dns':
       - https://dns.alidns.com/dns-query
       - https://doh.pub/dns-query
+    'rule-set:apple_location_dns':
+      - https://cloudflare-dns.com/dns-query
+      - https://dns.quad9.net/dns-query
     'rule-set:apple_siri_domains_dns':
       - https://cloudflare-dns.com/dns-query
       - https://dns.quad9.net/dns-query
@@ -338,6 +342,44 @@ proxy-groups: #!replace
       - Residential
       - Other
       - Manual
+  - type: select
+    name: Apple Location
+    proxies:
+      - 🇺🇸 United States
+      - Proxy-Auto
+      - Auto (ex CN,HK)
+      - 🇭🇰 Hong Kong
+      - 🇯🇵 Japan
+      - 🇸🇬 Singapore
+      - 🇹🇼 Taiwan
+      - 🇰🇷 South Korea
+      - 🇦🇺 Australia
+      - 🇮🇩 Indonesia
+      - 🇮🇳 India
+      - 🇨🇦 Canada
+      - 🇩🇪 Germany
+      - 🇬🇧 United Kingdom
+      - 🇫🇷 France
+      - 🇳🇱 Netherlands
+      - 🇪🇸 Spain
+      - 🇷🇺 Russia
+      - 🇺🇦 Ukraine
+      - 🇹🇷 Turkey
+      - 🇳🇴 Norway
+      - 🇨🇭 Switzerland
+      - 🇸🇪 Sweden
+      - 🇮🇪 Ireland
+      - 🇵🇭 Philippines
+      - 🇻🇳 Vietnam
+      - 🇹🇭 Thailand
+      - 🇲🇾 Malaysia
+      - Low Rate
+      - High Rate
+      - Residential
+      - Other
+      - Manual
+      - Direct
+      - REJECT
   - type: select
     name: Siri AI
     proxies:
@@ -2140,36 +2182,42 @@ rule-providers: #!replace
     format: mrs
     url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geosite/category-cn-expat.mrs
     interval: 91020
+  apple_location:
+    type: http
+    behavior: classical
+    format: text
+    url: https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Rules/apple_location.list
+    interval: 91080
   apple_icloud_content:
     type: http
     behavior: classical
     format: text
     url: https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Rules/apple_icloud_content.list
-    interval: 91080
+    interval: 91140
   apple_siri_regex:
     type: http
     behavior: classical
     format: text
     url: https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Rules/apple_siri_regex.list
-    interval: 91140
+    interval: 91200
   apple_proxy_custom:
     type: http
     behavior: classical
     format: text
     url: https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Rules/apple_proxy_custom.list
-    interval: 91200
+    interval: 91260
   apple_tv:
     type: http
     behavior: domain
     format: mrs
     url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geosite/apple-tvplus.mrs
-    interval: 91260
+    interval: 91320
   apple_media_regex:
     type: http
     behavior: classical
     format: text
     url: https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Rules/apple_media_regex.list
-    interval: 91320
+    interval: 91380
   apple:
     type: http
     behavior: domain
@@ -2181,13 +2229,13 @@ rule-providers: #!replace
     behavior: classical
     format: text
     url: https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Rules/apple_cdn_regex.list
-    interval: 91380
+    interval: 91440
   dns_domestic_cdn:
     type: http
     behavior: classical
     format: text
     url: https://ruleset.skk.moe/Clash/non_ip/domestic_cdn.txt
-    interval: 91440
+    interval: 91500
   direct_bulk_dns:
     type: inline
     behavior: domain
@@ -2343,6 +2391,20 @@ rule-providers: #!replace
       - '+.riotcdn.com'
       - download.cdp.bethesda.net
       - content.cdp.bethesda.net
+  apple_location_dns:
+    type: inline
+    behavior: domain
+    payload:
+      - '+.gs-loc.apple.com'
+      - '+.gs-loc-cn.apple.com'
+      - cl1.apple.com
+      - cl2.apple.com
+      - cl3.apple.com
+      - cl4.apple.com
+      - cl5.apple.com
+      - cl2-cn.apple.com
+      - cl4-cn.apple.com
+      - iphone-ld.apple.com
   apple_siri_domains_dns:
     type: inline
     behavior: domain
@@ -2379,7 +2441,6 @@ rule-providers: #!replace
       - configuration.ls.apple.com
       - configuration.apple.com
       - configuration.apple.com.akadns.net
-      - gs-loc.apple.com
       - guzzoni.apple.com
       - guzzoni-apple-com.v.aaplimg.com
       - guzzoni.smoot.apple.com
@@ -2421,12 +2482,6 @@ rule-providers: #!replace
       - xp.apple.com
       - ocsp2.apple.com
       - experiments.apple.com
-      - cl1.apple.com
-      - cl2.apple.com
-      - cl3.apple.com
-      - cl4.apple.com
-      - cl5.apple.com
-      - iphone-ld.apple.com
       - init.gc.apple.com
       - ontology.health.apple.com
       - amp-api.media.apple.com
@@ -2694,6 +2749,7 @@ rules: #!replace
   - IP-CIDR,9.9.9.9/32,Auto (ex CN,HK),no-resolve
   - IP-CIDR,149.112.112.112/32,Auto (ex CN,HK),no-resolve
   - RULE-SET,direct_bulk,Direct Bulk
+  - RULE-SET,apple_location,Apple Location
   - RULE-SET,apple_siri_domains,Siri AI
   - RULE-SET,apple_icloud_content,Siri AI
   - RULE-SET,apple_siri_regex,Siri AI

@@ -109,6 +109,7 @@ async function createLoopbackFixtures() {
     },
   };
 }
+const APPLE_LOCATION_GROUP = 'Apple Location';
 const APPLE_AI_GROUP = 'Siri AI';
 const APPLE_PROXY_GROUP = 'Apple Services';
 const DIRECT_BULK_GROUP = 'Direct Bulk';
@@ -168,8 +169,10 @@ const CASES = [
   ['configuration.ls.apple.com', APPLE_AI_GROUP],
   ['configuration.ls.apple.com.edgesuite.net', APPLE_AI_GROUP, 'apple_siri_regex'],
   ['configuration.apple.com', APPLE_AI_GROUP],
-  ['gs-loc.apple.com', APPLE_AI_GROUP],
-  ['gs-loc.apple.com.edgesuite.net', APPLE_AI_GROUP, 'apple_siri_regex'],
+  ['gs-loc.apple.com', APPLE_LOCATION_GROUP, 'apple_location'],
+  ['gs-loc.apple.com.edgesuite.net', APPLE_LOCATION_GROUP, 'apple_location'],
+  ['gs-loc-cn.apple.com', APPLE_LOCATION_GROUP, 'apple_location'],
+  ['gs-loc-cn.apple.com.akamaized.net', APPLE_LOCATION_GROUP, 'apple_location'],
   ['gspe1-ssl.ls.apple.com', APPLE_AI_GROUP, 'apple_siri_domains'],
   ['gspe1-ssl.ls.apple.com.edgesuite.net', APPLE_AI_GROUP, 'apple_siri_regex'],
   ['gspe1-ssl.ls.apple.com.aaplimg.com', APPLE_AI_GROUP, 'apple_siri_regex'],
@@ -186,9 +189,8 @@ const CASES = [
   ['amp-api-edge-lb-cn.itunes-apple.com.akadns.net', APPLE_PROXY_GROUP, 'apple'],
   ['inappcheck-cn.itunes-apple.com.akadns.net', APPLE_PROXY_GROUP, 'apple'],
   ['is-ssl.mzstatic.com-cn-lb.itunes-apple.com.akadns.net', DIRECT_BULK_GROUP, 'direct_bulk'],
-  ['cl2-cn.apple.com', APPLE_PROXY_GROUP, 'apple'],
-  ['cl4-cn.apple.com', APPLE_PROXY_GROUP, 'apple'],
-  ['gs-loc-cn.apple.com', APPLE_PROXY_GROUP],
+  ['cl2-cn.apple.com', APPLE_LOCATION_GROUP, 'apple_location'],
+  ['cl4-cn.apple.com', APPLE_LOCATION_GROUP, 'apple_location'],
   ['icloud.com.cn', APPLE_PROXY_GROUP, 'apple'],
   ['cstat.cdn-apple.com', APPLE_PROXY_GROUP, 'apple'],
   // icloud-content.com 区域分片存储节点/cvws 直连 vs 其余后缀及伪后缀边界（同时供 verifyAppleDnsPolicy 复用）
@@ -249,12 +251,13 @@ const CASES = [
   ['ocsp2.g.aaplimg.com', APPLE_PROXY_GROUP, 'apple_proxy_custom'],
   ['experiments.apple.com', APPLE_PROXY_GROUP, 'apple_proxy_custom'],
   ['experiments.g.aaplimg.com', APPLE_PROXY_GROUP, 'apple_proxy_custom'],
-  ['cl1.apple.com', APPLE_PROXY_GROUP, 'apple_proxy_custom'],
-  ['cl1-cdn.origin-apple.com.akadns.net', APPLE_PROXY_GROUP, 'apple_proxy_custom'],
-  ['cl2.apple.com.edgekey.net.globalredir.akadns.net', APPLE_PROXY_GROUP, 'apple_proxy_custom'],
-  ['cl5-cdn.origin-apple.com.akadns.net', APPLE_PROXY_GROUP, 'apple_proxy_custom'],
-  ['iphone-ld.apple.com', APPLE_PROXY_GROUP, 'apple_proxy_custom'],
-  ['iphone-ld.origin-apple.com.akadns.net', APPLE_PROXY_GROUP, 'apple_proxy_custom'],
+  ['cl1.apple.com', APPLE_LOCATION_GROUP, 'apple_location'],
+  ['cl1-cdn.origin-apple.com.akadns.net', APPLE_LOCATION_GROUP, 'apple_location'],
+  ['cl2.apple.com.edgekey.net.globalredir.akadns.net', APPLE_LOCATION_GROUP, 'apple_location'],
+  ['cl3.apple.com', APPLE_LOCATION_GROUP, 'apple_location'],
+  ['cl5-cdn.origin-apple.com.akadns.net', APPLE_LOCATION_GROUP, 'apple_location'],
+  ['iphone-ld.apple.com', APPLE_LOCATION_GROUP, 'apple_location'],
+  ['iphone-ld.origin-apple.com.akadns.net', APPLE_LOCATION_GROUP, 'apple_location'],
   ['init.gc.apple.com', APPLE_PROXY_GROUP, 'apple_proxy_custom'],
   ['init.gc-lb.apple.com.akadns.net', APPLE_PROXY_GROUP, 'apple_proxy_custom'],
   ['init.gc.apple.com.akamaized.net', APPLE_PROXY_GROUP, 'apple_proxy_custom'],

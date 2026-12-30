@@ -1,0 +1,16 @@
+# myProxyRules 自维护 Apple CoreLocation 定位域名与相关 CDN CNAME 规则集
+# 覆盖实时 Wi-Fi/基站定位（gs-loc）、CoreLocation 数据瓦片（cl*）及 GNSS/A-GPS 辅助数据（iphone-ld），含 -cn 与 CDN CNAME；
+# 保留 Apple Maps / GeoServices 地图与配置端点（*.ls.apple.com、gsp*、gspe*、apple-mapkit.com）。
+DOMAIN-SUFFIX,gs-loc.apple.com
+DOMAIN-SUFFIX,gs-loc-cn.apple.com
+DOMAIN,cl1.apple.com
+DOMAIN,cl2.apple.com
+DOMAIN,cl3.apple.com
+DOMAIN,cl4.apple.com
+DOMAIN,cl5.apple.com
+DOMAIN,cl2-cn.apple.com
+DOMAIN,cl4-cn.apple.com
+DOMAIN,iphone-ld.apple.com
+DOMAIN-REGEX,(^|\.)(?:gs-loc|cl[0-9]+|iphone-ld)(?:-[a-z0-9]+)*\.apple\.com$
+DOMAIN-REGEX,^(?:gs-loc|cl[0-9]+|iphone-ld)(?:-[a-z0-9]+)*\.(?:(?:origin-)?apple\.com(?:\.(?:(?:edgesuite|edgekey|akamaized)\.net(?:\.globalredir\.akadns\.net)?|akadns\.net)|\.(?:[a-z0-9-]+\.)*aaplimg\.com)|(?:[a-z0-9-]+\.)*aaplimg\.com)$
+DOMAIN-REGEX,^(?:gs-loc|cl[0-9]+|iphone-ld)(?:-[a-z0-9]+)*-apple(?:-com\.(?:[a-z0-9-]+\.)*aaplimg\.com|\.com\.akadns\.net)$

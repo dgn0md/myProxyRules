@@ -21,7 +21,7 @@ const EXPORT_SUFFIX = `
   main, ruleOptionsEnable, customNodes, regionDefinitions, rateRegionDefinitions,
   homeRegionDefinitions, announcementFilter, excludeFilter, groupBaseOption, urlTestBaseOption, healthCheckExpectedStatus, nodeIpPreference,
   bulkServiceSpecs, serviceSpecs, appleSpecs, appleGeneralProviders, wifiCallingProviders, baseRuleProviders,
-  domesticPrefixRules, autoGroup, proxyAutoGroup, siriGroup, appleProxyGroup, directBulkGroup,
+  domesticPrefixRules, autoGroup, proxyAutoGroup, appleLocationGroup, siriGroup, appleProxyGroup, directBulkGroup,
   proxyBulkGroup, usGroup, hkGroup, autoExcludeRegex, allRegionDefinitions,
   serviceRegionNames, directProxies, dialerProxyName, displayOrder, baseGroupSpecs,
   excludedServiceRegionNames, invisibleCharsRegex, flagRegex, rewriteSubscriptionServers,

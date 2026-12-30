@@ -27,9 +27,9 @@ function findRouteRuleIndex(rules, predicate) {
   return rules.findIndex(predicate);
 }
 
-test('listToRuleSetJson converts all 33 Rules/*.list files including AND/NOT logical regexes and mcc_ip', () => {
+test('listToRuleSetJson converts all 34 Rules/*.list files including AND/NOT logical regexes and mcc_ip', () => {
   const entries = listRuleFiles();
-  assert.equal(entries.length, 33);
+  assert.equal(entries.length, 34);
 
   for (const entry of entries) {
     const content = fs.readFileSync(entry.srcPath, 'utf8');
@@ -1668,4 +1668,30 @@ test('sing-box template includes Proxy Bulk selector, rule-set, foreign DNS, and
   );
   assert.equal(sgUsWifi.outbound, 'Proxy');
   assert.equal(sgHkWifi.outbound, 'Proxy');
+});
+
+test('Apple Location selector precedes Siri AI in sing-box without unsupported REJECT outbound member', () => {
+  const tpl = buildSingboxTemplate();
+  const group = tpl.outbounds.find((o) => o.tag === 'Apple Location');
+  assert.ok(group, 'Apple Location selector must exist');
+  assert.equal(group.type, 'selector');
+  assert.ok(group.outbounds.includes('Direct'));
+  assert.ok(
+    !group.outbounds.includes('REJECT'),
+    'sing-box 1.14+ selector must not contain removed block/REJECT outbound',
+  );
+
+  const locRoute = tpl.route.rules.findIndex((r) => Array.isArray(r.rule_set) && r.rule_set.includes('apple_location'));
+  const siriRoute = tpl.route.rules.findIndex(
+    (r) => Array.isArray(r.rule_set) && r.rule_set.includes('apple_siri_domains'),
+  );
+  assert.ok(locRoute >= 0 && siriRoute > locRoute);
+  assert.ok(
+    tpl.dns.rules.some(
+      (rule) =>
+        rule.type === 'logical' &&
+        rule.rules?.some((sub) => Array.isArray(sub.rule_set) && sub.rule_set.includes('apple_location') && sub.invert),
+    ),
+    'apple_location must be excluded from Fake-IP in sing-box',
+  );
 });

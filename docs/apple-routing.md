@@ -22,6 +22,7 @@ flowchart TD
 | 策略组 | 默认选择 | 范围 |
 | --- | --- | --- |
 | `Direct Bulk` | `Direct` | Apple 分段覆盖系统更新、App Store、Apple 媒体传输及限定 iCloud 数据面；可手选代理 |
+| `Apple Location` | 优先美国地区组 | CoreLocation 定位（`gs-loc*`、`cl[0-9]+*`、`iphone-ld*` 及其 `-cn` 与 CDN CNAME）；先于 `Siri AI`、`Apple Services` 与 `AdBlock`，免 Fake-IP，内置 `Direct` 与 **`REJECT`**（Mihomo / Concord / Stash 可在组内直接切 `REJECT` 屏蔽辅助定位；sing-box `1.14+` 因移除 `block` outbound 不在 selector 内置 `REJECT`），不影响 Apple Maps（`*.ls.apple.com`、`gsp*`、`gspe*`、`apple-mapkit.com`） |
 | `Siri AI` | 优先美国地区组 | Siri、Apple Intelligence、PCC、中继、国际 iCloud 与配置端点；含 `Proxy-Auto`、`Auto (ex CN,HK)` 与全部地区组（`Chain Proxy` 开启时 `Chain Exit` 紧随双自动组、位于地区组前） |
 | `Apple Services` | 优先美国地区组 | Apple 产品入口、通用 Apple 域名及 `apple_ip` 兜底；可选 `Direct`，缺美国回退 `Auto (ex CN,HK)` → `Proxy-Auto` |
 
@@ -41,6 +42,7 @@ flowchart TD
 
 | 归属 | 规则集 |
 | --- | --- |
+| **定位独立分组** | [`apple_location.list`](../Rules/apple_location.list)（`gs-loc.apple.com`、`gs-loc-cn.apple.com`、`cl1–cl5.apple.com`、`cl2-cn.apple.com`、`cl4-cn.apple.com`、`iphone-ld.apple.com` 及相关 CDN CNAME；保留 `*.ls.apple.com`、`gsp*`、`gspe*`、`apple-mapkit.com`） |
 | **Siri 与控制面** | [`apple_siri_domains.list`](../Rules/apple_siri_domains.list)、[`apple_icloud_content.list`](../Rules/apple_icloud_content.list)、[`apple_siri_regex.list`](../Rules/apple_siri_regex.list)（含 `gateway.icloud.com`、`setup.icloud.com`、`api-siri-prod.apple.com`、`devicecheck.apple.com`、`appattest.apple.com`、`gateway.fe*.apple-dns.net`、`mask*`、`apple-relay*`） |
 | **产品入口与通用兜底** | [`apple_proxy_custom.list`](../Rules/apple_proxy_custom.list)、上游 `apple-tvplus`、[`apple_media_regex.list`](../Rules/apple_media_regex.list)、上游 `apple`、[`apple_cdn_regex.list`](../Rules/apple_cdn_regex.list) |
 
@@ -50,8 +52,8 @@ flowchart TD
 | --- | --- |
 | **大流量组 DNS** | 生成期首项为 `Direct` 时走阿里/腾讯 DoH；运行期切换不重写 policy |
 | **其他 Apple 域名 DNS** | 统一经 `Siri AI` 出口 |
-| **路由优先级** | `Direct Bulk` → `Siri AI` → Apple 精确产品域 → `AdBlock` → 通用 Apple 兜底 → 国内规则 |
-| **Fake-IP** | `Siri AI` 精确规则免 Fake-IP；`Direct Bulk` 与 `Apple Services` 不因此豁免 |
+| **路由优先级** | `Direct Bulk` → `Apple Location` → `Siri AI` → Apple 精确产品域 → `AdBlock` → 通用 Apple 兜底 → 国内规则 |
+| **Fake-IP** | `Apple Location` 与 `Siri AI` 精确规则免 Fake-IP；`Direct Bulk` 与 `Apple Services` 不因此豁免 |
 | **UDP/443（QUIC）** | 默认放行支持 UDP 的代理（不支持时同条件拒绝）；开启 `Block Proxy QUIC` 时按生成期首项决定 `Direct Bulk` 豁免 |
 
 参见 [DNS 分工](dns-whitelist.md)与[实机检查](validation.md#实际网络检查)。

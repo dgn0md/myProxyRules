@@ -490,3 +490,22 @@ test('Stash smartPolicyPriority inverts neutral factors to 1/priority on smart g
     assert.throws(() => buildStashOverride({ smartPolicyPriority: invalid }));
   }
 });
+
+test('Stash includes Apple Location group with REJECT option and extracted static DNS domains', () => {
+  const { config } = buildStashOverride({ cdn: false });
+  const group = config['proxy-groups'].find((g) => g.name === 'Apple Location');
+  assert.ok(group, 'Apple Location group must exist in Stash override');
+  assert.ok(group.proxies.includes('Direct'));
+  assert.ok(group.proxies.includes('REJECT'));
+  assert.ok(config.rules.indexOf('RULE-SET,apple_location,Apple Location') >= 0);
+  assert.ok(
+    config.rules.indexOf('RULE-SET,apple_location,Apple Location') <
+      config.rules.indexOf('RULE-SET,apple_siri_domains,Siri AI'),
+  );
+  assert.ok(config.dns['fake-ip-filter'].includes('rule-set:apple_location_dns'));
+  assert.ok(config['rule-providers'].apple_location_dns.payload.includes('+.gs-loc.apple.com'));
+  assert.ok(config['rule-providers'].apple_location_dns.payload.includes('+.gs-loc-cn.apple.com'));
+  assert.ok(config['rule-providers'].apple_location_dns.payload.includes('cl3.apple.com'));
+  assert.ok(config['rule-providers'].apple_location_dns.payload.includes('cl2-cn.apple.com'));
+  assert.ok(config['rule-providers'].apple_location_dns.payload.includes('iphone-ld.apple.com'));
+});

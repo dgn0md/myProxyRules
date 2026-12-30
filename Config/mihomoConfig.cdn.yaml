@@ -1,10 +1,10 @@
 # myProxyRules Mihomo 全量静态配置
 # 来源：最初基于 AIsouler/MyClash（commit 4861619be366c7bacabfed6d581bb8c450de1ca1），现由本项目独立维护。
 # 许可：MIT License；Copyright (c) 2026 dgn0md、AIsouler。
-# 最新 Raw SHA-256：72b02f66e07783c33303da09d69f8acced0b26ca1bdaefba61e6690b75ff1498
+# 最新 Raw SHA-256：bf9159476373e406dad7bc14f37dee815d44027f5a867924fa8645c27ba7115a
 # Raw 配置：https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Config/mihomoConfig.yaml
 # CDN 配置：https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Config/mihomoConfig.cdn.yaml
-# 缓存 CDN SHA-256：a6a03dcab1e8ee215294dc8beb35c3fb126254c5ba1f8d0acf5465ed7705a7bb
+# 缓存 CDN SHA-256：20921332d4e14140a6538bfa40c11e25c9fb232c479f24e31a7ebcb23c78888f
 # 仅适用于 Mihomo。关闭客户端 DNS 覆写。第一次使用请填 proxy-providers.Subscription.url。
 # 此 YAML 的开关由生成器读取，Mihomo 不执行 x-myProxyRules。修改开关并推送后由 GitHub Actions 重新生成。
 # 机场非节点设置不会继承；需处理实际节点与节点 hosts 映射时使用 --subscription .local/subscription.yaml。
@@ -38,6 +38,7 @@ x-myProxyRules:
     Patreon: true # Patreon 服务与关联 CDN，默认优先 Auto (ex CN,HK)
     EHentai: true # E-Hentai 服务和关联 CDN，优先美国地区组，可选 Direct
     AdBlock: true # 生成广告和 HTTPDNS 拦截组，首项为 REJECT
+    Apple Location: true # Apple CoreLocation 定位（gs-loc/cl*/iphone-ld 及相关 CDN CNAME），默认优先美国地区组，可选 Direct/REJECT（不影响 Apple Maps）
     Apple Intelligence: true # PCC、Apple Intelligence、Siri、地区检测及部分共享端点，默认优先美国地区组（缺美国回退 Auto (ex CN,HK) → Proxy-Auto）
     Apple Services: true # Apple Services 精确/动态集合、通用 Apple 兜底与 Apple IP，默认美国并可选直连
     Direct Bulk: true # 统一大流量直连组（Apple/Microsoft/Games/PikPak 下载数据面与已确认的 MCC IP），默认直连
@@ -79,6 +80,7 @@ dns:
     - rule-set:fakeip_filter
     - rule-set:apple_siri_domains
     - rule-set:wificalling_us
+    - rule-set:apple_location
     - rule-set:apple_siri_regex
   default-nameserver:
     - https://223.5.5.5/dns-query#DIRECT&name-cert-verify=dns.alidns.com
@@ -96,7 +98,7 @@ dns:
     rule-set:direct_bulk:
       - https://dns.alidns.com/dns-query#DIRECT
       - https://doh.pub/dns-query#DIRECT
-    rule-set:apple_siri_domains,apple_icloud_content,apple_siri_regex,apple_proxy_custom,apple_tv,apple_media_regex:
+    rule-set:apple_location,apple_siri_domains,apple_icloud_content,apple_siri_regex,apple_proxy_custom,apple_tv,apple_media_regex:
       - https://cloudflare-dns.com/dns-query#Siri AI
       - https://dns.quad9.net/dns-query#Siri AI
     rule-set:category-ads-all,httpdns: rcode://name_error
@@ -280,6 +282,7 @@ proxy-groups:
       - Proxy-Auto
       - Direct Bulk
       - Proxy Bulk
+      - Apple Location
       - Siri AI
       - Apple Services
       - Google FCM
@@ -531,6 +534,49 @@ proxy-groups:
       - Residential
       - Other
       - Manual
+  - timeout: 3000
+    url: https://cp.cloudflare.com/generate_204
+    max-failed-times: 3
+    empty-fallback: REJECT
+    type: select
+    name: Apple Location
+    icon: https://fastly.jsdelivr.net/gh/dgn0md/myProxyRules@main/Icons/svg/common/FindMy.svg
+    proxies:
+      - 🇺🇸 United States
+      - Proxy-Auto
+      - Auto (ex CN,HK)
+      - 🇭🇰 Hong Kong
+      - 🇯🇵 Japan
+      - 🇸🇬 Singapore
+      - 🇹🇼 Taiwan
+      - 🇰🇷 South Korea
+      - 🇦🇺 Australia
+      - 🇮🇩 Indonesia
+      - 🇮🇳 India
+      - 🇨🇦 Canada
+      - 🇩🇪 Germany
+      - 🇬🇧 United Kingdom
+      - 🇫🇷 France
+      - 🇳🇱 Netherlands
+      - 🇪🇸 Spain
+      - 🇷🇺 Russia
+      - 🇺🇦 Ukraine
+      - 🇹🇷 Turkey
+      - 🇳🇴 Norway
+      - 🇨🇭 Switzerland
+      - 🇸🇪 Sweden
+      - 🇮🇪 Ireland
+      - 🇵🇭 Philippines
+      - 🇻🇳 Vietnam
+      - 🇹🇭 Thailand
+      - 🇲🇾 Malaysia
+      - Low Rate
+      - High Rate
+      - Residential
+      - Other
+      - Manual
+      - Direct
+      - REJECT
   - timeout: 3000
     url: https://cp.cloudflare.com/generate_204
     max-failed-times: 3
@@ -3133,31 +3179,38 @@ rule-providers:
     behavior: classical
     payload:
       - AND,((RULE-SET,cn),(NOT,((RULE-SET,category-cn-expat))),(NOT,((RULE-SET,geolocation-!cn))))
-  apple_icloud_content:
+  apple_location:
     type: http
     format: text
     interval: 91080
+    behavior: classical
+    url: https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Rules/apple_location.list
+    path: ./ruleset/apple_location.list
+  apple_icloud_content:
+    type: http
+    format: text
+    interval: 91140
     behavior: classical
     url: https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Rules/apple_icloud_content.list
     path: ./ruleset/apple_icloud_content.list
   apple_siri_regex:
     type: http
     format: text
-    interval: 91140
+    interval: 91200
     behavior: classical
     url: https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Rules/apple_siri_regex.list
     path: ./ruleset/apple_siri_regex.list
   apple_proxy_custom:
     type: http
     format: text
-    interval: 91200
+    interval: 91260
     behavior: classical
     url: https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Rules/apple_proxy_custom.list
     path: ./ruleset/apple_proxy_custom.list
   apple_tv:
     type: http
     format: mrs
-    interval: 91260
+    interval: 91320
     behavior: domain
     url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geosite/apple-tvplus.mrs
     path: ./ruleset/apple_tv.mrs
@@ -3165,7 +3218,7 @@ rule-providers:
   apple_media_regex:
     type: http
     format: text
-    interval: 91320
+    interval: 91380
     behavior: classical
     url: https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Rules/apple_media_regex.list
     path: ./ruleset/apple_media_regex.list
@@ -3180,7 +3233,7 @@ rule-providers:
   apple_cdn_regex:
     type: http
     format: text
-    interval: 91380
+    interval: 91440
     behavior: classical
     url: https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Rules/apple_cdn_regex.list
     path: ./ruleset/apple_cdn_regex.list
@@ -3188,7 +3241,7 @@ rule-providers:
     type: http
     behavior: classical
     format: text
-    interval: 91440
+    interval: 91500
     url: https://ruleset.skk.moe/Clash/non_ip/domestic_cdn.txt
     path: ./ruleset/dns_domestic_cdn.list
 rules:
@@ -3197,6 +3250,8 @@ rules:
   - DST-PORT,853,REJECT
   - RULE-SET,direct_bulk,Direct Bulk
   - AND,((NETWORK,UDP),(DST-PORT,443),(RULE-SET,direct_bulk)),REJECT
+  - RULE-SET,apple_location,Apple Location
+  - AND,((NETWORK,UDP),(DST-PORT,443),(RULE-SET,apple_location)),REJECT
   - RULE-SET,apple_siri_domains,Siri AI
   - AND,((NETWORK,UDP),(DST-PORT,443),(RULE-SET,apple_siri_domains)),REJECT
   - RULE-SET,apple_icloud_content,Siri AI

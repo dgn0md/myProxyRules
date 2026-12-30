@@ -298,7 +298,7 @@ function buildStashDns(api, mihomo, dnsConfig = resolveStashDnsConfig()) {
   }
   setRuleSetPolicy('category-stun', foreignDns);
 
-  const fakeIpFilter = ['private', 'fakeip_filter', 'apple_siri_domains', 'wificalling_us']
+  const fakeIpFilter = ['private', 'fakeip_filter', 'apple_location', 'apple_siri_domains', 'wificalling_us']
     .map((name) => ensureDomainProvider(name, mihomoProviders, inlineDomainProviders, listCache))
     .filter(Boolean)
     .map((name) => `rule-set:${name}`);

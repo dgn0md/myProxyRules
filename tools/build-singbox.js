@@ -607,8 +607,10 @@ function buildIsomorphicHybridDns(
   const domestic = options['Direct Domestic Services'];
   const blockPcdn = options['Block PCDN'];
   const adBlockEnabled = enabled.has(api.serviceSpecs.find((s) => s.name === 'AdBlock'));
+  const appleLocationSpec = api.appleSpecs.find((s) => s.name === api.appleLocationGroup);
   const siriSpec = api.appleSpecs.find((s) => s.name === api.siriGroup);
   const appleProxySpec = api.appleSpecs.find((s) => s.name === api.appleProxyGroup);
+  const appleLocationEnabled = enabled.has(appleLocationSpec);
   const siriEnabled = enabled.has(siriSpec);
   const defaultDnsDetour = options[api.autoGroup] ? api.autoGroup : 'Proxy';
 
@@ -661,7 +663,13 @@ function buildIsomorphicHybridDns(
   // Keep a service's address and real-DNS decisions together. A later overlapping
   // provider must not preempt either decision, including after a group loses its nodes.
   const preSiriFakeIpExclusionRule = {
-    rule_set: ['fakeip_filter', 'apple_siri_domains', 'wificalling_us', ...(siriEnabled ? ['apple_siri_regex'] : [])],
+    rule_set: [
+      'fakeip_filter',
+      ...(appleLocationEnabled ? ['apple_location'] : []),
+      'apple_siri_domains',
+      'wificalling_us',
+      ...(siriEnabled ? ['apple_siri_regex'] : []),
+    ],
     invert: true,
   };
   const postSiriFakeIpExclusionRule = siriEnabled
@@ -700,6 +708,9 @@ function buildIsomorphicHybridDns(
 
   for (const spec of api.bulkServiceSpecs.filter((s) => s.earlyDirectBulk)) {
     if (enabled.has(spec)) addBulkRule(spec);
+  }
+  if (appleLocationEnabled) {
+    emitDnsServerRules(rules, { rule_set: ['apple_location'] }, siriGroup.tags, nextEvalId);
   }
   if (siriEnabled) {
     emitDnsServerRules(rules, { rule_set: ['apple_siri_domains', 'apple_siri_regex'] }, siriGroup.tags, nextEvalId);

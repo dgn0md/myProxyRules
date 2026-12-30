@@ -206,7 +206,12 @@ async function run() {
     for (const key of ['nameserver', 'direct-nameserver', 'proxy-server-nameserver'])
       config.dns[key] = ['rcode://success'];
     const isolatedDnsPolicy = {};
-    const markedDnsProviders = new Set(['apple_siri_domains', 'apple_icloud_content', 'apple_siri_regex']);
+    const markedDnsProviders = new Set([
+      'apple_location',
+      'apple_siri_domains',
+      'apple_icloud_content',
+      'apple_siri_regex',
+    ]);
     for (const key of Object.keys(config.dns['nameserver-policy'])) {
       const providers = key.startsWith('rule-set:') ? key.slice(9).split(',') : [];
       if (providers.some((name) => markedDnsProviders.has(name))) {
