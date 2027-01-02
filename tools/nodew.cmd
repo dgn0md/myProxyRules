@@ -1,6 +1,6 @@
 @echo off
 if not defined MYPROXY_NODE_BIN (
-  echo 请先运行 tools\Start-Workbench.cmd 初始化本地环境。
+  echo Run tools\Start-Workbench.cmd first to initialize the local environment.
   exit /b 1
 )
 "%MYPROXY_NODE_BIN%" %*

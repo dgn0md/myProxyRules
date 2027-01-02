@@ -835,6 +835,8 @@ function validateSingboxConfig(config, { strictDns = true } = {}) {
     'routing_mark',
     'inet4_bind_address',
     'inet6_bind_address',
+    'override_address',
+    'override_port',
   ];
   for (const outbound of config.outbounds || []) {
     if (!outbound?.tag) throw new Error('存在缺少 tag 的 outbound');
@@ -1203,6 +1205,17 @@ function buildSingbox({
     defaultOutbounds: { ...api.groupDefaults, ...(settings.groupDefaults || {}) },
   };
   let config = injectSingboxNodes(template, rawNodes, injectOptions);
+  if (opts['Chain Proxy'] && customOutbounds.length + customEndpoints.length > 1) {
+    const chainExitGroup = config.outbounds.find((ob) => ob.tag === 'Chain Exit');
+    const actualCustomExitNames = chainExitGroup?.outbounds || [];
+    const customGroupName = 'Chain Exit';
+    api.validateGroupDefaults(
+      { ...api.groupDefaults, ...(settings.groupDefaults || {}) },
+      opts,
+      customGroupName,
+      actualCustomExitNames,
+    );
+  }
   const activeGroupNames = new Set(
     api.displayOrder.filter((spec) => opts[spec.option ?? spec.name]).map((spec) => spec.name),
   );
@@ -1257,8 +1270,12 @@ function parseArgs(args) {
     if (arg === '--check') flags.check = true;
     else if (arg === '--cdn') flags.cdn = true;
     else if (arg === '--skip-unsupported') flags.skipUnsupported = true;
-    else if (arg === '--mixed-port' && args[i + 1]) flags.mixedPort = Number(args[++i]);
-    else if (['--settings', '--subscription', '--output', '--dns-cn', '--dns-foreign'].includes(arg) && args[i + 1]) {
+    else if (arg === '--mixed-port' && args[i + 1] && !args[i + 1].startsWith('--')) flags.mixedPort = args[++i];
+    else if (
+      ['--settings', '--subscription', '--output', '--dns-cn', '--dns-foreign'].includes(arg) &&
+      args[i + 1] &&
+      !args[i + 1].startsWith('--')
+    ) {
       flags[arg.slice(2).replace(/-([a-z])/g, (_, ch) => ch.toUpperCase())] = args[++i];
     } else {
       throw new Error(`未知或缺少值的参数：${arg}`);

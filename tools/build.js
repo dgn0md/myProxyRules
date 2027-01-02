@@ -26,7 +26,8 @@ const EXPORT_SUFFIX = `
   serviceRegionNames, directProxies, dialerProxyName, displayOrder, baseGroupSpecs,
   excludedServiceRegionNames, invisibleCharsRegex, flagRegex, rewriteSubscriptionServers,
   groupDefaults, validateGroupDefaults, smartPolicyPriority, buildQuicBlockCondition,
-  stripInvisible, classifyNode, normalizeNode, buildCustomGroup, buildDnsAndHosts
+  stripInvisible, classifyNode, normalizeNode, buildCustomGroup, buildDnsAndHosts,
+  isAnnouncementNode, isAutoExcludedName
 };`;
 let compiled = null;
 
@@ -37,7 +38,9 @@ function compileScript() {
   }
   const source = fs.readFileSync(SCRIPT, 'utf8');
   const script = new vm.Script(source + EXPORT_SUFFIX, { filename: 'mihomoScript.js' });
-  const optionsBlock = /const ruleOptionsEnable = \{([\s\S]*?)\n\};/.exec(source)[1];
+  const optionsBlockMatch = /const ruleOptionsEnable = \{([\s\S]*?)\n\};/.exec(source);
+  if (optionsBlockMatch === null) throw new Error('无法定位 Script/mihomoScript.js 中的 ruleOptionsEnable 区块');
+  const optionsBlock = optionsBlockMatch[1];
   // Inline comments describe the same switches in generated YAML.
   const descriptions = {};
   for (const line of optionsBlock.split('\n')) {
@@ -80,7 +83,12 @@ function applySettings(api, settings) {
     if (typeof settings.groupDefaults !== 'object' || Array.isArray(settings.groupDefaults)) {
       throw new Error('groupDefaults 必须为对象');
     }
-    Object.assign(api.groupDefaults, settings.groupDefaults);
+    for (const key of Object.keys(settings.groupDefaults)) {
+      if (key === '__proto__' || key === 'constructor' || key === 'prototype') {
+        throw new Error(`groupDefaults 包含非法键名：${key}`);
+      }
+      api.groupDefaults[key] = settings.groupDefaults[key];
+    }
   }
 }
 function buildProviderConfig(api, settings) {
@@ -287,7 +295,8 @@ function parseArgs(args) {
 
 function cli(args) {
   const flags = parseArgs(args);
-  const input = flags.settings ? readYaml(flags.settings) : {};
+  const input = (flags.settings ? readYaml(flags.settings) : null) || {};
+  if (typeof input !== 'object' || Array.isArray(input)) throw new Error('settings YAML 内容必须为对象');
   const settings = input['x-myProxyRules'] || input;
   const subscriptionUrl = input['proxy-providers']?.Subscription?.url;
   if (subscriptionUrl) settings.subscription = { url: subscriptionUrl };

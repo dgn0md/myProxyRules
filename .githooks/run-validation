@@ -14,7 +14,7 @@ esac
 run_gate() {
   result=0
   ./tools/npmw "$@" || result=$?
-  ./tools/nodew ./tools/clean-validation-temp.js
+  ./tools/nodew ./tools/clean-validation-temp.js || true
   return "$result"
 }
 

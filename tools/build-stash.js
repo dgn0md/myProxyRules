@@ -286,6 +286,7 @@ function buildStashDns(api, mihomo, dnsConfig = resolveStashDnsConfig()) {
   // so dns_domestic_cdn is intentionally omitted from nameserver-policy in Stash and remains routed Direct.
   // Match domestic_cn = cn AND NOT category-cn-expat AND NOT geolocation-!cn via sequential first-match rule-set order.
   setRuleSetPolicy('geolocation-cn', domesticDns);
+  setRuleSetPolicy('category-stun', foreignDns);
   if (domestic) {
     setRuleSetPolicy('category-cn-expat', foreignDns);
     setRuleSetPolicy('geolocation-!cn', foreignDns);
@@ -293,9 +294,14 @@ function buildStashDns(api, mihomo, dnsConfig = resolveStashDnsConfig()) {
   } else {
     setRuleSetPolicy('geolocation-!cn', foreignDns);
   }
-  setRuleSetPolicy('category-stun', foreignDns);
 
-  const fakeIpFilter = ['private', 'fakeip_filter', 'apple_location', 'apple_siri_domains', 'wificalling_us']
+  const fakeIpFilter = [
+    'private',
+    'fakeip_filter',
+    ...(options['Apple Location'] ? ['apple_location'] : []),
+    'apple_siri_domains',
+    'wificalling_us',
+  ]
     .map((name) => ensureDomainProvider(name, mihomoProviders, inlineDomainProviders, listCache))
     .filter(Boolean)
     .map((name) => `rule-set:${name}`);
@@ -303,6 +309,7 @@ function buildStashDns(api, mihomo, dnsConfig = resolveStashDnsConfig()) {
   const dns = {
     enable: true,
     ipv6: options.IPv6,
+    'use-hosts': true,
     'enhanced-mode': 'fake-ip',
     'fake-ip-range': '198.18.0.1/15',
     'follow-rule': true,
@@ -325,12 +332,16 @@ function rewriteProviderUrl(url, cdn) {
 }
 
 const RULE_SET_ROUTE_RE = /\bRULE-SET\s*,\s*([A-Za-z0-9_!@.-]+)/gi;
-const RULE_SET_DNS_RE = /\brule-set:([A-Za-z0-9_!@.-]+)/gi;
+const RULE_SET_DNS_RE = /\brule-set:([A-Za-z0-9_!@.,-]+)/gi;
 
 function collectReferences(value, references = new Set()) {
   if (typeof value === 'string') {
     for (const match of value.matchAll(RULE_SET_ROUTE_RE)) references.add(match[1]);
-    for (const match of value.matchAll(RULE_SET_DNS_RE)) references.add(match[1]);
+    for (const match of value.matchAll(RULE_SET_DNS_RE)) {
+      for (const name of match[1].split(',')) {
+        if (name) references.add(name);
+      }
+    }
     return references;
   }
   if (Array.isArray(value)) {
@@ -530,11 +541,16 @@ function buildStashOverride({
 
   let text = renderStoverride(config, { cdn, custom: isCustom });
   if (cdn && !isCustom) {
-    const rawSha256 = stampSha256(
-      buildStashOverride({ cdn: false }).text,
-      RAW_HASH_FIELD,
-      'Stash Raw 配置必须且只能包含一个 Raw SHA-256 标识',
-    ).sha256;
+    const rawText = renderStoverride(
+      {
+        ...config,
+        'rule-providers': transformRuleProviders(mihomo['rule-providers'], inlineDomainProviders, rules, dns, {
+          cdn: false,
+        }),
+      },
+      { cdn: false, custom: false },
+    );
+    const rawSha256 = stampSha256(rawText, RAW_HASH_FIELD, 'Stash Raw 配置必须且只能包含一个 Raw SHA-256 标识').sha256;
     text = stampStashText(text, { cdn: true, custom: false, rawSha256 });
   }
   return {

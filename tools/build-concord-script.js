@@ -2,17 +2,23 @@
 
 const fs = require('node:fs');
 const path = require('node:path');
-const { EMPTY_SHA256, replaceMarker, stampSha256 } = require('./artifact-sha');
+const {
+  CDN_HASH_FIELD,
+  EMPTY_SHA256,
+  RAW_SHA_FIELD,
+  assertRawHeaderSha256,
+  replaceMarker,
+  stampSha256,
+} = require('./artifact-sha');
+const { assertGoRe2Compatible, formatSmartPolicyPriority } = require('./shared-utils');
 
 const ROOT = path.resolve(__dirname, '..');
 const SOURCE_SCRIPT = path.join(ROOT, 'Script/mihomoScript.js');
 const RAW_CONCORD_SCRIPT = path.join(ROOT, 'Script/concordScript.js');
 const CDN_CONCORD_SCRIPT = path.join(ROOT, 'Script/concordScript.cdn.js');
 
-const RAW_HASH_FIELD = /^([ \t]*\* 最新 Raw SHA-256：)[0-9a-f]{64}$/gm;
 const CDN_LINK =
   /^([ \t]*\* CDN 脚本：https:\/\/cdn\.jsdelivr\.net\/gh\/dgn0md\/myProxyRules@main\/Script\/concordScript\.cdn\.js)$/gm;
-const CDN_HASH_FIELD = /^([ \t]*\* 缓存 CDN SHA-256：)[0-9a-f]{64}$/gm;
 
 function replaceOnce(source, target, replacement, label) {
   const first = source.indexOf(target);
@@ -66,33 +72,11 @@ function buildConcordScript(source) {
     out,
     "// url-test策略组通用配置\nconst urlTestBaseOption = {\n  ...groupBaseOption,\n  type: 'url-test',",
     [
-      'function formatConcordPolicyPriority(entries) {',
-      "  if (!Array.isArray(entries)) throw new Error('smartPolicyPriority 必须是数组');",
-      "  if (!entries.length) return '';",
-      '  return entries',
-      '    .map((entry, index) => {',
-      "      if (!entry || typeof entry !== 'object' || Array.isArray(entry)) {",
-      '        throw new Error(`smartPolicyPriority[${index}] 必须是包含 pattern 与 priority 的对象`);',
-      '      }',
-      '      const { pattern, priority } = entry;',
-      "      if (typeof pattern !== 'string' || !pattern || /[:;\\r\\n]/.test(pattern)) {",
-      '        throw new Error(`smartPolicyPriority[${index}].pattern 必须是非空字符串且不含 ":"、";" 或换行`);',
-      '      }',
-      '      if (/\\(\\?(?:=|!|<=|<!)/.test(pattern)) {',
-      '        throw new Error(`smartPolicyPriority[${index}].pattern 不允许使用环视语法`);',
-      '      }',
-      '      new RegExp(pattern);',
-      "      if (typeof priority !== 'number' || !Number.isFinite(priority) || priority <= 0) {",
-      '        throw new Error(`smartPolicyPriority[${index}].priority 必须是正有限数值`);',
-      '      }',
-      '      const factor = Number(priority.toFixed(4));',
-      '      if (factor <= 0) throw new Error(`smartPolicyPriority[${index}].priority 换算后不可为 0`);',
-      '      return `${pattern}:${factor}`;',
-      '    })',
-      "    .join(';');",
-      '}',
+      assertGoRe2Compatible.toString(),
       '',
-      'const concordPolicyPriority = formatConcordPolicyPriority(smartPolicyPriority);',
+      formatSmartPolicyPriority.toString(),
+      '',
+      'const concordPolicyPriority = formatSmartPolicyPriority(smartPolicyPriority);',
       '',
       '// smart策略组通用配置（Concord 原生支持，无需 LightGBM 参数）',
       'const urlTestBaseOption = {',
@@ -135,16 +119,12 @@ function buildConcordScript(source) {
     '移除冗余 buildQuicBlock',
   );
 
-  const { text, sha256 } = stampSha256(out, RAW_HASH_FIELD, 'Concord 脚本必须且只能包含一个 Raw SHA-256 标识');
+  const { text, sha256 } = stampSha256(out, RAW_SHA_FIELD, 'Concord 脚本必须且只能包含一个 Raw SHA-256 标识');
   return { text, sha256 };
 }
 
 function buildConcordCdnScript(concordSource) {
-  const rawSha256 = stampSha256(
-    concordSource,
-    RAW_HASH_FIELD,
-    'Concord 脚本必须且只能包含一个 Raw SHA-256 标识',
-  ).sha256;
+  const rawSha256 = stampSha256(concordSource, RAW_SHA_FIELD, 'Concord 脚本必须且只能包含一个 Raw SHA-256 标识').sha256;
   const template = replaceMarker(
     concordSource,
     CDN_LINK,
@@ -161,6 +141,7 @@ function buildConcordCdnScript(concordSource) {
 
 function writeConcordScripts({ check = false } = {}) {
   const mihomoSource = fs.readFileSync(SOURCE_SCRIPT, 'utf8');
+  assertRawHeaderSha256(mihomoSource, 'Script/mihomoScript.js');
   const rawResult = buildConcordScript(mihomoSource);
   const cdnResult = buildConcordCdnScript(rawResult.text);
 

@@ -195,7 +195,7 @@ function isFiltered(proxy, api, options) {
   if (options['Filter Low Rate'] && RATE_DEFINITIONS[0].regex.test(name)) return true;
   if (options['Filter High Rate'] && RATE_DEFINITIONS[1].regex.test(name)) return true;
   if (!options['Filter Info Nodes']) return false;
-  if (api.announcementFilter.test(name)) return true;
+  if (api.isAnnouncementNode(name)) return true;
   const isCountry = classifyNode(name).some((region) => REGION_DEFINITIONS.includes(region));
   return !isCountry && api.excludeFilter.test(name);
 }

@@ -1,7 +1,7 @@
 'use strict';
 const fs = require('node:fs');
 const path = require('node:path');
-const { EMPTY_SHA256, replaceMarker, stampSha256 } = require('./artifact-sha');
+const { CDN_HASH_FIELD, EMPTY_SHA256, assertRawHeaderSha256, replaceMarker, stampSha256 } = require('./artifact-sha');
 const { computeScriptSha256 } = require('./script-sha');
 
 const ROOT = path.resolve(__dirname, '..');
@@ -9,7 +9,6 @@ const SCRIPT = path.join(ROOT, 'Script/mihomoScript.js');
 const CDN_SCRIPT = path.join(ROOT, 'Script/mihomoScript.cdn.js');
 const CDN_LINK =
   /^([ \t]*\* CDN 脚本：https:\/\/cdn\.jsdelivr\.net\/gh\/dgn0md\/myProxyRules@main\/Script\/mihomoScript\.cdn\.js)$/gm;
-const CDN_HASH_FIELD = /^([ \t]*\* 缓存 CDN SHA-256：)[0-9a-f]{64}$/gm;
 
 function stampCdnScript(source) {
   return stampSha256(source, CDN_HASH_FIELD, 'CDN 脚本必须且只能包含一个 CDN SHA-256 标识');
@@ -33,6 +32,7 @@ function buildCdnScript(source) {
 
 function writeCdnScript({ check = false } = {}) {
   const source = fs.readFileSync(SCRIPT, 'utf8');
+  assertRawHeaderSha256(source, 'Script/mihomoScript.js');
   const result = buildCdnScript(source);
   if (check) {
     if (!fs.existsSync(CDN_SCRIPT) || fs.readFileSync(CDN_SCRIPT, 'utf8') !== result.text)

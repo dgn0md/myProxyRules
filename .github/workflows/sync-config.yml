@@ -52,6 +52,24 @@ on:
       - tools/artifact-sha.js
       - tools/script-sha.js
       - tools/download-rules.js
+      - tools/local-profile.js
+      - tools/export-local.js
+      - tools/collect-mcc-ip.ps1
+      - tools/Start-MCC.cmd
+      - tools/check-icons.js
+      - tools/prettier-cli.js
+      - tools/clean-stale-local.js
+      - tools/clean-validation-temp.js
+      - tools/native-check.js
+      - tools/native-routing.js
+      - tools/native-dns-whitelist.js
+      - tools/native-quic.js
+      - tools/native-sniffing.js
+      - tools/native-health.js
+      - tools/native-snapshot.js
+      - tools/native-cache-bench.js
+      - tools/native-workspace.js
+      - tests/export-local.test.js
       - package.json
       - package-lock.json
       - .github/workflows/sync-config.yml
@@ -135,13 +153,13 @@ jobs:
       - name: Commit generated config when it changes
         run: |
           set -euo pipefail
-          if git diff --quiet -- Config/mihomoConfig.yaml Config/mihomoConfig.cdn.yaml Config/singboxTemplate.json Config/singboxTemplate.cdn.json Config/myProxyRules.stoverride Config/myProxyRules.cdn.stoverride Script/mihomoScript.js Script/mihomoScript.cdn.js Script/concordScript.js Script/concordScript.cdn.js Rules/sing-box; then
+          git add -- Config/mihomoConfig.yaml Config/mihomoConfig.cdn.yaml Config/singboxTemplate.json Config/singboxTemplate.cdn.json Config/myProxyRules.stoverride Config/myProxyRules.cdn.stoverride Script/mihomoScript.js Script/mihomoScript.cdn.js Script/concordScript.js Script/concordScript.cdn.js Rules/sing-box
+          if git diff --cached --quiet; then
             echo 'Generated config is already up to date.'
             exit 0
           fi
 
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add -- Config/mihomoConfig.yaml Config/mihomoConfig.cdn.yaml Config/singboxTemplate.json Config/singboxTemplate.cdn.json Config/myProxyRules.stoverride Config/myProxyRules.cdn.stoverride Script/mihomoScript.js Script/mihomoScript.cdn.js Script/concordScript.js Script/concordScript.cdn.js Rules/sing-box
           git commit -m 'chore: refresh script and config SHA, CDN copies'
           git push

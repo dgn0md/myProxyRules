@@ -34,8 +34,10 @@ const CHAIN_EXIT_DEFAULTS = new Set(
 const INVISIBLE_CHARS_REGEX = sourceApi.invisibleCharsRegex;
 const FLAG_REGEX = sourceApi.flagRegex;
 const ANNOUNCEMENT_FILTER = sourceApi.announcementFilter;
+const IS_ANNOUNCEMENT_NODE = sourceApi.isAnnouncementNode;
 const EXCLUDE_FILTER = sourceApi.excludeFilter;
 const AUTO_EXCLUDE_REGEX = sourceApi.autoExcludeRegex;
+const IS_AUTO_EXCLUDED_NAME = sourceApi.isAutoExcludedName;
 const REGION_DEFINITIONS = sourceApi.regionDefinitions;
 const RATE_DEFINITIONS = sourceApi.rateRegionDefinitions;
 const HOME_DEFINITIONS = sourceApi.homeRegionDefinitions;
@@ -170,7 +172,7 @@ function prepareOutbounds(rawOutbounds, opts, cache, reservedTags = new Set()) {
     if (lowRateRegex?.test(matchableName) || highRateRegex?.test(matchableName)) continue;
 
     if (opts.filterInfoNodes) {
-      if (ANNOUNCEMENT_FILTER.test(matchableName)) continue;
+      if (IS_ANNOUNCEMENT_NODE(matchableName)) continue;
       const isRegion = classifyNode(rawTag, cache, matchableName).some((r) => COUNTRY_REGION_SET.has(r));
       if (!isRegion && EXCLUDE_FILTER.test(matchableName)) continue;
     }
@@ -204,6 +206,21 @@ function prepareOutbounds(rawOutbounds, opts, cache, reservedTags = new Set()) {
   }
 
   let nodes = normalized.map((node) => repairDetour(node, renameMap, uniqueTags));
+  // Guard standalone prepareOutbounds callers against detour cycles introduced by normalization.
+  const detours = new Map();
+  for (const node of nodes) {
+    if (node.detour) detours.set(node.tag, node.detour);
+  }
+  for (const tag of detours.keys()) {
+    let current = tag;
+    const seen = new Set();
+    while (detours.has(current)) {
+      if (seen.has(current)) throw new Error(`订阅节点的 detour 存在循环：${current}`);
+      seen.add(current);
+      current = detours.get(current);
+    }
+    for (const visited of seen) detours.delete(visited);
+  }
   const ipStrategy =
     opts.preferIpv4Nodes && !opts.preferIpv6Nodes
       ? 'prefer_ipv4'
@@ -425,8 +442,9 @@ function findQuicInsertIndex(rules) {
 function applyNoUdpQuicFallback(config) {
   const outboundMap = new Map([...(config.outbounds || []), ...(config.endpoints || [])].map((ob) => [ob.tag, ob]));
   const memo = new Map();
-  const outboundSupportsNonDirectUdp = (tag, visiting = new Set()) => {
-    if (memo.has(tag)) return memo.get(tag);
+  const outboundSupportsNonDirectUdp = (tag, visiting = new Set(), preferDefault = false) => {
+    const cacheKey = `${tag}::${preferDefault ? 'def' : 'any'}`;
+    if (memo.has(cacheKey)) return memo.get(cacheKey);
     if (tag === 'Direct') return true;
     const ob = outboundMap.get(tag);
     if (!ob || visiting.has(tag)) return false;
@@ -436,19 +454,23 @@ function applyNoUdpQuicFallback(config) {
     if (ob.type === 'selector') {
       if (ob.default === 'Direct') {
         supported = true;
+      } else if (preferDefault && ob.default) {
+        supported = outboundSupportsNonDirectUdp(ob.default, visiting, true);
       } else {
         supported = (ob.outbounds || [])
           .filter((member) => member !== 'Direct')
-          .some((member) => outboundSupportsNonDirectUdp(member, visiting));
+          .some((member) => outboundSupportsNonDirectUdp(member, visiting, false));
       }
     } else if (ob.type === 'urltest') {
-      supported = (ob.outbounds || []).some((member) => outboundSupportsNonDirectUdp(member, visiting));
+      supported = (ob.outbounds || []).some((member) => outboundSupportsNonDirectUdp(member, visiting, false));
     } else {
       supported =
-        ob.type !== 'http' && ob.network !== 'tcp' && (!ob.detour || outboundSupportsNonDirectUdp(ob.detour, visiting));
+        ob.type !== 'http' &&
+        ob.network !== 'tcp' &&
+        (!ob.detour || outboundSupportsNonDirectUdp(ob.detour, visiting, preferDefault));
     }
     visiting.delete(tag);
-    memo.set(tag, supported);
+    memo.set(cacheKey, supported);
     return supported;
   };
 
@@ -466,21 +488,31 @@ function applyNoUdpQuicFallback(config) {
     nonDirectTargets.add(config.route.final);
   }
 
-  if (nonDirectTargets.size > 0 && [...nonDirectTargets].every((target) => !outboundSupportsNonDirectUdp(target))) {
+  if (
+    nonDirectTargets.size > 0 &&
+    [...nonDirectTargets].every((target) => !outboundSupportsNonDirectUdp(target, new Set(), true))
+  ) {
     config.route.rules.splice(findQuicInsertIndex(config.route.rules), 0, buildProxyQuicBlockRule(config));
     return;
   }
 
   const nextRules = [];
   for (const rule of config.route.rules) {
+    const hasMatchSet =
+      (Array.isArray(rule.rule_set) && rule.rule_set.length > 0) ||
+      (rule.type === 'logical' && rule.mode === 'and' && Array.isArray(rule.rules) && rule.rules.length > 0);
     if (
       rule.outbound &&
       !isDirectTarget(rule.outbound) &&
-      Array.isArray(rule.rule_set) &&
-      rule.rule_set.length > 0 &&
+      hasMatchSet &&
       rule.network !== 'tcp' &&
-      !outboundSupportsNonDirectUdp(rule.outbound)
+      !outboundSupportsNonDirectUdp(rule.outbound, new Set(), true)
     ) {
+      const conditionRules =
+        rule.type === 'logical' && rule.mode === 'and'
+          ? rule.rules.map((sub) => structuredClone(sub))
+          : [{ rule_set: [...rule.rule_set] }];
+      const serialized = JSON.stringify(conditionRules);
       const prev = nextRules.at(-1);
       const alreadyGuarded =
         prev?.type === 'logical' &&
@@ -489,14 +521,12 @@ function applyNoUdpQuicFallback(config) {
         Array.isArray(prev.rules) &&
         prev.rules.some((sub) => sub.network === 'udp') &&
         prev.rules.some((sub) => sub.port === 443) &&
-        prev.rules.some(
-          (sub) => Array.isArray(sub.rule_set) && JSON.stringify(sub.rule_set) === JSON.stringify(rule.rule_set),
-        );
+        JSON.stringify(prev.rules.filter((sub) => sub.network !== 'udp' && sub.port !== 443)) === serialized;
       if (!alreadyGuarded) {
         nextRules.push({
           type: 'logical',
           mode: 'and',
-          rules: [{ network: 'udp' }, { port: 443 }, { rule_set: [...rule.rule_set] }],
+          rules: [{ network: 'udp' }, { port: 443 }, ...conditionRules],
           action: 'reject',
         });
       }
@@ -628,7 +658,7 @@ function injectSingboxNodes(template, rawOutbounds, rawArgs = {}) {
   const baseGroupTags = config.outbounds.filter((o) => o.tag === 'Manual' || o.tag === AUTO_GROUP).map((o) => o.tag);
 
   const autoNodeTags = (hasChain ? subscriptionTags : subscriptionTags.concat(customTags)).filter(
-    (tag) => !AUTO_EXCLUDE_REGEX.test(opts.matchNames.get(tag) || stripInvisible(tag)),
+    (tag) => !IS_AUTO_EXCLUDED_NAME(opts.matchNames.get(tag) || stripInvisible(tag)),
   );
   const activeBaseTags = baseGroupTags.filter((tag) => tag !== AUTO_GROUP || autoNodeTags.length > 0);
   const hasAuto = activeBaseTags.includes(AUTO_GROUP);
@@ -782,9 +812,17 @@ function injectSingboxNodes(template, rawOutbounds, rawArgs = {}) {
           : DNS_FOREIGN_SERVERS[DEFAULT_DNS_FOREIGN[0]];
         config.dns.servers.push(makeHttpsServer('dns_chain_relay', spec, 'Chain Relay'));
       }
+      const assignChainResolver = (target) => {
+        if (target.domain_resolver && typeof target.domain_resolver === 'object' && target.domain_resolver.strategy) {
+          target.domain_resolver = { server: 'dns_chain_relay', strategy: target.domain_resolver.strategy };
+        } else {
+          target.domain_resolver = 'dns_chain_relay';
+          delete target.fallback_delay;
+        }
+      };
       for (const node of customNodes) {
         if (typeof node.server === 'string' && node.server && net.isIP(node.server) === 0) {
-          node.domain_resolver = 'dns_chain_relay';
+          assignChainResolver(node);
         }
       }
       for (const ep of customEndpoints) {
@@ -792,7 +830,7 @@ function injectSingboxNodes(template, rawOutbounds, rawArgs = {}) {
           Array.isArray(ep.peers) &&
           ep.peers.some((peer) => typeof peer?.address === 'string' && peer.address && net.isIP(peer.address) === 0)
         ) {
-          ep.domain_resolver = 'dns_chain_relay';
+          assignChainResolver(ep);
         }
       }
     }

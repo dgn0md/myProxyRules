@@ -1,7 +1,7 @@
 # myProxyRules Stash 覆写配置（Raw 版）
 # 项目地址：dgn0md/myProxyRules
 # 许可：MIT License；Copyright (c) 2026 dgn0md。
-# 最新 Raw SHA-256：ea7ef3d324ab6f8a5dd148a0f3d9ac9428205f822e9a8cedd30167e1d21117f6
+# 最新 Raw SHA-256：39a5887e7cbaf89ebf70b90bc34093ef8c643714273b8b2b215a8a39b1310672
 # Raw 覆写：https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Config/myProxyRules.stoverride
 # CDN 覆写：https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Config/myProxyRules.cdn.stoverride
 # 仅适用于 Stash 5.1+（自动组使用原生 smart），直接叠加在已有订阅上使用；完全替换订阅原 hosts / dns / proxy-groups / rule-providers / rules。
@@ -32,6 +32,7 @@ hosts: #!replace
 dns: #!replace
   enable: true
   ipv6: true
+  use-hosts: true
   enhanced-mode: fake-ip
   fake-ip-range: 198.18.0.1/15
   follow-rule: true
@@ -205,6 +206,9 @@ dns: #!replace
     'rule-set:geolocation-cn':
       - https://dns.alidns.com/dns-query
       - https://doh.pub/dns-query
+    'rule-set:category-stun':
+      - https://cloudflare-dns.com/dns-query
+      - https://dns.quad9.net/dns-query
     'rule-set:category-cn-expat':
       - https://cloudflare-dns.com/dns-query
       - https://dns.quad9.net/dns-query
@@ -214,9 +218,6 @@ dns: #!replace
     'rule-set:cn':
       - https://dns.alidns.com/dns-query
       - https://doh.pub/dns-query
-    'rule-set:category-stun':
-      - https://cloudflare-dns.com/dns-query
-      - https://dns.quad9.net/dns-query
 proxy-groups: #!replace
   - type: select
     name: Proxy

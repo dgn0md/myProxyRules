@@ -272,7 +272,7 @@ function rewriteDnsProviders(config, { dnsCn, dnsForeign } = {}) {
       continue;
     }
 
-    if (!rule.action && typeof rule.server === 'string' && tagToGroup.has(rule.server)) {
+    if ((!rule.action || rule.action === 'route') && typeof rule.server === 'string' && tagToGroup.has(rule.server)) {
       const group = tagToGroup.get(rule.server);
       const matchRule = extractMatchFields(rule);
       emitDnsServerRules(newRules, matchRule, newTagsByBase.get(group.baseTag), nextEvalId);

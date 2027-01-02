@@ -1,7 +1,7 @@
 # myProxyRules Mihomo 全量静态配置
 # 来源：最初基于 AIsouler/MyClash（commit 4861619be366c7bacabfed6d581bb8c450de1ca1），现由本项目独立维护。
 # 许可：MIT License；Copyright (c) 2026 dgn0md、AIsouler。
-# 最新 Raw SHA-256：127c73d2ace4c6cbd771a55e80fa9440329ee038bd6eab58f0af120a0558c942
+# 最新 Raw SHA-256：9ecef820d7bce607ca92bd25b281fbfab95ce59bad69069222356888f8d4469a
 # Raw 配置：https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Config/mihomoConfig.yaml
 # CDN 配置：https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Config/mihomoConfig.cdn.yaml
 # 仅适用于 Mihomo。关闭客户端 DNS 覆写。第一次使用请填 proxy-providers.Subscription.url。
@@ -37,7 +37,7 @@ x-myProxyRules:
     Patreon: true # Patreon 服务与关联 CDN，默认优先 Auto (ex CN,HK)
     EHentai: true # E-Hentai 服务和关联 CDN，优先美国地区组，可选 Direct
     AdBlock: true # 生成广告和 HTTPDNS 拦截组，首项为 REJECT
-    Apple Location: true # Apple CoreLocation 定位（gs-loc/cl*/iphone-ld 及相关 CDN CNAME），默认优先美国地区组，可选 Direct/REJECT（不影响 Apple Maps）
+    Apple Location: true # Apple CoreLocation 定位（gs-loc/cl*/iphone-ld 及相关 CDN CNAME），默认优先美国地区组，可选 Direct/REJECT（切 REJECT 时 Apple Maps 瓦片与资源将受影响）
     Apple Intelligence: true # PCC、Apple Intelligence、Siri、地区检测及部分共享端点，默认优先美国地区组（缺美国回退 Auto (ex CN,HK) → Proxy-Auto）
     Apple Services: true # Apple Services 精确/动态集合、通用 Apple 兜底与 Apple IP，默认美国并可选直连
     Direct Bulk: true # 统一大流量直连组（Apple/Microsoft/Games/PikPak 下载数据面与已确认的 MCC IP），默认直连

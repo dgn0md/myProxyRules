@@ -183,12 +183,24 @@ function runUnitTests(h, api) {
     const out = apply([mkProxy('a.example.com')], { 'a.example.com': 'b.example.com' });
     h.assertEqual(out[0].server, 'b.example.com');
   });
-  h.test('回环映射防御性终止（内核会拒绝此类配置）', () => {
-    const out = apply([mkProxy('a.example.com')], {
-      'a.example.com': 'b.example.com',
-      'b.example.com': 'a.example.com',
+  h.test('回环映射显式抛错', () => {
+    let failed = false;
+    try {
+      apply([mkProxy('a.example.com')], {
+        'a.example.com': 'b.example.com',
+        'b.example.com': 'a.example.com',
+      });
+    } catch (error) {
+      failed = /循环映射/.test(String(error?.message || error));
+    }
+    h.assert(failed, '回环映射必须显式抛错');
+  });
+  h.test('FQDN 尾点域名正常命中 hosts 改写并保留无尾点 SNI', () => {
+    const out = apply([{ name: 't1', type: 'trojan', server: 'node1.example.com.' }], {
+      'node1.example.com': '192.0.2.99',
     });
-    h.assert(['a.example.com', 'b.example.com'].includes(out[0].server), '回环映射不应死循环');
+    h.assertEqual(out[0].server, '192.0.2.99');
+    h.assertEqual(out[0].sni, 'node1.example.com');
   });
   h.test('与节点无关的 hosts 条目不参与改写', () => {
     const out = apply([mkProxy('node.example.com')], {

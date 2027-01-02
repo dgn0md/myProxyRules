@@ -85,9 +85,12 @@
     document.querySelectorAll('.page').forEach((page) => {
       page.hidden = page.id !== `page-${name}`;
     });
-    document
-      .querySelectorAll('[data-page]')
-      .forEach((item) => item.classList.toggle('active', item.dataset.page === name));
+    document.querySelectorAll('[data-page]').forEach((item) => {
+      const isCurrent = item.dataset.page === name;
+      item.classList.toggle('active', isCurrent);
+      if (isCurrent) item.setAttribute('aria-current', 'page');
+      else item.removeAttribute('aria-current');
+    });
     const active = document.querySelector(`[data-page="${name}"]`);
     $('#breadcrumb').textContent = active ? active.dataset.title || active.textContent.trim() : '工作台';
     window.scrollTo(0, 0);
@@ -96,12 +99,14 @@
     .querySelectorAll('[data-page]')
     .forEach((item) => item.addEventListener('click', () => setPage(item.dataset.page)));
 
-  function makeToggle(checked, onChange, disabled = false) {
+  function makeToggle(checked, onChange, disabled = false, ariaLabel = '', focusKey = '') {
     const label = node('label', 'toggle');
     const input = document.createElement('input');
     input.type = 'checkbox';
     input.checked = checked;
     input.disabled = disabled;
+    if (ariaLabel) input.setAttribute('aria-label', ariaLabel);
+    if (focusKey) input.dataset.focusKey = focusKey;
     const text = node('span', '', checked ? '已开启' : '已关闭');
     input.addEventListener('change', () => {
       text.textContent = input.checked ? '已开启' : '已关闭';
@@ -162,6 +167,18 @@
         files.delete(source.id);
         state.sources.splice(index, 1);
         save();
+        const clearCacheButton = $('#clear-browser-cache');
+        if (clearCacheButton) {
+          clearCacheButton.addEventListener('click', () => {
+            try {
+              localStorage.removeItem(STORE);
+              localStorage.removeItem(LAST);
+            } catch {
+              /* ignore */
+            }
+            window.location.reload();
+          });
+        }
         renderSources();
       });
       actions.append(remove);
@@ -185,6 +202,18 @@
       kind.addEventListener('change', () => {
         source.kind = kind.value;
         save();
+        const clearCacheButton = $('#clear-browser-cache');
+        if (clearCacheButton) {
+          clearCacheButton.addEventListener('click', () => {
+            try {
+              localStorage.removeItem(STORE);
+              localStorage.removeItem(LAST);
+            } catch {
+              /* ignore */
+            }
+            window.location.reload();
+          });
+        }
         renderSources();
       });
       grid.append(makeField('来源名称', name), makeField('获取方式', kind));
@@ -239,6 +268,18 @@
   $('#add-source').addEventListener('click', () => {
     state.sources.push(newSource());
     save();
+    const clearCacheButton = $('#clear-browser-cache');
+    if (clearCacheButton) {
+      clearCacheButton.addEventListener('click', () => {
+        try {
+          localStorage.removeItem(STORE);
+          localStorage.removeItem(LAST);
+        } catch {
+          /* ignore */
+        }
+        window.location.reload();
+      });
+    }
     renderSources();
   });
 
@@ -257,14 +298,46 @@
     return parseCustomNodesList().length > 0;
   }
 
+  function pruneUnknownOptions() {
+    if (!schema) return;
+    const valid = new Set(schema.options.map((item) => item.name));
+    let changed = false;
+    for (const key of Object.keys(state.options)) {
+      if (!valid.has(key)) {
+        delete state.options[key];
+        changed = true;
+      }
+    }
+    if (changed) save();
+  }
+
+  function isValidCustomNodesJson() {
+    const trimmed = state.customNodes.trim();
+    if (!trimmed) return true;
+    try {
+      return Array.isArray(JSON.parse(trimmed));
+    } catch {
+      return false;
+    }
+  }
+
   let customExitNames = [];
   let customExitNamesKey = '';
   let customExitNamesReqId = 0;
+  let customExitDebounce = null;
 
   function currentCustomExitKey() {
     if (!state.options['Chain Proxy']) return '';
     const nodes = parseCustomNodesList();
     return nodes.length > 1 ? JSON.stringify(nodes) : '';
+  }
+
+  function scheduleRefreshCustomExitNames() {
+    if (customExitDebounce) clearTimeout(customExitDebounce);
+    customExitDebounce = setTimeout(() => {
+      customExitDebounce = null;
+      refreshCustomExitNames();
+    }, 250);
   }
 
   async function refreshCustomExitNames() {
@@ -325,6 +398,7 @@
 
   function renderOptions() {
     if (!schema) return;
+    const activeFocusKey = document.activeElement?.dataset?.focusKey || '';
     const groups = new Map(schema.groups.map((group) => [group.option, group]));
     const serviceList = $('#service-list');
     const networkList = $('#network-options');
@@ -332,6 +406,7 @@
     serviceList.replaceChildren();
     networkList.replaceChildren();
     nodeList.replaceChildren();
+    const canPruneDefaults = isValidCustomNodesJson();
     for (const option of schema.options) {
       const group = groups.get(option.name);
       if (group) {
@@ -344,6 +419,7 @@
         const expectedExitKey = currentCustomExitKey();
         const customExitsReady = !expectedExitKey || customExitNamesKey === expectedExitKey;
         if (
+          canPruneDefaults &&
           customExitsReady &&
           Object.hasOwn(state.groupDefaults, group.name) &&
           !choices.includes(state.groupDefaults[group.name])
@@ -356,13 +432,20 @@
           choices.map((choice) => [choice, choice]),
           state.groupDefaults[group.name] || effectiveDefault,
         );
+        select.dataset.focusKey = `group-select:${group.name}`;
         select.disabled = !optionValue(option);
         top.append(
-          makeToggle(optionValue(option), (value) => {
-            state.options[option.name] = value;
-            select.disabled = !value;
-            save();
-          }),
+          makeToggle(
+            optionValue(option),
+            (value) => {
+              state.options[option.name] = value;
+              select.disabled = !value;
+              save();
+            },
+            false,
+            `启用 ${group.name}`,
+            `option:${option.name}`,
+          ),
         );
         const desc = group.allowReject
           ? `${option.description}（选 REJECT 时：Mihomo/Concord/Stash 设为组内默认；sing-box 1.14+ 转为路由拒绝与 DNS NXDOMAIN）`
@@ -387,19 +470,29 @@
       text.append(node('p', '', desc));
       row.append(
         text,
-        makeToggle(optionValue(option), (value) => {
-          state.options[option.name] = value;
-          save();
-          if (option.name === 'Chain Proxy') {
-            syncCustomNodesPanel();
-            refreshCustomExitNames();
-            renderOptions();
-          }
-        }),
+        makeToggle(
+          optionValue(option),
+          (value) => {
+            state.options[option.name] = value;
+            save();
+            if (option.name === 'Chain Proxy') {
+              syncCustomNodesPanel();
+              refreshCustomExitNames();
+              renderOptions();
+            }
+          },
+          false,
+          `启用 ${option.name}`,
+          `option:${option.name}`,
+        ),
       );
       (networkNames.has(option.name) ? networkList : nodeList).append(row);
     }
     syncCustomNodesPanel();
+    if (activeFocusKey) {
+      const target = document.querySelector(`[data-focus-key="${CSS.escape(activeFocusKey)}"]`);
+      if (target && !target.disabled) target.focus();
+    }
   }
   document.querySelector('[data-reset-defaults]').addEventListener('click', () => {
     if (!schema) return;
@@ -469,7 +562,7 @@
           hadCustomNodes = nowHasCustomNodes;
           renderOptions();
         }
-        refreshCustomExitNames();
+        scheduleRefreshCustomExitNames();
       }
     };
     input.addEventListener('input', update);
@@ -503,7 +596,7 @@
     anchor.href = url;
     anchor.download = filename;
     anchor.click();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    setTimeout(() => URL.revokeObjectURL(url), 10000);
   }
   function showIssues(issues, tone = 'error') {
     const target = $('#diagnostics');
@@ -728,6 +821,7 @@
     }
     if (incoming.options && typeof incoming.options === 'object' && !Array.isArray(incoming.options)) {
       state.options = { ...incoming.options };
+      pruneUnknownOptions();
     }
     if (
       incoming.groupDefaults &&
@@ -766,6 +860,18 @@
     hadCustomNodes = hasCustomNodes();
     dnsSyncers.forEach((sync) => sync());
     syncSkipUnsupported();
+    const clearCacheButton = $('#clear-browser-cache');
+    if (clearCacheButton) {
+      clearCacheButton.addEventListener('click', () => {
+        try {
+          localStorage.removeItem(STORE);
+          localStorage.removeItem(LAST);
+        } catch {
+          /* ignore */
+        }
+        window.location.reload();
+      });
+    }
     renderSources();
     refreshCustomExitNames();
     renderOptions();
@@ -848,6 +954,18 @@
   $('#download-last').addEventListener('click', () => {
     if (lastExport) downloadFile(lastExport.text, lastExport.filename, lastExport.mimeType);
   });
+  const clearCacheButton = $('#clear-browser-cache');
+  if (clearCacheButton) {
+    clearCacheButton.addEventListener('click', () => {
+      try {
+        localStorage.removeItem(STORE);
+        localStorage.removeItem(LAST);
+      } catch {
+        /* ignore */
+      }
+      window.location.reload();
+    });
+  }
   renderSources();
   fetch('/api/schema')
     .then((response) => {
@@ -856,6 +974,7 @@
     })
     .then((value) => {
       schema = value;
+      pruneUnknownOptions();
       if (!schema.targets.some((t) => t.id === state.target)) {
         state.target = 'singbox-json';
         targetSelect.value = state.target;

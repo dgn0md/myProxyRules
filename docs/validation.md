@@ -27,7 +27,7 @@ flowchart LR
 | `./tools/npmw run diagnose -- --probe-domain setup.icloud.com` | 隔离回环诊断指定域名命中与策略链（支持 `--probe-ip` 与 `--select '组名=成员名'`） |
 
 > [!NOTE]
-> Windows PowerShell 合成采集测试由 Windows CI 运行；闭源 Stash 需在真机实测。
+> 如需在本地推送前自动运行 `.githooks/pre-push`，请执行 `git config core.hooksPath .githooks`。Windows PowerShell 合成采集测试由 Windows CI 运行；闭源 Stash 需在真机实测。
 
 ## 验证能力边界
 

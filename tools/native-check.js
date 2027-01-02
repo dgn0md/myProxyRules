@@ -132,7 +132,7 @@ async function verifySyntax(binary, temp) {
 
 async function run() {
   const { binary, rulesDir, probe, selections } = parseArgs(process.argv.slice(2));
-  const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'myproxy-native-'));
+  const temp = fs.mkdtempSync(path.join(require('./platform-paths').temp, 'myproxy-native-'));
   const keepEvidence = process.env.MYPROXY_KEEP_EVIDENCE === '1';
   let succeeded = false;
   if (keepEvidence) console.log(`Evidence directory: ${temp}`);
@@ -203,8 +203,7 @@ async function run() {
     config.dns.enable = true;
     config.dns.listen = '';
     config.dns['use-hosts'] = false;
-    for (const key of ['nameserver', 'direct-nameserver', 'proxy-server-nameserver'])
-      config.dns[key] = ['rcode://success'];
+    for (const key of ['nameserver', 'proxy-server-nameserver']) config.dns[key] = ['rcode://success'];
     const isolatedDnsPolicy = {};
     const markedDnsProviders = new Set([
       'apple_location',

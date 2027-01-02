@@ -152,12 +152,14 @@ async function verifyProxyNodeBootstrapDns({ binary, temp, domestic, foreign, lo
     assert.ok(ready, `proxy-node DNS probe did not start: ${logs}`);
     const groupUrl = `http://127.0.0.1:${controllerPort}/proxies/${encodeURIComponent(groupName)}`;
     const groupState = await (await fetch(groupUrl)).json();
-    if (groupState.now !== nodeName)
-      await fetch(groupUrl, {
+    if (groupState.now !== nodeName) {
+      const switchRes = await fetch(groupUrl, {
         method: 'PUT',
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({ name: nodeName }),
       });
+      assert.ok(switchRes.ok, `failed to switch ${groupName} to ${nodeName}: HTTP ${switchRes.status}`);
+    }
     const socket = local.track(net.connect(mixedPort, '127.0.0.1'));
     try {
       await once(socket, 'connect');
@@ -338,7 +340,7 @@ async function verifyDnsWhitelist({ binary, rulesDir, temp, snapshotReader }) {
           let geolocationCnSample;
           for (const host of geolocationCn.candidates.slice(0, 256)) {
             domestic.queries.length = foreign.queries.length = 0;
-            const response = await api(`/dns/query?name=${host}&type=A`);
+            const response = await api(`/dns/query?name=${encodeURIComponent(host)}&type=A`);
             assert.equal(response.Status, 0, `${name}: ${host} A: ${JSON.stringify(response)}`);
             if (
               domestic.queries.some((query) => query.host === host) &&
@@ -427,7 +429,7 @@ async function verifyDnsWhitelist({ binary, rulesDir, temp, snapshotReader }) {
         for (const [host, shouldUseDomestic] of cases) {
           for (const type of ['A', 'AAAA']) {
             domestic.queries.length = foreign.queries.length = 0;
-            const response = await api(`/dns/query?name=${host}&type=${type}`);
+            const response = await api(`/dns/query?name=${encodeURIComponent(host)}&type=${type}`);
             assert.equal(response.Status, 0, `${name}: ${host} ${type}: ${JSON.stringify(response)}`);
             const selected = shouldUseDomestic ? domestic : foreign;
             const excluded = shouldUseDomestic ? foreign : domestic;

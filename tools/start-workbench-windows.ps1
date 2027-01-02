@@ -1,6 +1,6 @@
 ﻿param([switch]$Verify)
 $ErrorActionPreference = 'Stop'
-[Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
+[Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
 $Root = Split-Path -Parent $PSScriptRoot
 Set-Location $Root
 $Local = Join-Path $Root '.local'
@@ -27,7 +27,7 @@ $Archive = Join-Path $Toolchain "downloads\$ArchiveName"
 $RuntimePlatform = $Platform -replace '^win-', 'win32-'
 $NpmPrefix = Join-Path $Toolchain "npm\$RuntimePlatform"
 $DependencyPrefix = Join-Path $Modules ".platform\$RuntimePlatform"
-foreach ($Directory in @((Join-Path $Modules '.platform'), $DependencyPrefix, (Join-Path $DependencyPrefix 'node_modules'))) {
+foreach ($Directory in @($Toolchain, (Join-Path $Local 'tmp'), (Join-Path $Local 'home'), (Join-Path $Toolchain 'npm'), $NpmPrefix, (Join-Path $Modules '.platform'), $DependencyPrefix, (Join-Path $DependencyPrefix 'node_modules'))) {
     if ((Test-Path -LiteralPath $Directory) -and ((Get-Item -Force -LiteralPath $Directory).Attributes -band [IO.FileAttributes]::ReparsePoint)) {
         throw "拒绝使用链接目录：$Directory"
     }
@@ -51,14 +51,16 @@ $env:MYPROXY_LOCAL_RUNTIME = '1'
 Remove-Item Env:NODE_PATH, Env:NODE_OPTIONS, Env:npm_config_prefix -ErrorAction SilentlyContinue
 $env:NODE_OPTIONS = '--require="' + ((Join-Path $PSScriptRoot 'runtime-isolation.js') -replace '\\', '/') + '"'
 @($env:HOME, $env:TEMP, $env:npm_config_cache) | ForEach-Object { New-Item -Force -ItemType Directory $_ | Out-Null }
-if (-not (Test-Path $Node) -or (& $Node --version) -ne "v$NodeVersion") {
+$CurrentNodeVer = if (Test-Path $Node) { try { (& $Node --version 2>$null) } catch { '' } } else { '' }
+if ($LASTEXITCODE -ne 0) { $CurrentNodeVer = '' }
+if ($CurrentNodeVer -ne "v$NodeVersion") {
     if (-not (Test-Path $Archive)) {
         Write-Host "首次启动：下载 Node.js $NodeVersion..."
-        try { Invoke-WebRequest -UseBasicParsing "https://nodejs.org/dist/v$NodeVersion/$ArchiveName" -OutFile "$Archive.part" }
+        try { Invoke-WebRequest -TimeoutSec 120 -UseBasicParsing "https://nodejs.org/dist/v$NodeVersion/$ArchiveName" -OutFile "$Archive.part" }
         catch {
             Remove-Item -Force "$Archive.part" -ErrorAction SilentlyContinue
             Write-Host '官方地址不可用，尝试华为云镜像。'
-            Invoke-WebRequest -UseBasicParsing "https://mirrors.huaweicloud.com/nodejs/$NodeVersion/$ArchiveName" -OutFile "$Archive.part"
+            Invoke-WebRequest -TimeoutSec 120 -UseBasicParsing "https://mirrors.huaweicloud.com/nodejs/$NodeVersion/$ArchiveName" -OutFile "$Archive.part"
         }
         Move-Item -Force "$Archive.part" $Archive
     }
@@ -78,7 +80,8 @@ $env:MYPROXY_NODE_BIN = $Node
 $env:MYPROXY_NPM_CLI = $NpmCli
 $env:PATH = "$NodeDir;$(Join-Path $DependencyPrefix 'node_modules\.bin');$env:PATH"
 $BundledNpm = Join-Path $NodeDir 'node_modules\npm\bin\npm-cli.js'
-$ActualNpm = if (Test-Path $NpmCli) { & $Node $NpmCli --version } else { '' }
+$ActualNpm = if (Test-Path $NpmCli) { try { (& $Node $NpmCli --version 2>$null) } catch { '' } } else { '' }
+if ($LASTEXITCODE -ne 0) { $ActualNpm = '' }
 if ($ActualNpm -ne $NpmVersion) {
     Write-Host "安装项目本地 npm $NpmVersion..."
     & $Node $BundledNpm install --prefix $NpmPrefix "npm@$NpmVersion" --save-exact --ignore-scripts --no-audit --no-fund
@@ -91,8 +94,11 @@ if (-not (Test-Path (Join-Path $DependencyPrefix 'node_modules\yaml')) -or -not 
     Write-Host '安装项目依赖...'
     New-Item -ItemType Directory -Force -Path $DependencyPrefix | Out-Null
     Copy-Item -LiteralPath (Join-Path $Root 'package.json'), (Join-Path $Root 'package-lock.json') -Destination $DependencyPrefix -Force
-    & (Join-Path $PSScriptRoot 'npmw.cmd') ci --prefix $DependencyPrefix
-    if ($LASTEXITCODE -ne 0) { throw '安装项目依赖失败。' }
+    & (Join-Path $PSScriptRoot 'npmw.cmd') ci --prefix $DependencyPrefix --no-audit --no-fund
+    if ($LASTEXITCODE -ne 0) {
+        Remove-Item -Force -LiteralPath $DependencyLock -ErrorAction SilentlyContinue
+        throw '安装项目依赖失败。'
+    }
 }
 & (Join-Path $PSScriptRoot 'nodew.cmd') (Join-Path $PSScriptRoot 'clean-stale-local.js') --toolchain-only
 if ($LASTEXITCODE -ne 0) { throw '清理过期本地工具链失败。' }

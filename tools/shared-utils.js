@@ -2,11 +2,22 @@
 
 function normalizeMixedPort(value) {
   if (value === undefined || value === null || value === '' || value === false || value === 'false') return null;
-  const num = typeof value === 'string' ? Number(value.trim()) : Number(value);
-  if (value === true || !Number.isInteger(num) || num < 0 || num > 65535) {
-    throw new Error(`无效混合端口：${value}`);
+  if (typeof value === 'string') {
+    const trimmed = value.trim();
+    if (!trimmed) return null;
+    if (!/^\d+$/.test(trimmed)) {
+      throw new Error(`无效混合端口：${value}`);
+    }
+    const num = Number(trimmed);
+    if (!Number.isSafeInteger(num) || num < 0 || num > 65535) {
+      throw new Error(`无效混合端口：${value}`);
+    }
+    return num;
   }
-  return num;
+  if (typeof value !== 'number' || !Number.isInteger(value) || value < 0 || value > 65535) {
+    throw new Error(`无效混合端口：${String(value)}`);
+  }
+  return value;
 }
 
 function buildGroupFilterConfig(api, options = api.ruleOptionsEnable) {
@@ -147,6 +158,44 @@ function collectReferencedDnsServers(dns, dialTargets = [], baseSet = []) {
   return used;
 }
 
+function assertGoRe2Compatible(pattern, label = 'pattern') {
+  let inClass = false;
+  for (let i = 0; i < pattern.length; i++) {
+    const ch = pattern[i];
+    if (ch === '\\') {
+      const next = pattern[i + 1];
+      if (!inClass && next && /[1-9]/.test(next)) {
+        throw new Error(`${label} 不允许使用 Go RE2 不支持的反向引用 \\${next}`);
+      }
+      if (!inClass && next === 'K') {
+        throw new Error(`${label} 不允许使用 Go RE2 不支持的 \\K`);
+      }
+      i++;
+      continue;
+    }
+    if (ch === '[') {
+      inClass = true;
+      continue;
+    }
+    if (ch === ']' && inClass) {
+      inClass = false;
+      continue;
+    }
+    if (!inClass && ch === '(' && pattern[i + 1] === '?') {
+      const tail = pattern.slice(i + 2);
+      if (/^(?:=|!|<=|<!)/.test(tail)) {
+        throw new Error(`${label} 不允许使用 Go RE2 不支持的环视语法`);
+      }
+      if (/^<[^=!]/.test(tail)) {
+        throw new Error(`${label} 不允许使用 Go RE2 不支持的命名捕获组语法 (?<name>...)`);
+      }
+      if (tail.startsWith('>')) {
+        throw new Error(`${label} 不允许使用 Go RE2 不支持的原子组语法 (?>...)`);
+      }
+    }
+  }
+}
+
 function formatSmartPolicyPriority(entries, { invert = false } = {}) {
   if (!Array.isArray(entries)) throw new Error('smartPolicyPriority 必须是数组');
   if (!entries.length) return '';
@@ -159,9 +208,7 @@ function formatSmartPolicyPriority(entries, { invert = false } = {}) {
       if (typeof pattern !== 'string' || !pattern || /[:;\r\n]/.test(pattern)) {
         throw new Error(`smartPolicyPriority[${index}].pattern 必须是非空字符串且不含 ":"、";" 或换行`);
       }
-      if (/\(\?(?:=|!|<=|<!)/.test(pattern)) {
-        throw new Error(`smartPolicyPriority[${index}].pattern 不允许使用环视语法`);
-      }
+      assertGoRe2Compatible(pattern, `smartPolicyPriority[${index}].pattern`);
       new RegExp(pattern);
       if (typeof priority !== 'number' || !Number.isFinite(priority) || priority <= 0) {
         throw new Error(`smartPolicyPriority[${index}].priority 必须是正有限数值`);
@@ -178,6 +225,7 @@ function formatSmartPolicyPriority(entries, { invert = false } = {}) {
 
 module.exports = {
   applyProviderGroupFilters,
+  assertGoRe2Compatible,
   buildGroupFilterConfig,
   collectReferencedDnsServers,
   collectReferencedRuleSets,

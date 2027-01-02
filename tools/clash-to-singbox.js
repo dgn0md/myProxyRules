@@ -152,8 +152,17 @@ function buildTls(proxy, { forceEnabled = false } = {}) {
   const enabled = forceEnabled || Boolean(proxy.tls) || hasReality || hasEch;
   if (!enabled) return { tls: undefined };
 
-  const wsHost = proxy['ws-opts']?.headers?.Host || proxy['ws-opts']?.headers?.host;
-  const rawServerName = proxy.sni || proxy.servername || wsHost;
+  const getHeader = (headers, target) => {
+    if (!headers || typeof headers !== 'object') return undefined;
+    const key = Object.keys(headers).find((k) => k.toLowerCase() === target.toLowerCase());
+    return key ? headers[key] : undefined;
+  };
+  const wsHost = getHeader(proxy['ws-opts']?.headers, 'Host');
+  const huHost = getHeader(proxy['httpupgrade-opts']?.headers, 'Host');
+  const httpHostRaw = getHeader(proxy['http-opts']?.headers, 'Host');
+  const httpHost = Array.isArray(httpHostRaw) ? httpHostRaw[0] : httpHostRaw;
+  const h2Host = Array.isArray(proxy['h2-opts']?.host) ? proxy['h2-opts'].host[0] : undefined;
+  const rawServerName = proxy.sni || proxy.servername || wsHost || huHost || h2Host || httpHost;
   const serverName =
     rawServerName || (typeof proxy.server === 'string' && !net.isIP(proxy.server) ? proxy.server : undefined);
 
@@ -233,7 +242,9 @@ function buildTransport(proxy) {
     if (edMatch && edMatch[2]) {
       const params = new URLSearchParams(edMatch[2]);
       if (params.has('ed')) {
-        if (maxEarlyData === undefined) maxEarlyData = Number(params.get('ed'));
+        if (maxEarlyData === undefined || maxEarlyData === null || maxEarlyData === '') {
+          maxEarlyData = Number(params.get('ed'));
+        }
         params.delete('ed');
         const rest = params.toString();
         rawPath = rest ? `${edMatch[1]}?${rest}` : edMatch[1] || '/';
@@ -271,10 +282,14 @@ function buildTransport(proxy) {
   if (network === 'http') {
     const httpOpts = proxy['http-opts'] || {};
     const headers = httpOpts.headers ? { ...httpOpts.headers } : undefined;
-    const hostHeader = headers?.Host || headers?.host;
+    let hostHeader;
     if (headers) {
-      delete headers.Host;
-      delete headers.host;
+      for (const k of Object.keys(headers)) {
+        if (k.toLowerCase() === 'host') {
+          if (hostHeader === undefined) hostHeader = headers[k];
+          delete headers[k];
+        }
+      }
     }
     const host = Array.isArray(hostHeader) ? hostHeader : hostHeader ? [String(hostHeader)] : undefined;
     const rawPath = Array.isArray(httpOpts.path) ? httpOpts.path[0] : httpOpts.path;
@@ -288,12 +303,21 @@ function buildTransport(proxy) {
   }
 
   if (network === 'httpupgrade') {
-    const opts = proxy['ws-opts'] || proxy['httpupgrade-opts'] || {};
+    const hasOpts = (obj) => Boolean(obj && typeof obj === 'object' && Object.keys(obj).length > 0);
+    const opts = hasOpts(proxy['httpupgrade-opts'])
+      ? proxy['httpupgrade-opts']
+      : hasOpts(proxy['ws-opts'])
+        ? proxy['ws-opts']
+        : {};
     const headers = opts.headers ? { ...opts.headers } : undefined;
-    const host = headers?.Host || headers?.host;
+    let host;
     if (headers) {
-      delete headers.Host;
-      delete headers.host;
+      for (const k of Object.keys(headers)) {
+        if (k.toLowerCase() === 'host') {
+          if (host === undefined) host = headers[k];
+          delete headers[k];
+        }
+      }
     }
     return {
       type: 'httpupgrade',
@@ -306,18 +330,31 @@ function buildTransport(proxy) {
   return undefined;
 }
 
+function parsePositiveIntOption(value, field) {
+  if (value === undefined || value === null || value === '') return {};
+  const num = Number(value);
+  if (!Number.isInteger(num) || num <= 0) return { error: `invalid ${field} "${value}"` };
+  return { value: num };
+}
+
 function buildMultiplex(proxy) {
   const smux = proxy.smux;
   if (!smux || !smux.enabled) return { multiplex: undefined };
   const protocol = String(smux.protocol || 'h2mux').toLowerCase();
   if (!SMUX_PROTOCOLS.has(protocol)) return { error: `unsupported smux protocol "${smux.protocol}"` };
+  const maxConn = parsePositiveIntOption(smux['max-connections'], 'smux.max-connections');
+  if (maxConn.error) return { error: maxConn.error };
+  const minStreams = parsePositiveIntOption(smux['min-streams'], 'smux.min-streams');
+  if (minStreams.error) return { error: minStreams.error };
+  const maxStreams = parsePositiveIntOption(smux['max-streams'], 'smux.max-streams');
+  if (maxStreams.error) return { error: maxStreams.error };
   return {
     multiplex: {
       enabled: true,
       protocol,
-      ...(smux['max-connections'] ? { max_connections: Number(smux['max-connections']) } : {}),
-      ...(smux['min-streams'] ? { min_streams: Number(smux['min-streams']) } : {}),
-      ...(smux['max-streams'] ? { max_streams: Number(smux['max-streams']) } : {}),
+      ...(maxConn.value !== undefined ? { max_connections: maxConn.value } : {}),
+      ...(minStreams.value !== undefined ? { min_streams: minStreams.value } : {}),
+      ...(maxStreams.value !== undefined ? { max_streams: maxStreams.value } : {}),
       ...(smux.padding !== undefined ? { padding: Boolean(smux.padding) } : {}),
     },
   };
@@ -372,9 +409,13 @@ function convertClashProxy(proxy) {
   const tag = proxy.tag ?? proxy.name;
   if (!type || SKIPPED_NON_NODE_TYPES.has(type)) return { skipped: null };
   if (typeof tag !== 'string' || !tag.trim()) return { skipped: 'missing proxy name' };
-  const allowPortsWithoutPort =
-    ['hysteria2', 'hysteria'].includes(type) && (proxy.ports != null || proxy.mport != null) && proxy.port == null;
-  if (!proxy.server || (!allowPortsWithoutPort && !proxy.port)) return { skipped: `${tag}: missing server or port` };
+  const hasMultiPorts =
+    ['hysteria2', 'hysteria'].includes(type) &&
+    ((proxy.ports != null && String(proxy.ports).trim() !== '') ||
+      (proxy.mport != null && String(proxy.mport).trim() !== ''));
+  const portMissing = proxy.port === undefined || proxy.port === null || proxy.port === '' || Number(proxy.port) === 0;
+  const allowPortsWithoutPort = hasMultiPorts && portMissing;
+  if (!proxy.server || (!allowPortsWithoutPort && portMissing)) return { skipped: `${tag}: missing server or port` };
   if (
     typeof proxy.server !== 'string' ||
     !proxy.server.trim() ||
@@ -442,6 +483,10 @@ function convertClashProxy(proxy) {
     if (!PACKET_ENCODINGS.has(packetEncoding)) {
       return { skipped: `${tag}: unsupported packet-encoding "${proxy['packet-encoding']}"` };
     }
+    const alterId = Number(proxy.alterId ?? proxy['alter-id'] ?? 0);
+    if (!Number.isInteger(alterId) || alterId < 0 || alterId > 65535) {
+      return { skipped: `${tag}: invalid VMess alterId "${proxy.alterId ?? proxy['alter-id']}"` };
+    }
     const tlsRes = buildTls(proxy);
     if (tlsRes.error) return { skipped: `${tag}: ${tlsRes.error}` };
     const out = {
@@ -449,7 +494,7 @@ function convertClashProxy(proxy) {
       type: 'vmess',
       uuid: String(proxy.uuid),
       security,
-      alter_id: Number(proxy.alterId ?? proxy['alter-id'] ?? 0),
+      alter_id: alterId,
     };
     if (packetEncoding) out.packet_encoding = packetEncoding;
     if (proxy['global-padding'] === true) out.global_padding = true;
@@ -596,7 +641,9 @@ function convertClashProxy(proxy) {
     const timeout = parseDuration(proxy['idle-session-timeout'], 's');
     if (timeout.error) return { skipped: `${tag}: ${timeout.error}` };
     if (timeout.value) out.idle_session_timeout = timeout.value;
-    if (proxy['min-idle-session']) out.min_idle_session = Number(proxy['min-idle-session']);
+    const minIdle = parsePositiveIntOption(proxy['min-idle-session'], 'min-idle-session');
+    if (minIdle.error) return { skipped: `${tag}: ${minIdle.error}` };
+    if (minIdle.value !== undefined) out.min_idle_session = minIdle.value;
     return finish(out);
   }
 
@@ -659,19 +706,31 @@ function convertClashProxy(proxy) {
     if (!publicKey || pubBuf.length !== 32 || pubBuf.toString('base64') !== publicKey) {
       return { skipped: `${tag}: invalid WireGuard public-key` };
     }
+    const parseCidrAddr = (raw, version, defaultPrefix) => {
+      const slash = raw.indexOf('/');
+      const bare = slash === -1 ? raw : raw.slice(0, slash);
+      if (net.isIP(bare) !== version) return null;
+      if (slash !== -1) {
+        const prefixText = raw.slice(slash + 1);
+        if (!/^\d+$/.test(prefixText)) return null;
+        const prefix = Number(prefixText);
+        if (prefix < 0 || prefix > defaultPrefix) return null;
+      }
+      return `${bare}/${defaultPrefix}`;
+    };
     const rawIp = String(proxy.ip || '').trim();
-    const ipBare = rawIp.includes('/') ? rawIp.slice(0, rawIp.indexOf('/')) : rawIp;
-    if (net.isIP(ipBare) !== 4) {
+    const ipv4Addr = parseCidrAddr(rawIp, 4, 32);
+    if (!ipv4Addr) {
       return { skipped: `${tag}: invalid WireGuard ip` };
     }
-    const address = [`${ipBare}/32`];
+    const address = [ipv4Addr];
     const rawIpv6 = proxy.ipv6 !== undefined && proxy.ipv6 !== null ? String(proxy.ipv6).trim() : '';
     if (rawIpv6) {
-      const ipv6Bare = rawIpv6.includes('/') ? rawIpv6.slice(0, rawIpv6.indexOf('/')) : rawIpv6;
-      if (net.isIP(ipv6Bare) !== 6) {
+      const ipv6Addr = parseCidrAddr(rawIpv6, 6, 128);
+      if (!ipv6Addr) {
         return { skipped: `${tag}: invalid WireGuard ipv6` };
       }
-      address.push(`${ipv6Bare}/128`);
+      address.push(ipv6Addr);
     }
     const mtu = proxy.mtu === undefined || proxy.mtu === null || proxy.mtu === '' ? 1280 : Number(proxy.mtu);
     if (!Number.isInteger(mtu) || mtu < 576 || mtu > 1500) {
@@ -711,6 +770,13 @@ function convertClashProxy(proxy) {
       ],
       ...(proxy['dialer-proxy'] ? { detour: String(proxy['dialer-proxy']) } : {}),
     };
+    const strategy = IP_STRATEGY_MAP[proxy['ip-version']];
+    if (strategy) {
+      endpoint.domain_resolver = { server: 'dns_cn', strategy };
+      if (strategy === 'prefer_ipv4' || strategy === 'prefer_ipv6') {
+        endpoint.fallback_delay = '150ms';
+      }
+    }
     return { endpoint };
   }
 

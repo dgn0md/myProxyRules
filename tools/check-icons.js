@@ -11,7 +11,14 @@ const references = new Set(Array.from(script.matchAll(/\$\{iconBaseUrl\}([^`]+\.
 if (!references.size) throw new Error('No icon references found');
 for (const reference of references) {
   if (!/^(common|flag)\/[A-Za-z0-9_()+.-]+\.svg$/.test(reference)) throw new Error(`Invalid icon path: ${reference}`);
-  const file = path.join(root, 'Icons/svg', reference);
-  if (!fs.existsSync(file) || !fs.statSync(file).isFile()) throw new Error(`Missing referenced icon: ${reference}`);
+  const [subdir, filename] = reference.split('/');
+  const dir = path.join(root, 'Icons/svg', subdir);
+  const file = path.join(dir, filename);
+  // Check exact case via directory listing because macOS/Windows filesystems are case-insensitive.
+  if (!fs.existsSync(dir) || !fs.readdirSync(dir).includes(filename)) {
+    throw new Error(`Missing or case-mismatched referenced icon: ${reference}`);
+  }
+  const stat = fs.lstatSync(file);
+  if (stat.isSymbolicLink() || !stat.isFile()) throw new Error(`Referenced icon must be a regular file: ${reference}`);
 }
 console.log(`Verified ${references.size} referenced icons in this repository`);

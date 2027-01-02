@@ -94,15 +94,25 @@ async function probeQuic({
   const control = net.connect(port, '127.0.0.1');
   control.on('error', () => {});
   const udp = dgram.createSocket('udp4');
+  udp.on('error', () => {});
   udp.bind(0, '127.0.0.1');
   await once(udp, 'listening');
+  const readWithTimeout = (emitter, event, label) => {
+    let timer;
+    return Promise.race([
+      once(emitter, event),
+      new Promise((_, reject) => {
+        timer = setTimeout(() => reject(new Error(`${label} timeout`)), 5000);
+      }),
+    ]).finally(() => clearTimeout(timer));
+  };
   try {
-    await once(control, 'connect');
+    await readWithTimeout(control, 'connect', 'SOCKS5 connect');
     control.write(Buffer.from([5, 1, 0]));
-    const [greeting] = await once(control, 'data');
+    const [greeting] = await readWithTimeout(control, 'data', 'SOCKS5 greeting');
     assert.equal(greeting[1], 0);
     control.write(Buffer.from([5, 3, 0, 1, 127, 0, 0, 1, 0, 0]));
-    const [reply] = await once(control, 'data');
+    const [reply] = await readWithTimeout(control, 'data', 'SOCKS5 UDP associate');
     assert.equal(reply[1], 0);
     assert.equal(reply[3], 1);
     const relayPort = reply.readUInt16BE(8);
@@ -119,14 +129,13 @@ async function probeQuic({
         expectedRule === 'AND'
           ? `--> ${host}:${destinationPort} match AND`
           : `--> ${host}:${destinationPort} match RuleSet(${expectedRule}) using REJECT`;
+      const portRe = new RegExp(`:${sourcePort}(?:[^0-9]|$)`);
       const rejected = () =>
         getLogs()
           .split('\n')
           .some(
             (line) =>
-              line.includes(`:${sourcePort}`) &&
-              line.includes(match) &&
-              (expectedRule !== 'AND' || line.includes('using REJECT')),
+              portRe.test(line) && line.includes(match) && (expectedRule !== 'AND' || line.includes('using REJECT')),
           );
       for (let i = 0; i < 50 && !rejected(); i++) await new Promise((resolve) => setTimeout(resolve, 50));
       assert.ok(rejected(), `missing QUIC v${version} rejection for ${host}: ${getLogs()}`);

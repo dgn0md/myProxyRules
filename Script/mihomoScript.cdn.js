@@ -4,11 +4,11 @@
  * 来源：最初基于 AIsouler/MyClash（commit 4861619be366c7bacabfed6d581bb8c450de1ca1），现由本项目独立维护。
  * 许可：MIT License；Copyright (c) 2026 dgn0md、AIsouler。
  *
- * 最新 Raw SHA-256：d5e90f7aa96ec195ca3a829ff3732efde33dccde65589275302721f82b6ebdb8
+ * 最新 Raw SHA-256：16b788a8def8deec3cb985728c5b225c7d51f4a946b0fb66ca35168b1c1e6021
  * Raw 脚本：https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Script/mihomoScript.js
  * CDN 脚本：https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Script/mihomoScript.cdn.js
  *
- * 缓存 CDN SHA-256：799e7aaae2e796fe33ae2f38ec2f47805f95fbd1920518d4878616b74b27afeb
+ * 缓存 CDN SHA-256：4e4cf08f81453e1537c5c27b109b1336ac1ef23bd0c77b5c6c02942cd5c49460
  */
 
 // --- 客户端选项和节点设置 ---
@@ -59,7 +59,7 @@ const ruleOptionsEnable = {
   AdBlock: true, // 生成广告和 HTTPDNS 拦截组，首项为 REJECT
 
   // Apple 服务与独立大流量组
-  'Apple Location': true, // Apple CoreLocation 定位（gs-loc/cl*/iphone-ld 及相关 CDN CNAME），默认优先美国地区组，可选 Direct/REJECT（不影响 Apple Maps）
+  'Apple Location': true, // Apple CoreLocation 定位（gs-loc/cl*/iphone-ld 及相关 CDN CNAME），默认优先美国地区组，可选 Direct/REJECT（切 REJECT 时 Apple Maps 瓦片与资源将受影响）
   'Apple Intelligence': true, // PCC、Apple Intelligence、Siri、地区检测及部分共享端点，默认优先美国地区组（缺美国回退 Auto (ex CN,HK) → Proxy-Auto）
   'Apple Services': true, // Apple Services 精确/动态集合、通用 Apple 兜底与 Apple IP，默认美国并可选直连
   'Direct Bulk': true, // 统一大流量直连组（Apple/Microsoft/Games/PikPak 下载数据面与已确认的 MCC IP），默认直连
@@ -108,7 +108,7 @@ const cnDomainRule = 'RULE-SET,geolocation-cn,Direct';
 //   {
 //     name: 'Custom-Japan-01',
 //     type: 'vmess',
-//     server: '5.6.7.8',
+//     server: '198.51.100.10',
 //     port: 443,
 //     uuid: 'xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx',
 //     alterId: 0,
@@ -140,6 +140,141 @@ const smartPolicyPriority = [];
 // 保持为 Mihomo Go regexp 兼容语法（不使用 lookaround 或非捕获组）。
 const announcementFilter =
   /(官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+(com|net|org|io|me|cc|cn|co|info|biz|app|dev|xyz|top|vip|club|shop|site|online|cloud|pw|tk|ml|ga|cf|gq|gg|tv|im|la|ws|hk|tw|jp|sg|us|uk|de|fr|nl|ru|eu|asia|tech|link|live|fun|store|space|icu|cyou|work|zone|world|global|network|services|center|wiki|blog|news|page|one|run|plus|name|invalid|example|test)(\/\S*)?($|[^A-Za-z0-9._-])|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z]{2,}\/\S+)/i;
+
+const announcementKeywordRegex =
+  /(官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+)/i;
+const announcementTlds = new Set([
+  'com',
+  'net',
+  'org',
+  'io',
+  'me',
+  'cc',
+  'cn',
+  'co',
+  'info',
+  'biz',
+  'app',
+  'dev',
+  'xyz',
+  'top',
+  'vip',
+  'club',
+  'shop',
+  'site',
+  'online',
+  'cloud',
+  'pw',
+  'tk',
+  'ml',
+  'ga',
+  'cf',
+  'gq',
+  'gg',
+  'tv',
+  'im',
+  'la',
+  'ws',
+  'hk',
+  'tw',
+  'jp',
+  'sg',
+  'us',
+  'uk',
+  'de',
+  'fr',
+  'nl',
+  'ru',
+  'eu',
+  'asia',
+  'tech',
+  'link',
+  'live',
+  'fun',
+  'store',
+  'space',
+  'icu',
+  'cyou',
+  'work',
+  'zone',
+  'world',
+  'global',
+  'network',
+  'services',
+  'center',
+  'wiki',
+  'blog',
+  'news',
+  'page',
+  'one',
+  'run',
+  'plus',
+  'name',
+  'invalid',
+  'example',
+  'test',
+]);
+// 短两字母国家码易与地区节点简写（如 HK.SG / Relay.hk / node.us）碰撞；仅在带路径时视为网址。
+const ambiguousShortRegionTlds = new Set([
+  'hk',
+  'tw',
+  'jp',
+  'sg',
+  'us',
+  'uk',
+  'de',
+  'fr',
+  'nl',
+  'ru',
+  'la',
+  'io',
+  'cc',
+  'me',
+  'tv',
+  'ws',
+  'im',
+  'gg',
+  'co',
+  'cn',
+]);
+
+function isAnnouncementNode(text) {
+  if (typeof text !== 'string' || !text) return false;
+  if (announcementKeywordRegex.test(text)) return true;
+  // 线性扫描避免 JS/QuickJS 中嵌套量词造成的 O(n^2) 回溯。
+  const tokens = text.split(/[^A-Za-z0-9._\-/]+/);
+  for (const raw of tokens) {
+    if (!raw || !raw.includes('.')) continue;
+    const slashIdx = raw.indexOf('/');
+    const host = (slashIdx === -1 ? raw : raw.slice(0, slashIdx)).toLowerCase();
+    const hasPath = slashIdx !== -1 && slashIdx < raw.length - 1;
+    if (!host || host.startsWith('.') || host.endsWith('.') || host.includes('..')) continue;
+    const parts = host.split('.');
+    if (parts.length < 2) continue;
+    if (parts.some((part) => !part || part.startsWith('_') || !/^[A-Za-z0-9-]+$/.test(part))) continue;
+    const tld = parts[parts.length - 1];
+    if (hasPath && /^[a-z]{2,}$/.test(tld)) {
+      // 如 US.la/1 这种纯两字母地区缩写 + 数字路径不误判为公告链接
+      if (
+        parts.length === 2 &&
+        parts[0].length <= 2 &&
+        ambiguousShortRegionTlds.has(tld) &&
+        /^\/\d+$/.test(raw.slice(slashIdx))
+      ) {
+        continue;
+      }
+      return true;
+    }
+    if (!announcementTlds.has(tld)) continue;
+    if (parts.length === 2 && ambiguousShortRegionTlds.has(tld)) {
+      // 单点两字母国家/常见简写域（如 HK.SG、node.us、Relay.hk、a.io）不误判为公告
+      continue;
+    }
+    if (parts.length === 2 && tld === 'net' && /^[a-z]{2}$/.test(parts[0])) continue;
+    return true;
+  }
+  return false;
+}
 
 // 定义全局软排除节点的正则表达式，用于排除非地区信息节点。
 const excludeFilter =
@@ -273,6 +408,11 @@ const regionDefinitions = [
 // 按节点名称排除大陆与香港候选；不匹配“中国台湾”，以保留台湾节点。
 // 该表达式同时用于展开订阅与静态 provider，语法保持 Mihomo Go regexp 兼容。
 const autoExcludeRegex = /🇭🇰|香港|\b(HK|HKG)\b|hong\s*kong|🇨🇳|大陆|内地|\b(CN|CHN|PRC)\b|\bChina\b|\bMainland\b/i;
+
+function isAutoExcludedName(name) {
+  const cleaned = stripInvisible(name).replace(/\bchina[\s,_-]+taiwan\b|\btaiwan[\s,_-]+china\b/gi, 'Taiwan');
+  return autoExcludeRegex.test(cleaned);
+}
 
 // 定义倍率策略组
 const lowRateRegionName = 'Low Rate';
@@ -922,12 +1062,21 @@ function classifyNode(proxyName, cache = new Map(), matchName) {
 
   const matchableName = matchName ?? stripInvisible(proxyName);
   const regions = [];
+  const hasFlag = flagRegex.test(matchableName);
+  const matchedByName = [];
+  const matchedByExactCode = [];
   for (const region of regionDefinitions) {
-    if (region.nameRegex.test(matchableName) || region.exactCodeRegex?.test(matchableName)) regions.push(region);
+    if (region.nameRegex.test(matchableName)) matchedByName.push(region);
+    else if (region.exactCodeRegex?.test(matchableName)) matchedByExactCode.push(region);
   }
-
-  if (!regions.length && flagRegex.test(matchableName)) {
+  if (matchedByName.length) {
+    regions.push(...matchedByName);
+    if (!hasFlag) regions.push(...matchedByExactCode);
+  } else if (hasFlag) {
     for (const region of regionDefinitions) if (matchableName.includes(region.flag)) regions.push(region);
+    if (!regions.length) regions.push(...matchedByExactCode);
+  } else {
+    regions.push(...matchedByExactCode);
   }
   for (const region of rateRegionDefinitions) if (region.regex.test(matchableName)) regions.push(region);
   for (const region of homeRegionDefinitions) if (region.regex.test(matchableName)) regions.push(region);
@@ -1028,7 +1177,7 @@ function prepareNodes(subscription, classificationCache = new Map()) {
     if (lowRateRegex?.test(matchableName) || highRateRegex?.test(matchableName)) continue;
 
     if (filterNonRegionProxiesEnabled) {
-      if (announcementFilter.test(matchableName)) continue;
+      if (isAnnouncementNode(matchableName)) continue;
       const isRegionProxy = classifyNode(rawProxy.name, classificationCache, matchableName).some((region) =>
         countryRegionSet.has(region),
       );
@@ -1063,21 +1212,7 @@ function prepareNodes(subscription, classificationCache = new Map()) {
     throw new Error('配置文件中未找到任何代理节点，请使用机场提供的配置文件进行覆写');
   }
 
-  const relays = new Map();
-  for (const proxy of filteredProxies) {
-    if (proxy['dialer-proxy']) relays.set(proxy.name, proxy['dialer-proxy']);
-  }
-  // Resolve each chain once. Normalization can collapse two names into a self-reference.
-  for (const name of relays.keys()) {
-    let current = name;
-    const chain = new Set();
-    while (relays.has(current)) {
-      if (chain.has(current)) throw new Error(`订阅节点的 dialer-proxy 存在循环：${current}`);
-      chain.add(current);
-      current = relays.get(current);
-    }
-    for (const visited of chain) relays.delete(visited);
-  }
+  assertNoDialerCycle(filteredProxies, '订阅节点的 dialer-proxy 存在循环');
 
   const ipVersionPreference = nodeIpPreference(ruleOptionsEnable);
   if (ipVersionPreference) {
@@ -1170,12 +1305,33 @@ function buildRegionGroups(filteredProxies, customProxies, classificationCache =
 
 // --- 自定义节点与落地组 ---
 
+function assertNoDialerCycle(proxies, messagePrefix) {
+  const relays = new Map();
+  for (const proxy of proxies) {
+    if (proxy?.['dialer-proxy']) relays.set(proxy.name, proxy['dialer-proxy']);
+  }
+  for (const name of relays.keys()) {
+    let current = name;
+    const chain = new Set();
+    while (relays.has(current)) {
+      if (chain.has(current)) throw new Error(`${messagePrefix}：${current}`);
+      chain.add(current);
+      current = relays.get(current);
+    }
+    for (const visited of chain) relays.delete(visited);
+  }
+}
+
 /**
  * 用 Custom- 前缀消解自定义节点与订阅节点或其他自定义节点的重名。
  * 仅订阅节点会执行过滤和 hosts 改写；开启链式代理时，自定义节点固定作为落地。
  */
 function buildCustomGroup(filteredProxies, nodes = customNodes, classificationCache = new Map()) {
   const chainEnabled = ruleOptionsEnable['Chain Proxy'];
+
+  if (!Array.isArray(nodes)) {
+    throw new Error('customNodes 必须是节点数组');
+  }
 
   if (!nodes.length) {
     if (chainEnabled) {
@@ -1188,7 +1344,17 @@ function buildCustomGroup(filteredProxies, nodes = customNodes, classificationCa
   const customPrefix = 'Custom-';
   const customProxies = [];
 
-  for (const proxy of nodes) {
+  for (let i = 0; i < nodes.length; i++) {
+    const proxy = nodes[i];
+    if (!proxy || typeof proxy !== 'object' || Array.isArray(proxy)) {
+      throw new Error(`customNodes[${i}] 必须是节点对象`);
+    }
+    if (typeof proxy.name !== 'string' || !proxy.name.trim()) {
+      throw new Error(`customNodes[${i}] 缺少有效的 name`);
+    }
+    if (typeof proxy.type !== 'string' || !proxy.type.trim()) {
+      throw new Error(`customNodes[${i}] 缺少有效的 type`);
+    }
     const normalized = normalizeNode(ensureVmessCipher(proxy), classificationCache);
     let name = normalized.name;
     if (usedNames.has(name)) {
@@ -1207,6 +1373,10 @@ function buildCustomGroup(filteredProxies, nodes = customNodes, classificationCa
       customProxy = { ...customProxy, 'dialer-proxy': dialerProxyName };
     }
     customProxies.push(customProxy);
+  }
+
+  if (!chainEnabled) {
+    assertNoDialerCycle(customProxies, '自定义节点的 dialer-proxy 存在循环');
   }
 
   const customGroup = {
@@ -1537,6 +1707,13 @@ function hostRank(pattern) {
  * 同类型命中时取 hosts 中靠前者，与「按优先级排序后线性查找」的结果保持一致。
  * 三类索引分别比较声明顺序，同一键只保留首个条目。
  */
+function normalizeHostKey(value) {
+  const lower = value.toLowerCase();
+  if (lower.includes(':') || isValidIpv4(lower)) return lower;
+  const trimmed = lower.replace(/\.+$/, '');
+  return trimmed || lower;
+}
+
 function indexHosts(hostEntries) {
   const exact = new Map();
   const plus = new Map();
@@ -1544,7 +1721,7 @@ function indexHosts(hostEntries) {
   const wildcardsByLength = new Map();
 
   hostEntries.forEach((entry, index) => {
-    const pattern = entry[0].toLowerCase();
+    const pattern = normalizeHostKey(entry[0]);
     const level = hostRank(pattern);
     if (level === 0) {
       const parts = pattern.split('.');
@@ -1613,7 +1790,7 @@ function indexHosts(hostEntries) {
 /**
  * 根据订阅 hosts 映射改写节点 server，改写后无需再复制 hosts 进新配置。
  * 支持链式映射（如 a: b、b: c 时节点 a 改写为 c）；
- * 回环映射（a: b、b: a）由内核校验拒绝，此处仅以已访问集合防御性终止
+ * 检测到回环映射（a: b、b: a）时显式抛错，避免输出无法解析的节点地址。
  */
 function rewriteNodeHosts(proxies, hosts) {
   if (!hosts || typeof hosts !== 'object') return proxies;
@@ -1632,7 +1809,7 @@ function rewriteNodeHosts(proxies, hosts) {
   const findHost = indexHosts(hostEntries);
   const resolveCache = new Map();
   const resolve = (server) => {
-    const lowerServer = server.toLowerCase();
+    const lowerServer = normalizeHostKey(server);
     if (resolveCache.has(lowerServer)) {
       const cached = resolveCache.get(lowerServer);
       return cached === null ? server : cached;
@@ -1641,13 +1818,16 @@ function rewriteNodeHosts(proxies, hosts) {
     const seen = new Set();
     let current = lowerServer;
     let resolved = null;
-    while (!seen.has(current)) {
+    while (true) {
+      if (seen.has(current)) {
+        throw new Error(`订阅 hosts 存在循环映射：${server} -> ${current}`);
+      }
       seen.add(current);
       const entry = findHost(current);
       const target = entry && targetOf(entry[1]);
       if (!target) break;
       resolved = target;
-      current = target.toLowerCase();
+      current = normalizeHostKey(target);
     }
     resolveCache.set(lowerServer, resolved);
     return resolved === null ? server : resolved;
@@ -1661,47 +1841,94 @@ function rewriteNodeHosts(proxies, hosts) {
     const server = resolve(originalServer);
     if (server === originalServer) return proxy;
     const updated = { ...proxy, server };
+    const existingSni = typeof proxy.sni === 'string' ? proxy.sni.trim() : proxy.sni;
+    const existingServername = typeof proxy.servername === 'string' ? proxy.servername.trim() : proxy.servername;
     if (
       !isValidIpv4(originalServer) &&
       !isValidIpv6(originalServer) &&
       (isValidIpv4(server) || isValidIpv6(server)) &&
-      !proxy.sni &&
-      !proxy.servername
+      !existingSni &&
+      !existingServername
     ) {
+      const sniValue = originalServer.replace(/\.+$/, '') || originalServer;
       const type = String(proxy.type || '').toLowerCase();
       const usesTls =
         tlsAlwaysTypes.has(type) ||
-        ((servernameTypes.has(type) || type === 'http') &&
+        ((servernameTypes.has(type) || type === 'http' || type === 'socks5') &&
           (proxy.tls === true || Boolean(proxy['reality-opts']?.['public-key']) || Boolean(proxy['ech-opts']?.enable)));
       if (usesTls) {
-        if (servernameTypes.has(type)) updated.servername = originalServer;
-        else updated.sni = originalServer;
+        if (servernameTypes.has(type)) updated.servername = sniValue;
+        else updated.sni = sniValue;
       }
     }
     return updated;
   });
 }
 
+function parseDnsEndpoint(rawValue) {
+  if (typeof rawValue !== 'string') return null;
+  let text = rawValue.trim();
+  if (!text) return null;
+  const fragmentIndex = text.indexOf('#');
+  if (fragmentIndex !== -1) text = text.slice(0, fragmentIndex);
+  let scheme = 'udp';
+  const schemeMatch = /^([a-z0-9+.-]+):\/\//i.exec(text);
+  if (schemeMatch) {
+    scheme = schemeMatch[1].toLowerCase();
+    text = text.slice(schemeMatch[0].length);
+  }
+  const slashIndex = text.indexOf('/');
+  if (slashIndex !== -1) text = text.slice(0, slashIndex);
+  let host = '';
+  let port = '';
+  if (text.startsWith('[')) {
+    const close = text.indexOf(']');
+    if (close === -1) return null;
+    host = text.slice(1, close).toLowerCase();
+    const rest = text.slice(close + 1);
+    if (rest.startsWith(':')) port = rest.slice(1);
+    else if (rest) return null;
+  } else {
+    const lastColon = text.lastIndexOf(':');
+    if (lastColon !== -1 && text.indexOf(':') === lastColon) {
+      host = text.slice(0, lastColon).toLowerCase();
+      port = text.slice(lastColon + 1);
+    } else {
+      host = text.toLowerCase();
+    }
+  }
+  if (!host) return null;
+  if (!port) {
+    port = scheme === 'https' ? '443' : scheme === 'tls' || scheme === 'quic' ? '853' : '53';
+  }
+  if (!/^\d+$/.test(port)) return null;
+  return { host, port };
+}
+
 /**
  * 只在订阅使用自身监听地址引导节点 DNS 时，读取 hosts 映射改写节点 server。
- * hosts改写条件（满足任意一个条件即可）：
- * 1. proxy-server-nameserver 有且仅有一个 DNS 并且该 DNS 包含非空的 listen 值
- * 2. proxy-server-nameserver 有且仅有一个 DNS 并且该 DNS 包含 127.0.0.1 并且 listen 包含 0.0.0.0
+ * hosts改写条件（精确匹配端口与主机）：
+ * 1. proxy-server-nameserver 有且仅有一个 DNS，与 listen 主机及端口精确一致
+ * 2. listen 为通配地址（0.0.0.0 / ::），且 proxy-server-nameserver 为对应回环地址（127.0.0.1 / ::1）且端口精确一致
  */
 function rewriteSubscriptionServers(config, proxies) {
   const originalDnsConfig = config.dns || {};
 
   const proxyServerNameservers = originalDnsConfig['proxy-server-nameserver'] || [];
-  const listenValue = originalDnsConfig['listen'];
+  const listenEndpoint = parseDnsEndpoint(originalDnsConfig['listen']);
+  const dnsEndpoint =
+    Array.isArray(proxyServerNameservers) && proxyServerNameservers.length === 1
+      ? parseDnsEndpoint(String(proxyServerNameservers[0]))
+      : null;
 
-  const shouldRewriteByHosts =
-    Array.isArray(proxyServerNameservers) &&
-    proxyServerNameservers.length === 1 &&
-    typeof listenValue === 'string' &&
-    listenValue.length > 0 &&
-    (proxyServerNameservers.some((dns) => String(dns).toLowerCase().includes(listenValue.toLowerCase())) ||
-      (listenValue.includes('0.0.0.0') &&
-        proxyServerNameservers.some((dns) => String(dns).toLowerCase().includes('127.0.0.1'))));
+  const shouldRewriteByHosts = Boolean(
+    listenEndpoint &&
+    dnsEndpoint &&
+    listenEndpoint.port === dnsEndpoint.port &&
+    (listenEndpoint.host === dnsEndpoint.host ||
+      (listenEndpoint.host === '0.0.0.0' && dnsEndpoint.host === '127.0.0.1') ||
+      (listenEndpoint.host === '::' && dnsEndpoint.host === '::1')),
+  );
 
   return shouldRewriteByHosts ? rewriteNodeHosts(proxies, config.hosts) : proxies;
 }
@@ -1782,7 +2009,7 @@ function main(subscription) {
   const hasAutoNodes =
     options[autoGroup] &&
     (options['Chain Proxy'] ? filteredProxies : [...filteredProxies, ...customProxies]).some(
-      (proxy) => !autoExcludeRegex.test(stripInvisible(proxy.name)),
+      (proxy) => !isAutoExcludedName(proxy.name),
     );
   const active = groupSpecs.filter((spec) => options[optionKey(spec)] && (spec.name !== autoGroup || hasAutoNodes));
   const { globalGroup, policyGroups, chainGroup, directGroup } = buildPolicyGroups(
@@ -2053,29 +2280,17 @@ const rejectTargets = new Set(['REJECT', 'REJECT-DROP', 'PASS']);
 /** 从规则顺序提取每个域名匹配器的首个可用出口，跳过 IP 规则和拒绝回退。 */
 function collectDomainRoutes(rules, providers) {
   const providerTargets = new Map();
-  const domainTargets = new Map();
   for (const rule of rules) {
-    const ruleSetMatch =
-      /^RULE-SET,([^,]+),([^,]+)(?:,|$)/.exec(rule) ||
-      /^AND,\(\(RULE-SET,([^,)]+)\),\(NOT,\(\((?:RULE-SET|DOMAIN-SUFFIX),[^,)]+\)\)\)\),([^,]+)(?:,|$)/.exec(rule);
-    if (ruleSetMatch) {
-      const [, providerName, target] = ruleSetMatch;
-      const provider = providers[providerName];
-      if (!provider || (provider.behavior !== 'domain' && provider.behavior !== 'classical')) continue;
-      if (rejectTargets.has(target)) continue;
-      if (!providerTargets.has(providerName)) providerTargets.set(providerName, target);
-      continue;
-    }
-    const literalMatch = /^(DOMAIN|DOMAIN-SUFFIX),([^,]+),([^,]+)(?:,|$)/.exec(rule);
-    if (literalMatch) {
-      const [, type, domain, target] = literalMatch;
-      if (rejectTargets.has(target)) continue;
-      const policyKey = type === 'DOMAIN-SUFFIX' ? `+.${domain}` : domain;
-      if (!domainTargets.has(policyKey)) domainTargets.set(policyKey, target);
-    }
+    const ruleSetMatch = /^RULE-SET,([^,]+),([^,]+)(?:,|$)/.exec(rule);
+    if (!ruleSetMatch) continue;
+    const [, providerName, target] = ruleSetMatch;
+    const provider = providers[providerName];
+    if (!provider || (provider.behavior !== 'domain' && provider.behavior !== 'classical')) continue;
+    if (rejectTargets.has(target)) continue;
+    if (!providerTargets.has(providerName)) providerTargets.set(providerName, target);
   }
 
-  return { providerTargets, domainTargets };
+  return providerTargets;
 }
 
 const bulkDirectProviders = new Set(bulkSpecs.map(({ bulkProvider }) => bulkProvider));
@@ -2090,7 +2305,7 @@ const appleDnsProviders = new Set([
 function applyDnsPolicies(config) {
   const groups = config['proxy-groups'];
   const providers = config['rule-providers'];
-  const { providerTargets, domainTargets } = collectDomainRoutes(config.rules, providers);
+  const providerTargets = collectDomainRoutes(config.rules, providers);
 
   // 所有 Apple 非传输集合共享 Siri DNS 出口。关闭 Siri 路由时，仍须提供 DNS 专用选择组。
   if (
@@ -2110,13 +2325,20 @@ function applyDnsPolicies(config) {
       : [];
     const customOnlyOptions = groups.some((group) => group.name === 'Custom Nodes') ? ['Custom Nodes'] : [];
     const manualOptions = groups.some((group) => group.name === 'Manual') ? ['Manual'] : [];
+    const siriPreferred = groupDefaults[siriGroup];
     groups.splice(1, 0, {
       ...selectBaseOption,
       name: siriGroup,
       icon: appleIcon,
       proxies: preferFirst(
         [...autoOptions, ...chainExitOptions, ...selectRegions, ...customOnlyOptions, ...manualOptions],
-        [...(chainExitOptions.length ? ['Chain Exit'] : []), usGroup, autoGroup, proxyAutoGroup],
+        [
+          ...(siriPreferred ? [siriPreferred] : []),
+          ...(chainExitOptions.length ? ['Chain Exit'] : []),
+          usGroup,
+          autoGroup,
+          proxyAutoGroup,
+        ],
       ),
     });
     groups[0].proxies.push(siriGroup);
@@ -2137,10 +2359,7 @@ function applyDnsPolicies(config) {
   };
 
   const policy = new Map();
-  // 显式域名在规则集之前交给其路由出口解析。浏览器探测域返回 NXDOMAIN。
-  for (const [key, target] of domainTargets) {
-    if (target === 'Direct' || groupByName.has(target)) policy.set(key, dnsForRoute(target));
-  }
+  // 浏览器 DoH 探测域返回 NXDOMAIN，私网保持默认拦截策略。
   policy.set('use-application-dns.net', 'rcode://name_error');
   policy.set('rule-set:private', config.dns['nameserver-policy']['rule-set:private']);
 
@@ -2253,9 +2472,12 @@ function validateDns(config, options) {
     for (const field of ['nameserver-policy', 'proxy-server-nameserver-policy'])
       for (const [domain, server] of Object.entries(config.dns[field] || {})) encrypted(server, `${field}.${domain}`);
     for (const proxy of config.proxies || []) {
-      if (proxy?.type === 'wireguard' && Array.isArray(proxy.dns)) {
+      if (proxy?.type === 'wireguard' && proxy.dns !== undefined) {
         encrypted(proxy.dns, `proxies[${proxy.name}].dns`);
       }
+    }
+    if (Array.isArray(config.dns.fallback) && config.dns.fallback.length) {
+      throw new Error('严格DNS校验：严格模式不允许配置 dns.fallback');
     }
     // 严格模式下无 fallback / system / 明文启动 DNS；直连解析遵守 Apple/AI 的专属 policy。
   }

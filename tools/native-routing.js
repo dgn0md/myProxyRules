@@ -486,7 +486,7 @@ async function verifyRouting({ port, sinkPort, track, api, cases = CASES, skipMi
       } finally {
         clearTimeout(connectTimer);
       }
-      assert.match(response[0].toString(), /200/);
+      assert.match(response[0].toString(), /^HTTP\/1\.[01] 200\b/);
       socket.resume();
       socket.write('myproxy-routing-probe');
       let connection;

@@ -23,8 +23,8 @@ printf '%s  %s\n' "$digest" "$work/mihomo.gz" | sha256sum -c -
 gzip -d "$work/mihomo.gz"
 chmod +x "$work/mihomo"
 
-node tools/download-rules.js .local/rules
-node tools/native-check.js "$work/mihomo" .local/rules
+node tools/download-rules.js .local/rules/linux-x64
+node tools/native-check.js "$work/mihomo" .local/rules/linux-x64
 
 sb_spec=$(node -e '
   const { release, platforms } = require("./tools/sing-box.lock.json");
@@ -39,5 +39,5 @@ printf '%s  %s\n' "$sb_digest" "$work/sing-box.tar.gz" | sha256sum -c -
 tar -xzf "$work/sing-box.tar.gz" -C "$work" "$sb_dir/sing-box"
 chmod +x "$work/$sb_dir/sing-box"
 
-node tools/compile-srs.js --check
+node -e 'require("./tools/compile-srs").compileAll({ check: true, singBoxBin: process.argv[1] }).catch((err) => { console.error(err.message); process.exitCode = 1; })' "$work/$sb_dir/sing-box"
 node tools/singbox-native-check.js "$work/$sb_dir/sing-box"

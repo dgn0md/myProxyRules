@@ -4,6 +4,10 @@ ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 cd "$ROOT"
 NODE_VERSION=$(cat "$ROOT/.node-version")
 NPM_VERSION=$(cat "$ROOT/.npm-version")
+if [ "$NODE_VERSION" != "26.15.1" ]; then
+  echo "Node 版本没有对应的锁定摘要，请更新 bootstrap-local-environment.sh。" >&2
+  exit 1
+fi
 SYSTEM=$(uname -s)
 ARCH=$(uname -m)
 
@@ -42,9 +46,9 @@ NPM_PREFIX="$TOOLCHAIN/npm/$PLATFORM"
 NPM_CLI="$NPM_PREFIX/node_modules/npm/bin/npm-cli.js"
 LOCAL_HOME="$LOCAL/home/$PLATFORM"
 LOCAL_TMP="$LOCAL/tmp/$PLATFORM"
-for path in "$LOCAL" "$ROOT/node_modules"; do
-  if [ -L "$path" ]; then
-    echo "拒绝使用工作区外部链接：$path" >&2
+for link_path in "$LOCAL" "$ROOT/node_modules" "$TOOLCHAIN" "$DOWNLOADS" "$NPM_PREFIX" "$LOCAL_HOME" "$LOCAL_TMP"; do
+  if [ -L "$link_path" ]; then
+    echo "拒绝使用工作区外部链接：$link_path" >&2
     exit 1
   fi
 done
@@ -101,8 +105,17 @@ if [ ! -x "$NODE_BIN" ] || [ "$("$NODE_BIN" --version 2>/dev/null || true)" != "
   trap 'rm -rf "$EXTRACT_DIR"' EXIT
   mkdir -p "$EXTRACT_DIR"
   tar -xf "$NODE_TARBALL" -C "$EXTRACT_DIR"
-  rm -rf "$NODE_DIR"
-  mv "$EXTRACT_DIR/node-v$NODE_VERSION-$PLATFORM" "$NODE_DIR"
+  BACKUP_DIR="$NODE_DIR.prev-$$"
+  rm -rf "$BACKUP_DIR"
+  if [ -d "$NODE_DIR" ]; then
+    mv "$NODE_DIR" "$BACKUP_DIR"
+  fi
+  if mv "$EXTRACT_DIR/node-v$NODE_VERSION-$PLATFORM" "$NODE_DIR"; then
+    rm -rf "$BACKUP_DIR"
+  else
+    [ -d "$BACKUP_DIR" ] && mv "$BACKUP_DIR" "$NODE_DIR"
+    exit 1
+  fi
   rmdir "$EXTRACT_DIR"
   trap - EXIT
 fi

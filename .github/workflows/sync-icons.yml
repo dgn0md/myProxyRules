@@ -44,26 +44,36 @@ jobs:
             echo 'Unexpected symbolic link in upstream assets' >&2
             exit 1
           fi
+          if grep -RniE '<script\b|<foreignObject\b' "$upstream/icon/svg"; then
+            echo 'Unexpected active content in upstream SVG assets' >&2
+            exit 1
+          fi
           rsync -a --delete --include='*/' --include='*.svg' --exclude='*' "$upstream/icon/svg/common/" Icons/svg/common/
           rsync -a --delete --include='*/' --include='*.svg' --exclude='*' "$upstream/icon/svg/flag/" Icons/svg/flag/
           rsync -a --delete "$upstream/licenses/" Icons/upstream/licenses/
           cp "$upstream/THIRD_PARTY_NOTICES.md" Icons/upstream/THIRD_PARTY_NOTICES.md
           git -C "$upstream" rev-parse HEAD > Icons/upstream/REVISION
           node tools/check-icons.js
+          git add -- Icons/svg Icons/upstream
+          if git diff --cached --quiet; then
+            echo 'Icons are already up to date.'
+            echo 'changed=false' >> "$GITHUB_OUTPUT"
+          else
+            echo 'changed=true' >> "$GITHUB_OUTPUT"
+          fi
+        id: sync_assets
       - name: Test and check configuration
+        if: steps.sync_assets.outputs.changed == 'true'
         run: |
           npm test
           npm run check
       - name: Validate pinned Mihomo and loopback routing
+        if: steps.sync_assets.outputs.changed == 'true'
         run: sh tools/verify-native-ci.sh
       - name: Publish synchronized icons
+        if: steps.sync_assets.outputs.changed == 'true'
         run: |
           set -euo pipefail
-          git add -- Icons/svg Icons/upstream
-          if git diff --cached --quiet; then
-            echo 'Icons are already up to date.'
-            exit 0
-          fi
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git commit -m 'chore: sync upstream icons'

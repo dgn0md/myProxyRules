@@ -105,3 +105,13 @@ test(
     }
   },
 );
+
+test('Start-MCC.cmd pins the exact SHA-256 of tools/collect-mcc-ip.ps1', () => {
+  const { createHash } = require('node:crypto');
+  const launcher = fs.readFileSync(path.join(__dirname, '..', 'tools/Start-MCC.cmd'), 'utf8');
+  const match = /set "MCC_EXPECTED_SHA256=([0-9a-f]{64})"/.exec(launcher);
+  assert.ok(match, 'Start-MCC.cmd must pin MCC_EXPECTED_SHA256');
+  const collectorBytes = fs.readFileSync(path.join(__dirname, '..', 'tools/collect-mcc-ip.ps1'));
+  const actual = createHash('sha256').update(collectorBytes).digest('hex');
+  assert.equal(match[1], actual, 'Start-MCC.cmd SHA-256 pin is out of date with tools/collect-mcc-ip.ps1');
+});

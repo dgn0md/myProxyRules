@@ -1,10 +1,9 @@
 'use strict';
 const fs = require('node:fs');
 const path = require('node:path');
-const { stampSha256 } = require('./artifact-sha');
+const { RAW_SHA_FIELD, stampSha256 } = require('./artifact-sha');
 
 const SCRIPT = path.resolve(__dirname, '../Script/mihomoScript.js');
-const RAW_SHA_FIELD = /^([ \t]*\* 最新 Raw SHA-256：)[0-9a-f]{64}$/gm;
 
 function updateScriptSha256(source) {
   return stampSha256(source, RAW_SHA_FIELD, '脚本必须且只能包含一个对应的 SHA-256 标识行');
@@ -17,7 +16,8 @@ function computeScriptSha256(source) {
 function updateFile({ check = false } = {}) {
   const source = fs.readFileSync(SCRIPT, 'utf8');
   const result = updateScriptSha256(source);
-  if (check && result.text !== source) throw new Error('脚本 SHA-256 标识已过期，请运行 GitHub Actions 更新配置');
+  if (check && result.text !== source)
+    throw new Error('脚本 SHA-256 标识已过期，请运行 node tools/script-sha.js --update（或等待 GitHub Actions 更新）');
   if (!check && result.text !== source) fs.writeFileSync(SCRIPT, result.text);
   return result.sha256;
 }

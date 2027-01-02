@@ -38,6 +38,14 @@ function sha256(bytes) {
   return createHash('sha256').update(bytes).digest('hex');
 }
 
+function pathsEqual(a, b) {
+  const realA = fs.existsSync(a) ? fs.realpathSync(a) : path.resolve(a);
+  const realB = fs.existsSync(b) ? fs.realpathSync(b) : path.resolve(b);
+  return process.platform === 'win32' || process.platform === 'darwin'
+    ? realA.toLowerCase() === realB.toLowerCase()
+    : realA === realB;
+}
+
 function assertLocalToolchain() {
   if (process.env.MYPROXY_LOCAL_RUNTIME !== '1') {
     fail('请通过 ./tools/npmw 运行项目命令，避免调用系统 Node/npm。');
@@ -45,7 +53,7 @@ function assertLocalToolchain() {
   if (process.version !== 'v' + NODE_VERSION) {
     fail('Node 版本不匹配：项目固定 v' + NODE_VERSION + '，当前为 ' + process.version + '。');
   }
-  if (path.resolve(process.execPath) !== path.resolve(EXPECTED_NODE)) {
+  if (!pathsEqual(process.execPath, EXPECTED_NODE)) {
     fail('当前 Node 不在项目隔离区：' + process.execPath);
   }
   const userAgent = process.env.npm_config_user_agent || '';
@@ -73,8 +81,8 @@ function archiveBinary(compressed, archivePath) {
   const dir = fs.mkdtempSync(path.join(tmp, 'mihomo-extract-'));
   try {
     const member = 'mihomo-windows-amd64-compatible.exe';
-    const tar = path.join(process.env.SystemRoot, 'System32', 'tar.exe');
-    const result = spawnSync(tar, ['-xf', archivePath, '-C', dir, member], { encoding: 'utf8' });
+    const tar = path.join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'tar.exe');
+    const result = spawnSync(tar, ['-xf', archivePath, '-C', dir, member], { encoding: 'utf8', timeout: 30000 });
     if (result.status !== 0) fail('解压 Mihomo 归档失败：' + (result.stderr || result.error || result.status));
     return fs.readFileSync(path.join(dir, member));
   } finally {
@@ -84,10 +92,19 @@ function archiveBinary(compressed, archivePath) {
 
 function writeBinary(binary) {
   fs.mkdirSync(NATIVE_DIR, { recursive: true });
-  const temp = MIHOMO_BIN + '.tmp';
-  fs.writeFileSync(temp, binary, { mode: 0o755 });
-  fs.chmodSync(temp, 0o755);
-  fs.renameSync(temp, MIHOMO_BIN);
+  const temp = `${MIHOMO_BIN}.${process.pid}.${Date.now()}.tmp`;
+  const fd = fs.openSync(temp, 'wx', 0o755);
+  try {
+    fs.writeFileSync(fd, binary);
+  } finally {
+    fs.closeSync(fd);
+  }
+  try {
+    fs.chmodSync(temp, 0o755);
+    fs.renameSync(temp, MIHOMO_BIN);
+  } finally {
+    fs.rmSync(temp, { force: true });
+  }
   if (!hasPinnedVersion()) fail('Mihomo v' + MIHOMO_LOCK.version + ' 二进制校验失败。');
 }
 
@@ -96,15 +113,17 @@ async function ensureMihomo() {
   fs.mkdirSync(ARCHIVE_DIR, { recursive: true });
   const archivePath = path.join(ARCHIVE_DIR, SPEC.archive);
   let compressed;
+  let extracted;
   if (fs.existsSync(archivePath)) {
     compressed = fs.readFileSync(archivePath);
     if (sha256(compressed) !== SPEC.sha256) fail('本地 Mihomo 归档 SHA-256 不匹配。');
+    extracted = archiveBinary(compressed, archivePath);
   }
   // A version string alone does not establish that the executable came from the locked archive.
   if (
-    compressed &&
+    extracted &&
     fs.existsSync(MIHOMO_BIN) &&
-    sha256(fs.readFileSync(MIHOMO_BIN)) === sha256(archiveBinary(compressed, archivePath)) &&
+    sha256(fs.readFileSync(MIHOMO_BIN)) === sha256(extracted) &&
     hasPinnedVersion()
   ) {
     console.log('复用摘要已校验的本地 Mihomo v' + MIHOMO_LOCK.version);
@@ -115,11 +134,31 @@ async function ensureMihomo() {
     console.log('下载并校验项目固定的 Mihomo v' + MIHOMO_LOCK.version + '...');
     const response = await fetch(url, { signal: AbortSignal.timeout(120000) });
     if (!response.ok) fail('Mihomo 下载失败：HTTP ' + response.status);
-    compressed = Buffer.from(await response.arrayBuffer());
+    const maxBytes = 128 * 1024 * 1024;
+    const chunks = [];
+    let total = 0;
+    for await (const chunk of response.body) {
+      total += chunk.length;
+      if (total > maxBytes) fail('Mihomo 归档超出体积上限（128 MB）');
+      chunks.push(chunk);
+    }
+    compressed = Buffer.concat(chunks, total);
     if (sha256(compressed) !== SPEC.sha256) fail('Mihomo 归档 SHA-256 不匹配。');
-    fs.writeFileSync(archivePath, compressed);
+    const tmpArchive = `${archivePath}.${process.pid}.${Date.now()}.part`;
+    const fd = fs.openSync(tmpArchive, 'wx', 0o644);
+    try {
+      fs.writeFileSync(fd, compressed);
+    } finally {
+      fs.closeSync(fd);
+    }
+    try {
+      fs.renameSync(tmpArchive, archivePath);
+    } finally {
+      fs.rmSync(tmpArchive, { force: true });
+    }
+    extracted = archiveBinary(compressed, archivePath);
   }
-  writeBinary(archiveBinary(compressed, archivePath));
+  writeBinary(extracted);
 }
 
 function expectedRuleFiles() {
@@ -143,19 +182,24 @@ function rulesAreComplete() {
   }
   const recorded = new Map((manifest.providers || []).map((entry) => [entry.name, entry]));
   const files = expectedRuleFiles();
+  const { resolveRepoRulePath, validateRule } = require('./download-rules');
   return (
     files.length > 0 &&
     files.every((entry) => {
       if (!fs.existsSync(entry.file)) return false;
       const data = fs.readFileSync(entry.file);
+      const dataSha = sha256(data);
       const item = recorded.get(entry.name);
       if (entry.url.startsWith(REPO_RULES_PREFIX)) {
-        const repoRule = path.join(ROOT, 'Rules', entry.url.slice(REPO_RULES_PREFIX.length));
-        if (!fs.existsSync(repoRule) || sha256(data) !== sha256(fs.readFileSync(repoRule))) return false;
+        let repoRule;
+        try {
+          repoRule = resolveRepoRulePath(entry.url, entry.name);
+        } catch {
+          return false;
+        }
+        if (dataSha !== sha256(fs.readFileSync(repoRule))) return false;
       }
-      return (
-        data.length > 16 && item?.url === entry.url && item?.bytes === data.length && item?.sha256 === sha256(data)
-      );
+      return data.length > 16 && item?.url === entry.url && item?.bytes === data.length && item?.sha256 === dataSha;
     })
   );
 }
@@ -194,19 +238,30 @@ function syncRepoRuleSnapshots() {
       return false;
     }
   }
+  const { resolveRepoRulePath, validateRule } = require('./download-rules');
   const inv = ruleInventory();
+  const activeNames = new Set(files.map((entry) => entry.name));
+  for (const existingName of [...recorded.keys()]) {
+    if (!activeNames.has(existingName)) recorded.delete(existingName);
+  }
   for (const entry of repoFiles) {
-    const repoRule = path.join(ROOT, 'Rules', entry.url.slice(REPO_RULES_PREFIX.length));
-    if (!fs.existsSync(repoRule)) return false;
+    let repoRule;
+    try {
+      repoRule = resolveRepoRulePath(entry.url, entry.name);
+    } catch {
+      return false;
+    }
     const bytes = fs.readFileSync(repoRule);
+    const spec = inv.get(entry.name);
+    if (!spec) return false;
+    validateRule(entry.name, spec, bytes);
     const digest = sha256(bytes);
     fs.writeFileSync(entry.file, bytes);
-    const spec = inv.get(entry.name);
     recorded.set(entry.name, {
       name: entry.name,
       url: entry.url,
-      ...(spec?.format && spec.format !== 'mrs' ? { format: spec.format } : {}),
-      behavior: spec?.behavior || 'classical',
+      ...(spec.format && spec.format !== 'mrs' ? { format: spec.format } : {}),
+      behavior: spec.behavior || 'classical',
       bytes: bytes.length,
       sha256: digest,
     });

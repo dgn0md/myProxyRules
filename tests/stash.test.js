@@ -519,4 +519,15 @@ test('Stash includes Apple Location group with REJECT option and extracted stati
   }).config;
   assert.equal(rejected['proxy-groups'].find((g) => g.name === 'Apple Location').proxies[0], 'REJECT');
   assert.equal(rejected.dns['nameserver-policy']['rule-set:apple_location_dns'], 'rcode://name_error');
+  assert.equal(rejected.dns['use-hosts'], true);
+  const policyKeys = Object.keys(config.dns['nameserver-policy']);
+  assert.ok(policyKeys.indexOf('rule-set:category-stun') < policyKeys.indexOf('rule-set:geolocation-!cn'));
+  assert.ok(policyKeys.indexOf('rule-set:category-stun') < policyKeys.indexOf('rule-set:cn'));
+
+  const disabled = buildStashOverride({
+    cdn: false,
+    custom: true,
+    settings: { options: { 'Apple Location': false } },
+  }).config;
+  assert.ok(!disabled.dns['fake-ip-filter'].includes('rule-set:apple_location_dns'));
 });

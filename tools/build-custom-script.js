@@ -3,6 +3,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
+const { replaceMarker } = require('./artifact-sha');
 const { load, applySettings } = require('./build');
 const { normalizeMixedPort } = require('./shared-utils');
 const {
@@ -56,7 +57,12 @@ function buildCustomOverrideScript(
       : null;
 
   let source = fs.readFileSync(scriptPath, 'utf8');
-  source = source.replace(/^ \* 最新 Raw SHA-256：.*\n/m, () => ' * 导出模式：myProxyRules 本地工作台自定义脚本\n');
+  source = replaceMarker(
+    source,
+    /^ \* 最新 Raw SHA-256：.*\n/gm,
+    () => ' * 导出模式：myProxyRules 本地工作台自定义脚本\n',
+    '无法定位脚本 Raw SHA-256 头部标识',
+  );
 
   const startMarker = 'const ruleOptionsEnable = {\n';
   const endMarker = '\n};\n';
@@ -71,40 +77,52 @@ function buildCustomOverrideScript(
   }
   source = source.slice(0, optStart) + optBlock + source.slice(optEnd + endMarker.length);
 
-  source = source.replace(
-    /^const customNodes = \[\];$/m,
+  source = replaceMarker(
+    source,
+    /^const customNodes = \[\];$/gm,
     () => `const customNodes = ${JSON.stringify(api.customNodes, null, 2)};`,
+    '无法定位脚本 customNodes 声明',
   );
-  source = source.replace(
-    /^const groupDefaults = \{\};$/m,
+  source = replaceMarker(
+    source,
+    /^const groupDefaults = \{\};$/gm,
     () => `const groupDefaults = ${JSON.stringify(api.groupDefaults, null, 2)};`,
+    '无法定位脚本 groupDefaults 声明',
   );
 
   if (cdn) {
-    source = source.replace(
-      "const repoRuleSetBaseUrl = 'https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Rules/';",
+    source = replaceMarker(
+      source,
+      /^const repoRuleSetBaseUrl = 'https:\/\/raw\.githubusercontent\.com\/dgn0md\/myProxyRules\/main\/Rules\/';$/gm,
       () => "const repoRuleSetBaseUrl = 'https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Rules/';",
+      '无法定位脚本 repoRuleSetBaseUrl 声明',
     );
   }
 
   if (selectedCn) {
     const cnUrls = selectedCn.map((k) => `${DNS_CN_SERVERS[k].dohUrl}#DIRECT`);
     const bootUrls = selectedCn.map((k) => DNS_CN_SERVERS[k].bootstrapUrl);
-    source = source.replace(
-      /^const domesticDns = \[[^\]]+\];$/m,
+    source = replaceMarker(
+      source,
+      /^const domesticDns = \[[^\]]+\];$/gm,
       () => `const domesticDns = ${JSON.stringify(cnUrls)};`,
+      '无法定位脚本 domesticDns 声明',
     );
-    source = source.replace(
-      /^const bootstrapDns = \[\n[\s\S]*?\n\];$/m,
+    source = replaceMarker(
+      source,
+      /^const bootstrapDns = \[\n[\s\S]*?\n\];$/gm,
       () => `const bootstrapDns = ${JSON.stringify(bootUrls, null, 2)};`,
+      '无法定位脚本 bootstrapDns 声明',
     );
   }
 
   if (selectedForeign) {
     const foreignUrls = selectedForeign.map((k) => `${DNS_FOREIGN_SERVERS[k].dohUrl}#Proxy`);
-    source = source.replace(
-      /^const foreignDns = \[[^\]]+\];$/m,
+    source = replaceMarker(
+      source,
+      /^const foreignDns = \[[^\]]+\];$/gm,
       () => `const foreignDns = ${JSON.stringify(foreignUrls)};`,
+      '无法定位脚本 foreignDns 声明',
     );
   }
 
@@ -123,6 +141,19 @@ function buildCustomOverrideScript(
   if (typeof sandbox.__verifyMain !== 'function') {
     throw new Error('生成的自定义脚本缺少 main 入口');
   }
+  sandbox.__verifyMain({
+    proxies: [
+      {
+        name: '🇺🇸 Verify Node',
+        type: 'ss',
+        server: '192.0.2.1',
+        port: 443,
+        cipher: 'aes-128-gcm',
+        password: 'verify-password',
+        udp: true,
+      },
+    ],
+  });
 
   return source;
 }

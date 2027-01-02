@@ -68,8 +68,8 @@ test('listToRuleSetJson converts all 34 Rules/*.list files including AND/NOT log
   );
   assert.equal(mediaJson.rules.length, 1);
   assert.deepEqual(mediaJson.rules[0].domain_suffix, ['age.tv']);
-  assert.deepEqual(mediaJson.rules[0].domain_keyword, ['cycani', 'libvio']);
-  assert.equal(mediaJson.rules[0].domain_regex.length, 2);
+  assert.equal(mediaJson.rules[0].domain_keyword, undefined);
+  assert.equal(mediaJson.rules[0].domain_regex.length, 4);
 });
 
 test('singbox-nodes stays in 1:1 parity with Script/mihomoScript.js node definitions', () => {
@@ -1169,7 +1169,8 @@ test('injectSingboxNodes auto-rejects proxy UDP/443 when outbounds lack UDP supp
     'must exempt exact domestic_cn diff',
   );
 
-  // 3. Mixed subscription (HK UDP, US TCP-only): Proxy-Auto spans both UDP and TCP nodes, so no all-TCP reject rule is added.
+  // 3. Mixed subscription (HK UDP, US TCP-only): no global all-TCP reject rule is added;
+  //    default-TCP-only selectors (AI/YouTube) get per-rule UDP/443 reject while Proxy-Auto-backed Emby stays open.
   const mixedUdp = buildSingbox({
     subscription: {
       proxies: [
@@ -1187,12 +1188,21 @@ test('injectSingboxNodes auto-rejects proxy UDP/443 when outbounds lack UDP supp
     },
   }).config;
   validateSingboxConfig(mixedUdp, { strictDns: true });
-  assert.ok(!mixedUdp.route.rules.some((r) => isQuicReject(r) && r.rules.some((sub) => sub.invert === true)));
+  assert.ok(
+    !mixedUdp.route.rules.some(
+      (r) =>
+        isQuicReject(r) && r.rules.some((sub) => sub.type === 'logical' && sub.mode === 'or' && sub.invert === true),
+    ),
+  );
   const aiIdx = mixedUdp.route.rules.findIndex((r) => r.outbound === 'AI' && r.rule_set?.includes('ai'));
   assert.ok(aiIdx > 0);
-  assert.ok(!isQuicReject(mixedUdp.route.rules[aiIdx - 1]));
+  assert.ok(isQuicReject(mixedUdp.route.rules[aiIdx - 1]));
   const ytIdx = mixedUdp.route.rules.findIndex((r) => r.outbound === 'YouTube');
-  assert.ok(!isQuicReject(mixedUdp.route.rules[ytIdx - 1]));
+  assert.ok(isQuicReject(mixedUdp.route.rules[ytIdx - 1]));
+  const embyIdx = mixedUdp.route.rules.findIndex((r) => r.outbound === 'Emby');
+  assert.ok(embyIdx > 0 && !isQuicReject(mixedUdp.route.rules[embyIdx - 1]));
+  const finIdx = mixedUdp.route.rules.findIndex((r) => r.outbound === 'Finance/KYC');
+  assert.ok(finIdx > 0 && isQuicReject(mixedUdp.route.rules[finIdx - 1]));
 });
 
 test('sing-box custom WireGuard conversion, Chain Proxy defaults, and endpoint cycle rejection', () => {

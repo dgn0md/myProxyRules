@@ -1,11 +1,13 @@
 'use strict';
 
 const fs = require('node:fs');
+const net = require('node:net');
 const os = require('node:os');
 const path = require('node:path');
-const { execFile, spawnSync } = require('node:child_process');
+const { execFile } = require('node:child_process');
 const { promisify } = require('node:util');
 const { readList } = require('./mcc-ip');
+const { assertGoRe2Compatible } = require('./shared-utils');
 const { ensureSingBox, sha256 } = require('./singbox-bin');
 const platformPaths = require('./platform-paths');
 
@@ -54,13 +56,28 @@ function listToRuleSetJson(name, content) {
     } else if (line.startsWith('DOMAIN-REGEX,')) {
       const value = line.slice('DOMAIN-REGEX,'.length).trim();
       if (!value) throw new Error(`${name}: empty DOMAIN-REGEX entry`);
+      assertGoRe2Compatible(value, `${name} DOMAIN-REGEX`);
       domainRegex.push(value);
     } else if (line.startsWith('IP-CIDR,')) {
       const value = line.slice('IP-CIDR,'.length).split(',')[0].trim();
+      const slash = value.indexOf('/');
+      const ip = slash === -1 ? '' : value.slice(0, slash);
+      const prefixText = slash === -1 ? '' : value.slice(slash + 1);
+      const ipVersion = net.isIP(ip);
+      const maxPrefix = ipVersion === 4 ? 32 : ipVersion === 6 ? 128 : -1;
+      const prefix = /^\d+$/.test(prefixText) ? Number(prefixText) : -1;
+      if (!ipVersion || prefix < 0 || prefix > maxPrefix) {
+        throw new Error(`${name}: invalid IP-CIDR entry: ${line}`);
+      }
       ipCidr.push(value);
     } else {
       const andMatch = /^AND,\(\(DOMAIN-REGEX,(.+?)\),\(NOT,\(\(DOMAIN-REGEX,(.+?)\)\)\)\)$/.exec(line);
       if (!andMatch) throw new Error(`${name}: unsupported rule directive: ${line}`);
+      if (andMatch[1].includes(',') || andMatch[2].includes(',')) {
+        throw new Error(`${name}: unsupported comma inside AND DOMAIN-REGEX entry: ${line}`);
+      }
+      assertGoRe2Compatible(andMatch[1], `${name} AND DOMAIN-REGEX`);
+      assertGoRe2Compatible(andMatch[2], `${name} AND NOT DOMAIN-REGEX`);
       logicalRules.push({
         type: 'logical',
         mode: 'and',
@@ -93,26 +110,6 @@ function listRuleFiles() {
       srcPath: path.join(RULES_DIR, file),
       outPath: path.join(SRS_DIR, `${file.slice(0, -'.list'.length)}.srs`),
     }));
-}
-
-function compileJsonToSrs(singBoxBin, jsonObj, outPath) {
-  fs.mkdirSync(LOCAL_TMP, { recursive: true });
-  const tempDir = fs.mkdtempSync(path.join(LOCAL_TMP, 'srs-compile-'));
-  try {
-    const jsonPath = path.join(tempDir, 'rule.json');
-    fs.writeFileSync(jsonPath, JSON.stringify(jsonObj, null, 2) + '\n', 'utf8');
-    const result = spawnSync(singBoxBin, ['rule-set', 'compile', jsonPath, '-o', outPath], {
-      encoding: 'utf8',
-      timeout: 30000,
-    });
-    if (result.status !== 0) {
-      throw new Error(
-        `sing-box rule-set compile failed for ${path.basename(outPath)}: ${result.stderr || result.stdout || result.status}`,
-      );
-    }
-  } finally {
-    fs.rmSync(tempDir, { recursive: true, force: true });
-  }
 }
 
 async function compileJsonToSrsAsync(singBoxBin, jsonObj, outPath) {
@@ -167,7 +164,18 @@ async function compileAll({ check = false, singBoxBin = null } = {}) {
             }
           } else {
             fs.mkdirSync(SRS_DIR, { recursive: true });
-            fs.writeFileSync(entry.outPath, compiledBytes);
+            const atomicTmp = `${entry.outPath}.${process.pid}.${Date.now()}.tmp`;
+            const fd = fs.openSync(atomicTmp, 'wx', 0o644);
+            try {
+              fs.writeFileSync(fd, compiledBytes);
+            } finally {
+              fs.closeSync(fd);
+            }
+            try {
+              fs.renameSync(atomicTmp, entry.outPath);
+            } finally {
+              fs.rmSync(atomicTmp, { force: true });
+            }
           }
         }
       }),
@@ -207,4 +215,4 @@ if (require.main === module) {
   });
 }
 
-module.exports = { compileAll, compileJsonToSrs, listRuleFiles, listToRuleSetJson };
+module.exports = { compileAll, compileJsonToSrsAsync, listRuleFiles, listToRuleSetJson };

@@ -17,6 +17,7 @@ function assertSafeDir(baseRoot, dir, label = '.local') {
     throw new Error(`Refusing to clean linked directory: ${dir}`);
   }
   if (!fs.existsSync(dir)) return false;
+  if (!fs.lstatSync(dir).isDirectory()) return false;
   const resolvedBase = fs.realpathSync(baseRoot);
   const resolvedDir = fs.realpathSync(dir);
   if (resolvedDir !== resolvedBase && !resolvedDir.startsWith(resolvedBase + path.sep)) {
@@ -156,12 +157,22 @@ function collectStaleTargets(root, options = {}) {
 
     const tmpDir = path.join(local, 'tmp');
     if (assertSafeDir(local, tmpDir)) {
+      const staleCutoff = Date.now() - 60 * 60 * 1000;
       for (const entry of fs.readdirSync(tmpDir, { withFileTypes: true })) {
+        const candidate = path.join(tmpDir, entry.name);
         if (entry.isDirectory() && /^win-(x64|arm64)$/.test(entry.name)) {
-          const candidate = path.join(tmpDir, entry.name);
           if (assertSafeDir(local, candidate) && fs.readdirSync(candidate).length === 0) {
             targets.push(candidate);
           }
+        } else if (
+          entry.isDirectory() &&
+          /^(?:extract-|mihomo-extract-|sb-extract-|windows-extract)/.test(entry.name)
+        ) {
+          if (assertSafeDir(local, candidate) && fs.lstatSync(candidate).mtimeMs < staleCutoff) {
+            targets.push(candidate);
+          }
+        } else if (entry.isFile() && entry.name.endsWith('.part') && fs.lstatSync(candidate).mtimeMs < staleCutoff) {
+          targets.push(candidate);
         }
       }
     }

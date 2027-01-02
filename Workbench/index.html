@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="color-scheme" content="dark light" />
+    <meta name="color-scheme" content="light" />
     <title>多端配置工作台 · myProxyRules</title>
     <link rel="stylesheet" href="/style.css" />
     <script defer src="/app.js"></script>
@@ -17,20 +17,26 @@
         </div>
         <p class="sidebar-label">配置空间</p>
         <nav id="navigation" aria-label="工作台导航">
-          <button type="button" class="nav-item active" data-page="subscriptions" data-title="订阅来源">
-            <span>◈</span>订阅来源
+          <button
+            type="button"
+            class="nav-item active"
+            aria-current="page"
+            data-page="subscriptions"
+            data-title="订阅来源"
+          >
+            <span aria-hidden="true">◈</span>订阅来源
           </button>
           <button type="button" class="nav-item" data-page="services" data-title="服务与分流">
-            <span>▦</span>服务与分流
+            <span aria-hidden="true">▦</span>服务与分流
           </button>
           <button type="button" class="nav-item" data-page="network" data-title="网络与 DNS">
-            <span>◎</span>网络与 DNS
+            <span aria-hidden="true">◎</span>网络与 DNS
           </button>
           <button type="button" class="nav-item" data-page="nodes" data-title="节点与代理">
-            <span>⌘</span>节点与代理
+            <span aria-hidden="true">⌘</span>节点与代理
           </button>
           <button type="button" class="nav-item" data-page="export" data-title="生成与导出">
-            <span>↓</span>生成与导出
+            <span aria-hidden="true">↓</span>生成与导出
           </button>
         </nav>
         <div class="sidebar-bottom">
@@ -56,10 +62,12 @@
             <div class="notice">
               <strong>你的订阅由你掌控</strong>
               <p>
-                订阅地址只保存在当前浏览器。导出「sing-box JSON」或「Mihomo 展开
+                订阅地址默认保存在当前浏览器；若在导出页点击「保存到 .local/profile.yaml」，将同时写入仓库内被忽略的
+                <code>.local/profile.yaml</code>。导出「sing-box JSON」或「Mihomo 展开
                 YAML」需要至少一个启用订阅；导出「Mihomo 覆写脚本」「Concord 覆写脚本」「Mihomo 静态 Provider」或「Stash
                 覆写」可直接生成。
               </p>
+              <button class="button secondary" id="clear-browser-cache" type="button">清除浏览器缓存</button>
             </div>
             <div id="source-list" class="stack"></div>
             <div class="hint-line">支持 Clash / Mihomo YAML 订阅链接或本地文件。关闭的来源不会参与本次生成。</div>

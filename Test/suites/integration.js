@@ -264,21 +264,31 @@ function runIntegrationTests(h, api, fx, loadScript, scriptFile) {
       h.assertDeep(out.dns['proxy-server-nameserver-policy'], {}, '机场节点 DNS policy 应明确清空');
     }
   });
-  h.test('新写法 proxy-server-nameserver 含 127.0.0.1 且 listen 含 0.0.0.0 时触发 hosts 改写', () => {
+  h.test('新写法 proxy-server-nameserver 含 127.0.0.1 且 listen 含 0.0.0.0 且端口一致时触发 hosts 改写', () => {
     const cfg = fx.typicalSubscription();
-    // 新写法：listen 为 0.0.0.0:7874，proxy-server-nameserver 为 udp://127.0.0.1:7874，
-    // 仅判断两串含 127.0.0.1 与 0.0.0.0（不比较端口）→ 应触发 hosts 改写
+    // 新写法：listen 为 0.0.0.0:7874，proxy-server-nameserver 为 udp://127.0.0.1:7874（端口精确一致）→ 应触发 hosts 改写
     cfg.dns.listen = '0.0.0.0:7874';
     cfg.dns['proxy-server-nameserver'] = ['udp://127.0.0.1:7874'];
     const out = api.main(cfg);
     const p = out.proxies.find((x) => x.name === '🇭🇰 香港 01 | 中转');
-    h.assertEqual(p.server, '10.0.0.1', '含 127.0.0.1 与 0.0.0.0 时应触发 hosts 改写');
-    // 端口不同也触发（不再比较端口）
+    h.assertEqual(p.server, '10.0.0.1', '0.0.0.0 与 127.0.0.1 端口一致时应触发 hosts 改写');
+    // 端口不同时不触发（避免误判本机其他 DNS 服务）
     cfg.dns['proxy-server-nameserver'] = ['udp://127.0.0.1:5353'];
     const out2 = api.main(cfg);
     const p2 = out2.proxies.find((x) => x.name === '🇭🇰 香港 01 | 中转');
-    h.assertEqual(p2.server, '10.0.0.1', '端口不同时仍应触发 hosts 改写');
+    h.assertEqual(p2.server, 'hk1.example.com', '端口不同时不应触发 hosts 改写');
+    // 子串前缀相同但端口不同（如 53 vs 5300）同样不应触发
+    cfg.dns.listen = '127.0.0.1:53';
+    cfg.dns['proxy-server-nameserver'] = ['udp://127.0.0.1:5300'];
+    const outPortMismatch = api.main(cfg);
+    h.assertEqual(
+      outPortMismatch.proxies.find((x) => x.name === '🇭🇰 香港 01 | 中转').server,
+      'hk1.example.com',
+      '端口前缀碰撞（53 vs 5300）不应触发 hosts 改写',
+    );
     // hosts 映射只改写节点地址；机场 nameserver 设置不会写进生成配置
+    cfg.dns.listen = '0.0.0.0:7874';
+    cfg.dns['proxy-server-nameserver'] = ['udp://127.0.0.1:7874'];
     delete cfg.dns['proxy-server-nameserver-policy'];
     const out3 = api.main(cfg);
     h.assertDeep(out3.dns['proxy-server-nameserver-policy'], {}, '机场 DNS policy 应明确清空');

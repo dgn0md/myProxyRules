@@ -15,7 +15,7 @@ DOMAIN-SUFFIX,fbcdn.com
 DOMAIN-SUFFIX,friendfeed-media.com
 AND,((DOMAIN-REGEX,^(?:scontent|video)(?:[.-][a-z0-9-]+)*\.cdninstagram\.com$),(NOT,((DOMAIN-REGEX,(?:^|[.-])(?:api|auth|login|oauth|token)(?:[.-]|$)))))
 AND,((DOMAIN-REGEX,^(?:scontent|video)(?:[.-][a-z0-9-]+)*\.fbcdn\.net$),(NOT,((DOMAIN-REGEX,(?:^|[.-])(?:api|auth|log|mon|login|oauth|token)(?:[.-]|$)))))
-DOMAIN-REGEX,^(?:scontent|video)(?:[.-][a-z0-9-]+)*\.(?:fbcdn\.net|cdninstagram\.com)\.(?:akamaized|edgekey|edgesuite|akadns)\.net$
+AND,((DOMAIN-REGEX,^(?:scontent|video)(?:[.-][a-z0-9-]+)*\.(?:fbcdn\.net|cdninstagram\.com)\.(?:akamaized|edgekey|edgesuite|akadns)\.net$),(NOT,((DOMAIN-REGEX,(?:^|[.-])(?:api|auth|log|mon|login|oauth|token)(?:[.-]|$)))))
 
 # TikTok 视频/直播媒体 CDN（tiktokv.com 仅匹配 v[0-9]+* 视频分发子域，排除 api*/log*/mon*/auth* 控制域）
 DOMAIN-SUFFIX,tiktokcdn.com
@@ -30,8 +30,8 @@ DOMAIN-SUFFIX,ttlivecdn.com
 DOMAIN,p16-tiktok-dm-sticker-sign-sg.ibyteimg.com
 AND,((DOMAIN-REGEX,^v[0-9]+[a-z0-9-]*\.tiktokv\.com$),(NOT,((DOMAIN-REGEX,(?:^|[.-])(?:api|auth|log|mon|login|oauth|token)(?:[.-]|$)))))
 DOMAIN-REGEX,(^|\.)(tiktok(?:cdn(?:-us|-eu)?|eu-cdn|row-cdn|staticb)\.(?:com|us|eu)|ttcdn-us\.com|muscdn\.com|ttlivecdn\.com)\.(?:akamaized\.net|edgekey\.net|edgesuite\.net|akadns\.net|cdn\.cloudflare\.net|(?:[a-z0-9-]+\.)?worldfcdn2?\.com)$
-DOMAIN-REGEX,^v[0-9]+[a-z0-9-]*\.tiktokv\.com\.(?:akamaized\.net|edgekey\.net|edgesuite\.net|akadns\.net|cdn\.cloudflare\.net|(?:[a-z0-9-]+\.)?worldfcdn2?\.com)$
-DOMAIN-REGEX,^[a-z0-9-]+-tiktokcdn[a-z0-9-]*\.(?:akamaized\.net|edgekey\.net|edgesuite\.net|akadns\.net)$
+AND,((DOMAIN-REGEX,^v[0-9]+[a-z0-9-]*\.tiktokv\.com\.(?:akamaized\.net|edgekey\.net|edgesuite\.net|akadns\.net|cdn\.cloudflare\.net|(?:[a-z0-9-]+\.)?worldfcdn2?\.com)$),(NOT,((DOMAIN-REGEX,(?:^|[.-])(?:api|auth|log|mon|login|oauth|token)(?:[.-]|$)))))
+AND,((DOMAIN-REGEX,^[a-z0-9-]+-tiktokcdn[a-z0-9-]*\.(?:akamaized\.net|edgekey\.net|edgesuite\.net|akadns\.net)$),(NOT,((DOMAIN-REGEX,(?:^|[.-])(?:api|auth|log|mon|login|oauth|token)(?:[.-]|$)))))
 
 # GitHub 大文件/Release/容器/构建产物下载 CDN
 DOMAIN,objects.githubusercontent.com

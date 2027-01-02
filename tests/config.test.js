@@ -729,12 +729,22 @@ test('Apple download direct, Siri, and AppleProxy precede advertising and genera
     'gateway.fe2.apple-dns.net',
     'gateway.fe2.apple-dns.net.edgesuite.net',
     'gateway.fe12.apple-dns.net',
+  ]) {
+    assert.ok(gatewayMatch.test(host) && !gatewayNotCn.test(host), `expected Siri gateway match for ${host}`);
+  }
+  const siriRegexRules = providerPayload(config, 'apple_siri_regex')
+    .filter((entry) => entry.startsWith('DOMAIN-REGEX,'))
+    .map((entry) => new RegExp(entry.slice('DOMAIN-REGEX,'.length), 'i'));
+  for (const host of [
     'api-siri-prod.apple.com.edgesuite.net',
     'api-siri-prod.apple.com.edgekey.net',
     'api-siri-prod.apple.com.akamaized.net',
     'api-siri-prod.apple.com.akadns.net',
   ]) {
-    assert.ok(gatewayMatch.test(host) && !gatewayNotCn.test(host), `expected Siri gateway match for ${host}`);
+    assert.ok(
+      siriRegexRules.some((re) => re.test(host)),
+      `expected apple_siri_regex match for ${host}`,
+    );
   }
   for (const host of [
     'gateway.fea.apple-dns.net',
@@ -1660,7 +1670,7 @@ test('AppleProxy and Apple product endpoints share one regional group; overseas 
     'DOMAIN-REGEX,(^|\\.)apple-relay\\.(apple\\.com|cloudflare\\.com|fastly-edge\\.com|akamaized\\.net|(mask\\.)?apple-dns\\.net)$',
     'AND,((DOMAIN-REGEX,^(?:[a-z0-9-]+-)?ssl\\.ls\\.apple\\.com(\\.(?:(?:edgesuite|edgekey|akamaized)\\.net(?:\\.globalredir\\.akadns\\.net)?|akadns\\.net)|\\.(?:[a-z0-9-]+\\.)*aaplimg\\.com)?$|(^|\\.)ls-apple\\.com\\.akadns\\.net$),(NOT,((DOMAIN-REGEX,(^|[.-])(?:cn|china)[0-9]*(?:[.-]|$)))))',
     'AND,((DOMAIN-REGEX,^((mesu|bag|configuration|gdmf|swallow|sequoia|dejavu)(-[a-z0-9]+)*(\\.(itunes|ls))?\\.(apple\\.com\\.(?:(?:edgesuite|edgekey|akamaized)\\.net(?:\\.globalredir\\.akadns\\.net)?|akadns\\.net)|(?:edge-)?itunes-apple\\.com\\.akadns\\.net|(?:[a-z0-9-]+\\.)*aaplimg\\.com)|mesu-cdn\\.origin-apple\\.com\\.akadns\\.net)$),(NOT,((DOMAIN-REGEX,(^|[.-])(?:cn|china)[0-9]*(?:[.-]|$)))))',
-    'AND,((DOMAIN-REGEX,^(((tis\\.)?gateway|setup)\\.icloud\\.com\\.(?:(?:edgesuite|edgekey|akamaized)\\.net(?:\\.globalredir\\.akadns\\.net)?|akadns\\.net)|gateway\\.fe[0-9]*\\.apple-dns\\.net(\\.(?:(?:edgesuite|edgekey|akamaized)\\.net(?:\\.globalredir\\.akadns\\.net)?|akadns\\.net))?|api-siri-prod\\.apple\\.com(\\.(?:(?:edgesuite|edgekey|akamaized)\\.net(?:\\.globalredir\\.akadns\\.net)?|akadns\\.net))?)$),(NOT,((DOMAIN-REGEX,(^|[.-])(?:cn|china)[0-9]*(?:[.-]|$)))))',
+    'AND,((DOMAIN-REGEX,^(((tis\\.)?gateway|setup)\\.icloud\\.com\\.(?:(?:edgesuite|edgekey|akamaized)\\.net(?:\\.globalredir\\.akadns\\.net)?|akadns\\.net)|gateway\\.fe[0-9]*\\.apple-dns\\.net(\\.(?:(?:edgesuite|edgekey|akamaized)\\.net(?:\\.globalredir\\.akadns\\.net)?|akadns\\.net))?)$),(NOT,((DOMAIN-REGEX,(^|[.-])(?:cn|china)[0-9]*(?:[.-]|$)))))',
   ]);
   const siriDomainRegexes = providerPayload(defaults, 'apple_siri_regex')
     .filter((rule) => rule.startsWith('DOMAIN-REGEX,'))
@@ -2081,7 +2091,7 @@ test('every routed domain rule-set uses its configured DNS egress group', () => 
   assert.deepEqual(providerPayload(config, 'emby_custom'), [
     '+.mb3admin.com',
     '+.nubebelle.com',
-    'DOMAIN-KEYWORD,emby',
+    'DOMAIN-REGEX,(^|[.-])emby',
   ]);
   assert.ok(policyForRuleSet(config, 'emby_custom').every((dns) => dnsRouteFor(dns) === 'Emby'));
 });

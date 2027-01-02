@@ -68,7 +68,11 @@ if { [ "${1:-}" = "--install-platform-deps" ] || [ "${1:-}" = "ci" ]; } && [ "$#
   fi
   mkdir -p "$DEPS"
   cp "$ROOT/package.json" "$ROOT/package-lock.json" "$DEPS/"
-  exec "$NODE_BIN/node" "$NPM_CLI" ci --prefix "$DEPS" --no-audit --no-fund
+  if ! "$NODE_BIN/node" "$NPM_CLI" ci --prefix "$DEPS" --no-audit --no-fund; then
+    rm -f "$DEPS/package-lock.json"
+    exit 1
+  fi
+  exit 0
 fi
 DEPS="$ROOT/node_modules/.platform/$PLATFORM"
 if [ -L "$ROOT/node_modules/.platform" ] || [ -L "$DEPS" ] || [ -L "$DEPS/node_modules" ]; then
@@ -80,14 +84,14 @@ if [ ! -f "$DEPS/package-lock.json" ] || ! cmp -s "$ROOT/package-lock.json" "$DE
   exit 1
 fi
 case "${1:-}" in
-  ci|install|i|update|uninstall|remove|rm|rebuild|prune|link)
+  ci|install|i|add|update|uninstall|un|remove|rm|rebuild|prune|link|ln|exec)
     echo '请使用 ./tools/npmw ci 按锁文件安装当前平台的依赖。' >&2
     exit 2
     ;;
 esac
 for arg in "$@"; do
   case "$arg" in
-    -g*|--global*|--prefix*|--location*)
+    -g*|-C*|--global*|--prefix*|--location*)
       echo "拒绝全局安装或工作区外安装；依赖必须保存在本项目 node_modules/ 或 .local/ 中。" >&2
       exit 2
       ;;

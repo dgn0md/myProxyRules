@@ -55,12 +55,6 @@ jobs:
       - name: Install pinned npm
         run: npm install -g "npm@$(cat .npm-version)" --ignore-scripts --no-audit --no-fund
       - run: npm ci
-      - name: Update the script SHA identifier
-        run: node tools/script-sha.js --update
-      - name: Generate the CDN script copy
-        run: node tools/build-cdn-script.js
-      - name: Generate static YAML and CDN copy from repository sources
-        run: npm run build
       - run: npm test
       - run: npm run check
       - name: Validate pinned Mihomo and loopback routing

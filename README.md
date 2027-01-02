@@ -87,7 +87,7 @@ flowchart LR
 | 查询类别 | 默认解析路径 |
 | --- | --- |
 | 加密 DNS 引导 / 代理节点域名 | 阿里/腾讯 IP DoH（引导）；阿里/腾讯 DoH `#DIRECT`（节点域名） |
-| 链式落地节点域名（`Chain Proxy` 开启） | Cloudflare / Quad9 HTTPS DoH 经 `Chain Relay`（Mihomo / Concord / sing-box；IP 节点不生成） |
+| 链式落地节点域名（`Chain Proxy` 开启） | Cloudflare / Quad9 HTTPS DoH 经 `Chain Relay`（Mihomo / Concord；sing-box 因 `outbound.domain_resolver` 仅接受单个 server tag 使用所选主海外 DoH 经 `Chain Relay`；Stash 覆写模式无 `proxy-server-nameserver-policy`；IP 节点不生成） |
 | 显式直连、国内集合、默认直连的 `Direct Bulk` | 阿里/腾讯 DoH |
 | `Microsoft` / `Google FCM` 指定集合 | 阿里/腾讯 DoH（代理连接在 Fake-IP 下由远端继续解析） |
 | 代理服务组 / 非传输类 Apple 域名 | 跟随对应服务组 DoH 出口（非传输类 Apple 经 `Siri AI`，无候选返回 `name_error`） |

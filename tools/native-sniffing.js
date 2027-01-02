@@ -35,7 +35,7 @@ async function probe({ port, api, host, protocol, expected, payload, ip = '20.20
       }),
     ]);
     clearTimeout(timeout);
-    assert.match(response.toString(), /200/);
+    assert.match(response.toString(), /^HTTP\/1\.[01] 200\b/);
     if (protocol === 'TLS') {
       // Generate a genuine ClientHello; no remote TLS handshake or certificate bypass is needed.
       secure = tls.connect({ socket, servername: host });
@@ -108,8 +108,7 @@ async function verifySniffing({ binary, rulesDir, temp }) {
       [fastlyRelay]: relayIp,
       ...Object.fromEntries(directQuicCases.map(([host]) => [host, relayIp])),
     };
-    for (const key of ['nameserver', 'direct-nameserver', 'proxy-server-nameserver'])
-      config.dns[key] = ['rcode://success'];
+    for (const key of ['nameserver', 'proxy-server-nameserver']) config.dns[key] = ['rcode://success'];
     for (const key of Object.keys(config.dns['nameserver-policy']))
       config.dns['nameserver-policy'][key] = ['rcode://success'];
     config['mixed-port'] = port;

@@ -53,7 +53,7 @@ flowchart TD
 | 项目 | 行为 |
 | --- | --- |
 | **大流量组 DNS** | 生成期首项为 `Direct` 时走阿里/腾讯 DoH；运行期切换不重写 policy |
-| **其他 Apple 域名 DNS** | 统一经 `Siri AI` 出口（若 `Apple Location` 首项设为 `REJECT`，四端均返回 `name_error` / `NXDOMAIN`） |
+| **其他 Apple 域名 DNS** | 统一经 `Siri AI` 出口（若 `Apple Location` 首项设为 `REJECT`，Mihomo / Concord / sing-box 对完整集合返回 `name_error` / `NXDOMAIN`；Stash `apple_location_dns` 仅覆盖静态域名条目，正则/`AND` 定位域在 DNS 阶段不拦截或免 Fake-IP） |
 | **路由优先级** | `Direct Bulk` → `Apple Location` → `Siri AI` → Apple 精确产品域 → `AdBlock` → 通用 Apple 兜底 → 国内规则 |
 | **Fake-IP** | `Apple Location` 与 `Siri AI` 精确规则免 Fake-IP；`Direct Bulk` 与 `Apple Services` 不因此豁免 |
 | **UDP/443（QUIC）** | 默认放行支持 UDP 的代理（不支持时同条件拒绝）；开启 `Block Proxy QUIC` 时按生成期首项决定 `Direct Bulk` 豁免 |

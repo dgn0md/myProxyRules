@@ -37,10 +37,13 @@ function parseArgs(args) {
     const arg = args[i];
     if (arg === '--init') flags.init = true;
     else if (arg === '--refresh') flags.refresh = true;
-    else if (arg === '--profile' && args[i + 1]) flags.profile = path.resolve(args[++i]);
-    else if (arg === '--output-dir' && args[i + 1]) flags.outputDir = path.resolve(args[++i]);
-    else if (arg === '--cache-dir' && args[i + 1]) flags.cacheDir = path.resolve(args[++i]);
-    else if (arg === '--target' && args[i + 1]) {
+    else if (arg === '--profile' && args[i + 1] && !args[i + 1].startsWith('--'))
+      flags.profile = path.resolve(args[++i]);
+    else if (arg === '--output-dir' && args[i + 1] && !args[i + 1].startsWith('--'))
+      flags.outputDir = path.resolve(args[++i]);
+    else if (arg === '--cache-dir' && args[i + 1] && !args[i + 1].startsWith('--'))
+      flags.cacheDir = path.resolve(args[++i]);
+    else if (arg === '--target' && args[i + 1] && !args[i + 1].startsWith('--')) {
       for (const id of args[++i].split(',')) {
         const trimmed = id.trim();
         if (trimmed) flags.targets.push(trimmed);
@@ -62,9 +65,11 @@ async function resolveProfileSources(rawSources, { cacheDir, refresh, fetcher })
   if (!enabled.length) throw new Error('当前导出目标至少需要启用 1 个订阅来源');
   const resolved = [];
   const statuses = [];
+  const MAX_LOCAL_SUB_BYTES = 10 * 1024 * 1024;
   for (const source of enabled) {
     const label = String(source.label || '未命名').slice(0, 80);
     let text;
+    let parsed;
     if (source.kind === 'file') {
       if (!source.file) throw new Error(`订阅「${label}」缺少本地文件路径（file 字段）`);
       const filePath = path.isAbsolute(source.file) ? source.file : path.resolve(ROOT, source.file);
@@ -77,13 +82,23 @@ async function resolveProfileSources(rawSources, { cacheDir, refresh, fetcher })
       if (stat.isSymbolicLink() || !stat.isFile()) {
         throw new Error(`订阅「${label}」本地路径必须是普通文件`);
       }
+      if (stat.size > MAX_LOCAL_SUB_BYTES) {
+        throw new Error(`订阅「${label}」本地文件超过 10 MB 上限`);
+      }
       text = fs.readFileSync(filePath, 'utf8');
       statuses.push({ label, mode: 'file' });
     } else {
       const url = typeof source.url === 'string' ? source.url.trim() : '';
       if (!url) throw new Error(`订阅「${label}」缺少订阅地址（url 字段）`);
       const cacheFile = cacheFileForUrl(cacheDir, url);
-      if (!refresh && fs.existsSync(cacheFile)) {
+      const cacheStat = !refresh ? fs.lstatSync(cacheFile, { throwIfNoEntry: false }) : null;
+      if (!refresh && cacheStat) {
+        if (cacheStat.isSymbolicLink() || !cacheStat.isFile()) {
+          throw new Error(`订阅「${label}」缓存路径异常`);
+        }
+        if (cacheStat.size > MAX_LOCAL_SUB_BYTES) {
+          throw new Error(`订阅「${label}」缓存文件超过 10 MB 上限`);
+        }
         text = fs.readFileSync(cacheFile, 'utf8');
         statuses.push({ label, mode: 'cache' });
       } else {
@@ -97,7 +112,7 @@ async function resolveProfileSources(rawSources, { cacheDir, refresh, fetcher })
         }
         // Validate before replacing the cached snapshot so a bad response never poisons cache.
         try {
-          parseSubscription(text);
+          parsed = parseSubscription(text);
         } catch (error) {
           if (error instanceof SubscriptionParseError && error.safe) {
             throw new Error(`订阅「${label}」${error.message}`);
@@ -109,14 +124,17 @@ async function resolveProfileSources(rawSources, { cacheDir, refresh, fetcher })
         statuses.push({ label, mode: 'fetched' });
       }
     }
-    try {
-      resolved.push({ id: source.id, label, subscription: parseSubscription(text) });
-    } catch (error) {
-      if (error instanceof SubscriptionParseError && error.safe) {
-        throw new Error(`订阅「${label}」${error.message}`);
+    if (!parsed) {
+      try {
+        parsed = parseSubscription(text);
+      } catch (error) {
+        if (error instanceof SubscriptionParseError && error.safe) {
+          throw new Error(`订阅「${label}」${error.message}`);
+        }
+        throw new Error(`订阅「${label}」的 YAML 内容无效或过大`);
       }
-      throw new Error(`订阅「${label}」的 YAML 内容无效或过大`);
     }
+    resolved.push({ id: source.id, label, subscription: parsed });
   }
   return { resolved, statuses };
 }
@@ -190,7 +208,7 @@ async function main(args = process.argv.slice(2)) {
   if (flags.init) {
     const result = writeLocalProfileTemplate(flags.profile);
     if (result.created) {
-      console.log('已创建本地预设模板：.local/profile.yaml（仅本机使用，禁止提交）');
+      console.log(`已创建本地预设模板：${path.relative(ROOT, flags.profile) || flags.profile}（仅本机使用，禁止提交）`);
     } else {
       console.log('本地预设已存在，未覆盖。');
     }

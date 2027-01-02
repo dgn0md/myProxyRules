@@ -1,4 +1,4 @@
-# myProxyRules 自维护 Emby 补充域名与关键字规则集
+# myProxyRules 自维护 Emby 补充域名与前缀边界正则规则集（避免裸关键字误匹配 wemby/themby 等站点）
 DOMAIN-SUFFIX,mb3admin.com
 DOMAIN-SUFFIX,nubebelle.com
-DOMAIN-KEYWORD,emby
+DOMAIN-REGEX,(^|[.-])emby

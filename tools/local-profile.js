@@ -91,7 +91,10 @@ function normalizeSources(rawSources) {
   }
   return rawSources.map((entry, index) => {
     if (!isPlainObject(entry)) throw new Error(`订阅项 ${index + 1} 格式无效`);
-    const kind = entry.kind === 'file' ? 'file' : 'url';
+    const kind = entry.kind === undefined ? 'url' : entry.kind;
+    if (kind !== 'file' && kind !== 'url') {
+      throw new Error(`订阅项 ${index + 1} 的 kind 必须为 url 或 file`);
+    }
     const label = String(entry.label || `订阅 ${index + 1}`)
       .trim()
       .slice(0, 80);
@@ -163,7 +166,10 @@ function normalizeProfile(input) {
     DEFAULT_DNS_FOREIGN,
     '海外 DoH',
   );
-  const skipUnsupportedNodes = raw.skipUnsupportedNodes !== undefined ? Boolean(raw.skipUnsupportedNodes) : true;
+  if (raw.skipUnsupportedNodes !== undefined && typeof raw.skipUnsupportedNodes !== 'boolean') {
+    throw new Error('skipUnsupportedNodes 必须为布尔值');
+  }
+  const skipUnsupportedNodes = raw.skipUnsupportedNodes !== undefined ? raw.skipUnsupportedNodes : true;
   const sources = normalizeSources(raw.sources);
   const options = normalizeOptions(raw.options);
   const groupDefaults = normalizeGroupDefaults(raw.groupDefaults);
@@ -210,8 +216,8 @@ function serializeProfileYaml(profile) {
 
 function loadLocalProfile(profilePath = DEFAULT_PROFILE_PATH) {
   const resolved = privateOutputPath(path.resolve(profilePath));
-  if (!fs.existsSync(resolved)) return null;
-  const stat = fs.lstatSync(resolved);
+  const stat = fs.lstatSync(resolved, { throwIfNoEntry: false });
+  if (!stat) return null;
   if (stat.isSymbolicLink() || !stat.isFile()) {
     throw new Error('本地预设必须是普通文件，拒绝读取链接或目录');
   }
@@ -238,15 +244,19 @@ function loadLocalProfile(profilePath = DEFAULT_PROFILE_PATH) {
 
 function saveLocalProfile(rawProfile, profilePath = DEFAULT_PROFILE_PATH) {
   const profile = normalizeProfile(rawProfile);
+  const yamlText = serializeProfileYaml(profile);
+  if (Buffer.byteLength(yamlText, 'utf8') > MAX_PROFILE_BYTES) {
+    throw new Error('本地预设内容过大（上限 2 MB）');
+  }
   const resolved = privateOutputPath(path.resolve(profilePath));
   fs.mkdirSync(path.dirname(resolved), { recursive: true });
-  writePrivateOutput(resolved, serializeProfileYaml(profile));
+  writePrivateOutput(resolved, yamlText);
   return profile;
 }
 
 function writeLocalProfileTemplate(profilePath = DEFAULT_PROFILE_PATH) {
   const resolved = privateOutputPath(path.resolve(profilePath));
-  if (fs.existsSync(resolved)) return { created: false, path: resolved };
+  if (fs.lstatSync(resolved, { throwIfNoEntry: false })) return { created: false, path: resolved };
   const sample = sampleProfileObject();
   fs.mkdirSync(path.dirname(resolved), { recursive: true });
   writePrivateOutput(resolved, serializeProfileYaml(sample));

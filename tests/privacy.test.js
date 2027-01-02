@@ -72,7 +72,8 @@ test('ignored local and private artifacts never enter tracked files', () => {
     assert.ok(ignore.includes(expected), `.gitignore must keep ${expected}`);
   }
   const files = repositoryFiles({ includeUntracked: false });
-  const forbidden = /^(?:\.local\/|node_modules\/|coverage\/|AGENTS\.override\.md$|(?:.*\/)?\.DS_Store$)|\.log$/i;
+  const forbidden =
+    /^(?:\.local\/|node_modules\/|coverage\/|AGENTS\.override\.md$|(?:.*\/)?\.DS_Store$|(?:.*\/)?\.env(?:\..+)?$|(?:.*\/)?id_(?:rsa|ed25519)$|(?:.*\/)?(?:profile\.yaml|subscription\.yaml|myproxyrules-preset\.json)$)|\.(?:log|pem|key|p12|pfx)$/i;
   assert.deepEqual(
     files.filter((file) => forbidden.test(file)),
     [],
@@ -96,6 +97,11 @@ test('tracked files contain no local absolute paths or machine home directories'
     { name: 'Windows user profile path', regex: /[A-Za-z]:[\\/]Users[\\/](?!<)[^\\/\s"'`]+/ },
     { name: 'macOS user path', regex: /(?<![A-Za-z0-9._-])\/Users\/(?!<)[A-Za-z0-9._-]+/ },
     { name: 'Linux home path', regex: /(?<![A-Za-z0-9._-])\/home\/(?!<)[A-Za-z0-9._-]+/ },
+    { name: 'WSL mount path', regex: /(?<![A-Za-z0-9._-])\/mnt\/[a-z]\/Users\/(?!<)[A-Za-z0-9._-]+/i },
+    { name: 'WSL UNC path', regex: /\\\\wsl(?:\$|\.localhost)\\/i },
+    { name: 'root home path', regex: /(?<![A-Za-z0-9._-])\/root\/(?!<)[A-Za-z0-9._-]+/ },
+    { name: 'macOS Volumes path', regex: /(?<![A-Za-z0-9._-])\/Volumes\/(?!<)[A-Za-z0-9._-]+/ },
+    { name: 'URL-encoded user path', regex: /%2[fF](?:Users|home)%2[fF](?!%3C)[A-Za-z0-9._-]+/i },
   ];
   const rootPath = ROOT.split(path.sep).join('/');
   const homeDir = os.homedir().split(path.sep).join('/');
@@ -119,10 +125,12 @@ test('tracked files contain no credential-like secrets or webhook tokens', () =>
     /gh[pousr]_[A-Za-z0-9]{20,}/,
     /github_pat_[A-Za-z0-9_]{20,}/,
     /AKIA[0-9A-Z]{16}/,
+    /eyJ[A-Za-z0-9_-]{10,}\.eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}/,
     /-----BEGIN [A-Z ]*PRIVATE KEY-----/,
     /hooks\.slack\.com\/services\/[A-Za-z0-9/]+/,
     /discord(?:app)?\.com\/api\/webhooks\/\d+\/[A-Za-z0-9_-]+/,
     /api\.telegram\.org\/bot\d+:[A-Za-z0-9_-]+/,
+    /\b(?:ss|vmess|vless|trojan):\/\/(?!example|dummy|test|replace|placeholder)[A-Za-z0-9+/=._%-]{12,}@(?!192\.0\.2\.|198\.51\.100\.|203\.0\.113\.|127\.0\.0\.1\b|[A-Za-z0-9.-]*\.(?:example|invalid|test)\b)[A-Za-z0-9.-]+/i,
   ];
   for (const file of textFiles()) {
     const content = read(file);
@@ -162,16 +170,16 @@ test('synthetic test fixtures use reserved addresses and avoid lookalike public 
   const fixtureContent = read('Test/lib/fixtures.js');
   for (const match of fixtureContent.matchAll(/\b(?:\d{1,3}\.){3}\d{1,3}\b/g)) {
     const ip = match[0];
-    const [a, b] = ip.split('.').map(Number);
+    const [a, b, c] = ip.split('.').map(Number);
     const allowed =
       a === 0 ||
       a === 10 ||
       a === 127 ||
       (a === 172 && b >= 16 && b <= 31) ||
       (a === 192 && b === 168) ||
-      (a === 192 && b === 0) ||
+      (a === 192 && b === 0 && c === 2) ||
       (a === 198 && (b === 18 || b === 19 || b === 51)) ||
-      (a === 203 && b === 0);
+      (a === 203 && b === 0 && c === 113);
     assert.ok(allowed, `Test/lib/fixtures.js uses non-reserved address: ${ip}`);
   }
 });

@@ -179,7 +179,10 @@ function validateSubscriptionUrl(rawUrl) {
   if (url.protocol !== 'https:') {
     throw new FetchError('订阅地址必须使用 HTTPS');
   }
-  const hostname = url.hostname.replace(/^\[|\]$/g, '');
+  const hostname = url.hostname
+    .replace(/^\[|\]$/g, '')
+    .toLowerCase()
+    .replace(/\.+$/, '');
   if (!hostname || hostname === 'localhost' || hostname.endsWith('.local')) {
     throw new FetchError('订阅地址必须使用公网 HTTPS');
   }
@@ -527,7 +530,6 @@ function schema() {
         first: spec.first || api.proxyAutoGroup,
         chainDefault: spec.chainDefault === 'exit' ? 'Chain Exit' : null,
         siriOnly: spec.name === api.siriGroup,
-        restricted: false,
         allowDirect: Boolean(spec.allowDirect),
         allowReject: Boolean(spec.allowReject),
         choices: [
@@ -549,8 +551,18 @@ function sendJson(response, status, body) {
     'content-type': 'application/json; charset=utf-8',
     'cache-control': 'no-store',
     'x-content-type-options': 'nosniff',
+    'referrer-policy': 'no-referrer',
   });
   response.end(JSON.stringify(body));
+}
+
+function isJsonContentType(header) {
+  return (
+    String(header || '')
+      .split(';')[0]
+      .trim()
+      .toLowerCase() === 'application/json'
+  );
 }
 
 async function readBody(request) {
@@ -561,11 +573,16 @@ async function readBody(request) {
     if (size > MAX_REQUEST) throw new Error('请求内容过大');
     chunks.push(chunk);
   }
+  let parsed;
   try {
-    return JSON.parse(Buffer.concat(chunks).toString('utf8'));
+    parsed = JSON.parse(Buffer.concat(chunks).toString('utf8'));
   } catch {
     throw new Error('请求格式无效');
   }
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+    throw new Error('请求内容必须为 JSON 对象');
+  }
+  return parsed;
 }
 
 function looksLikeHtml(trimmed) {
@@ -688,22 +705,26 @@ function parseSubscription(text) {
 function mergeMihomoSources(sources, api) {
   const labels = new Map();
   for (const source of sources) {
-    const label = String(source.label || '订阅').trim();
+    const label = String(source.label || '订阅')
+      .trim()
+      .slice(0, 80);
     labels.set(label, (labels.get(label) || 0) + 1);
   }
   const merged = [];
   const qualify = sources.length > 1;
   for (const source of sources) {
+    const label = String(source.label || '订阅')
+      .trim()
+      .slice(0, 80);
     const proxies = source.subscription?.proxies;
     if (!Array.isArray(proxies) || !proxies.length) {
-      throw new Error(`订阅「${source.label}」缺少 proxies 节点列表`);
+      throw new Error(`订阅「${label}」缺少 proxies 节点列表`);
     }
     const rewritten = api.rewriteSubscriptionServers(source.subscription, proxies);
     if (!qualify) {
       merged.push(...rewritten);
       continue;
     }
-    const label = String(source.label || '订阅').trim();
     const suffix = ` · ${label}${labels.get(label) > 1 ? ` ${createHash('sha256').update(String(source.id)).digest('hex').slice(0, 8)}` : ''}`;
     for (const proxy of rewritten) {
       if (!proxy || typeof proxy !== 'object') continue;
@@ -772,7 +793,7 @@ async function generateExportTarget(body, { fetcher = fetchSubscription, resolve
   const targetId = String(body.target || 'singbox-json');
   const targetSpec = TARGET_MAP.get(targetId);
   if (!targetSpec) {
-    throw new Error(`不支持的导出格式：${targetId}`);
+    throw new Error(`不支持的导出格式：${targetId.slice(0, 64)}`);
   }
   const settings = {
     options: body.options || {},
@@ -900,7 +921,9 @@ function safeClientErrorMessage(error, fallback) {
   if (!msg) return fallback;
   if (
     /^(?:EACCES|EPERM|ENOENT|EISDIR|ENOTDIR|ENOSPC|EMFILE|EBUSY|EEXIST|EROFS|ERR_[A-Z0-9_]+)\b/.test(msg) ||
-    /(?:[A-Za-z]:[\\/]|\/(?:Users|home|var|tmp|private|etc|opt|mnt)\/|\\\\)/.test(msg)
+    /(?:[A-Za-z]:[\\/]|\/(?:Users|home|root|usr|var|tmp|private|etc|opt|mnt|srv|run|Volumes|Library|Applications)\/|\\\\|%2[fF](?:Users|home|root)%2[fF])/i.test(
+      msg,
+    )
   ) {
     return fallback;
   }
@@ -926,7 +949,7 @@ function createWorkbenchHandler({ fetcher = fetchSubscription, profilePath = DEF
           'cache-control': 'no-store',
           'x-content-type-options': 'nosniff',
           'content-security-policy':
-            "default-src 'self'; connect-src 'self'; img-src 'self'; style-src 'self'; script-src 'self'; base-uri 'none'; frame-ancestors 'none'",
+            "default-src 'self'; connect-src 'self'; img-src 'self'; style-src 'self'; script-src 'self'; form-action 'none'; base-uri 'none'; frame-ancestors 'none'",
           'referrer-policy': 'no-referrer',
         });
         response.end(data);
@@ -943,7 +966,7 @@ function createWorkbenchHandler({ fetcher = fetchSubscription, profilePath = DEF
       if (
         request.headers.origin !== origin ||
         request.headers['x-myproxy-request'] !== '1' ||
-        !String(request.headers['content-type']).startsWith('application/json')
+        !isJsonContentType(request.headers['content-type'])
       ) {
         sendJson(response, 403, { error: '请求来源不允许' });
         return;
@@ -956,17 +979,26 @@ function createWorkbenchHandler({ fetcher = fetchSubscription, profilePath = DEF
           return;
         }
         const api = load();
-        const names = api
-          .buildCustomGroup(
-            [],
-            nodes
-              .filter((n) => n && typeof n === 'object' && typeof (n.name ?? n.tag) === 'string')
-              .map((n) => ({
-                ...n,
-                name: n.name ?? n.tag,
-              })),
+        const sanitizedNodes = nodes
+          .filter(
+            (n) =>
+              n &&
+              typeof n === 'object' &&
+              !Array.isArray(n) &&
+              typeof (n.name ?? n.tag) === 'string' &&
+              (n.name ?? n.tag).trim() &&
+              typeof n.type === 'string' &&
+              n.type.trim(),
           )
-          .customProxies.map((proxy) => proxy.name);
+          .map((n) => ({
+            ...n,
+            name: n.name ?? n.tag,
+          }));
+        if (sanitizedNodes.length <= 1) {
+          sendJson(response, 200, { names: [] });
+          return;
+        }
+        const names = api.buildCustomGroup([], sanitizedNodes).customProxies.map((proxy) => proxy.name);
         sendJson(response, 200, { names });
       } catch (error) {
         sendJson(response, 400, { error: safeClientErrorMessage(error, '自定义节点名称解析失败') });
@@ -992,10 +1024,7 @@ function createWorkbenchHandler({ fetcher = fetchSubscription, profilePath = DEF
         return;
       }
       if (request.method === 'POST') {
-        if (
-          request.headers.origin !== origin ||
-          !String(request.headers['content-type']).startsWith('application/json')
-        ) {
+        if (request.headers.origin !== origin || !isJsonContentType(request.headers['content-type'])) {
           sendJson(response, 403, { error: '请求来源不允许' });
           return;
         }
@@ -1018,7 +1047,7 @@ function createWorkbenchHandler({ fetcher = fetchSubscription, profilePath = DEF
     if (
       request.headers.origin !== origin ||
       request.headers['x-myproxy-request'] !== '1' ||
-      !String(request.headers['content-type']).startsWith('application/json')
+      !isJsonContentType(request.headers['content-type'])
     ) {
       sendJson(response, 403, { error: '请求来源不允许' });
       return;

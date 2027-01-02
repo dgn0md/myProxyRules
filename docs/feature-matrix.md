@@ -49,13 +49,13 @@
 | 项目 | 行为 |
 | --- | --- |
 | `Direct Domestic Services` | 控制国内前置直连、`geolocation-cn` 路由、`domestic_cn` 路由与对应 DNS policy；关闭时保留 `geolocation-cn` 的 DNS policy；不控制 Apple、`Direct Bulk`、`Proxy Bulk` 或 `dns_domestic_cdn` |
-| `Apple Location` | 对应 `Apple Location` 策略组（默认优先美国，`Chain Proxy` 时默认 `Chain Exit`）；内置 `Direct` 与 `REJECT`（四端将首项设为 `REJECT` 时 DNS 同步返回 `name_error` / `NXDOMAIN`）；关闭时移除定位专用路由与免 Fake-IP |
+| `Apple Location` | 对应 `Apple Location` 策略组（默认优先美国，`Chain Proxy` 时默认 `Chain Exit`）；内置 `Direct` 与 `REJECT`（首项设为 `REJECT` 时 Mihomo/Concord/sing-box 对完整集合返回 `name_error`/`NXDOMAIN`，Stash 仅对 `apple_location_dns` 静态域名生效）；关闭时移除定位专用路由与免 Fake-IP |
 | `Apple Intelligence` | 对应 `Siri AI` 策略组；关闭时移除 Siri 专用路由，通用 Apple 域名仍经 `Siri AI` 解析 |
 | `Block Proxy QUIC` | 开启时拒绝代理 UDP/443，豁免生成期首项为 `Direct` 的 `Direct Bulk` 及开启国内直连时的精确 `domestic_cn` 差集（关闭国内直连时不再保留或豁免 `cn`）；关闭时出口不支持 UDP 仍同条件拒绝（不含 `AdBlock`） |
-| `Chain Proxy` | `Chain Relay` 默认 `Proxy-Auto`（可选 `Auto (ex CN,HK)` 与全部地区组）；落地节点不进入地区组防成环；`Chain Exit` 紧随 `Proxy-Auto`、`Auto (ex CN,HK)` 并位于地区组之前（落地节点超过 1 个时在服务组、`Proxy`、`Final` 中紧随 `Chain Exit` 逐个列出，便于不同组分别指定落地）；`Apple Location`/`AI`/`Siri AI`/`Auth/STUN`/`Finance/KYC`/`Google` 默认切 `Chain Exit`（`TikTok`/`Meta`/`X (Twitter)` 保持普通默认，可经客户端手选或 `groupDefaults` 覆盖）；域名型落地节点经 `Chain Relay` 的加密 DoH 解析（sing-box 因 `outbound.domain_resolver` 仅接受单个 server tag 而使用所选主海外 DoH） |
+| `Chain Proxy` | `Chain Relay` 默认 `Proxy-Auto`（可选 `Auto (ex CN,HK)` 与全部地区组）；落地节点不进入地区组防成环；`Chain Exit` 紧随 `Proxy-Auto`、`Auto (ex CN,HK)` 并位于地区组之前（落地节点超过 1 个时在服务组、`Proxy`、`Final` 中紧随 `Chain Exit` 逐个列出，便于不同组分别指定落地）；`Apple Location`/`AI`/`Siri AI`/`Auth/STUN`/`Finance/KYC`/`Google` 默认切 `Chain Exit`（`TikTok`/`Meta`/`X (Twitter)` 保持普通默认，可经客户端手选或 `groupDefaults` 覆盖）；域名型落地节点经 `Chain Relay` 的加密 DoH 解析（sing-box 因 `outbound.domain_resolver` 仅接受单个 server tag 而使用所选主海外 DoH 且仍设 `detour: 'Chain Relay'`；Stash 覆写无 `proxy-server-nameserver-policy`） |
 | 服务组开关 | 关闭组仅移除专用路由；必须代理的服务 IP（如 `openai_ip`/`telegram_ip`/`twitter_ip`/`google_ip`）继续走 `Proxy` |
 | 节点处理 | 公告过滤、补旗、去重、VMess 缺失 `cipher` 补 `auto`、消解节点与组重名、修复 `dialer-proxy`；IPv4/IPv6 偏好同时开启时不生效 |
-| 订阅隔离与控制面 | 只处理节点与受限 `hosts`；默认不启用外部控制 API、不下载 Web UI；默认不监听 `mixed-port`（避免硬编码 `7890`，需本地端口时经 CLI `--mixed-port` 或工作台显式指定，推荐避开 `7890`）；`bind-address: *`（暴露局域网由 `Allow LAN` 决定）；不安装根证书或改写外部业务/验证/遥测域 `hosts` |
+| 订阅隔离与控制面 | 只处理节点与受限 `hosts`；默认不启用外部控制 API、不下载 Web UI；默认不监听 `mixed-port`（避免硬编码 `7890`，需本地端口时经 sing-box CLI `--mixed-port` 或工作台显式指定，推荐避开 `7890`）；`bind-address: *`（暴露局域网由 `Allow LAN` 决定）；不安装根证书或改写外部业务/验证/遥测域 `hosts` |
 | TUN / 嗅探 / 测速 | 默认 `mips` 栈；HTTP/TLS/QUIC 嗅探不解密 HTTPS；Cloudflare HTTPS 测速（`cp.cloudflare.com/generate_204`）期望 `204`，超时 `3000ms`，间隔 `300s`，容差 `80ms`（Concord 与 Stash `5.1+` 自动组使用原生 `smart`，可在源脚本 `smartPolicyPriority` 配置中性权重：`priority > 1` 优先、`0 < priority < 1` 降权，默认留空；构建器自动按 Concord `factor`、Stash `1 / factor` 换算） |
 
 ## 配置模式

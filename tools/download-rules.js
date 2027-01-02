@@ -5,7 +5,10 @@ const path = require('node:path');
 const { createHash } = require('node:crypto');
 const { ruleInventory } = require('./rule-inventory');
 const { readList } = require('./mcc-ip');
+const { assertGoRe2Compatible } = require('./shared-utils');
 const YAML = require('yaml');
+const RULES_DIR = fs.realpathSync(path.resolve(__dirname, '..', 'Rules'));
+const MAX_RULE_BYTES = 64 * 1024 * 1024;
 const RETRYABLE_STATUSES = new Set([403, 408, 425, 429, 500, 502, 503, 504]);
 const JSDELIVR_RULES_PREFIX = 'https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/';
 const UPSTREAM_RULES_PREFIX = 'https://raw.githubusercontent.com/appshubcc/bett-rules/meta/geo/';
@@ -17,8 +20,27 @@ function upstreamUrl(url) {
     : undefined;
 }
 
+function resolveRepoRulePath(url, name) {
+  const rel = url.slice(REPO_RULES_PREFIX.length);
+  const candidate = path.resolve(RULES_DIR, rel);
+  const stat = fs.lstatSync(candidate, { throwIfNoEntry: false });
+  if (!stat) throw new Error(`${name}: missing local repo rule file ${rel}`);
+  if (stat.isSymbolicLink() || !stat.isFile()) {
+    throw new Error(`${name}: local repo rule file must be a regular non-symlink file: ${rel}`);
+  }
+  const real = fs.realpathSync(candidate);
+  const relative = path.relative(RULES_DIR, real);
+  if (relative === '..' || relative.startsWith('..' + path.sep) || path.isAbsolute(relative)) {
+    throw new Error(`${name}: local repo rule path escapes Rules/: ${rel}`);
+  }
+  return real;
+}
+
 function validateYamlClassicalRules(name, bytes) {
-  const document = YAML.parseDocument(new TextDecoder('utf-8', { fatal: true }).decode(bytes), { uniqueKeys: true });
+  const document = YAML.parseDocument(new TextDecoder('utf-8', { fatal: true }).decode(bytes), {
+    uniqueKeys: true,
+    maxAliasCount: 2000,
+  });
   if (document.errors.length) throw new Error(`${name}: ${document.errors[0].message}`);
   const rules = document.toJS()?.payload;
   const validRule = /^(?:DOMAIN|DOMAIN-SUFFIX),[a-z0-9.-]+$/i;
@@ -68,6 +90,7 @@ function validTextRule(line) {
     const pattern = line.slice('DOMAIN-REGEX,'.length);
     if (pattern.replace(/\{\d+,\d*\}/g, '').includes(',')) return false;
     try {
+      assertGoRe2Compatible(pattern, 'DOMAIN-REGEX');
       new RegExp(pattern, 'i');
       return true;
     } catch {
@@ -76,7 +99,15 @@ function validTextRule(line) {
   }
   const andMatch = /^AND,\(\(DOMAIN-REGEX,(.+?)\),\(NOT,\(\(DOMAIN-REGEX,(.+?)\)\)\)\)$/.exec(line);
   if (andMatch) {
+    if (
+      andMatch[1].replace(/\{\d+,\d*\}/g, '').includes(',') ||
+      andMatch[2].replace(/\{\d+,\d*\}/g, '').includes(',')
+    ) {
+      return false;
+    }
     try {
+      assertGoRe2Compatible(andMatch[1], 'AND DOMAIN-REGEX');
+      assertGoRe2Compatible(andMatch[2], 'AND NOT DOMAIN-REGEX');
       new RegExp(andMatch[1], 'i');
       new RegExp(andMatch[2], 'i');
       return true;
@@ -123,17 +154,35 @@ async function run() {
       let bytes;
       let source = spec.url;
       if (spec.url.startsWith(REPO_RULES_PREFIX)) {
-        const localRuleFile = path.resolve(__dirname, '..', 'Rules', spec.url.slice(REPO_RULES_PREFIX.length));
-        if (!fs.existsSync(localRuleFile)) throw new Error(`${name}: missing local repo rule file ${localRuleFile}`);
+        const localRuleFile = resolveRepoRulePath(spec.url, name);
         bytes = fs.readFileSync(localRuleFile);
       } else {
         const fetched = await fetchRule(name, spec.url);
         source = fetched.source;
-        bytes = Buffer.from(await fetched.response.arrayBuffer());
+        const chunks = [];
+        let total = 0;
+        for await (const chunk of fetched.response.body) {
+          total += chunk.length;
+          if (total > MAX_RULE_BYTES) throw new Error(`${name}: rule download exceeds ${MAX_RULE_BYTES} bytes`);
+          chunks.push(chunk);
+        }
+        bytes = Buffer.concat(chunks, total);
       }
       validateRule(name, spec, bytes);
       const digest = createHash('sha256').update(bytes).digest('hex');
-      fs.writeFileSync(path.join(dir, `${name}${path.extname(spec.path)}`), bytes);
+      const targetFile = path.join(dir, `${name}${path.extname(spec.path)}`);
+      const tempFile = `${targetFile}.${process.pid}.${Date.now()}.part`;
+      const fd = fs.openSync(tempFile, 'wx', 0o644);
+      try {
+        fs.writeFileSync(fd, bytes);
+      } finally {
+        fs.closeSync(fd);
+      }
+      try {
+        fs.renameSync(tempFile, targetFile);
+      } finally {
+        fs.rmSync(tempFile, { force: true });
+      }
       manifest.push({
         name,
         url: spec.url,
@@ -160,4 +209,11 @@ if (require.main === module) {
   });
 }
 
-module.exports = { fetchRule, upstreamUrl, validTextRule, validateRule, validateYamlClassicalRules };
+module.exports = {
+  fetchRule,
+  resolveRepoRulePath,
+  upstreamUrl,
+  validTextRule,
+  validateRule,
+  validateYamlClassicalRules,
+};

@@ -9,11 +9,12 @@ const queryPacket = Buffer.from('374201000001000000000000076578616d706c6503636f6
 async function queryDoh(endpoint) {
   const [address, fragment = ''] = endpoint.split('#');
   const url = new URL(address);
-  const certificateName = fragment
-    .split('&')
-    .slice(1)
-    .find((parameter) => parameter.startsWith('name-cert-verify='))
-    ?.slice('name-cert-verify='.length);
+  const certParam = fragment.split('&').find((parameter) => parameter.startsWith('name-cert-verify='));
+  const rawCertName = certParam?.slice('name-cert-verify='.length);
+  const certificateName = rawCertName ? decodeURIComponent(rawCertName) : undefined;
+  if (certParam && !certificateName) {
+    throw new Error(`${endpoint}: empty name-cert-verify parameter`);
+  }
   url.searchParams.set('dns', queryPacket.toString('base64url'));
   return new Promise((resolve, reject) => {
     const req = https.get(
@@ -26,7 +27,16 @@ async function queryDoh(endpoint) {
       },
       (res) => {
         const chunks = [];
-        res.on('data', (x) => chunks.push(x));
+        let total = 0;
+        const MAX_DNS_BYTES = 65535;
+        res.on('data', (x) => {
+          total += x.length;
+          if (total > MAX_DNS_BYTES) {
+            req.destroy(new Error(`${endpoint}: DNS response exceeded ${MAX_DNS_BYTES} bytes`));
+            return;
+          }
+          chunks.push(x);
+        });
         res.on('error', reject);
         res.on('end', () => {
           try {

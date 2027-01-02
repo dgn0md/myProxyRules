@@ -189,15 +189,29 @@ function Read-MccActivity {
     $state = @{ version = 1; dayCount = 0; lastDay = ''; hosts = @{} }
     if (-not [System.IO.File]::Exists($Path)) { return $state }
 
-    $old = Get-Content -LiteralPath $Path -Raw | ConvertFrom-Json
-    if ($old.version -ne 1 -or $old.dayCount -lt 0 -or ($old.lastDay -and $old.lastDay -notmatch '^\d{4}-\d{2}-\d{2}$') -or $null -eq $old.hosts) {
+    $old = Get-Content -LiteralPath $Path -Raw -Encoding UTF8 | ConvertFrom-Json
+    $isIntLike = {
+        param($v)
+        $null -ne $v -and ($v -is [int] -or $v -is [long])
+    }
+    if (
+        -not (& $isIntLike $old.version) -or
+        [long] $old.version -ne 1 -or
+        -not (& $isIntLike $old.dayCount) -or
+        [long] $old.dayCount -lt 0 -or
+        ($old.lastDay -and ($old.lastDay -isnot [string] -or $old.lastDay -notmatch '^\d{4}-\d{2}-\d{2}$')) -or
+        $null -eq $old.hosts -or
+        $old.hosts -isnot [System.Management.Automation.PSCustomObject]
+    ) {
         throw '[MCC-E003] MCC 活动记录无效，已暂停过期判断。'
     }
     $state.dayCount = [int] $old.dayCount
     $state.lastDay = [string] $old.lastDay
     foreach ($entry in $old.hosts.PSObject.Properties) {
         [void] (Read-MccList $entry.Name)
-        if ($entry.Value -lt 0 -or $entry.Value -gt $state.dayCount) { throw '[MCC-E003] MCC 活动计数无效。' }
+        if (-not (& $isIntLike $entry.Value) -or [long] $entry.Value -lt 0 -or [long] $entry.Value -gt $state.dayCount) {
+            throw '[MCC-E003] MCC 活动计数无效。'
+        }
         $state.hosts[$entry.Name] = [int] $entry.Value
     }
     return $state
@@ -305,8 +319,8 @@ function Show-MccBackgroundWarning {
     param([string] $Message)
     Write-MccStatus $Message
     # A modal dialog in the watcher would also stop synchronization until dismissed.
-    $safeMessage = $Message.Replace("'", "''")
-    $command = "Add-Type -AssemblyName System.Windows.Forms; [void][System.Windows.Forms.MessageBox]::Show('$safeMessage', 'myProxyRules MCC')"
+    $messageBase64 = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($Message))
+    $command = "Add-Type -AssemblyName System.Windows.Forms; `$msg=[Text.Encoding]::UTF8.GetString([Convert]::FromBase64String('$messageBase64')); [void][System.Windows.Forms.MessageBox]::Show(`$msg, 'myProxyRules MCC')"
     $encoded = [Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($command))
     try {
         $powershell = Join-Path $env:WINDIR 'System32\WindowsPowerShell\v1.0\powershell.exe'
@@ -342,11 +356,16 @@ function Set-MccWork {
 function Invoke-MccGit {
     param([string] $RepositoryRoot, [string[]] $GitArguments)
     $preference = $ErrorActionPreference
+    $oldEncoding = [Console]::OutputEncoding
     try {
         $ErrorActionPreference = 'Continue'
-        $output = & git -C $RepositoryRoot @GitArguments 2>$null
+        [Console]::OutputEncoding = $script:Utf8
+        $output = & git -c core.quotepath=false -C $RepositoryRoot @GitArguments 2>$null
         $code = $LASTEXITCODE
-    } finally { $ErrorActionPreference = $preference }
+    } finally {
+        [Console]::OutputEncoding = $oldEncoding
+        $ErrorActionPreference = $preference
+    }
     if ($code -ne 0) { throw 'Git 命令失败' }
     return ($output -join "`n").Trim()
 }
@@ -379,9 +398,10 @@ function Sync-MccRepository {
         if (-not ($changes -contains 'Rules/mcc_ip.list') -or ($changes | Where-Object { $_ -cne 'Rules/mcc_ip.list' -and $_ -cne 'Rules/sing-box/mcc_ip.srs' })) {
             return '远端含其他变更或列表未更新，已跳过对齐'
         }
-        $commits = Invoke-MccGit $RepositoryRoot @('log', '--format=%an%x09%s', 'HEAD..origin/main')
+        $commits = Invoke-MccGit $RepositoryRoot @('log', '--format=%an%x09%ae%x09%cn%x09%ce%x09%s', 'HEAD..origin/main')
+        $expectedAuthor = "github-actions[bot]`t41898282+github-actions[bot]@users.noreply.github.com`tgithub-actions[bot]`t41898282+github-actions[bot]@users.noreply.github.com`tchore: update confirmed MCC cache hosts"
         foreach ($commit in ($commits -split "`n")) {
-            if ($commit.TrimEnd("`r") -cne "github-actions[bot]`tchore: update confirmed MCC cache hosts") {
+            if ($commit.TrimEnd("`r") -cne $expectedAuthor) {
                 return '远端包含非 MCC 自动更新提交，已跳过对齐'
             }
         }
@@ -688,7 +708,7 @@ function Start-MccMonitor {
                     $nextRunCheck = [DateTime]::UtcNow.AddSeconds(60)
                     try {
                         Set-MccWork '查询 GitHub 工作流状态和结果。'
-                        $run = Get-Content -LiteralPath $runFile -Raw | ConvertFrom-Json
+                        $run = Get-Content -LiteralPath $runFile -Raw -Encoding UTF8 | ConvertFrom-Json
                         $status = Get-MccRunStatus $run
                         $checkedAt = Get-Date -Format 'HH:mm:ss'
                         $syncDescription = switch ($status) {
@@ -729,11 +749,10 @@ function Start-MccMonitor {
                         } elseif ($status -eq 'pending' -and [DateTime]::UtcNow -gt ([DateTime] $run.createdUtc).ToUniversalTime().AddMinutes(10)) {
                             $syncDescription = "尚未找到本次工作流；$checkedAt 核查，约 60 秒后重试"
                             if ([DateTime]::UtcNow -ge $nextRunWarning) {
-                                Show-MccMessage '[MCC-E012] 未找到本次 MCC 工作流，任务记录和候选地址仍保留；脚本会继续核查，请检查 GitHub Actions，勿重复提交。'
+                                Show-MccMessage '[MCC-E012] 未找到本次 MCC 工作流，任务记录和候选地址仍保留；脚本会继续核查，请检查 GitHub Actions，勿重复提交。如人工确认未触发，可删除 %LOCALAPPDATA%\myProxyRules\MCC\pending-run.json 后重试。'
                                 $nextRunWarning = [DateTime]::UtcNow.AddHours(24)
                             }
                         }
-                        if ($status -eq 'success' -and -not $unverified.Count) { $nextRunWarning = [DateTime]::MinValue }
                     } catch {
                         $syncDescription = "工作流或本机任务记录核查失败；$(Get-Date -Format 'HH:mm:ss')，约 60 秒后重试"
                         # Keep the in-flight record and retry: an offline check is not a failed run.

@@ -35,7 +35,9 @@ function singBoxPaths(lock = loadLock()) {
 function hasPinnedVersion(binPath, version) {
   if (!fs.existsSync(binPath)) return false;
   const result = spawnSync(binPath, ['version'], { encoding: 'utf8', timeout: 10000 });
-  return result.status === 0 && ((result.stdout || '') + (result.stderr || '')).includes(version);
+  if (result.status !== 0) return false;
+  const escaped = version.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  return new RegExp(`(?:^|[^0-9.])${escaped}(?:$|[^0-9.])`).test((result.stdout || '') + (result.stderr || ''));
 }
 
 function extractBinaryFromArchive(archivePath, archiveName) {
@@ -45,7 +47,8 @@ function extractBinaryFromArchive(archivePath, archiveName) {
   try {
     const innerDir = archiveName.replace(/\.(tar\.gz|zip)$/, '');
     const member = `${innerDir}/${archiveName.endsWith('.zip') ? 'sing-box.exe' : 'sing-box'}`;
-    const tar = process.platform === 'win32' ? path.join(process.env.SystemRoot, 'System32', 'tar.exe') : 'tar';
+    const tar =
+      process.platform === 'win32' ? path.join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'tar.exe') : 'tar';
     const result = spawnSync(tar, ['-xf', archivePath, '-C', tempDir, member], {
       encoding: 'utf8',
       timeout: 30000,
@@ -78,9 +81,28 @@ async function ensureSingBox() {
     console.log(`下载并校验项目固定的 sing-box v${lock.version}...`);
     const response = await fetch(url, { signal: AbortSignal.timeout(120000) });
     if (!response.ok) throw new Error(`sing-box 下载失败：HTTP ${response.status}`);
-    const archiveBytes = Buffer.from(await response.arrayBuffer());
+    const maxBytes = 128 * 1024 * 1024;
+    const chunks = [];
+    let total = 0;
+    for await (const chunk of response.body) {
+      total += chunk.length;
+      if (total > maxBytes) throw new Error('sing-box 归档超出体积上限（128 MB）');
+      chunks.push(chunk);
+    }
+    const archiveBytes = Buffer.concat(chunks, total);
     if (sha256(archiveBytes) !== spec.sha256) throw new Error('sing-box 归档 SHA-256 不匹配。');
-    fs.writeFileSync(archivePath, archiveBytes);
+    const tmpArchive = `${archivePath}.${process.pid}.${Date.now()}.part`;
+    const fd = fs.openSync(tmpArchive, 'wx', 0o644);
+    try {
+      fs.writeFileSync(fd, archiveBytes);
+    } finally {
+      fs.closeSync(fd);
+    }
+    try {
+      fs.renameSync(tmpArchive, archivePath);
+    } finally {
+      fs.rmSync(tmpArchive, { force: true });
+    }
   }
 
   const expectedBinary = extractBinaryFromArchive(archivePath, spec.archive);
@@ -95,10 +117,19 @@ async function ensureSingBox() {
   }
 
   fs.mkdirSync(nativeDir, { recursive: true });
-  const tempBin = `${binPath}.tmp`;
-  fs.writeFileSync(tempBin, expectedBinary, { mode: 0o755 });
-  fs.chmodSync(tempBin, 0o755);
-  fs.renameSync(tempBin, binPath);
+  const tempBin = `${binPath}.${process.pid}.${Date.now()}.tmp`;
+  const fd = fs.openSync(tempBin, 'wx', 0o755);
+  try {
+    fs.writeFileSync(fd, expectedBinary);
+  } finally {
+    fs.closeSync(fd);
+  }
+  try {
+    fs.chmodSync(tempBin, 0o755);
+    fs.renameSync(tempBin, binPath);
+  } finally {
+    fs.rmSync(tempBin, { force: true });
+  }
   if (!hasPinnedVersion(binPath, lock.version)) {
     throw new Error(`sing-box v${lock.version} 二进制校验失败。`);
   }
