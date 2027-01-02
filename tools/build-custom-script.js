@@ -42,7 +42,7 @@ function buildCustomOverrideScript(
   const customGroupName = api.customNodes.length ? (options['Chain Proxy'] ? 'Chain Exit' : 'Custom Nodes') : null;
   const customExitNames =
     options['Chain Proxy'] && api.customNodes.length > 1
-      ? api.customNodes.map((node) => api.normalizeNode(node).name)
+      ? api.buildCustomGroup([], api.customNodes).customProxies.map((node) => node.name)
       : [];
   api.validateGroupDefaults(api.groupDefaults, options, customGroupName, customExitNames);
 

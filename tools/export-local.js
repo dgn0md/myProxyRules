@@ -162,7 +162,6 @@ async function exportFromProfile({
       {
         target: targetId,
         sources: profile.sources.filter((source) => source.enabled !== false),
-        ...(resolvedSources ? { resolvedSources } : {}),
         options: profile.options,
         groupDefaults: profile.groupDefaults,
         customProxies: profile.customProxies,
@@ -172,7 +171,7 @@ async function exportFromProfile({
         dnsForeign: profile.dnsForeign,
         skipUnsupportedNodes: profile.skipUnsupportedNodes,
       },
-      { fetcher },
+      { fetcher, ...(resolvedSources ? { resolvedSources } : {}) },
     );
     const outFile = privateOutputPath(path.join(safeOutDir, result.filename));
     writePrivateOutput(outFile, result.text);

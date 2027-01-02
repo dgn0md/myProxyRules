@@ -27,7 +27,7 @@ flowchart LR
 | **加密与缓存** | `lru` 缓存，`cache-max-size: 1024` | `cache_capacity: 1024` + `optimistic: 10m` | `dns: #!replace` 隔离原订阅 |
 | **Fake-IP 策略** | 按 `fake-ip-filter` 豁免 | 全量非豁免域名统一 Fake-IP；`HTTPS`/`SVCB` 短路空 `NOERROR` | 仅对 `behavior: domain` 集应用 `fake-ip-filter` |
 | **解析出口绑定** | 支持 `#GroupName` / `#DIRECT` | Fake-IP 还原域名后由目标出口解析 | `follow-rule: true` + 顶部 DoH 规则；`proxy-server-nameserver` 直连阿里/腾讯 |
-| **特殊规则处理** | 原生 `domestic_cn`、`*_noncn` 与正则集 | 原生 `logical` 与 `.srs` | 自维护 `Rules/*.list` 静态域内联抽取为 `*_dns`；`category-cn-expat` 与 `geolocation-!cn` 前置于 `cn`；`dns_domestic_cdn` 因上游仅发布 `classical` 而不在 `nameserver-policy` 中生效（仍路由直连） |
+| **特殊规则处理** | 原生 `domestic_cn`、`*_noncn` 与正则集 | 原生 `logical` 与 `.srs` | 自维护 `Rules/*.list` 静态域内联抽取为 `*_dns`（`fake-ip-filter` 不含无法抽取的 `apple_siri_regex`，`nameserver-policy` 中的 `*_noncn` 不排除 `.cn`）；`category-cn-expat` 与 `geolocation-!cn` 前置于 `cn`；`dns_domestic_cdn` 因上游仅发布 `classical` 而不在 `nameserver-policy` 中生效（仍路由直连） |
 
 ## 解析器分工
 
@@ -35,11 +35,11 @@ flowchart LR
 | --- | --- |
 | 加密 DNS 端点引导 | 阿里/腾讯 IP DoH |
 | 代理节点域名 | 阿里/腾讯 DoH `#DIRECT` |
-| 链式落地节点域名（`Chain Proxy` 开启） | Cloudflare / Quad9 HTTPS DoH 经 `Chain Relay`（Mihomo / Concord / sing-box；IP 节点不生成） |
+| 链式落地节点域名（`Chain Proxy` 开启） | Cloudflare / Quad9 HTTPS DoH 经 `Chain Relay`（Mihomo / Concord；sing-box 因 `outbound.domain_resolver` 限制使用所选主海外 DoH；IP 节点不生成） |
 | 显式直连、国内集合、生成期首项为 `Direct` 的 `Direct Bulk` / 可直连服务组 | 阿里/腾讯 DoH |
 | `Microsoft` / `Google FCM` 指定集合 | 阿里/腾讯 DoH（`Game Services` 先于 `Microsoft`，防止游戏域与 Steam Azure Blob 误走国内 DoH） |
 | 其他代理服务组（含 `Proxy Bulk`） | Cloudflare / Quad9 HTTPS DoH，跟随对应策略组 |
-| 非下载/上传传输类 Apple 域名 | 经 `Siri AI` 组 |
+| 非下载/上传传输类 Apple 域名 | 经 `Siri AI` 组（`Apple Location` 首项设为 `REJECT` 时，四端对该集合返回 `name_error` / `NXDOMAIN`） |
 | 其他普通查询 | Cloudflare / Quad9 HTTPS DoH（无 ECS），经 `Auto (ex CN,HK)` / `Proxy` |
 | 私网 / 拦截集合 | 私网 `rcode://success`；广告、HTTPDNS、DoH 探测 `rcode://name_error` |
 

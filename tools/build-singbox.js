@@ -10,6 +10,7 @@ const {
   collectReferencedDnsServers,
   collectReferencedRuleSets,
   domesticPrefixProviderNames,
+  extractPcdnBlockedSuffixes,
   groupDnsTag,
   normalizeMixedPort,
   preferFirst,
@@ -66,8 +67,6 @@ function staggerRuleSetIntervals(ruleSets) {
   });
 }
 
-const PCDN_BLOCKED_SUFFIXES = ['mcdn.bilivideo.com', 'mcdn.bilivideo.cn', 'edge.mountaintoys.cn', 'h2.smtcdns.net'];
-
 function applyGroupDefaults(api, groupDefaults = {}) {
   const mergedDefaults = { ...api.groupDefaults, ...(groupDefaults || {}) };
   if (!mergedDefaults || typeof mergedDefaults !== 'object' || Array.isArray(mergedDefaults)) {
@@ -78,7 +77,11 @@ function applyGroupDefaults(api, groupDefaults = {}) {
       ? 'Chain Exit'
       : 'Custom Nodes'
     : null;
-  api.validateGroupDefaults(mergedDefaults, api.ruleOptionsEnable, customGroupName);
+  const customExitNames =
+    api.ruleOptionsEnable['Chain Proxy'] && api.customNodes.length > 1
+      ? api.buildCustomGroup([], api.customNodes).customProxies.map((node) => node.name)
+      : [];
+  api.validateGroupDefaults(mergedDefaults, api.ruleOptionsEnable, customGroupName, customExitNames);
   const displayByName = new Map(api.displayOrder.map((item) => [item.name, item]));
   for (const [name, selected] of Object.entries(mergedDefaults)) {
     const spec = displayByName.get(name);
@@ -659,7 +662,10 @@ function buildIsomorphicHybridDns(
     { domain: ['use-application-dns.net'], action: 'predefined', rcode: 'NXDOMAIN' },
   ];
   if (blockPcdn) {
-    rules.push({ domain_suffix: [...PCDN_BLOCKED_SUFFIXES], action: 'predefined', rcode: 'NXDOMAIN' });
+    const pcdnSuffixes = extractPcdnBlockedSuffixes(api.buildDnsAndHosts('Proxy').hosts).map((suffix) =>
+      suffix.replace(/^\+\./, ''),
+    );
+    rules.push({ domain_suffix: pcdnSuffixes, action: 'predefined', rcode: 'NXDOMAIN' });
   }
 
   // Keep a service's address and real-DNS decisions together. A later overlapping

@@ -87,6 +87,16 @@ function domesticPrefixProviderNames(api) {
   return (api.domesticPrefixRules || []).map((rule) => rule.split(',')[1]).filter(Boolean);
 }
 
+function extractPcdnBlockedSuffixes(hosts = {}) {
+  const suffixes = [];
+  for (const [pattern, value] of Object.entries(hosts)) {
+    if (Array.isArray(value) && value[0] === '0.0.0.0') {
+      suffixes.push(pattern);
+    }
+  }
+  return suffixes;
+}
+
 function preferFirst(members, first) {
   const list = Array.isArray(first) ? first : [first];
   const target = list.find((name) => name && members.includes(name));
@@ -173,6 +183,7 @@ module.exports = {
   collectReferencedRuleSets,
   compileSeedConfig,
   domesticPrefixProviderNames,
+  extractPcdnBlockedSuffixes,
   formatSmartPolicyPriority,
   groupDnsTag,
   includeZeroWidthAbbreviations,

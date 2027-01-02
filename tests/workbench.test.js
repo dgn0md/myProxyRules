@@ -815,20 +815,40 @@ test('Apple Location REJECT default works across workbench targets and stays rej
       proxies: [{ name: 'US 01', type: 'ss', server: '192.0.2.10', port: 443, cipher: 'aes-128-gcm', password: 'pw' }],
     });
     assert.equal(executed['proxy-groups'].find((g) => g.name === 'Apple Location').proxies[0], 'REJECT');
+    assert.equal(executed.dns['nameserver-policy']['rule-set:apple_location'], 'rcode://name_error');
   }
 
   const yamlRes = await requestWorkbench({ target: 'mihomo-yaml', sources, groupDefaults: rejectDefaults });
   assert.equal(yamlRes.status, 200);
   const parsedYaml = YAML.parse(yamlRes.body.text);
   assert.equal(parsedYaml['proxy-groups'].find((g) => g.name === 'Apple Location').proxies[0], 'REJECT');
+  assert.equal(parsedYaml.dns['nameserver-policy']['rule-set:apple_location'], 'rcode://name_error');
 
   const stashRes = await requestWorkbench({ target: 'stash-stoverride', groupDefaults: rejectDefaults });
   assert.equal(stashRes.status, 200);
   const parsedStash = YAML.parse(stashRes.body.text);
   assert.equal(parsedStash['proxy-groups'].find((g) => g.name === 'Apple Location').proxies[0], 'REJECT');
+  assert.equal(parsedStash.dns['nameserver-policy']['rule-set:apple_location_dns'], 'rcode://name_error');
 
   assert.throws(
     () => buildSingbox({ sources: [input], settings: { groupDefaults: { 'Siri AI': 'REJECT' } } }),
     /不允许默认出口/,
   );
+
+  // Untrusted body.resolvedSources must not bypass source validation
+  const bypassed = await requestWorkbench({ target: 'singbox-json', resolvedSources: [input] });
+  assert.equal(bypassed.status, 400);
+
+  // Multi-exit normalization endpoint returns unique flagged names
+  const exitRes = await requestWorkbench(
+    {
+      customProxies: [
+        { name: 'US Landing', type: 'ss', server: '192.0.2.71', port: 443, cipher: 'aes-128-gcm', password: 'p' },
+        { name: 'US Landing', type: 'ss', server: '192.0.2.72', port: 443, cipher: 'aes-128-gcm', password: 'p' },
+      ],
+    },
+    { route: '/api/custom-exit-names' },
+  );
+  assert.equal(exitRes.status, 200);
+  assert.deepEqual(exitRes.body.names, ['🇺🇸 US Landing', '🇺🇸 Custom-US Landing']);
 });

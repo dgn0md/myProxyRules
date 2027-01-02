@@ -232,9 +232,18 @@ test('announcement and website rows are filtered even when they contain a recogn
     '🇺🇸 US service announcement: https://example.invalid/info',
   ];
   const validWarningNode = '🇺🇸 10x US residential [manual proxy only]';
-  const config = build({ subscription: { proxies: [...blocked, validWarningNode].map(proxy) } }).config;
+  const validDotLabels = ['US.Pro 01', 'HK.BGP 02', 'JP.IIJ 03', 'SG.AWS 04', 'TW.Hinet 05'];
+  const config = build({
+    subscription: { proxies: [...blocked, validWarningNode, ...validDotLabels].map(proxy) },
+  }).config;
   for (const name of blocked) assert.ok(!config.proxies.some((entry) => entry.name.includes(name)));
   assert.ok(config.proxies.some((entry) => entry.name === validWarningNode));
+  for (const label of validDotLabels) {
+    assert.ok(
+      config.proxies.some((entry) => entry.name.includes(label)),
+      `dot-separated node label should not be filtered as announcement: ${label}`,
+    );
+  }
   assert.ok(
     config['proxy-groups'].find((group) => group.name === '🇺🇸 United States').proxies.includes(validWarningNode),
   );
@@ -3638,4 +3647,30 @@ test('Apple Location rule set isolates positioning endpoints with Direct/REJECT 
   assert.ok(!disabled.rules.some((r) => r.includes('apple_location')));
   assert.equal(disabled['rule-providers'].apple_location, undefined);
   assert.ok(!disabled.dns['fake-ip-filter'].includes('rule-set:apple_location'));
+
+  // Shadowed gspe21-ssl / gspe35-ssl must not linger in apple_siri_domains
+  const siriDomains = providerPayload(config, 'apple_siri_domains');
+  assert.ok(!siriDomains.includes('gspe21-ssl.ls.apple.com'));
+  assert.ok(!siriDomains.includes('gspe35-ssl.ls.apple.com'));
+
+  // Defaulting Apple Location to REJECT returns name_error in DNS policy
+  const rejected = build({ settings: { groupDefaults: { 'Apple Location': 'REJECT' } }, subscription: clean() }).config;
+  assert.equal(rejected['proxy-groups'].find((g) => g.name === 'Apple Location').proxies[0], 'REJECT');
+  assert.equal(policyForRuleSet(rejected, 'apple_location'), 'rcode://name_error');
+
+  // Rebuilt DNS-only Siri AI group keeps individual Chain Exit nodes when multiple custom landings exist
+  const dnsOnlySiri = build({
+    settings: {
+      options: { 'Apple Intelligence': false, 'Chain Proxy': true },
+      customProxies: [
+        { name: 'US Landing A', type: 'ss', server: '192.0.2.41', port: 443, cipher: 'aes-128-gcm', password: 'pw1' },
+        { name: 'JP Landing B', type: 'ss', server: '192.0.2.42', port: 443, cipher: 'aes-128-gcm', password: 'pw2' },
+      ],
+    },
+    subscription: clean(),
+  }).config;
+  const siriMembers = dnsOnlySiri['proxy-groups'].find((g) => g.name === siriAiGroup).proxies;
+  assert.ok(siriMembers.includes('Chain Exit'));
+  assert.ok(siriMembers.includes('🇺🇸 US Landing A'));
+  assert.ok(siriMembers.includes('🇯🇵 JP Landing B'));
 });

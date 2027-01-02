@@ -1,10 +1,10 @@
 # myProxyRules Stash 覆写配置（CDN 版）
 # 项目地址：dgn0md/myProxyRules
 # 许可：MIT License；Copyright (c) 2026 dgn0md。
-# 最新 Raw SHA-256：878f75b472deecf6f9659faffdb27ea80842b30856f80366003ffd95ca68f41b
+# 最新 Raw SHA-256：ea7ef3d324ab6f8a5dd148a0f3d9ac9428205f822e9a8cedd30167e1d21117f6
 # Raw 覆写：https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Config/myProxyRules.stoverride
 # CDN 覆写：https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Config/myProxyRules.cdn.stoverride
-# 缓存 CDN SHA-256：c9fb095a87ad1759cd0b9430ee164c593941876b96817f947698e6a10af62b36
+# 缓存 CDN SHA-256：4dbefd0e8f9dca36307c8c8233a8684a04a730f1a2fbc5e46710ed7ff7696ba2
 # 仅适用于 Stash 5.1+（自动组使用原生 smart），直接叠加在已有订阅上使用；完全替换订阅原 hosts / dns / proxy-groups / rule-providers / rules。
 # 本覆写启用 dns.follow-rule: true 并将 DoH 端点路由前置，不提供本地命令行或开关编译能力。
 
@@ -258,17 +258,17 @@ proxy-groups: #!replace
   - type: select
     name: Manual
     include-all: true
-    exclude-filter: '(?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z]+(\/\S*)?))'
+    exclude-filter: '(?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+(com|net|org|io|me|cc|cn|co|info|biz|app|dev|xyz|top|vip|club|shop|site|online|cloud|pw|tk|ml|ga|cf|gq|gg|tv|im|la|ws|hk|tw|jp|sg|us|uk|de|fr|nl|ru|eu|asia|tech|link|live|fun|store|space|icu|cyou|work|zone|world|global|network|services|center|wiki|blog|news|page|one|run|plus|name|invalid|example|test)(\/\S*)?($|[^A-Za-z0-9._-])|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z]{2,}\/\S+))'
   - type: smart
     hidden: true
     name: Auto (ex CN,HK)
-    exclude-filter: '(?i)(🇭🇰|香港|\b(H​*K|H​*K​*G)\b|hong\s*kong|🇨🇳|大陆|内地|\b(C​*N|C​*H​*N|P​*R​*C)\b|\bChina\b|\bMainland\b|(官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z]+(\/\S*)?))'
+    exclude-filter: '(?i)(🇭🇰|香港|\b(H​*K|H​*K​*G)\b|hong\s*kong|🇨🇳|大陆|内地|\b(C​*N|C​*H​*N|P​*R​*C)\b|\bChina\b|\bMainland\b|(官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+(com|net|org|io|me|cc|cn|co|info|biz|app|dev|xyz|top|vip|club|shop|site|online|cloud|pw|tk|ml|ga|cf|gq|gg|tv|im|la|ws|hk|tw|jp|sg|us|uk|de|fr|nl|ru|eu|asia|tech|link|live|fun|store|space|icu|cyou|work|zone|world|global|network|services|center|wiki|blog|news|page|one|run|plus|name|invalid|example|test)(\/\S*)?($|[^A-Za-z0-9._-])|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z]{2,}\/\S+))'
     include-all: true
   - type: smart
     hidden: true
     name: Proxy-Auto
     include-all: true
-    exclude-filter: '(?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z]+(\/\S*)?))'
+    exclude-filter: '(?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+(com|net|org|io|me|cc|cn|co|info|biz|app|dev|xyz|top|vip|club|shop|site|online|cloud|pw|tk|ml|ga|cf|gq|gg|tv|im|la|ws|hk|tw|jp|sg|us|uk|de|fr|nl|ru|eu|asia|tech|link|live|fun|store|space|icu|cyou|work|zone|world|global|network|services|center|wiki|blog|news|page|one|run|plus|name|invalid|example|test)(\/\S*)?($|[^A-Za-z0-9._-])|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z]{2,}\/\S+))'
   - type: select
     name: Direct Bulk
     proxies:
@@ -1308,13 +1308,13 @@ proxy-groups: #!replace
     hidden: false
     include-all: true
     filter: '(?i)🇭🇰|香港|\b(H​*K|H​*K​*G)\b|hong\s*kong'
-    exclude-filter: '(?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z]+(\/\S*)?))'
+    exclude-filter: '(?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+(com|net|org|io|me|cc|cn|co|info|biz|app|dev|xyz|top|vip|club|shop|site|online|cloud|pw|tk|ml|ga|cf|gq|gg|tv|im|la|ws|hk|tw|jp|sg|us|uk|de|fr|nl|ru|eu|asia|tech|link|live|fun|store|space|icu|cyou|work|zone|world|global|network|services|center|wiki|blog|news|page|one|run|plus|name|invalid|example|test)(\/\S*)?($|[^A-Za-z0-9._-])|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z]{2,}\/\S+))'
   - type: smart
     hidden: true
     name: 🇭🇰 Hong Kong-Auto
     include-all: true
     filter: '(?i)🇭🇰|香港|\b(H​*K|H​*K​*G)\b|hong\s*kong'
-    exclude-filter: '(?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z]+(\/\S*)?))'
+    exclude-filter: '(?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+(com|net|org|io|me|cc|cn|co|info|biz|app|dev|xyz|top|vip|club|shop|site|online|cloud|pw|tk|ml|ga|cf|gq|gg|tv|im|la|ws|hk|tw|jp|sg|us|uk|de|fr|nl|ru|eu|asia|tech|link|live|fun|store|space|icu|cyou|work|zone|world|global|network|services|center|wiki|blog|news|page|one|run|plus|name|invalid|example|test)(\/\S*)?($|[^A-Za-z0-9._-])|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z]{2,}\/\S+))'
   - type: select
     name: 🇯🇵 Japan
     proxies:
@@ -1322,13 +1322,13 @@ proxy-groups: #!replace
     hidden: false
     include-all: true
     filter: '(?i)🇯🇵|日本|东京|大阪|京都|\b(J​*P|J​*P​*N)\b|japan'
-    exclude-filter: '(?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z]+(\/\S*)?))'
+    exclude-filter: '(?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+(com|net|org|io|me|cc|cn|co|info|biz|app|dev|xyz|top|vip|club|shop|site|online|cloud|pw|tk|ml|ga|cf|gq|gg|tv|im|la|ws|hk|tw|jp|sg|us|uk|de|fr|nl|ru|eu|asia|tech|link|live|fun|store|space|icu|cyou|work|zone|world|global|network|services|center|wiki|blog|news|page|one|run|plus|name|invalid|example|test)(\/\S*)?($|[^A-Za-z0-9._-])|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z]{2,}\/\S+))'
   - type: smart
     hidden: true
     name: 🇯🇵 Japan-Auto
     include-all: true
     filter: '(?i)🇯🇵|日本|东京|大阪|京都|\b(J​*P|J​*P​*N)\b|japan'
-    exclude-filter: '(?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z]+(\/\S*)?))'
+    exclude-filter: '(?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+(com|net|org|io|me|cc|cn|co|info|biz|app|dev|xyz|top|vip|club|shop|site|online|cloud|pw|tk|ml|ga|cf|gq|gg|tv|im|la|ws|hk|tw|jp|sg|us|uk|de|fr|nl|ru|eu|asia|tech|link|live|fun|store|space|icu|cyou|work|zone|world|global|network|services|center|wiki|blog|news|page|one|run|plus|name|invalid|example|test)(\/\S*)?($|[^A-Za-z0-9._-])|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z]{2,}\/\S+))'
   - type: select
     name: 🇺🇸 United States
     proxies:
@@ -1336,13 +1336,13 @@ proxy-groups: #!replace
     hidden: false
     include-all: true
     filter: '(?i)🇺🇸|美国|纽约|洛杉矶|旧金山|芝加哥|休斯顿|迈阿密|西雅图|波士顿|华盛顿|拉斯维加斯|圣何塞|\b(U​*S|U​*S​*A)\b|america|united\s*states'
-    exclude-filter: '(?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z]+(\/\S*)?))'
+    exclude-filter: '(?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+(com|net|org|io|me|cc|cn|co|info|biz|app|dev|xyz|top|vip|club|shop|site|online|cloud|pw|tk|ml|ga|cf|gq|gg|tv|im|la|ws|hk|tw|jp|sg|us|uk|de|fr|nl|ru|eu|asia|tech|link|live|fun|store|space|icu|cyou|work|zone|world|global|network|services|center|wiki|blog|news|page|one|run|plus|name|invalid|example|test)(\/\S*)?($|[^A-Za-z0-9._-])|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z]{2,}\/\S+))'
   - type: smart
     hidden: true
     name: 🇺🇸 United States-Auto
     include-all: true
     filter: '(?i)🇺🇸|美国|纽约|洛杉矶|旧金山|芝加哥|休斯顿|迈阿密|西雅图|波士顿|华盛顿|拉斯维加斯|圣何塞|\b(U​*S|U​*S​*A)\b|america|united\s*states'
-    exclude-filter: '(?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z]+(\/\S*)?))'
+    exclude-filter: '(?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+(com|net|org|io|me|cc|cn|co|info|biz|app|dev|xyz|top|vip|club|shop|site|online|cloud|pw|tk|ml|ga|cf|gq|gg|tv|im|la|ws|hk|tw|jp|sg|us|uk|de|fr|nl|ru|eu|asia|tech|link|live|fun|store|space|icu|cyou|work|zone|world|global|network|services|center|wiki|blog|news|page|one|run|plus|name|invalid|example|test)(\/\S*)?($|[^A-Za-z0-9._-])|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z]{2,}\/\S+))'
   - type: select
     name: 🇸🇬 Singapore
     proxies:
@@ -1350,13 +1350,13 @@ proxy-groups: #!replace
     hidden: false
     include-all: true
     filter: '(?i)🇸🇬|新加坡|狮城|\b(S​*G|S​*G​*P)\b|singapore'
-    exclude-filter: '(?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z]+(\/\S*)?))'
+    exclude-filter: '(?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+(com|net|org|io|me|cc|cn|co|info|biz|app|dev|xyz|top|vip|club|shop|site|online|cloud|pw|tk|ml|ga|cf|gq|gg|tv|im|la|ws|hk|tw|jp|sg|us|uk|de|fr|nl|ru|eu|asia|tech|link|live|fun|store|space|icu|cyou|work|zone|world|global|network|services|center|wiki|blog|news|page|one|run|plus|name|invalid|example|test)(\/\S*)?($|[^A-Za-z0-9._-])|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z]{2,}\/\S+))'
   - type: smart
     hidden: true
     name: 🇸🇬 Singapore-Auto
     include-all: true
     filter: '(?i)🇸🇬|新加坡|狮城|\b(S​*G|S​*G​*P)\b|singapore'
-    exclude-filter: '(?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z]+(\/\S*)?))'
+    exclude-filter: '(?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+(com|net|org|io|me|cc|cn|co|info|biz|app|dev|xyz|top|vip|club|shop|site|online|cloud|pw|tk|ml|ga|cf|gq|gg|tv|im|la|ws|hk|tw|jp|sg|us|uk|de|fr|nl|ru|eu|asia|tech|link|live|fun|store|space|icu|cyou|work|zone|world|global|network|services|center|wiki|blog|news|page|one|run|plus|name|invalid|example|test)(\/\S*)?($|[^A-Za-z0-9._-])|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z]{2,}\/\S+))'
   - type: select
     name: 🇹🇼 Taiwan
     proxies:
@@ -1364,13 +1364,13 @@ proxy-groups: #!replace
     hidden: false
     include-all: true
     filter: '(?i)🇹🇼|台湾|台北|高雄|\b(T​*W|T​*W​*N)\b|taiwan'
-    exclude-filter: '(?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z]+(\/\S*)?))'
+    exclude-filter: '(?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+(com|net|org|io|me|cc|cn|co|info|biz|app|dev|xyz|top|vip|club|shop|site|online|cloud|pw|tk|ml|ga|cf|gq|gg|tv|im|la|ws|hk|tw|jp|sg|us|uk|de|fr|nl|ru|eu|asia|tech|link|live|fun|store|space|icu|cyou|work|zone|world|global|network|services|center|wiki|blog|news|page|one|run|plus|name|invalid|example|test)(\/\S*)?($|[^A-Za-z0-9._-])|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z]{2,}\/\S+))'
   - type: smart
     hidden: true
     name: 🇹🇼 Taiwan-Auto
     include-all: true
     filter: '(?i)🇹🇼|台湾|台北|高雄|\b(T​*W|T​*W​*N)\b|taiwan'
-    exclude-filter: '(?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z]+(\/\S*)?))'
+    exclude-filter: '(?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+(com|net|org|io|me|cc|cn|co|info|biz|app|dev|xyz|top|vip|club|shop|site|online|cloud|pw|tk|ml|ga|cf|gq|gg|tv|im|la|ws|hk|tw|jp|sg|us|uk|de|fr|nl|ru|eu|asia|tech|link|live|fun|store|space|icu|cyou|work|zone|world|global|network|services|center|wiki|blog|news|page|one|run|plus|name|invalid|example|test)(\/\S*)?($|[^A-Za-z0-9._-])|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z]{2,}\/\S+))'
   - type: select
     name: 🇰🇷 South Korea
     proxies:
@@ -1378,13 +1378,13 @@ proxy-groups: #!replace
     hidden: false
     include-all: true
     filter: '(?i)🇰🇷|韩国|首尔|釜山|\b(K​*R|K​*O​*R)\b|south\s*korea|korea'
-    exclude-filter: '(?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z]+(\/\S*)?))'
+    exclude-filter: '(?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+(com|net|org|io|me|cc|cn|co|info|biz|app|dev|xyz|top|vip|club|shop|site|online|cloud|pw|tk|ml|ga|cf|gq|gg|tv|im|la|ws|hk|tw|jp|sg|us|uk|de|fr|nl|ru|eu|asia|tech|link|live|fun|store|space|icu|cyou|work|zone|world|global|network|services|center|wiki|blog|news|page|one|run|plus|name|invalid|example|test)(\/\S*)?($|[^A-Za-z0-9._-])|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z]{2,}\/\S+))'
   - type: smart
     hidden: true
     name: 🇰🇷 South Korea-Auto
     include-all: true
     filter: '(?i)🇰🇷|韩国|首尔|釜山|\b(K​*R|K​*O​*R)\b|south\s*korea|korea'
-    exclude-filter: '(?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z]+(\/\S*)?))'
+    exclude-filter: '(?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+(com|net|org|io|me|cc|cn|co|info|biz|app|dev|xyz|top|vip|club|shop|site|online|cloud|pw|tk|ml|ga|cf|gq|gg|tv|im|la|ws|hk|tw|jp|sg|us|uk|de|fr|nl|ru|eu|asia|tech|link|live|fun|store|space|icu|cyou|work|zone|world|global|network|services|center|wiki|blog|news|page|one|run|plus|name|invalid|example|test)(\/\S*)?($|[^A-Za-z0-9._-])|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z]{2,}\/\S+))'
   - type: select
     name: 🇦🇺 Australia
     proxies:
@@ -1392,13 +1392,13 @@ proxy-groups: #!replace
     hidden: false
     include-all: true
     filter: '(?i)🇦🇺|澳大利亚|澳洲|悉尼|墨尔本|珀斯|\b(A​*U|A​*U​*S)\b|australia'
-    exclude-filter: '(?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z]+(\/\S*)?))'
+    exclude-filter: '(?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+(com|net|org|io|me|cc|cn|co|info|biz|app|dev|xyz|top|vip|club|shop|site|online|cloud|pw|tk|ml|ga|cf|gq|gg|tv|im|la|ws|hk|tw|jp|sg|us|uk|de|fr|nl|ru|eu|asia|tech|link|live|fun|store|space|icu|cyou|work|zone|world|global|network|services|center|wiki|blog|news|page|one|run|plus|name|invalid|example|test)(\/\S*)?($|[^A-Za-z0-9._-])|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z]{2,}\/\S+))'
   - type: smart
     hidden: true
     name: 🇦🇺 Australia-Auto
     include-all: true
     filter: '(?i)🇦🇺|澳大利亚|澳洲|悉尼|墨尔本|珀斯|\b(A​*U|A​*U​*S)\b|australia'
-    exclude-filter: '(?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z]+(\/\S*)?))'
+    exclude-filter: '(?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+(com|net|org|io|me|cc|cn|co|info|biz|app|dev|xyz|top|vip|club|shop|site|online|cloud|pw|tk|ml|ga|cf|gq|gg|tv|im|la|ws|hk|tw|jp|sg|us|uk|de|fr|nl|ru|eu|asia|tech|link|live|fun|store|space|icu|cyou|work|zone|world|global|network|services|center|wiki|blog|news|page|one|run|plus|name|invalid|example|test)(\/\S*)?($|[^A-Za-z0-9._-])|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z]{2,}\/\S+))'
   - type: select
     name: 🇮🇩 Indonesia
     proxies:
@@ -1406,13 +1406,13 @@ proxy-groups: #!replace
     hidden: false
     include-all: true
     filter: '(?i)🇮🇩|印度尼西亚|印尼|雅加达|\b(I​*D​*N)\b|indonesia|(?-i:\b(I​*D)\b)'
-    exclude-filter: '(?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z]+(\/\S*)?))'
+    exclude-filter: '(?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+(com|net|org|io|me|cc|cn|co|info|biz|app|dev|xyz|top|vip|club|shop|site|online|cloud|pw|tk|ml|ga|cf|gq|gg|tv|im|la|ws|hk|tw|jp|sg|us|uk|de|fr|nl|ru|eu|asia|tech|link|live|fun|store|space|icu|cyou|work|zone|world|global|network|services|center|wiki|blog|news|page|one|run|plus|name|invalid|example|test)(\/\S*)?($|[^A-Za-z0-9._-])|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z]{2,}\/\S+))'
   - type: smart
     hidden: true
     name: 🇮🇩 Indonesia-Auto
     include-all: true
     filter: '(?i)🇮🇩|印度尼西亚|印尼|雅加达|\b(I​*D​*N)\b|indonesia|(?-i:\b(I​*D)\b)'
-    exclude-filter: '(?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z]+(\/\S*)?))'
+    exclude-filter: '(?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+(com|net|org|io|me|cc|cn|co|info|biz|app|dev|xyz|top|vip|club|shop|site|online|cloud|pw|tk|ml|ga|cf|gq|gg|tv|im|la|ws|hk|tw|jp|sg|us|uk|de|fr|nl|ru|eu|asia|tech|link|live|fun|store|space|icu|cyou|work|zone|world|global|network|services|center|wiki|blog|news|page|one|run|plus|name|invalid|example|test)(\/\S*)?($|[^A-Za-z0-9._-])|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z]{2,}\/\S+))'
   - type: select
     name: 🇮🇳 India
     proxies:
@@ -1420,13 +1420,13 @@ proxy-groups: #!replace
     hidden: false
     include-all: true
     filter: '(?i)🇮🇳|印度($|[^尼])|孟买|新德里|\b(I​*N​*D)\b|india|(?-i:\b(I​*N)\b)'
-    exclude-filter: '(?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z]+(\/\S*)?))'
+    exclude-filter: '(?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+(com|net|org|io|me|cc|cn|co|info|biz|app|dev|xyz|top|vip|club|shop|site|online|cloud|pw|tk|ml|ga|cf|gq|gg|tv|im|la|ws|hk|tw|jp|sg|us|uk|de|fr|nl|ru|eu|asia|tech|link|live|fun|store|space|icu|cyou|work|zone|world|global|network|services|center|wiki|blog|news|page|one|run|plus|name|invalid|example|test)(\/\S*)?($|[^A-Za-z0-9._-])|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z]{2,}\/\S+))'
   - type: smart
     hidden: true
     name: 🇮🇳 India-Auto
     include-all: true
     filter: '(?i)🇮🇳|印度($|[^尼])|孟买|新德里|\b(I​*N​*D)\b|india|(?-i:\b(I​*N)\b)'
-    exclude-filter: '(?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z]+(\/\S*)?))'
+    exclude-filter: '(?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+(com|net|org|io|me|cc|cn|co|info|biz|app|dev|xyz|top|vip|club|shop|site|online|cloud|pw|tk|ml|ga|cf|gq|gg|tv|im|la|ws|hk|tw|jp|sg|us|uk|de|fr|nl|ru|eu|asia|tech|link|live|fun|store|space|icu|cyou|work|zone|world|global|network|services|center|wiki|blog|news|page|one|run|plus|name|invalid|example|test)(\/\S*)?($|[^A-Za-z0-9._-])|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z]{2,}\/\S+))'
   - type: select
     name: 🇨🇦 Canada
     proxies:
@@ -1434,13 +1434,13 @@ proxy-groups: #!replace
     hidden: false
     include-all: true
     filter: '(?i)🇨🇦|加拿大|多伦多|温哥华|蒙特利尔|\b(C​*A|C​*A​*N)\b|canada'
-    exclude-filter: '(?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z]+(\/\S*)?))'
+    exclude-filter: '(?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+(com|net|org|io|me|cc|cn|co|info|biz|app|dev|xyz|top|vip|club|shop|site|online|cloud|pw|tk|ml|ga|cf|gq|gg|tv|im|la|ws|hk|tw|jp|sg|us|uk|de|fr|nl|ru|eu|asia|tech|link|live|fun|store|space|icu|cyou|work|zone|world|global|network|services|center|wiki|blog|news|page|one|run|plus|name|invalid|example|test)(\/\S*)?($|[^A-Za-z0-9._-])|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z]{2,}\/\S+))'
   - type: smart
     hidden: true
     name: 🇨🇦 Canada-Auto
     include-all: true
     filter: '(?i)🇨🇦|加拿大|多伦多|温哥华|蒙特利尔|\b(C​*A|C​*A​*N)\b|canada'
-    exclude-filter: '(?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z]+(\/\S*)?))'
+    exclude-filter: '(?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+(com|net|org|io|me|cc|cn|co|info|biz|app|dev|xyz|top|vip|club|shop|site|online|cloud|pw|tk|ml|ga|cf|gq|gg|tv|im|la|ws|hk|tw|jp|sg|us|uk|de|fr|nl|ru|eu|asia|tech|link|live|fun|store|space|icu|cyou|work|zone|world|global|network|services|center|wiki|blog|news|page|one|run|plus|name|invalid|example|test)(\/\S*)?($|[^A-Za-z0-9._-])|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z]{2,}\/\S+))'
   - type: select
     name: 🇩🇪 Germany
     proxies:
@@ -1448,13 +1448,13 @@ proxy-groups: #!replace
     hidden: false
     include-all: true
     filter: '(?i)🇩🇪|德国|法兰克福|柏林|\b(D​*E|D​*E​*U)\b|germany'
-    exclude-filter: '(?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z]+(\/\S*)?))'
+    exclude-filter: '(?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+(com|net|org|io|me|cc|cn|co|info|biz|app|dev|xyz|top|vip|club|shop|site|online|cloud|pw|tk|ml|ga|cf|gq|gg|tv|im|la|ws|hk|tw|jp|sg|us|uk|de|fr|nl|ru|eu|asia|tech|link|live|fun|store|space|icu|cyou|work|zone|world|global|network|services|center|wiki|blog|news|page|one|run|plus|name|invalid|example|test)(\/\S*)?($|[^A-Za-z0-9._-])|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z]{2,}\/\S+))'
   - type: smart
     hidden: true
     name: 🇩🇪 Germany-Auto
     include-all: true
     filter: '(?i)🇩🇪|德国|法兰克福|柏林|\b(D​*E|D​*E​*U)\b|germany'
-    exclude-filter: '(?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z]+(\/\S*)?))'
+    exclude-filter: '(?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+(com|net|org|io|me|cc|cn|co|info|biz|app|dev|xyz|top|vip|club|shop|site|online|cloud|pw|tk|ml|ga|cf|gq|gg|tv|im|la|ws|hk|tw|jp|sg|us|uk|de|fr|nl|ru|eu|asia|tech|link|live|fun|store|space|icu|cyou|work|zone|world|global|network|services|center|wiki|blog|news|page|one|run|plus|name|invalid|example|test)(\/\S*)?($|[^A-Za-z0-9._-])|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z]{2,}\/\S+))'
   - type: select
     name: 🇬🇧 United Kingdom
     proxies:
@@ -1462,13 +1462,13 @@ proxy-groups: #!replace
     hidden: false
     include-all: true
     filter: '(?i)🇬🇧|英国|伦敦|曼彻斯特|\b(U​*K|G​*B|G​*B​*R)\b|united\s*kingdom|britain|england'
-    exclude-filter: '(?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z]+(\/\S*)?))'
+    exclude-filter: '(?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+(com|net|org|io|me|cc|cn|co|info|biz|app|dev|xyz|top|vip|club|shop|site|online|cloud|pw|tk|ml|ga|cf|gq|gg|tv|im|la|ws|hk|tw|jp|sg|us|uk|de|fr|nl|ru|eu|asia|tech|link|live|fun|store|space|icu|cyou|work|zone|world|global|network|services|center|wiki|blog|news|page|one|run|plus|name|invalid|example|test)(\/\S*)?($|[^A-Za-z0-9._-])|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z]{2,}\/\S+))'
   - type: smart
     hidden: true
     name: 🇬🇧 United Kingdom-Auto
     include-all: true
     filter: '(?i)🇬🇧|英国|伦敦|曼彻斯特|\b(U​*K|G​*B|G​*B​*R)\b|united\s*kingdom|britain|england'
-    exclude-filter: '(?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z]+(\/\S*)?))'
+    exclude-filter: '(?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+(com|net|org|io|me|cc|cn|co|info|biz|app|dev|xyz|top|vip|club|shop|site|online|cloud|pw|tk|ml|ga|cf|gq|gg|tv|im|la|ws|hk|tw|jp|sg|us|uk|de|fr|nl|ru|eu|asia|tech|link|live|fun|store|space|icu|cyou|work|zone|world|global|network|services|center|wiki|blog|news|page|one|run|plus|name|invalid|example|test)(\/\S*)?($|[^A-Za-z0-9._-])|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z]{2,}\/\S+))'
   - type: select
     name: 🇫🇷 France
     proxies:
@@ -1476,13 +1476,13 @@ proxy-groups: #!replace
     hidden: false
     include-all: true
     filter: '(?i)🇫🇷|法国|巴黎|\b(F​*R|F​*R​*A)\b|france'
-    exclude-filter: '(?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z]+(\/\S*)?))'
+    exclude-filter: '(?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+(com|net|org|io|me|cc|cn|co|info|biz|app|dev|xyz|top|vip|club|shop|site|online|cloud|pw|tk|ml|ga|cf|gq|gg|tv|im|la|ws|hk|tw|jp|sg|us|uk|de|fr|nl|ru|eu|asia|tech|link|live|fun|store|space|icu|cyou|work|zone|world|global|network|services|center|wiki|blog|news|page|one|run|plus|name|invalid|example|test)(\/\S*)?($|[^A-Za-z0-9._-])|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z]{2,}\/\S+))'
   - type: smart
     hidden: true
     name: 🇫🇷 France-Auto
     include-all: true
     filter: '(?i)🇫🇷|法国|巴黎|\b(F​*R|F​*R​*A)\b|france'
-    exclude-filter: '(?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z]+(\/\S*)?))'
+    exclude-filter: '(?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+(com|net|org|io|me|cc|cn|co|info|biz|app|dev|xyz|top|vip|club|shop|site|online|cloud|pw|tk|ml|ga|cf|gq|gg|tv|im|la|ws|hk|tw|jp|sg|us|uk|de|fr|nl|ru|eu|asia|tech|link|live|fun|store|space|icu|cyou|work|zone|world|global|network|services|center|wiki|blog|news|page|one|run|plus|name|invalid|example|test)(\/\S*)?($|[^A-Za-z0-9._-])|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z]{2,}\/\S+))'
   - type: select
     name: 🇳🇱 Netherlands
     proxies:
@@ -1490,13 +1490,13 @@ proxy-groups: #!replace
     hidden: false
     include-all: true
     filter: '(?i)🇳🇱|荷兰|阿姆斯特丹|\b(N​*L|N​*L​*D)\b|netherlands|holland'
-    exclude-filter: '(?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z]+(\/\S*)?))'
+    exclude-filter: '(?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+(com|net|org|io|me|cc|cn|co|info|biz|app|dev|xyz|top|vip|club|shop|site|online|cloud|pw|tk|ml|ga|cf|gq|gg|tv|im|la|ws|hk|tw|jp|sg|us|uk|de|fr|nl|ru|eu|asia|tech|link|live|fun|store|space|icu|cyou|work|zone|world|global|network|services|center|wiki|blog|news|page|one|run|plus|name|invalid|example|test)(\/\S*)?($|[^A-Za-z0-9._-])|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z]{2,}\/\S+))'
   - type: smart
     hidden: true
     name: 🇳🇱 Netherlands-Auto
     include-all: true
     filter: '(?i)🇳🇱|荷兰|阿姆斯特丹|\b(N​*L|N​*L​*D)\b|netherlands|holland'
-    exclude-filter: '(?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z]+(\/\S*)?))'
+    exclude-filter: '(?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+(com|net|org|io|me|cc|cn|co|info|biz|app|dev|xyz|top|vip|club|shop|site|online|cloud|pw|tk|ml|ga|cf|gq|gg|tv|im|la|ws|hk|tw|jp|sg|us|uk|de|fr|nl|ru|eu|asia|tech|link|live|fun|store|space|icu|cyou|work|zone|world|global|network|services|center|wiki|blog|news|page|one|run|plus|name|invalid|example|test)(\/\S*)?($|[^A-Za-z0-9._-])|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z]{2,}\/\S+))'
   - type: select
     name: 🇪🇸 Spain
     proxies:
@@ -1504,13 +1504,13 @@ proxy-groups: #!replace
     hidden: false
     include-all: true
     filter: '(?i)🇪🇸|西班牙|马德里|\b(E​*S|E​*S​*P)\b|spain'
-    exclude-filter: '(?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z]+(\/\S*)?))'
+    exclude-filter: '(?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+(com|net|org|io|me|cc|cn|co|info|biz|app|dev|xyz|top|vip|club|shop|site|online|cloud|pw|tk|ml|ga|cf|gq|gg|tv|im|la|ws|hk|tw|jp|sg|us|uk|de|fr|nl|ru|eu|asia|tech|link|live|fun|store|space|icu|cyou|work|zone|world|global|network|services|center|wiki|blog|news|page|one|run|plus|name|invalid|example|test)(\/\S*)?($|[^A-Za-z0-9._-])|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z]{2,}\/\S+))'
   - type: smart
     hidden: true
     name: 🇪🇸 Spain-Auto
     include-all: true
     filter: '(?i)🇪🇸|西班牙|马德里|\b(E​*S|E​*S​*P)\b|spain'
-    exclude-filter: '(?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z]+(\/\S*)?))'
+    exclude-filter: '(?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+(com|net|org|io|me|cc|cn|co|info|biz|app|dev|xyz|top|vip|club|shop|site|online|cloud|pw|tk|ml|ga|cf|gq|gg|tv|im|la|ws|hk|tw|jp|sg|us|uk|de|fr|nl|ru|eu|asia|tech|link|live|fun|store|space|icu|cyou|work|zone|world|global|network|services|center|wiki|blog|news|page|one|run|plus|name|invalid|example|test)(\/\S*)?($|[^A-Za-z0-9._-])|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z]{2,}\/\S+))'
   - type: select
     name: 🇷🇺 Russia
     proxies:
@@ -1518,13 +1518,13 @@ proxy-groups: #!replace
     hidden: false
     include-all: true
     filter: '(?i)🇷🇺|俄罗斯|莫斯科|\b(R​*U|R​*U​*S)\b|russia'
-    exclude-filter: '(?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z]+(\/\S*)?))'
+    exclude-filter: '(?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+(com|net|org|io|me|cc|cn|co|info|biz|app|dev|xyz|top|vip|club|shop|site|online|cloud|pw|tk|ml|ga|cf|gq|gg|tv|im|la|ws|hk|tw|jp|sg|us|uk|de|fr|nl|ru|eu|asia|tech|link|live|fun|store|space|icu|cyou|work|zone|world|global|network|services|center|wiki|blog|news|page|one|run|plus|name|invalid|example|test)(\/\S*)?($|[^A-Za-z0-9._-])|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z]{2,}\/\S+))'
   - type: smart
     hidden: true
     name: 🇷🇺 Russia-Auto
     include-all: true
     filter: '(?i)🇷🇺|俄罗斯|莫斯科|\b(R​*U|R​*U​*S)\b|russia'
-    exclude-filter: '(?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z]+(\/\S*)?))'
+    exclude-filter: '(?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+(com|net|org|io|me|cc|cn|co|info|biz|app|dev|xyz|top|vip|club|shop|site|online|cloud|pw|tk|ml|ga|cf|gq|gg|tv|im|la|ws|hk|tw|jp|sg|us|uk|de|fr|nl|ru|eu|asia|tech|link|live|fun|store|space|icu|cyou|work|zone|world|global|network|services|center|wiki|blog|news|page|one|run|plus|name|invalid|example|test)(\/\S*)?($|[^A-Za-z0-9._-])|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z]{2,}\/\S+))'
   - type: select
     name: 🇺🇦 Ukraine
     proxies:
@@ -1532,13 +1532,13 @@ proxy-groups: #!replace
     hidden: false
     include-all: true
     filter: '(?i)🇺🇦|乌克兰|基辅|\b(U​*A|U​*K​*R)\b|ukraine'
-    exclude-filter: '(?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z]+(\/\S*)?))'
+    exclude-filter: '(?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+(com|net|org|io|me|cc|cn|co|info|biz|app|dev|xyz|top|vip|club|shop|site|online|cloud|pw|tk|ml|ga|cf|gq|gg|tv|im|la|ws|hk|tw|jp|sg|us|uk|de|fr|nl|ru|eu|asia|tech|link|live|fun|store|space|icu|cyou|work|zone|world|global|network|services|center|wiki|blog|news|page|one|run|plus|name|invalid|example|test)(\/\S*)?($|[^A-Za-z0-9._-])|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z]{2,}\/\S+))'
   - type: smart
     hidden: true
     name: 🇺🇦 Ukraine-Auto
     include-all: true
     filter: '(?i)🇺🇦|乌克兰|基辅|\b(U​*A|U​*K​*R)\b|ukraine'
-    exclude-filter: '(?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z]+(\/\S*)?))'
+    exclude-filter: '(?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+(com|net|org|io|me|cc|cn|co|info|biz|app|dev|xyz|top|vip|club|shop|site|online|cloud|pw|tk|ml|ga|cf|gq|gg|tv|im|la|ws|hk|tw|jp|sg|us|uk|de|fr|nl|ru|eu|asia|tech|link|live|fun|store|space|icu|cyou|work|zone|world|global|network|services|center|wiki|blog|news|page|one|run|plus|name|invalid|example|test)(\/\S*)?($|[^A-Za-z0-9._-])|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z]{2,}\/\S+))'
   - type: select
     name: 🇹🇷 Turkey
     proxies:
@@ -1546,13 +1546,13 @@ proxy-groups: #!replace
     hidden: false
     include-all: true
     filter: '(?i)🇹🇷|土耳其|伊斯坦布尔|\b(T​*R|T​*U​*R)\b|turkey|türkiye'
-    exclude-filter: '(?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z]+(\/\S*)?))'
+    exclude-filter: '(?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+(com|net|org|io|me|cc|cn|co|info|biz|app|dev|xyz|top|vip|club|shop|site|online|cloud|pw|tk|ml|ga|cf|gq|gg|tv|im|la|ws|hk|tw|jp|sg|us|uk|de|fr|nl|ru|eu|asia|tech|link|live|fun|store|space|icu|cyou|work|zone|world|global|network|services|center|wiki|blog|news|page|one|run|plus|name|invalid|example|test)(\/\S*)?($|[^A-Za-z0-9._-])|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z]{2,}\/\S+))'
   - type: smart
     hidden: true
     name: 🇹🇷 Turkey-Auto
     include-all: true
     filter: '(?i)🇹🇷|土耳其|伊斯坦布尔|\b(T​*R|T​*U​*R)\b|turkey|türkiye'
-    exclude-filter: '(?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z]+(\/\S*)?))'
+    exclude-filter: '(?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+(com|net|org|io|me|cc|cn|co|info|biz|app|dev|xyz|top|vip|club|shop|site|online|cloud|pw|tk|ml|ga|cf|gq|gg|tv|im|la|ws|hk|tw|jp|sg|us|uk|de|fr|nl|ru|eu|asia|tech|link|live|fun|store|space|icu|cyou|work|zone|world|global|network|services|center|wiki|blog|news|page|one|run|plus|name|invalid|example|test)(\/\S*)?($|[^A-Za-z0-9._-])|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z]{2,}\/\S+))'
   - type: select
     name: 🇳🇴 Norway
     proxies:
@@ -1560,13 +1560,13 @@ proxy-groups: #!replace
     hidden: false
     include-all: true
     filter: '(?i)🇳🇴|挪威|奥斯陆|\b(N​*O​*R)\b|norway|(?-i:\b(N​*O)\b)'
-    exclude-filter: '(?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z]+(\/\S*)?))'
+    exclude-filter: '(?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+(com|net|org|io|me|cc|cn|co|info|biz|app|dev|xyz|top|vip|club|shop|site|online|cloud|pw|tk|ml|ga|cf|gq|gg|tv|im|la|ws|hk|tw|jp|sg|us|uk|de|fr|nl|ru|eu|asia|tech|link|live|fun|store|space|icu|cyou|work|zone|world|global|network|services|center|wiki|blog|news|page|one|run|plus|name|invalid|example|test)(\/\S*)?($|[^A-Za-z0-9._-])|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z]{2,}\/\S+))'
   - type: smart
     hidden: true
     name: 🇳🇴 Norway-Auto
     include-all: true
     filter: '(?i)🇳🇴|挪威|奥斯陆|\b(N​*O​*R)\b|norway|(?-i:\b(N​*O)\b)'
-    exclude-filter: '(?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z]+(\/\S*)?))'
+    exclude-filter: '(?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+(com|net|org|io|me|cc|cn|co|info|biz|app|dev|xyz|top|vip|club|shop|site|online|cloud|pw|tk|ml|ga|cf|gq|gg|tv|im|la|ws|hk|tw|jp|sg|us|uk|de|fr|nl|ru|eu|asia|tech|link|live|fun|store|space|icu|cyou|work|zone|world|global|network|services|center|wiki|blog|news|page|one|run|plus|name|invalid|example|test)(\/\S*)?($|[^A-Za-z0-9._-])|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z]{2,}\/\S+))'
   - type: select
     name: 🇨🇭 Switzerland
     proxies:
@@ -1574,13 +1574,13 @@ proxy-groups: #!replace
     hidden: false
     include-all: true
     filter: '(?i)🇨🇭|瑞士|苏黎世|\b(C​*H|C​*H​*E)\b|switzerland|swiss'
-    exclude-filter: '(?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z]+(\/\S*)?))'
+    exclude-filter: '(?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+(com|net|org|io|me|cc|cn|co|info|biz|app|dev|xyz|top|vip|club|shop|site|online|cloud|pw|tk|ml|ga|cf|gq|gg|tv|im|la|ws|hk|tw|jp|sg|us|uk|de|fr|nl|ru|eu|asia|tech|link|live|fun|store|space|icu|cyou|work|zone|world|global|network|services|center|wiki|blog|news|page|one|run|plus|name|invalid|example|test)(\/\S*)?($|[^A-Za-z0-9._-])|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z]{2,}\/\S+))'
   - type: smart
     hidden: true
     name: 🇨🇭 Switzerland-Auto
     include-all: true
     filter: '(?i)🇨🇭|瑞士|苏黎世|\b(C​*H|C​*H​*E)\b|switzerland|swiss'
-    exclude-filter: '(?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z]+(\/\S*)?))'
+    exclude-filter: '(?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+(com|net|org|io|me|cc|cn|co|info|biz|app|dev|xyz|top|vip|club|shop|site|online|cloud|pw|tk|ml|ga|cf|gq|gg|tv|im|la|ws|hk|tw|jp|sg|us|uk|de|fr|nl|ru|eu|asia|tech|link|live|fun|store|space|icu|cyou|work|zone|world|global|network|services|center|wiki|blog|news|page|one|run|plus|name|invalid|example|test)(\/\S*)?($|[^A-Za-z0-9._-])|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z]{2,}\/\S+))'
   - type: select
     name: 🇸🇪 Sweden
     proxies:
@@ -1588,13 +1588,13 @@ proxy-groups: #!replace
     hidden: false
     include-all: true
     filter: '(?i)🇸🇪|瑞典|斯德哥尔摩|\b(S​*E|S​*W​*E)\b|sweden'
-    exclude-filter: '(?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z]+(\/\S*)?))'
+    exclude-filter: '(?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+(com|net|org|io|me|cc|cn|co|info|biz|app|dev|xyz|top|vip|club|shop|site|online|cloud|pw|tk|ml|ga|cf|gq|gg|tv|im|la|ws|hk|tw|jp|sg|us|uk|de|fr|nl|ru|eu|asia|tech|link|live|fun|store|space|icu|cyou|work|zone|world|global|network|services|center|wiki|blog|news|page|one|run|plus|name|invalid|example|test)(\/\S*)?($|[^A-Za-z0-9._-])|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z]{2,}\/\S+))'
   - type: smart
     hidden: true
     name: 🇸🇪 Sweden-Auto
     include-all: true
     filter: '(?i)🇸🇪|瑞典|斯德哥尔摩|\b(S​*E|S​*W​*E)\b|sweden'
-    exclude-filter: '(?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z]+(\/\S*)?))'
+    exclude-filter: '(?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+(com|net|org|io|me|cc|cn|co|info|biz|app|dev|xyz|top|vip|club|shop|site|online|cloud|pw|tk|ml|ga|cf|gq|gg|tv|im|la|ws|hk|tw|jp|sg|us|uk|de|fr|nl|ru|eu|asia|tech|link|live|fun|store|space|icu|cyou|work|zone|world|global|network|services|center|wiki|blog|news|page|one|run|plus|name|invalid|example|test)(\/\S*)?($|[^A-Za-z0-9._-])|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z]{2,}\/\S+))'
   - type: select
     name: 🇮🇪 Ireland
     proxies:
@@ -1602,13 +1602,13 @@ proxy-groups: #!replace
     hidden: false
     include-all: true
     filter: '(?i)🇮🇪|爱尔兰|都柏林|\b(I​*E|I​*R​*L)\b|ireland'
-    exclude-filter: '(?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z]+(\/\S*)?))'
+    exclude-filter: '(?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+(com|net|org|io|me|cc|cn|co|info|biz|app|dev|xyz|top|vip|club|shop|site|online|cloud|pw|tk|ml|ga|cf|gq|gg|tv|im|la|ws|hk|tw|jp|sg|us|uk|de|fr|nl|ru|eu|asia|tech|link|live|fun|store|space|icu|cyou|work|zone|world|global|network|services|center|wiki|blog|news|page|one|run|plus|name|invalid|example|test)(\/\S*)?($|[^A-Za-z0-9._-])|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z]{2,}\/\S+))'
   - type: smart
     hidden: true
     name: 🇮🇪 Ireland-Auto
     include-all: true
     filter: '(?i)🇮🇪|爱尔兰|都柏林|\b(I​*E|I​*R​*L)\b|ireland'
-    exclude-filter: '(?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z]+(\/\S*)?))'
+    exclude-filter: '(?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+(com|net|org|io|me|cc|cn|co|info|biz|app|dev|xyz|top|vip|club|shop|site|online|cloud|pw|tk|ml|ga|cf|gq|gg|tv|im|la|ws|hk|tw|jp|sg|us|uk|de|fr|nl|ru|eu|asia|tech|link|live|fun|store|space|icu|cyou|work|zone|world|global|network|services|center|wiki|blog|news|page|one|run|plus|name|invalid|example|test)(\/\S*)?($|[^A-Za-z0-9._-])|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z]{2,}\/\S+))'
   - type: select
     name: 🇵🇭 Philippines
     proxies:
@@ -1616,13 +1616,13 @@ proxy-groups: #!replace
     hidden: false
     include-all: true
     filter: '(?i)🇵🇭|菲律宾|马尼拉|\b(P​*H|P​*H​*L)\b|philippines'
-    exclude-filter: '(?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z]+(\/\S*)?))'
+    exclude-filter: '(?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+(com|net|org|io|me|cc|cn|co|info|biz|app|dev|xyz|top|vip|club|shop|site|online|cloud|pw|tk|ml|ga|cf|gq|gg|tv|im|la|ws|hk|tw|jp|sg|us|uk|de|fr|nl|ru|eu|asia|tech|link|live|fun|store|space|icu|cyou|work|zone|world|global|network|services|center|wiki|blog|news|page|one|run|plus|name|invalid|example|test)(\/\S*)?($|[^A-Za-z0-9._-])|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z]{2,}\/\S+))'
   - type: smart
     hidden: true
     name: 🇵🇭 Philippines-Auto
     include-all: true
     filter: '(?i)🇵🇭|菲律宾|马尼拉|\b(P​*H|P​*H​*L)\b|philippines'
-    exclude-filter: '(?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z]+(\/\S*)?))'
+    exclude-filter: '(?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+(com|net|org|io|me|cc|cn|co|info|biz|app|dev|xyz|top|vip|club|shop|site|online|cloud|pw|tk|ml|ga|cf|gq|gg|tv|im|la|ws|hk|tw|jp|sg|us|uk|de|fr|nl|ru|eu|asia|tech|link|live|fun|store|space|icu|cyou|work|zone|world|global|network|services|center|wiki|blog|news|page|one|run|plus|name|invalid|example|test)(\/\S*)?($|[^A-Za-z0-9._-])|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z]{2,}\/\S+))'
   - type: select
     name: 🇻🇳 Vietnam
     proxies:
@@ -1630,13 +1630,13 @@ proxy-groups: #!replace
     hidden: false
     include-all: true
     filter: '(?i)🇻🇳|越南|河内|胡志明|\b(V​*N|V​*N​*M)\b|vietnam'
-    exclude-filter: '(?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z]+(\/\S*)?))'
+    exclude-filter: '(?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+(com|net|org|io|me|cc|cn|co|info|biz|app|dev|xyz|top|vip|club|shop|site|online|cloud|pw|tk|ml|ga|cf|gq|gg|tv|im|la|ws|hk|tw|jp|sg|us|uk|de|fr|nl|ru|eu|asia|tech|link|live|fun|store|space|icu|cyou|work|zone|world|global|network|services|center|wiki|blog|news|page|one|run|plus|name|invalid|example|test)(\/\S*)?($|[^A-Za-z0-9._-])|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z]{2,}\/\S+))'
   - type: smart
     hidden: true
     name: 🇻🇳 Vietnam-Auto
     include-all: true
     filter: '(?i)🇻🇳|越南|河内|胡志明|\b(V​*N|V​*N​*M)\b|vietnam'
-    exclude-filter: '(?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z]+(\/\S*)?))'
+    exclude-filter: '(?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+(com|net|org|io|me|cc|cn|co|info|biz|app|dev|xyz|top|vip|club|shop|site|online|cloud|pw|tk|ml|ga|cf|gq|gg|tv|im|la|ws|hk|tw|jp|sg|us|uk|de|fr|nl|ru|eu|asia|tech|link|live|fun|store|space|icu|cyou|work|zone|world|global|network|services|center|wiki|blog|news|page|one|run|plus|name|invalid|example|test)(\/\S*)?($|[^A-Za-z0-9._-])|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z]{2,}\/\S+))'
   - type: select
     name: 🇹🇭 Thailand
     proxies:
@@ -1644,13 +1644,13 @@ proxy-groups: #!replace
     hidden: false
     include-all: true
     filter: '(?i)🇹🇭|泰国|曼谷|\b(T​*H|T​*H​*A)\b|thailand'
-    exclude-filter: '(?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z]+(\/\S*)?))'
+    exclude-filter: '(?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+(com|net|org|io|me|cc|cn|co|info|biz|app|dev|xyz|top|vip|club|shop|site|online|cloud|pw|tk|ml|ga|cf|gq|gg|tv|im|la|ws|hk|tw|jp|sg|us|uk|de|fr|nl|ru|eu|asia|tech|link|live|fun|store|space|icu|cyou|work|zone|world|global|network|services|center|wiki|blog|news|page|one|run|plus|name|invalid|example|test)(\/\S*)?($|[^A-Za-z0-9._-])|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z]{2,}\/\S+))'
   - type: smart
     hidden: true
     name: 🇹🇭 Thailand-Auto
     include-all: true
     filter: '(?i)🇹🇭|泰国|曼谷|\b(T​*H|T​*H​*A)\b|thailand'
-    exclude-filter: '(?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z]+(\/\S*)?))'
+    exclude-filter: '(?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+(com|net|org|io|me|cc|cn|co|info|biz|app|dev|xyz|top|vip|club|shop|site|online|cloud|pw|tk|ml|ga|cf|gq|gg|tv|im|la|ws|hk|tw|jp|sg|us|uk|de|fr|nl|ru|eu|asia|tech|link|live|fun|store|space|icu|cyou|work|zone|world|global|network|services|center|wiki|blog|news|page|one|run|plus|name|invalid|example|test)(\/\S*)?($|[^A-Za-z0-9._-])|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z]{2,}\/\S+))'
   - type: select
     name: 🇲🇾 Malaysia
     proxies:
@@ -1658,13 +1658,13 @@ proxy-groups: #!replace
     hidden: false
     include-all: true
     filter: '(?i)🇲🇾|马来西亚|吉隆坡|\b(M​*Y|M​*Y​*S)\b|malaysia'
-    exclude-filter: '(?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z]+(\/\S*)?))'
+    exclude-filter: '(?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+(com|net|org|io|me|cc|cn|co|info|biz|app|dev|xyz|top|vip|club|shop|site|online|cloud|pw|tk|ml|ga|cf|gq|gg|tv|im|la|ws|hk|tw|jp|sg|us|uk|de|fr|nl|ru|eu|asia|tech|link|live|fun|store|space|icu|cyou|work|zone|world|global|network|services|center|wiki|blog|news|page|one|run|plus|name|invalid|example|test)(\/\S*)?($|[^A-Za-z0-9._-])|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z]{2,}\/\S+))'
   - type: smart
     hidden: true
     name: 🇲🇾 Malaysia-Auto
     include-all: true
     filter: '(?i)🇲🇾|马来西亚|吉隆坡|\b(M​*Y|M​*Y​*S)\b|malaysia'
-    exclude-filter: '(?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z]+(\/\S*)?))'
+    exclude-filter: '(?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+(com|net|org|io|me|cc|cn|co|info|biz|app|dev|xyz|top|vip|club|shop|site|online|cloud|pw|tk|ml|ga|cf|gq|gg|tv|im|la|ws|hk|tw|jp|sg|us|uk|de|fr|nl|ru|eu|asia|tech|link|live|fun|store|space|icu|cyou|work|zone|world|global|network|services|center|wiki|blog|news|page|one|run|plus|name|invalid|example|test)(\/\S*)?($|[^A-Za-z0-9._-])|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z]{2,}\/\S+))'
   - type: select
     name: Low Rate
     proxies:
@@ -1672,13 +1672,13 @@ proxy-groups: #!replace
     hidden: false
     include-all: true
     filter: '(?i)(^|[^A-Za-z0-9.])([*×✕✖⨯⨉xX] *(0(\.[0-5][0-9]*)?|\.[0-5][0-9]*)|(0(\.[0-5][0-9]*)?|\.[0-5][0-9]*) *(倍(率)?|[*×✕✖⨯⨉xX]))($|[^A-Za-z0-9.])|低倍|免费|\bfree\b'
-    exclude-filter: '(?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z]+(\/\S*)?)|群|返利|循环|官网|客服|网站|网址|获取|订阅|流量|到期|机场|下次|版本|官址|过期|已用|联系|邮箱|工单|贩卖|通知|倒卖|防止|国内|地址|频道|电报|无法|说明|提示|访问|支持|教程|关注|更新|作者|加入|超时|收藏|优惠|福利|邀请|好友|失联|选择|剩余|公益|发布|DIZTNA|通路|登录|禁止|定时|渠道|牢记|永久|余额|阁下|本站|刷新|导航|建议|重置|以下|过滤|⚠️|@|t\.me\/\+|\bexpire\b|\bhttps?:\/\/|\.com|\btraffic\b)'
+    exclude-filter: '(?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+(com|net|org|io|me|cc|cn|co|info|biz|app|dev|xyz|top|vip|club|shop|site|online|cloud|pw|tk|ml|ga|cf|gq|gg|tv|im|la|ws|hk|tw|jp|sg|us|uk|de|fr|nl|ru|eu|asia|tech|link|live|fun|store|space|icu|cyou|work|zone|world|global|network|services|center|wiki|blog|news|page|one|run|plus|name|invalid|example|test)(\/\S*)?($|[^A-Za-z0-9._-])|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z]{2,}\/\S+)|群|返利|循环|官网|客服|网站|网址|获取|订阅|流量|到期|机场|下次|版本|官址|过期|已用|联系|邮箱|工单|贩卖|通知|倒卖|防止|国内|地址|频道|电报|无法|说明|提示|访问|支持|教程|关注|更新|作者|加入|超时|收藏|优惠|福利|邀请|好友|失联|选择|剩余|公益|发布|DIZTNA|通路|登录|禁止|定时|渠道|牢记|永久|余额|阁下|本站|刷新|导航|建议|重置|以下|过滤|⚠️|@|t\.me\/\+|\bexpire\b|\bhttps?:\/\/|\.com|\btraffic\b)'
   - type: smart
     hidden: true
     name: Low Rate-Auto
     include-all: true
     filter: '(?i)(^|[^A-Za-z0-9.])([*×✕✖⨯⨉xX] *(0(\.[0-5][0-9]*)?|\.[0-5][0-9]*)|(0(\.[0-5][0-9]*)?|\.[0-5][0-9]*) *(倍(率)?|[*×✕✖⨯⨉xX]))($|[^A-Za-z0-9.])|低倍|免费|\bfree\b'
-    exclude-filter: '(?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z]+(\/\S*)?)|群|返利|循环|官网|客服|网站|网址|获取|订阅|流量|到期|机场|下次|版本|官址|过期|已用|联系|邮箱|工单|贩卖|通知|倒卖|防止|国内|地址|频道|电报|无法|说明|提示|访问|支持|教程|关注|更新|作者|加入|超时|收藏|优惠|福利|邀请|好友|失联|选择|剩余|公益|发布|DIZTNA|通路|登录|禁止|定时|渠道|牢记|永久|余额|阁下|本站|刷新|导航|建议|重置|以下|过滤|⚠️|@|t\.me\/\+|\bexpire\b|\bhttps?:\/\/|\.com|\btraffic\b)'
+    exclude-filter: '(?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+(com|net|org|io|me|cc|cn|co|info|biz|app|dev|xyz|top|vip|club|shop|site|online|cloud|pw|tk|ml|ga|cf|gq|gg|tv|im|la|ws|hk|tw|jp|sg|us|uk|de|fr|nl|ru|eu|asia|tech|link|live|fun|store|space|icu|cyou|work|zone|world|global|network|services|center|wiki|blog|news|page|one|run|plus|name|invalid|example|test)(\/\S*)?($|[^A-Za-z0-9._-])|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z]{2,}\/\S+)|群|返利|循环|官网|客服|网站|网址|获取|订阅|流量|到期|机场|下次|版本|官址|过期|已用|联系|邮箱|工单|贩卖|通知|倒卖|防止|国内|地址|频道|电报|无法|说明|提示|访问|支持|教程|关注|更新|作者|加入|超时|收藏|优惠|福利|邀请|好友|失联|选择|剩余|公益|发布|DIZTNA|通路|登录|禁止|定时|渠道|牢记|永久|余额|阁下|本站|刷新|导航|建议|重置|以下|过滤|⚠️|@|t\.me\/\+|\bexpire\b|\bhttps?:\/\/|\.com|\btraffic\b)'
   - type: select
     name: High Rate
     proxies:
@@ -1686,13 +1686,13 @@ proxy-groups: #!replace
     hidden: false
     include-all: true
     filter: '(?i)(^|[^A-Za-z0-9.])([*×✕✖⨯⨉xX] *(([2-9][0-9]*|[1-9][0-9]+)(\.[0-9]+)?|1\.[0-9]*[1-9][0-9]*)|(([2-9][0-9]*|[1-9][0-9]+)(\.[0-9]+)?|1\.[0-9]*[1-9][0-9]*) *(倍(率)?|[*×✕✖⨯⨉xX]))($|[^A-Za-z0-9.])'
-    exclude-filter: '(?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z]+(\/\S*)?)|群|返利|循环|官网|客服|网站|网址|获取|订阅|流量|到期|机场|下次|版本|官址|过期|已用|联系|邮箱|工单|贩卖|通知|倒卖|防止|国内|地址|频道|电报|无法|说明|提示|访问|支持|教程|关注|更新|作者|加入|超时|收藏|优惠|福利|邀请|好友|失联|选择|剩余|公益|发布|DIZTNA|通路|登录|禁止|定时|渠道|牢记|永久|余额|阁下|本站|刷新|导航|建议|重置|以下|过滤|⚠️|@|t\.me\/\+|\bexpire\b|\bhttps?:\/\/|\.com|\btraffic\b)'
+    exclude-filter: '(?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+(com|net|org|io|me|cc|cn|co|info|biz|app|dev|xyz|top|vip|club|shop|site|online|cloud|pw|tk|ml|ga|cf|gq|gg|tv|im|la|ws|hk|tw|jp|sg|us|uk|de|fr|nl|ru|eu|asia|tech|link|live|fun|store|space|icu|cyou|work|zone|world|global|network|services|center|wiki|blog|news|page|one|run|plus|name|invalid|example|test)(\/\S*)?($|[^A-Za-z0-9._-])|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z]{2,}\/\S+)|群|返利|循环|官网|客服|网站|网址|获取|订阅|流量|到期|机场|下次|版本|官址|过期|已用|联系|邮箱|工单|贩卖|通知|倒卖|防止|国内|地址|频道|电报|无法|说明|提示|访问|支持|教程|关注|更新|作者|加入|超时|收藏|优惠|福利|邀请|好友|失联|选择|剩余|公益|发布|DIZTNA|通路|登录|禁止|定时|渠道|牢记|永久|余额|阁下|本站|刷新|导航|建议|重置|以下|过滤|⚠️|@|t\.me\/\+|\bexpire\b|\bhttps?:\/\/|\.com|\btraffic\b)'
   - type: smart
     hidden: true
     name: High Rate-Auto
     include-all: true
     filter: '(?i)(^|[^A-Za-z0-9.])([*×✕✖⨯⨉xX] *(([2-9][0-9]*|[1-9][0-9]+)(\.[0-9]+)?|1\.[0-9]*[1-9][0-9]*)|(([2-9][0-9]*|[1-9][0-9]+)(\.[0-9]+)?|1\.[0-9]*[1-9][0-9]*) *(倍(率)?|[*×✕✖⨯⨉xX]))($|[^A-Za-z0-9.])'
-    exclude-filter: '(?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z]+(\/\S*)?)|群|返利|循环|官网|客服|网站|网址|获取|订阅|流量|到期|机场|下次|版本|官址|过期|已用|联系|邮箱|工单|贩卖|通知|倒卖|防止|国内|地址|频道|电报|无法|说明|提示|访问|支持|教程|关注|更新|作者|加入|超时|收藏|优惠|福利|邀请|好友|失联|选择|剩余|公益|发布|DIZTNA|通路|登录|禁止|定时|渠道|牢记|永久|余额|阁下|本站|刷新|导航|建议|重置|以下|过滤|⚠️|@|t\.me\/\+|\bexpire\b|\bhttps?:\/\/|\.com|\btraffic\b)'
+    exclude-filter: '(?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+(com|net|org|io|me|cc|cn|co|info|biz|app|dev|xyz|top|vip|club|shop|site|online|cloud|pw|tk|ml|ga|cf|gq|gg|tv|im|la|ws|hk|tw|jp|sg|us|uk|de|fr|nl|ru|eu|asia|tech|link|live|fun|store|space|icu|cyou|work|zone|world|global|network|services|center|wiki|blog|news|page|one|run|plus|name|invalid|example|test)(\/\S*)?($|[^A-Za-z0-9._-])|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z]{2,}\/\S+)|群|返利|循环|官网|客服|网站|网址|获取|订阅|流量|到期|机场|下次|版本|官址|过期|已用|联系|邮箱|工单|贩卖|通知|倒卖|防止|国内|地址|频道|电报|无法|说明|提示|访问|支持|教程|关注|更新|作者|加入|超时|收藏|优惠|福利|邀请|好友|失联|选择|剩余|公益|发布|DIZTNA|通路|登录|禁止|定时|渠道|牢记|永久|余额|阁下|本站|刷新|导航|建议|重置|以下|过滤|⚠️|@|t\.me\/\+|\bexpire\b|\bhttps?:\/\/|\.com|\btraffic\b)'
   - type: select
     name: Residential
     proxies:
@@ -1700,25 +1700,25 @@ proxy-groups: #!replace
     hidden: false
     include-all: true
     filter: '(?i)家宽|住宅|原生(\s*IP)?|家庭宽带|家庭网络|\bISP\b|\bRES\b|residential|home\s*broadband|native\s*IP'
-    exclude-filter: '(?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z]+(\/\S*)?)|群|返利|循环|官网|客服|网站|网址|获取|订阅|流量|到期|机场|下次|版本|官址|过期|已用|联系|邮箱|工单|贩卖|通知|倒卖|防止|国内|地址|频道|电报|无法|说明|提示|访问|支持|教程|关注|更新|作者|加入|超时|收藏|优惠|福利|邀请|好友|失联|选择|剩余|公益|发布|DIZTNA|通路|登录|禁止|定时|渠道|牢记|永久|余额|阁下|本站|刷新|导航|建议|重置|以下|过滤|⚠️|@|t\.me\/\+|\bexpire\b|\bhttps?:\/\/|\.com|\btraffic\b)'
+    exclude-filter: '(?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+(com|net|org|io|me|cc|cn|co|info|biz|app|dev|xyz|top|vip|club|shop|site|online|cloud|pw|tk|ml|ga|cf|gq|gg|tv|im|la|ws|hk|tw|jp|sg|us|uk|de|fr|nl|ru|eu|asia|tech|link|live|fun|store|space|icu|cyou|work|zone|world|global|network|services|center|wiki|blog|news|page|one|run|plus|name|invalid|example|test)(\/\S*)?($|[^A-Za-z0-9._-])|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z]{2,}\/\S+)|群|返利|循环|官网|客服|网站|网址|获取|订阅|流量|到期|机场|下次|版本|官址|过期|已用|联系|邮箱|工单|贩卖|通知|倒卖|防止|国内|地址|频道|电报|无法|说明|提示|访问|支持|教程|关注|更新|作者|加入|超时|收藏|优惠|福利|邀请|好友|失联|选择|剩余|公益|发布|DIZTNA|通路|登录|禁止|定时|渠道|牢记|永久|余额|阁下|本站|刷新|导航|建议|重置|以下|过滤|⚠️|@|t\.me\/\+|\bexpire\b|\bhttps?:\/\/|\.com|\btraffic\b)'
   - type: smart
     hidden: true
     name: Residential-Auto
     include-all: true
     filter: '(?i)家宽|住宅|原生(\s*IP)?|家庭宽带|家庭网络|\bISP\b|\bRES\b|residential|home\s*broadband|native\s*IP'
-    exclude-filter: '(?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z]+(\/\S*)?)|群|返利|循环|官网|客服|网站|网址|获取|订阅|流量|到期|机场|下次|版本|官址|过期|已用|联系|邮箱|工单|贩卖|通知|倒卖|防止|国内|地址|频道|电报|无法|说明|提示|访问|支持|教程|关注|更新|作者|加入|超时|收藏|优惠|福利|邀请|好友|失联|选择|剩余|公益|发布|DIZTNA|通路|登录|禁止|定时|渠道|牢记|永久|余额|阁下|本站|刷新|导航|建议|重置|以下|过滤|⚠️|@|t\.me\/\+|\bexpire\b|\bhttps?:\/\/|\.com|\btraffic\b)'
+    exclude-filter: '(?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+(com|net|org|io|me|cc|cn|co|info|biz|app|dev|xyz|top|vip|club|shop|site|online|cloud|pw|tk|ml|ga|cf|gq|gg|tv|im|la|ws|hk|tw|jp|sg|us|uk|de|fr|nl|ru|eu|asia|tech|link|live|fun|store|space|icu|cyou|work|zone|world|global|network|services|center|wiki|blog|news|page|one|run|plus|name|invalid|example|test)(\/\S*)?($|[^A-Za-z0-9._-])|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z]{2,}\/\S+)|群|返利|循环|官网|客服|网站|网址|获取|订阅|流量|到期|机场|下次|版本|官址|过期|已用|联系|邮箱|工单|贩卖|通知|倒卖|防止|国内|地址|频道|电报|无法|说明|提示|访问|支持|教程|关注|更新|作者|加入|超时|收藏|优惠|福利|邀请|好友|失联|选择|剩余|公益|发布|DIZTNA|通路|登录|禁止|定时|渠道|牢记|永久|余额|阁下|本站|刷新|导航|建议|重置|以下|过滤|⚠️|@|t\.me\/\+|\bexpire\b|\bhttps?:\/\/|\.com|\btraffic\b)'
   - type: select
     name: Other
     proxies:
       - Other-Auto
     hidden: false
     include-all: true
-    exclude-filter: '(?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z]+(\/\S*)?)|🇭🇰|香港|\b(H​*K|H​*K​*G)\b|hong\s*kong|🇯🇵|日本|东京|大阪|京都|\b(J​*P|J​*P​*N)\b|japan|🇺🇸|美国|纽约|洛杉矶|旧金山|芝加哥|休斯顿|迈阿密|西雅图|波士顿|华盛顿|拉斯维加斯|圣何塞|\b(U​*S|U​*S​*A)\b|america|united\s*states|🇸🇬|新加坡|狮城|\b(S​*G|S​*G​*P)\b|singapore|🇹🇼|台湾|台北|高雄|\b(T​*W|T​*W​*N)\b|taiwan|🇰🇷|韩国|首尔|釜山|\b(K​*R|K​*O​*R)\b|south\s*korea|korea|🇦🇺|澳大利亚|澳洲|悉尼|墨尔本|珀斯|\b(A​*U|A​*U​*S)\b|australia|🇮🇩|印度尼西亚|印尼|雅加达|\b(I​*D​*N)\b|indonesia|(?-i:\b(I​*D)\b)|🇮🇳|印度($|[^尼])|孟买|新德里|\b(I​*N​*D)\b|india|(?-i:\b(I​*N)\b)|🇨🇦|加拿大|多伦多|温哥华|蒙特利尔|\b(C​*A|C​*A​*N)\b|canada|🇩🇪|德国|法兰克福|柏林|\b(D​*E|D​*E​*U)\b|germany|🇬🇧|英国|伦敦|曼彻斯特|\b(U​*K|G​*B|G​*B​*R)\b|united\s*kingdom|britain|england|🇫🇷|法国|巴黎|\b(F​*R|F​*R​*A)\b|france|🇳🇱|荷兰|阿姆斯特丹|\b(N​*L|N​*L​*D)\b|netherlands|holland|🇪🇸|西班牙|马德里|\b(E​*S|E​*S​*P)\b|spain|🇷🇺|俄罗斯|莫斯科|\b(R​*U|R​*U​*S)\b|russia|🇺🇦|乌克兰|基辅|\b(U​*A|U​*K​*R)\b|ukraine|🇹🇷|土耳其|伊斯坦布尔|\b(T​*R|T​*U​*R)\b|turkey|türkiye|🇳🇴|挪威|奥斯陆|\b(N​*O​*R)\b|norway|(?-i:\b(N​*O)\b)|🇨🇭|瑞士|苏黎世|\b(C​*H|C​*H​*E)\b|switzerland|swiss|🇸🇪|瑞典|斯德哥尔摩|\b(S​*E|S​*W​*E)\b|sweden|🇮🇪|爱尔兰|都柏林|\b(I​*E|I​*R​*L)\b|ireland|🇵🇭|菲律宾|马尼拉|\b(P​*H|P​*H​*L)\b|philippines|🇻🇳|越南|河内|胡志明|\b(V​*N|V​*N​*M)\b|vietnam|🇹🇭|泰国|曼谷|\b(T​*H|T​*H​*A)\b|thailand|🇲🇾|马来西亚|吉隆坡|\b(M​*Y|M​*Y​*S)\b|malaysia|群|返利|循环|官网|客服|网站|网址|获取|订阅|流量|到期|机场|下次|版本|官址|过期|已用|联系|邮箱|工单|贩卖|通知|倒卖|防止|国内|地址|频道|电报|无法|说明|提示|访问|支持|教程|关注|更新|作者|加入|超时|收藏|优惠|福利|邀请|好友|失联|选择|剩余|公益|发布|DIZTNA|通路|登录|禁止|定时|渠道|牢记|永久|余额|阁下|本站|刷新|导航|建议|重置|以下|过滤|⚠️|@|t\.me\/\+|\bexpire\b|\bhttps?:\/\/|\.com|\btraffic\b)'
+    exclude-filter: '(?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+(com|net|org|io|me|cc|cn|co|info|biz|app|dev|xyz|top|vip|club|shop|site|online|cloud|pw|tk|ml|ga|cf|gq|gg|tv|im|la|ws|hk|tw|jp|sg|us|uk|de|fr|nl|ru|eu|asia|tech|link|live|fun|store|space|icu|cyou|work|zone|world|global|network|services|center|wiki|blog|news|page|one|run|plus|name|invalid|example|test)(\/\S*)?($|[^A-Za-z0-9._-])|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z]{2,}\/\S+)|🇭🇰|香港|\b(H​*K|H​*K​*G)\b|hong\s*kong|🇯🇵|日本|东京|大阪|京都|\b(J​*P|J​*P​*N)\b|japan|🇺🇸|美国|纽约|洛杉矶|旧金山|芝加哥|休斯顿|迈阿密|西雅图|波士顿|华盛顿|拉斯维加斯|圣何塞|\b(U​*S|U​*S​*A)\b|america|united\s*states|🇸🇬|新加坡|狮城|\b(S​*G|S​*G​*P)\b|singapore|🇹🇼|台湾|台北|高雄|\b(T​*W|T​*W​*N)\b|taiwan|🇰🇷|韩国|首尔|釜山|\b(K​*R|K​*O​*R)\b|south\s*korea|korea|🇦🇺|澳大利亚|澳洲|悉尼|墨尔本|珀斯|\b(A​*U|A​*U​*S)\b|australia|🇮🇩|印度尼西亚|印尼|雅加达|\b(I​*D​*N)\b|indonesia|(?-i:\b(I​*D)\b)|🇮🇳|印度($|[^尼])|孟买|新德里|\b(I​*N​*D)\b|india|(?-i:\b(I​*N)\b)|🇨🇦|加拿大|多伦多|温哥华|蒙特利尔|\b(C​*A|C​*A​*N)\b|canada|🇩🇪|德国|法兰克福|柏林|\b(D​*E|D​*E​*U)\b|germany|🇬🇧|英国|伦敦|曼彻斯特|\b(U​*K|G​*B|G​*B​*R)\b|united\s*kingdom|britain|england|🇫🇷|法国|巴黎|\b(F​*R|F​*R​*A)\b|france|🇳🇱|荷兰|阿姆斯特丹|\b(N​*L|N​*L​*D)\b|netherlands|holland|🇪🇸|西班牙|马德里|\b(E​*S|E​*S​*P)\b|spain|🇷🇺|俄罗斯|莫斯科|\b(R​*U|R​*U​*S)\b|russia|🇺🇦|乌克兰|基辅|\b(U​*A|U​*K​*R)\b|ukraine|🇹🇷|土耳其|伊斯坦布尔|\b(T​*R|T​*U​*R)\b|turkey|türkiye|🇳🇴|挪威|奥斯陆|\b(N​*O​*R)\b|norway|(?-i:\b(N​*O)\b)|🇨🇭|瑞士|苏黎世|\b(C​*H|C​*H​*E)\b|switzerland|swiss|🇸🇪|瑞典|斯德哥尔摩|\b(S​*E|S​*W​*E)\b|sweden|🇮🇪|爱尔兰|都柏林|\b(I​*E|I​*R​*L)\b|ireland|🇵🇭|菲律宾|马尼拉|\b(P​*H|P​*H​*L)\b|philippines|🇻🇳|越南|河内|胡志明|\b(V​*N|V​*N​*M)\b|vietnam|🇹🇭|泰国|曼谷|\b(T​*H|T​*H​*A)\b|thailand|🇲🇾|马来西亚|吉隆坡|\b(M​*Y|M​*Y​*S)\b|malaysia|群|返利|循环|官网|客服|网站|网址|获取|订阅|流量|到期|机场|下次|版本|官址|过期|已用|联系|邮箱|工单|贩卖|通知|倒卖|防止|国内|地址|频道|电报|无法|说明|提示|访问|支持|教程|关注|更新|作者|加入|超时|收藏|优惠|福利|邀请|好友|失联|选择|剩余|公益|发布|DIZTNA|通路|登录|禁止|定时|渠道|牢记|永久|余额|阁下|本站|刷新|导航|建议|重置|以下|过滤|⚠️|@|t\.me\/\+|\bexpire\b|\bhttps?:\/\/|\.com|\btraffic\b)'
   - type: smart
     hidden: true
     name: Other-Auto
     include-all: true
-    exclude-filter: '(?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z]+(\/\S*)?)|🇭🇰|香港|\b(H​*K|H​*K​*G)\b|hong\s*kong|🇯🇵|日本|东京|大阪|京都|\b(J​*P|J​*P​*N)\b|japan|🇺🇸|美国|纽约|洛杉矶|旧金山|芝加哥|休斯顿|迈阿密|西雅图|波士顿|华盛顿|拉斯维加斯|圣何塞|\b(U​*S|U​*S​*A)\b|america|united\s*states|🇸🇬|新加坡|狮城|\b(S​*G|S​*G​*P)\b|singapore|🇹🇼|台湾|台北|高雄|\b(T​*W|T​*W​*N)\b|taiwan|🇰🇷|韩国|首尔|釜山|\b(K​*R|K​*O​*R)\b|south\s*korea|korea|🇦🇺|澳大利亚|澳洲|悉尼|墨尔本|珀斯|\b(A​*U|A​*U​*S)\b|australia|🇮🇩|印度尼西亚|印尼|雅加达|\b(I​*D​*N)\b|indonesia|(?-i:\b(I​*D)\b)|🇮🇳|印度($|[^尼])|孟买|新德里|\b(I​*N​*D)\b|india|(?-i:\b(I​*N)\b)|🇨🇦|加拿大|多伦多|温哥华|蒙特利尔|\b(C​*A|C​*A​*N)\b|canada|🇩🇪|德国|法兰克福|柏林|\b(D​*E|D​*E​*U)\b|germany|🇬🇧|英国|伦敦|曼彻斯特|\b(U​*K|G​*B|G​*B​*R)\b|united\s*kingdom|britain|england|🇫🇷|法国|巴黎|\b(F​*R|F​*R​*A)\b|france|🇳🇱|荷兰|阿姆斯特丹|\b(N​*L|N​*L​*D)\b|netherlands|holland|🇪🇸|西班牙|马德里|\b(E​*S|E​*S​*P)\b|spain|🇷🇺|俄罗斯|莫斯科|\b(R​*U|R​*U​*S)\b|russia|🇺🇦|乌克兰|基辅|\b(U​*A|U​*K​*R)\b|ukraine|🇹🇷|土耳其|伊斯坦布尔|\b(T​*R|T​*U​*R)\b|turkey|türkiye|🇳🇴|挪威|奥斯陆|\b(N​*O​*R)\b|norway|(?-i:\b(N​*O)\b)|🇨🇭|瑞士|苏黎世|\b(C​*H|C​*H​*E)\b|switzerland|swiss|🇸🇪|瑞典|斯德哥尔摩|\b(S​*E|S​*W​*E)\b|sweden|🇮🇪|爱尔兰|都柏林|\b(I​*E|I​*R​*L)\b|ireland|🇵🇭|菲律宾|马尼拉|\b(P​*H|P​*H​*L)\b|philippines|🇻🇳|越南|河内|胡志明|\b(V​*N|V​*N​*M)\b|vietnam|🇹🇭|泰国|曼谷|\b(T​*H|T​*H​*A)\b|thailand|🇲🇾|马来西亚|吉隆坡|\b(M​*Y|M​*Y​*S)\b|malaysia|群|返利|循环|官网|客服|网站|网址|获取|订阅|流量|到期|机场|下次|版本|官址|过期|已用|联系|邮箱|工单|贩卖|通知|倒卖|防止|国内|地址|频道|电报|无法|说明|提示|访问|支持|教程|关注|更新|作者|加入|超时|收藏|优惠|福利|邀请|好友|失联|选择|剩余|公益|发布|DIZTNA|通路|登录|禁止|定时|渠道|牢记|永久|余额|阁下|本站|刷新|导航|建议|重置|以下|过滤|⚠️|@|t\.me\/\+|\bexpire\b|\bhttps?:\/\/|\.com|\btraffic\b)'
+    exclude-filter: '(?i)((官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+(com|net|org|io|me|cc|cn|co|info|biz|app|dev|xyz|top|vip|club|shop|site|online|cloud|pw|tk|ml|ga|cf|gq|gg|tv|im|la|ws|hk|tw|jp|sg|us|uk|de|fr|nl|ru|eu|asia|tech|link|live|fun|store|space|icu|cyou|work|zone|world|global|network|services|center|wiki|blog|news|page|one|run|plus|name|invalid|example|test)(\/\S*)?($|[^A-Za-z0-9._-])|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z]{2,}\/\S+)|🇭🇰|香港|\b(H​*K|H​*K​*G)\b|hong\s*kong|🇯🇵|日本|东京|大阪|京都|\b(J​*P|J​*P​*N)\b|japan|🇺🇸|美国|纽约|洛杉矶|旧金山|芝加哥|休斯顿|迈阿密|西雅图|波士顿|华盛顿|拉斯维加斯|圣何塞|\b(U​*S|U​*S​*A)\b|america|united\s*states|🇸🇬|新加坡|狮城|\b(S​*G|S​*G​*P)\b|singapore|🇹🇼|台湾|台北|高雄|\b(T​*W|T​*W​*N)\b|taiwan|🇰🇷|韩国|首尔|釜山|\b(K​*R|K​*O​*R)\b|south\s*korea|korea|🇦🇺|澳大利亚|澳洲|悉尼|墨尔本|珀斯|\b(A​*U|A​*U​*S)\b|australia|🇮🇩|印度尼西亚|印尼|雅加达|\b(I​*D​*N)\b|indonesia|(?-i:\b(I​*D)\b)|🇮🇳|印度($|[^尼])|孟买|新德里|\b(I​*N​*D)\b|india|(?-i:\b(I​*N)\b)|🇨🇦|加拿大|多伦多|温哥华|蒙特利尔|\b(C​*A|C​*A​*N)\b|canada|🇩🇪|德国|法兰克福|柏林|\b(D​*E|D​*E​*U)\b|germany|🇬🇧|英国|伦敦|曼彻斯特|\b(U​*K|G​*B|G​*B​*R)\b|united\s*kingdom|britain|england|🇫🇷|法国|巴黎|\b(F​*R|F​*R​*A)\b|france|🇳🇱|荷兰|阿姆斯特丹|\b(N​*L|N​*L​*D)\b|netherlands|holland|🇪🇸|西班牙|马德里|\b(E​*S|E​*S​*P)\b|spain|🇷🇺|俄罗斯|莫斯科|\b(R​*U|R​*U​*S)\b|russia|🇺🇦|乌克兰|基辅|\b(U​*A|U​*K​*R)\b|ukraine|🇹🇷|土耳其|伊斯坦布尔|\b(T​*R|T​*U​*R)\b|turkey|türkiye|🇳🇴|挪威|奥斯陆|\b(N​*O​*R)\b|norway|(?-i:\b(N​*O)\b)|🇨🇭|瑞士|苏黎世|\b(C​*H|C​*H​*E)\b|switzerland|swiss|🇸🇪|瑞典|斯德哥尔摩|\b(S​*E|S​*W​*E)\b|sweden|🇮🇪|爱尔兰|都柏林|\b(I​*E|I​*R​*L)\b|ireland|🇵🇭|菲律宾|马尼拉|\b(P​*H|P​*H​*L)\b|philippines|🇻🇳|越南|河内|胡志明|\b(V​*N|V​*N​*M)\b|vietnam|🇹🇭|泰国|曼谷|\b(T​*H|T​*H​*A)\b|thailand|🇲🇾|马来西亚|吉隆坡|\b(M​*Y|M​*Y​*S)\b|malaysia|群|返利|循环|官网|客服|网站|网址|获取|订阅|流量|到期|机场|下次|版本|官址|过期|已用|联系|邮箱|工单|贩卖|通知|倒卖|防止|国内|地址|频道|电报|无法|说明|提示|访问|支持|教程|关注|更新|作者|加入|超时|收藏|优惠|福利|邀请|好友|失联|选择|剩余|公益|发布|DIZTNA|通路|登录|禁止|定时|渠道|牢记|永久|余额|阁下|本站|刷新|导航|建议|重置|以下|过滤|⚠️|@|t\.me\/\+|\bexpire\b|\bhttps?:\/\/|\.com|\btraffic\b)'
 rule-providers: #!replace
   wificalling_us:
     type: http
@@ -2453,8 +2453,6 @@ rule-providers: #!replace
       - mask-api.icloud.com
       - mask.apple-dns.net
       - gspe1-ssl.ls.apple.com
-      - gspe21-ssl.ls.apple.com
-      - gspe35-ssl.ls.apple.com
   apple_icloud_content_dns:
     type: inline
     behavior: domain

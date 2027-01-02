@@ -10,6 +10,7 @@ const {
   buildGroupFilterConfig,
   compileSeedConfig,
   domesticPrefixProviderNames,
+  extractPcdnBlockedSuffixes,
   formatSmartPolicyPriority,
 } = require('./shared-utils');
 const {
@@ -32,12 +33,6 @@ const RAW_HASH_FIELD = /^([ \t]*# 最新 Raw SHA-256：)[0-9a-f]{64}$/gm;
 const CDN_LINK =
   /^([ \t]*# CDN 覆写：https:\/\/cdn\.jsdelivr\.net\/gh\/dgn0md\/myProxyRules@main\/Config\/myProxyRules\.cdn\.stoverride)$/gm;
 const CDN_HASH_FIELD = /^([ \t]*# 缓存 CDN SHA-256：)[0-9a-f]{64}$/gm;
-const PCDN_BLOCKED_SUFFIXES = [
-  '+.mcdn.bilivideo.com',
-  '+.mcdn.bilivideo.cn',
-  '+.edge.mountaintoys.cn',
-  '+.h2.smtcdns.net',
-];
 
 const MIHOMO_ONLY_GROUP_KEYS = [
   'icon',
@@ -224,14 +219,14 @@ function buildStashDns(api, mihomo, dnsConfig = resolveStashDnsConfig()) {
     const domainProvider = ensureDomainProvider(providerName, mihomoProviders, inlineDomainProviders, listCache);
     if (!domainProvider) return;
     const key = `rule-set:${domainProvider}`;
-    if (!Object.hasOwn(policy, key)) policy[key] = [...resolvers];
+    if (!Object.hasOwn(policy, key)) policy[key] = Array.isArray(resolvers) ? [...resolvers] : resolvers;
   };
 
   policy['use-application-dns.net'] = 'rcode://name_error';
   policy['rule-set:private'] = 'rcode://success';
 
   if (options['Block PCDN']) {
-    for (const suffix of PCDN_BLOCKED_SUFFIXES) {
+    for (const suffix of extractPcdnBlockedSuffixes(mihomo.hosts)) {
       policy[suffix] = 'rcode://name_error';
     }
   }
@@ -246,8 +241,10 @@ function buildStashDns(api, mihomo, dnsConfig = resolveStashDnsConfig()) {
   for (const spec of api.appleSpecs) {
     const key = spec.option ?? spec.name;
     if (!options[key]) continue;
-    for (const name of Object.keys(spec.earlyDomains || {})) setRuleSetPolicy(name, foreignDns);
-    for (const name of Object.keys(spec.domains || {})) setRuleSetPolicy(name, foreignDns);
+    const appleGroup = mihomo['proxy-groups']?.find((group) => group.name === spec.name);
+    const resolvers = spec.allowReject && appleGroup?.proxies?.[0] === 'REJECT' ? 'rcode://name_error' : foreignDns;
+    for (const name of Object.keys(spec.earlyDomains || {})) setRuleSetPolicy(name, resolvers);
+    for (const name of Object.keys(spec.domains || {})) setRuleSetPolicy(name, resolvers);
   }
 
   if (options.AdBlock) {

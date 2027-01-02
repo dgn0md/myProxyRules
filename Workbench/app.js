@@ -242,20 +242,63 @@
     renderSources();
   });
 
-  function hasCustomNodes() {
+  function parseCustomNodesList() {
     const raw = String(state.customNodes || '').trim();
-    if (!raw) return false;
+    if (!raw) return [];
     try {
       const parsed = JSON.parse(raw);
-      return Array.isArray(parsed) && parsed.length > 0;
+      return Array.isArray(parsed) ? parsed : [];
     } catch {
-      return false;
+      return [];
+    }
+  }
+
+  function hasCustomNodes() {
+    return parseCustomNodesList().length > 0;
+  }
+
+  let customExitNames = [];
+  let customExitNamesKey = '';
+  let customExitNamesReqId = 0;
+
+  function currentCustomExitKey() {
+    if (!state.options['Chain Proxy']) return '';
+    const nodes = parseCustomNodesList();
+    return nodes.length > 1 ? JSON.stringify(nodes) : '';
+  }
+
+  async function refreshCustomExitNames() {
+    const reqId = ++customExitNamesReqId;
+    const key = currentCustomExitKey();
+    if (!key) {
+      if (customExitNames.length || customExitNamesKey) {
+        customExitNames = [];
+        customExitNamesKey = '';
+        renderOptions();
+      }
+      return;
+    }
+    try {
+      const response = await fetch('/api/custom-exit-names', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', 'x-myproxy-request': '1' },
+        body: JSON.stringify({ customProxies: parseCustomNodesList() }),
+      });
+      if (!response.ok || reqId !== customExitNamesReqId) return;
+      const data = await response.json();
+      if (reqId !== customExitNamesReqId) return;
+      const next = Array.isArray(data?.names) ? data.names : [];
+      customExitNames = next;
+      customExitNamesKey = key;
+      renderOptions();
+    } catch {
+      /* ignore transient local preview errors */
     }
   }
 
   function dynamicGroupChoices(group) {
     if (state.options['Chain Proxy']) {
-      return [...group.choices, 'Chain Exit'];
+      return [...group.choices, 'Chain Exit', ...customExitNames];
     }
     if (hasCustomNodes()) {
       return [...group.choices, 'Custom Nodes'];
@@ -298,7 +341,13 @@
         label.append(node('h2', '', group.name));
         top.append(label);
         const choices = dynamicGroupChoices(group);
-        if (Object.hasOwn(state.groupDefaults, group.name) && !choices.includes(state.groupDefaults[group.name])) {
+        const expectedExitKey = currentCustomExitKey();
+        const customExitsReady = !expectedExitKey || customExitNamesKey === expectedExitKey;
+        if (
+          customExitsReady &&
+          Object.hasOwn(state.groupDefaults, group.name) &&
+          !choices.includes(state.groupDefaults[group.name])
+        ) {
           delete state.groupDefaults[group.name];
           save();
         }
@@ -343,6 +392,7 @@
           save();
           if (option.name === 'Chain Proxy') {
             syncCustomNodesPanel();
+            refreshCustomExitNames();
             renderOptions();
           }
         }),
@@ -419,6 +469,7 @@
           hadCustomNodes = nowHasCustomNodes;
           renderOptions();
         }
+        refreshCustomExitNames();
       }
     };
     input.addEventListener('input', update);
@@ -716,6 +767,7 @@
     dnsSyncers.forEach((sync) => sync());
     syncSkipUnsupported();
     renderSources();
+    refreshCustomExitNames();
     renderOptions();
     updateTargetHint();
     save();
@@ -811,6 +863,7 @@
       }
       updateTargetHint();
       renderOptions();
+      refreshCustomExitNames();
       $('#footer-status').textContent = '设置已就绪，选择导出格式后手动生成配置';
     })
     .catch(() => {

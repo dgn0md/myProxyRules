@@ -1695,3 +1695,29 @@ test('Apple Location selector precedes Siri AI in sing-box without unsupported R
     'apple_location must be excluded from Fake-IP in sing-box',
   );
 });
+
+test('sing-box allows selecting an individual landing node in groupDefaults with multi-exit Chain Proxy', () => {
+  const result = buildSingbox({
+    settings: {
+      options: { 'Chain Proxy': true },
+      customProxies: [
+        { name: 'US Exit 1', type: 'ss', server: '192.0.2.61', port: 443, cipher: 'aes-128-gcm', password: 'pw1' },
+        { name: 'JP Exit 2', type: 'ss', server: '192.0.2.62', port: 443, cipher: 'aes-128-gcm', password: 'pw2' },
+      ],
+      groupDefaults: { AI: '🇺🇸 US Exit 1', Google: '🇯🇵 JP Exit 2' },
+    },
+    subscription: [
+      {
+        tag: 'SG 01',
+        type: 'shadowsocks',
+        server: '192.0.2.10',
+        server_port: 443,
+        method: 'aes-128-gcm',
+        password: 'pw',
+      },
+    ],
+  });
+  assert.equal(result.warnings.length, 0);
+  assert.equal(result.config.outbounds.find((o) => o.tag === 'AI').default, '🇺🇸 US Exit 1');
+  assert.equal(result.config.outbounds.find((o) => o.tag === 'Google').default, '🇯🇵 JP Exit 2');
+});

@@ -9,7 +9,7 @@
 ```mermaid
 flowchart TD
   S1["1. DNS 53 接管 / 853 拦截 / DoH 探测"] --> S2["2. Direct Bulk (纯数据面直连)"]
-  S2 --> S3["3. Siri AI / Apple 精确产品域"]
+  S2 --> S3["3. Apple Location / Siri AI / Apple 精确产品域"]
   S3 --> S4["4. AdBlock / private (私网直连)"]
   S4 --> S5["5. Proxy Bulk (代理媒体与下载 CDN)"]
   S5 --> S6["6. 前置直连 / Wi-Fi Calling / 明确服务组"]

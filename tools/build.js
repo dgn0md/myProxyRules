@@ -26,7 +26,7 @@ const EXPORT_SUFFIX = `
   serviceRegionNames, directProxies, dialerProxyName, displayOrder, baseGroupSpecs,
   excludedServiceRegionNames, invisibleCharsRegex, flagRegex, rewriteSubscriptionServers,
   groupDefaults, validateGroupDefaults, smartPolicyPriority, buildQuicBlockCondition,
-  stripInvisible, classifyNode, normalizeNode
+  stripInvisible, classifyNode, normalizeNode, buildCustomGroup, buildDnsAndHosts
 };`;
 let compiled = null;
 
@@ -184,7 +184,7 @@ function renderYaml(config, api) {
     'proxy-groups': '全量服务/地区/倍率/家宽组。静态地区无节点时回退 REJECT；脚本只生成有节点的组。',
     'rule-providers': '远程 MRS/文本规则每日更新；DNS 白名单独立于路由；本地 inline 规则随配置更新。',
     rules:
-      '顺序：DNS 接管 → 代理 QUIC 拒绝（豁免国内、显式直连与默认 Direct 的 Direct Bulk）→ Direct Bulk → Siri AI/Apple Services 精确入口 → 广告 → 私网 → Proxy Bulk → 国内前置直连/服务域名 → 通用 Apple 兜底（Apple Services）→ 国内 CDN/国内厂商/海外域名 → Apple IP → 私网 IP → MCC 无域名 TCP/80 IP → 其他服务 IP → CN IP → 兜底。',
+      '顺序：DNS 接管 → 代理 QUIC 拒绝（豁免国内、显式直连与默认 Direct 的 Direct Bulk）→ Direct Bulk → Apple Location → Siri AI/Apple Services 精确入口 → 广告 → 私网 → Proxy Bulk → 国内前置直连/服务域名 → 通用 Apple 兜底（Apple Services）→ 国内 CDN/国内厂商/海外域名 → Apple IP → 私网 IP → MCC 无域名 TCP/80 IP → 其他服务 IP → CN IP → 兜底。',
   };
   for (const [key, comment] of Object.entries(comments)) {
     const value = doc.get(key, true);

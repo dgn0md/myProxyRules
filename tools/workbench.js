@@ -768,7 +768,7 @@ function sanitizeIssueList(issues) {
   }));
 }
 
-async function generateExportTarget(body, { fetcher = fetchSubscription } = {}) {
+async function generateExportTarget(body, { fetcher = fetchSubscription, resolvedSources = null } = {}) {
   const targetId = String(body.target || 'singbox-json');
   const targetSpec = TARGET_MAP.get(targetId);
   if (!targetSpec) {
@@ -785,9 +785,7 @@ async function generateExportTarget(body, { fetcher = fetchSubscription } = {}) 
   const dnsForeign = body.dnsForeign ?? DEFAULT_DNS_FOREIGN;
 
   if (targetId === 'singbox-json') {
-    const sources = Array.isArray(body.resolvedSources)
-      ? body.resolvedSources
-      : await resolveInputSources(body.sources, fetcher);
+    const sources = Array.isArray(resolvedSources) ? resolvedSources : await resolveInputSources(body.sources, fetcher);
     const result = buildSingbox({
       settings,
       sources,
@@ -828,9 +826,7 @@ async function generateExportTarget(body, { fetcher = fetchSubscription } = {}) 
   }
 
   if (targetId === 'mihomo-yaml') {
-    const sources = Array.isArray(body.resolvedSources)
-      ? body.resolvedSources
-      : await resolveInputSources(body.sources, fetcher);
+    const sources = Array.isArray(resolvedSources) ? resolvedSources : await resolveInputSources(body.sources, fetcher);
     const api = load();
     const subscription = mergeMihomoSources(sources, api);
     const result = build({
@@ -899,6 +895,18 @@ async function generateExportTarget(body, { fetcher = fetchSubscription } = {}) 
   };
 }
 
+function safeClientErrorMessage(error, fallback) {
+  const msg = typeof error?.message === 'string' ? error.message.trim() : '';
+  if (!msg) return fallback;
+  if (
+    /^(?:EACCES|EPERM|ENOENT|EISDIR|ENOTDIR|ENOSPC|EMFILE|EBUSY|EEXIST|EROFS|ERR_[A-Z0-9_]+)\b/.test(msg) ||
+    /(?:[A-Za-z]:[\\/]|\/(?:Users|home|var|tmp|private|etc|opt|mnt)\/|\\\\)/.test(msg)
+  ) {
+    return fallback;
+  }
+  return msg;
+}
+
 function createWorkbenchHandler({ fetcher = fetchSubscription, profilePath = DEFAULT_PROFILE_PATH } = {}) {
   return async (request, response) => {
     const host = request.headers.host || '';
@@ -931,6 +939,40 @@ function createWorkbenchHandler({ fetcher = fetchSubscription, profilePath = DEF
       sendJson(response, 200, schema());
       return;
     }
+    if (request.method === 'POST' && route === '/api/custom-exit-names') {
+      if (
+        request.headers.origin !== origin ||
+        request.headers['x-myproxy-request'] !== '1' ||
+        !String(request.headers['content-type']).startsWith('application/json')
+      ) {
+        sendJson(response, 403, { error: '请求来源不允许' });
+        return;
+      }
+      try {
+        const body = await readBody(request);
+        const nodes = Array.isArray(body?.customProxies) ? body.customProxies : [];
+        if (nodes.length <= 1) {
+          sendJson(response, 200, { names: [] });
+          return;
+        }
+        const api = load();
+        const names = api
+          .buildCustomGroup(
+            [],
+            nodes
+              .filter((n) => n && typeof n === 'object' && typeof (n.name ?? n.tag) === 'string')
+              .map((n) => ({
+                ...n,
+                name: n.name ?? n.tag,
+              })),
+          )
+          .customProxies.map((proxy) => proxy.name);
+        sendJson(response, 200, { names });
+      } catch (error) {
+        sendJson(response, 400, { error: safeClientErrorMessage(error, '自定义节点名称解析失败') });
+      }
+      return;
+    }
     if (route === '/api/profile') {
       if (request.headers['x-myproxy-request'] !== '1') {
         sendJson(response, 403, { error: '请求来源不允许' });
@@ -945,7 +987,7 @@ function createWorkbenchHandler({ fetcher = fetchSubscription, profilePath = DEF
           }
           sendJson(response, 200, { exists: true, profile: profileToWorkbenchState(profile) });
         } catch (error) {
-          sendJson(response, 400, { error: error.message || '读取本地预设失败' });
+          sendJson(response, 400, { error: safeClientErrorMessage(error, '读取本地预设失败') });
         }
         return;
       }
@@ -962,7 +1004,7 @@ function createWorkbenchHandler({ fetcher = fetchSubscription, profilePath = DEF
           const profile = saveLocalProfile(body, profilePath);
           sendJson(response, 200, { saved: true, profile: profileToWorkbenchState(profile) });
         } catch (error) {
-          sendJson(response, 400, { error: error.message || '保存本地预设失败' });
+          sendJson(response, 400, { error: safeClientErrorMessage(error, '保存本地预设失败') });
         }
         return;
       }
@@ -987,7 +1029,7 @@ function createWorkbenchHandler({ fetcher = fetchSubscription, profilePath = DEF
       sendJson(response, 200, output);
     } catch (error) {
       sendJson(response, 400, {
-        error: error.message || '生成失败',
+        error: safeClientErrorMessage(error, '生成失败'),
         ...(error.issues ? { issues: sanitizeIssueList(error.issues) } : {}),
       });
     }

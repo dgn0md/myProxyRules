@@ -4,7 +4,7 @@
  * 来源：最初基于 AIsouler/MyClash（commit 4861619be366c7bacabfed6d581bb8c450de1ca1），现由本项目独立维护。
  * 许可：MIT License；Copyright (c) 2026 dgn0md、AIsouler。
  *
- * 最新 Raw SHA-256：fab4c389feedd8b8090235cf1fc35114f3bd0a444cac66075be51d2a3ea40eb5
+ * 最新 Raw SHA-256：d5e90f7aa96ec195ca3a829ff3732efde33dccde65589275302721f82b6ebdb8
  * Raw 脚本：https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Script/mihomoScript.js
  * CDN 脚本：https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Script/mihomoScript.cdn.js
  */
@@ -137,7 +137,7 @@ const smartPolicyPriority = [];
 // 识别公告、面板和网址。该过滤优先于地区识别，避免带国家名的公告行进入地区组。
 // 保持为 Mihomo Go regexp 兼容语法（不使用 lookaround 或非捕获组）。
 const announcementFilter =
-  /(官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z]+(\/\S*)?)/i;
+  /(官网|官方网站|官网地址|网址|网站|订阅地址|面板|panel|公告|宣传|延迟\s*≠\s*速度|无脑选|剩余流量|已用流量|套餐到期|到期时间|过期时间|距离下次重置|下次重置|流量重置|\b(traffic|expire|remaining)\s*[:：]|https?:\/\/\S+|www\.\S+|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+(com|net|org|io|me|cc|cn|co|info|biz|app|dev|xyz|top|vip|club|shop|site|online|cloud|pw|tk|ml|ga|cf|gq|gg|tv|im|la|ws|hk|tw|jp|sg|us|uk|de|fr|nl|ru|eu|asia|tech|link|live|fun|store|space|icu|cyou|work|zone|world|global|network|services|center|wiki|blog|news|page|one|run|plus|name|invalid|example|test)(\/\S*)?($|[^A-Za-z0-9._-])|(^|[^A-Za-z0-9_-])([A-Za-z0-9-]+\.)+[A-Za-z]{2,}\/\S+)/i;
 
 // 定义全局软排除节点的正则表达式，用于排除非地区信息节点。
 const excludeFilter =
@@ -2100,7 +2100,12 @@ function applyDnsPolicies(config) {
     const selectRegions = groups
       .filter((group) => group.type === 'select' && knownRegionNames.has(group.name))
       .map((group) => group.name);
-    const chainExitOptions = groups.some((group) => group.name === 'Chain Exit') ? ['Chain Exit'] : [];
+    const chainExitGroup = groups.find((group) => group.name === 'Chain Exit');
+    const chainExitOptions = chainExitGroup
+      ? chainExitGroup.proxies?.length > 1
+        ? ['Chain Exit', ...chainExitGroup.proxies]
+        : ['Chain Exit']
+      : [];
     const customOnlyOptions = groups.some((group) => group.name === 'Custom Nodes') ? ['Custom Nodes'] : [];
     const manualOptions = groups.some((group) => group.name === 'Manual') ? ['Manual'] : [];
     groups.splice(1, 0, {
@@ -2147,6 +2152,9 @@ function applyDnsPolicies(config) {
     // Microsoft 与 FCM 的指定集合使用国内 DoH，代理出口仍可通过 Fake-IP 交由远端解析。
     if (providerName === 'geolocation-cn' || localDnsGroups.has(target)) {
       return [...domesticDns];
+    }
+    if (groupByName.get(target)?.proxies?.[0] === 'REJECT') {
+      return 'rcode://name_error';
     }
     return dnsForRoute(appleDnsProviders.has(providerName) ? siriGroup : target);
   };

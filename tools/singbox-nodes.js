@@ -541,92 +541,6 @@ function syncQuicBlockRule(config, opts) {
   config.route.rules.splice(findQuicInsertIndex(config.route.rules), 0, buildProxyQuicBlockRule(config));
 }
 
-function rewriteDegradedGroup(config, groupTag) {
-  const dnsTag = groupTag === SIRI_GROUP ? 'dns_siri' : groupDnsTag(groupTag);
-  const degradedServerTags = new Set(
-    (config.dns.servers || []).filter((s) => s.tag === dnsTag || s.detour === groupTag).map((s) => s.tag),
-  );
-
-  config.route.rules = config.route.rules.map((rule) => {
-    if (rule.outbound !== groupTag) return rule;
-    const copy = { ...rule, action: 'reject' };
-    delete copy.outbound;
-    return copy;
-  });
-
-  const degradedRuleSets = new Set();
-  const degradedEvalTags = new Set();
-  const replacedRuleSetKeys = new Set();
-  const nextDnsRules = [];
-  for (const rule of config.dns.rules) {
-    if (typeof rule.server === 'string' && degradedServerTags.has(rule.server)) {
-      if (Array.isArray(rule.rule_set)) {
-        for (const rs of rule.rule_set) degradedRuleSets.add(rs);
-      }
-      if (rule.action === 'evaluate') {
-        if (rule.tag) degradedEvalTags.add(rule.tag);
-        const key = JSON.stringify(rule.rule_set || []);
-        if (!replacedRuleSetKeys.has(key)) {
-          replacedRuleSetKeys.add(key);
-          nextDnsRules.push({ rule_set: [...(rule.rule_set || [])], action: 'predefined', rcode: 'NXDOMAIN' });
-        }
-      } else {
-        const copy = { ...rule, action: 'predefined', rcode: 'NXDOMAIN' };
-        delete copy.server;
-        nextDnsRules.push(copy);
-      }
-      continue;
-    }
-    if (typeof rule.match_response === 'string' && degradedEvalTags.has(rule.match_response)) {
-      continue;
-    }
-    if (
-      rule.action === 'predefined' &&
-      rule.rcode === 'SERVFAIL' &&
-      Array.isArray(rule.rule_set) &&
-      replacedRuleSetKeys.has(JSON.stringify(rule.rule_set))
-    ) {
-      continue;
-    }
-    nextDnsRules.push(rule);
-  }
-  config.dns.rules = nextDnsRules;
-
-  if (degradedRuleSets.size) {
-    const isFakeIpOrHttpsShortCircuit = (rule) =>
-      rule.type === 'logical' &&
-      rule.mode === 'and' &&
-      Array.isArray(rule.rules) &&
-      (rule.server === 'dns_fakeip' ||
-        (rule.action === 'predefined' &&
-          rule.rcode === 'NOERROR' &&
-          rule.rules.some(
-            (sub) =>
-              Array.isArray(sub.query_type) && (sub.query_type.includes('HTTPS') || sub.query_type.includes('SVCB')),
-          )));
-    config.dns.rules = config.dns.rules
-      .map((rule) => {
-        if (!isFakeIpOrHttpsShortCircuit(rule)) {
-          return rule;
-        }
-        const nextSubRules = [];
-        for (const sub of rule.rules) {
-          if (Array.isArray(sub.rule_set) && !sub.invert) {
-            const filtered = sub.rule_set.filter((rs) => !degradedRuleSets.has(rs));
-            if (!filtered.length) return null;
-            nextSubRules.push({ ...sub, rule_set: filtered });
-          } else {
-            nextSubRules.push(sub);
-          }
-        }
-        return { ...rule, rules: nextSubRules };
-      })
-      .filter(Boolean);
-  }
-
-  config.dns.servers = config.dns.servers.filter((s) => !degradedServerTags.has(s.tag));
-}
-
 function injectSingboxNodes(template, rawOutbounds, rawArgs = {}) {
   const config = structuredClone(template);
   const opts = parseArgs(rawArgs);
@@ -736,7 +650,6 @@ function injectSingboxNodes(template, rawOutbounds, rawArgs = {}) {
   ];
 
   const preservedOutbounds = [];
-  const degradedGroups = [];
 
   for (const ob of config.outbounds) {
     if (ob.tag === TEMPLATE_PLACEHOLDER) continue;
@@ -850,10 +763,6 @@ function injectSingboxNodes(template, rawOutbounds, rawArgs = {}) {
     for (const server of config.dns?.servers || []) {
       if (missingSet.has(server.detour)) server.detour = 'Proxy';
     }
-  }
-
-  for (const groupTag of degradedGroups) {
-    rewriteDegradedGroup(config, groupTag);
   }
 
   applyOverrides(config, opts);
