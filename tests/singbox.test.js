@@ -758,6 +758,7 @@ test('convertClashProxy and buildSingbox expand Clash YAML subscriptions across 
         port: 443,
         password: 'apw',
         sni: 'any.example.test',
+        'min-idle-session': 0,
         'dialer-proxy': 'HK SS',
       },
       { name: 'KR Socks', type: 'socks5', server: '192.0.2.57', port: 1080, username: 'u', password: 'p' },
@@ -809,6 +810,26 @@ test('convertClashProxy and buildSingbox expand Clash YAML subscriptions across 
   // dialer-proxy -> detour repaired to normalized tag
   const anyTlsNode = config.outbounds.find((o) => o.tag === '🇯🇵 JP AnyTLS');
   assert.equal(anyTlsNode.detour, '🇭🇰 HK SS');
+  assert.equal(anyTlsNode.min_idle_session, undefined);
+
+  const anyTlsBase = { name: 'AnyTLS Opt', type: 'anytls', server: '192.0.2.56', port: 443, password: 'apw' };
+  const anyTlsPos = convertClashSubscription({ proxies: [{ ...anyTlsBase, 'min-idle-session': 2 }] });
+  assert.equal(anyTlsPos.outbounds[0].min_idle_session, 2);
+  const anyTlsStrZero = convertClashSubscription({ proxies: [{ ...anyTlsBase, 'min-idle-session': '0' }] });
+  assert.equal(anyTlsStrZero.outbounds[0].min_idle_session, undefined);
+  assert.equal(anyTlsStrZero.skipped.length, 0);
+  const anyTlsNeg = convertClashSubscription(
+    { proxies: [{ ...anyTlsBase, 'min-idle-session': -1 }] },
+    { allowEmpty: true },
+  );
+  assert.equal(anyTlsNeg.outbounds.length, 0);
+  assert.match(anyTlsNeg.skipped[0], /invalid min-idle-session "-1"/);
+  const anyTlsBool = convertClashSubscription(
+    { proxies: [{ ...anyTlsBase, 'min-idle-session': false }] },
+    { allowEmpty: true },
+  );
+  assert.equal(anyTlsBool.outbounds.length, 0);
+  assert.match(anyTlsBool.skipped[0], /invalid min-idle-session "false"/);
 
   // CLI end-to-end test: YAML subscription -> JSON in .local/tmp
   const tempRoot = require('../tools/platform-paths').temp;

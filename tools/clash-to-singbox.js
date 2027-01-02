@@ -330,10 +330,13 @@ function buildTransport(proxy) {
   return undefined;
 }
 
-function parsePositiveIntOption(value, field) {
-  if (value === undefined || value === null || value === '') return {};
+function parsePositiveIntOption(value, field, { allowZero = false } = {}) {
+  if (value === undefined || value === null || (typeof value === 'string' && !value.trim())) return {};
+  if (typeof value === 'boolean') return { error: `invalid ${field} "${value}"` };
   const num = Number(value);
-  if (!Number.isInteger(num) || num <= 0) return { error: `invalid ${field} "${value}"` };
+  if (!Number.isInteger(num) || (allowZero ? num < 0 : num <= 0)) {
+    return { error: `invalid ${field} "${value}"` };
+  }
   return { value: num };
 }
 
@@ -641,9 +644,9 @@ function convertClashProxy(proxy) {
     const timeout = parseDuration(proxy['idle-session-timeout'], 's');
     if (timeout.error) return { skipped: `${tag}: ${timeout.error}` };
     if (timeout.value) out.idle_session_timeout = timeout.value;
-    const minIdle = parsePositiveIntOption(proxy['min-idle-session'], 'min-idle-session');
+    const minIdle = parsePositiveIntOption(proxy['min-idle-session'], 'min-idle-session', { allowZero: true });
     if (minIdle.error) return { skipped: `${tag}: ${minIdle.error}` };
-    if (minIdle.value !== undefined) out.min_idle_session = minIdle.value;
+    if (minIdle.value > 0) out.min_idle_session = minIdle.value;
     return finish(out);
   }
 
