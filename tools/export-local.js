@@ -183,6 +183,7 @@ async function exportFromProfile({
         options: profile.options,
         groupDefaults: profile.groupDefaults,
         customProxies: profile.customProxies,
+        chainRelayNodes: profile.chainRelayNodes,
         cdn: profile.cdn,
         mixedPort: profile.mixedPort,
         dnsCn: profile.dnsCn,

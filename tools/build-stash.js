@@ -7,6 +7,7 @@ const { EMPTY_SHA256, replaceMarker, stampSha256 } = require('./artifact-sha');
 const { load: loadMihomoApi, applySettings } = require('./build');
 const {
   applyProviderGroupFilters,
+  buildChainRelayFilterRegex,
   buildGroupFilterConfig,
   compileSeedConfig,
   domesticPrefixProviderNames,
@@ -78,6 +79,12 @@ function transformProxyGroups(api, mihomo, seedNames, chainedNames = [], smartPo
 
   // include-all 会把注入的带 dialer-proxy 节点也纳入，经中转组形成循环依赖，须精确锚定排除。
   const chainedExclude = chainedNames.map((name) => `^${escapeRegex(name)}$`);
+  const relayFilter =
+    api.ruleOptionsEnable['Chain Proxy'] && api.customNodes.length && api.chainRelayNodes.length
+      ? buildChainRelayFilterRegex(api.chainRelayNodes)
+      : '';
+  const relayExcludeFilter = chainedExclude.length ? `(?i)(${chainedExclude.join('|')})` : null;
+  let pendingChainRelayAuto = null;
   const groups = [];
   for (const rawGroup of mihomo['proxy-groups']) {
     if (rawGroup.name === 'GLOBAL') continue;
@@ -89,6 +96,32 @@ function transformProxyGroups(api, mihomo, seedNames, chainedNames = [], smartPo
       group.type = 'smart';
       for (const key of STASH_SMART_OMITTED_KEYS) delete group[key];
       if (smartPolicyPriority) group['policy-priority'] = smartPolicyPriority;
+    }
+
+    if (relayFilter && group.name === api.dialerProxyName) {
+      if (api.chainRelayNodes.length > 1) {
+        const autoName = `${api.dialerProxyName}-Auto`;
+        group.proxies = [autoName];
+        group['include-all'] = true;
+        group.filter = relayFilter;
+        if (relayExcludeFilter) group['exclude-filter'] = relayExcludeFilter;
+        groups.push(group);
+        pendingChainRelayAuto = {
+          name: autoName,
+          type: 'smart',
+          'include-all': true,
+          filter: relayFilter,
+          ...(relayExcludeFilter ? { 'exclude-filter': relayExcludeFilter } : {}),
+          ...(smartPolicyPriority ? { 'policy-priority': smartPolicyPriority } : {}),
+        };
+      } else {
+        delete group.proxies;
+        group['include-all'] = true;
+        group.filter = relayFilter;
+        if (relayExcludeFilter) group['exclude-filter'] = relayExcludeFilter;
+        groups.push(group);
+      }
+      continue;
     }
 
     if (group.name === 'Direct') {
@@ -113,7 +146,12 @@ function transformProxyGroups(api, mihomo, seedNames, chainedNames = [], smartPo
     }
 
     groups.push(group);
+    if (pendingChainRelayAuto && group.name === 'Chain Exit') {
+      groups.push(pendingChainRelayAuto);
+      pendingChainRelayAuto = null;
+    }
   }
+  if (pendingChainRelayAuto) groups.push(pendingChainRelayAuto);
   return groups;
 }
 

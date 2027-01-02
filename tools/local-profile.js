@@ -5,7 +5,7 @@ const path = require('node:path');
 const { randomUUID } = require('node:crypto');
 const YAML = require('yaml');
 const { privateOutputPath, writePrivateOutput } = require('./private-output');
-const { normalizeMixedPort } = require('./shared-utils');
+const { normalizeChainRelayNodes, normalizeMixedPort } = require('./shared-utils');
 const {
   DNS_CN_SERVERS,
   DNS_FOREIGN_SERVERS,
@@ -59,6 +59,7 @@ function sampleProfileObject() {
     },
     groupDefaults: {},
     customProxies: [],
+    chainRelayNodes: [],
   };
 }
 
@@ -174,6 +175,7 @@ function normalizeProfile(input) {
   const options = normalizeOptions(raw.options);
   const groupDefaults = normalizeGroupDefaults(raw.groupDefaults);
   const customProxies = normalizeCustomProxies(raw);
+  const chainRelayNodes = normalizeChainRelayNodes(raw.chainRelayNodes);
   return {
     targets,
     cdn,
@@ -185,6 +187,7 @@ function normalizeProfile(input) {
     options,
     groupDefaults,
     customProxies,
+    chainRelayNodes,
   };
 }
 
@@ -206,6 +209,7 @@ function profileToWorkbenchState(profile) {
     mixedPort: profile.mixedPort === null ? '' : String(profile.mixedPort),
     cdn: profile.cdn ? 'cdn' : 'raw',
     customNodes: profile.customProxies.length ? JSON.stringify(profile.customProxies, null, 2) : '',
+    chainRelayNodes: Array.isArray(profile.chainRelayNodes) ? [...profile.chainRelayNodes] : [],
     skipUnsupportedNodes: profile.skipUnsupportedNodes !== false,
   };
 }

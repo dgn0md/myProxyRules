@@ -9,8 +9,10 @@ const { EMPTY_SHA256 } = require('./artifact-sha');
 const { updateConfigSha256 } = require('./config-sha');
 const {
   applyProviderGroupFilters,
+  buildChainRelayFilterRegex,
   buildGroupFilterConfig,
   compileSeedConfig,
+  normalizeChainRelayNodes,
   normalizeMixedPort,
 } = require('./shared-utils');
 const ROOT = path.resolve(__dirname, '..');
@@ -18,7 +20,7 @@ const SCRIPT = path.join(ROOT, 'Script/mihomoScript.js');
 // Mihomo loads a standalone script. Select the bindings the static compiler also needs.
 const EXPORT_SUFFIX = `
 ;globalThis.api = {
-  main, ruleOptionsEnable, customNodes, regionDefinitions, rateRegionDefinitions,
+  main, ruleOptionsEnable, customNodes, chainRelayNodes, regionDefinitions, rateRegionDefinitions,
   homeRegionDefinitions, announcementFilter, excludeFilter, groupBaseOption, urlTestBaseOption, healthCheckExpectedStatus, nodeIpPreference,
   bulkServiceSpecs, serviceSpecs, appleSpecs, appleGeneralProviders, wifiCallingProviders, baseRuleProviders,
   domesticPrefixRules, autoGroup, proxyAutoGroup, appleLocationGroup, siriGroup, appleProxyGroup, directBulkGroup,
@@ -79,6 +81,9 @@ function applySettings(api, settings) {
     if (!Array.isArray(settings.customProxies)) throw new Error('customProxies 必须为节点数组');
     api.customNodes.push(...settings.customProxies);
   }
+  if (settings.chainRelayNodes !== undefined && settings.chainRelayNodes !== null) {
+    api.chainRelayNodes.push(...normalizeChainRelayNodes(settings.chainRelayNodes));
+  }
   if (settings.groupDefaults) {
     if (typeof settings.groupDefaults !== 'object' || Array.isArray(settings.groupDefaults)) {
       throw new Error('groupDefaults 必须为对象');
@@ -106,6 +111,43 @@ function buildProviderConfig(api, settings) {
     const baseName = group.name.replace(/-Auto$/, '');
     applyProviderGroupFilters(group, baseName, filterCtx);
     if (!group.proxies.length) delete group.proxies;
+  }
+  const relayFilter =
+    api.ruleOptionsEnable['Chain Proxy'] && api.customNodes.length && api.chainRelayNodes.length
+      ? buildChainRelayFilterRegex(api.chainRelayNodes)
+      : '';
+  const relayGroupIdx = relayFilter ? out['proxy-groups'].findIndex((g) => g.name === api.dialerProxyName) : -1;
+  if (relayGroupIdx !== -1) {
+    const relayGroup = out['proxy-groups'][relayGroupIdx];
+    const chainedNames = api.buildCustomGroup([], api.customNodes).customProxies?.map((node) => node.name) || [];
+    const excludeFilter = chainedNames.length
+      ? `(?i)(${chainedNames.map((n) => `^${n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`).join('|')})`
+      : null;
+    if (api.chainRelayNodes.length > 1) {
+      const autoName = `${api.dialerProxyName}-Auto`;
+      relayGroup.proxies = [autoName];
+      relayGroup['include-all-providers'] = true;
+      relayGroup['exclude-type'] = 'DIRECT|REJECT|REMATCH|DNS';
+      relayGroup.filter = relayFilter;
+      if (excludeFilter) relayGroup['exclude-filter'] = excludeFilter;
+      const autoGroupEntry = {
+        ...api.urlTestBaseOption,
+        name: autoName,
+        'include-all-providers': true,
+        'exclude-type': 'DIRECT|REJECT|REMATCH|DNS',
+        filter: relayFilter,
+        ...(excludeFilter ? { 'exclude-filter': excludeFilter } : {}),
+      };
+      const exitIdx = out['proxy-groups'].findIndex((g) => g.name === 'Chain Exit');
+      const insertAt = exitIdx !== -1 ? exitIdx + 1 : relayGroupIdx + 1;
+      out['proxy-groups'].splice(insertAt, 0, autoGroupEntry);
+    } else {
+      delete relayGroup.proxies;
+      relayGroup['include-all-providers'] = true;
+      relayGroup['exclude-type'] = 'DIRECT|REJECT|REMATCH|DNS';
+      relayGroup.filter = relayFilter;
+      if (excludeFilter) relayGroup['exclude-filter'] = excludeFilter;
+    }
   }
   const provider = settings.subscription || {};
   // Provider names are filtered by Mihomo at runtime. Remove a contradictory mainland
@@ -179,6 +221,7 @@ function renderYaml(config, api) {
   const metadata = {
     options: { ...api.ruleOptionsEnable },
     customProxies: structuredClone(api.customNodes),
+    ...(api.chainRelayNodes.length ? { chainRelayNodes: structuredClone(api.chainRelayNodes) } : {}),
     groupDefaults: structuredClone(api.groupDefaults),
   };
   const doc = new YAML.Document({ 'x-myProxyRules': metadata, ...structuredClone(config) });
@@ -309,6 +352,7 @@ function cli(args) {
   const privateInput = Boolean(
     flags.subscription ||
     settings.customProxies?.length ||
+    settings.chainRelayNodes?.length ||
     (settings.subscription?.url &&
       settings.subscription.url !== 'https://example.invalid/replace-with-your-subscription'),
   );

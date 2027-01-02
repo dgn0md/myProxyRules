@@ -12,6 +12,8 @@ const {
   collectReferencedRuleSets,
   domesticPrefixProviderNames,
   groupDnsTag,
+  matchChainRelayNodeTags,
+  normalizeChainRelayNodes,
   normalizeMixedPort,
   preferFirst,
 } = require('./shared-utils');
@@ -90,6 +92,7 @@ function parseArgs(rawArgs = {}) {
         : undefined,
     customOutbounds: Array.isArray(rawArgs.customOutbounds) ? rawArgs.customOutbounds : [],
     customEndpoints: Array.isArray(rawArgs.customEndpoints) ? rawArgs.customEndpoints : [],
+    chainRelayNodes: normalizeChainRelayNodes(rawArgs.chainRelayNodes),
     defaultOutbounds: rawArgs.defaultOutbounds || {},
   };
 }
@@ -680,6 +683,7 @@ function injectSingboxNodes(template, rawOutbounds, rawArgs = {}) {
   ];
 
   const preservedOutbounds = [];
+  let chainRelayAutoOutbound = null;
 
   for (const ob of config.outbounds) {
     if (ob.tag === TEMPLATE_PLACEHOLDER) continue;
@@ -700,8 +704,30 @@ function injectSingboxNodes(template, rawOutbounds, rawArgs = {}) {
     }
     if (ob.tag === 'Chain Relay') {
       if (hasChain && customTags.length) {
-        const relayMembers = [...autoOptions, ...selectRegionNames];
-        preservedOutbounds.push({ ...ob, outbounds: relayMembers, default: relayMembers[0] });
+        if (opts.chainRelayNodes.length) {
+          const matchedRelay = matchChainRelayNodeTags(subscriptionTags, opts.chainRelayNodes);
+          if (!matchedRelay.length) {
+            throw new Error('未在当前订阅中匹配到任何自定义 Chain Relay 节点，请检查节点名称');
+          }
+          if (matchedRelay.length > 1) {
+            const autoTag = 'Chain Relay-Auto';
+            chainRelayAutoOutbound = {
+              tag: autoTag,
+              type: 'urltest',
+              outbounds: matchedRelay,
+              url: sourceApi.groupBaseOption.url,
+              interval: `${sourceApi.urlTestBaseOption.interval / 60}m`,
+              tolerance: sourceApi.urlTestBaseOption.tolerance,
+              idle_timeout: '15m',
+            };
+            preservedOutbounds.push({ ...ob, outbounds: [autoTag, ...matchedRelay], default: autoTag });
+          } else {
+            preservedOutbounds.push({ ...ob, outbounds: matchedRelay, default: matchedRelay[0] });
+          }
+        } else {
+          const relayMembers = [...autoOptions, ...selectRegionNames];
+          preservedOutbounds.push({ ...ob, outbounds: relayMembers, default: relayMembers[0] });
+        }
       }
       continue;
     }
@@ -768,6 +794,12 @@ function injectSingboxNodes(template, rawOutbounds, rawArgs = {}) {
     });
   }
 
+  if (chainRelayAutoOutbound) {
+    const exitIdx = preservedOutbounds.findIndex((o) => o.tag === 'Chain Exit');
+    const relayIdx = preservedOutbounds.findIndex((o) => o.tag === 'Chain Relay');
+    const insertAutoAt = exitIdx !== -1 ? exitIdx + 1 : relayIdx !== -1 ? relayIdx + 1 : preservedOutbounds.length;
+    preservedOutbounds.splice(insertAutoAt, 0, chainRelayAutoOutbound);
+  }
   const finalIndex = preservedOutbounds.findIndex((o) => o.tag === 'Final');
   const directIndex = preservedOutbounds.findIndex((o) => o.tag === 'Direct');
   const insertAt = directIndex !== -1 ? directIndex + 1 : finalIndex + 1;

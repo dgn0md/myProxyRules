@@ -223,9 +223,99 @@ function formatSmartPolicyPriority(entries, { invert = false } = {}) {
     .join(';');
 }
 
+function normalizeChainRelayNodes(value) {
+  if (value === undefined || value === null) return [];
+  if (!Array.isArray(value)) {
+    throw new Error('chainRelayNodes 必须是节点名称数组');
+  }
+  const seen = new Set();
+  const result = [];
+  for (const item of value) {
+    if (typeof item !== 'string') {
+      throw new Error('chainRelayNodes 中的每一项必须是字符串');
+    }
+    const trimmed = item.trim();
+    if (!trimmed) continue;
+    if (!seen.has(trimmed)) {
+      seen.add(trimmed);
+      result.push(trimmed);
+    }
+  }
+  return result;
+}
+
+function escapeRegExpLiteral(value) {
+  return String(value).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+function stripSourceSuffix(name) {
+  const idx = name.lastIndexOf(' · ');
+  return idx !== -1 ? name.slice(0, idx).trim() : name;
+}
+
+function buildChainRelayFilterRegex(nodes) {
+  const normalized = normalizeChainRelayNodes(nodes);
+  if (!normalized.length) return '';
+  const variants = [];
+  const seen = new Set();
+  for (const name of normalized) {
+    for (const candidate of [name, stripSourceSuffix(name)]) {
+      if (candidate && !seen.has(candidate)) {
+        seen.add(candidate);
+        variants.push(escapeRegExpLiteral(candidate));
+      }
+    }
+  }
+  const pattern = `^(?:${variants.join('|')})$`;
+  assertGoRe2Compatible(pattern, 'chainRelayNodes filter');
+  return pattern;
+}
+
+function matchChainRelayNodeTags(candidates, requested) {
+  const normalized = normalizeChainRelayNodes(requested);
+  if (!normalized.length) return [];
+  const cleanText = (s) =>
+    String(s || '')
+      .replace(/[\u200B-\u200D\uFEFF]/g, '')
+      .trim();
+  const suffixes = new Set();
+  let hasUnsuffixed = false;
+  for (const tag of candidates) {
+    const idx = tag.lastIndexOf(' · ');
+    if (idx !== -1) suffixes.add(tag.slice(idx + 3));
+    else hasUnsuffixed = true;
+  }
+  const singleSource = (suffixes.size === 1 && !hasUnsuffixed) || (suffixes.size === 0 && hasUnsuffixed);
+  const byExact = new Map();
+  const byClean = new Map();
+  const byBase = new Map();
+  for (const tag of candidates) {
+    if (!byExact.has(tag)) byExact.set(tag, tag);
+    const cleaned = cleanText(tag);
+    if (!byClean.has(cleaned)) byClean.set(cleaned, tag);
+    if (singleSource) {
+      const base = stripSourceSuffix(cleaned);
+      if (!byBase.has(base)) byBase.set(base, tag);
+    }
+  }
+  const matched = [];
+  const seen = new Set();
+  for (const req of normalized) {
+    const reqClean = cleanText(req);
+    const found =
+      byExact.get(req) || byClean.get(reqClean) || (singleSource ? byBase.get(stripSourceSuffix(reqClean)) : null);
+    if (found && !seen.has(found)) {
+      seen.add(found);
+      matched.push(found);
+    }
+  }
+  return matched;
+}
+
 module.exports = {
   applyProviderGroupFilters,
   assertGoRe2Compatible,
+  buildChainRelayFilterRegex,
   buildGroupFilterConfig,
   collectReferencedDnsServers,
   collectReferencedRuleSets,
@@ -235,7 +325,10 @@ module.exports = {
   formatSmartPolicyPriority,
   groupDnsTag,
   includeZeroWidthAbbreviations,
+  matchChainRelayNodeTags,
+  normalizeChainRelayNodes,
   normalizeMixedPort,
   preferFirst,
   regionFilterSource,
+  stripSourceSuffix,
 };

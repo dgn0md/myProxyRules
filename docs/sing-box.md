@@ -36,7 +36,7 @@ flowchart LR
 | **1. 启动（Windows）** | 双击 `tools/Start-Workbench.cmd`（保持窗口打开，`Ctrl+C` 停止） |
 | **2. 打开页面** | 浏览器访问 `http://127.0.0.1:18847/`（仅本机可访问） |
 | **3. 添加订阅** | 添加一个或多个 HTTPS 订阅或本地 YAML，按需启停来源；同名节点保留并标注来源 |
-| **4. 调整配置** | 设置服务开关、默认出口、自定义节点（面板常驻显示，随 `Chain Proxy` 切换 `Custom Nodes` / `Chain Exit` 说明与默认出口候选）、mixed 端口（默认不监听，避免默认 `7890`；显式设置时关闭 `Allow LAN` 监听 `127.0.0.1`，开启监听 `::`；工作台允许 `1–65535` 整数，CLI 额外允许 `0` 显式关闭）；国内默认阿里+腾讯 DoH，海外默认无 ECS Cloudflare+Quad9 DoH |
+| **4. 调整配置** | 设置服务开关、默认出口、自定义节点（面板常驻显示，随 `Chain Proxy` 切换 `Custom Nodes` / `Chain Exit` 说明与默认出口候选；开启 `Chain Proxy` 后还可选填自定义 `Chain Relay` 节点名列表，支持每行一个或 JSON 字符串数组，非空时收口 `Chain Relay` 并自动生成 `Chain Relay-Auto`，0 匹配时 `sing-box` 报错、其他端指向 `REJECT`）、mixed 端口（默认不监听，避免默认 `7890`；显式设置时关闭 `Allow LAN` 监听 `127.0.0.1`，开启监听 `::`；工作台允许 `1–65535` 整数，CLI 额外允许 `0` 显式关闭）；国内默认阿里+腾讯 DoH，海外默认无 ECS Cloudflare+Quad9 DoH |
 | **5. 生成与导入** | 点击生成并下载；SFI 可通过 AirDrop / 文件导入，SFM 直接导入本地文件。订阅更新时回到页面重新生成导入 |
 
 > [!IMPORTANT]

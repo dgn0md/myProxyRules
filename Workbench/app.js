@@ -53,6 +53,7 @@
     mixedPort: stored.mixedPort || '',
     cdn: stored.cdn || 'raw',
     customNodes: stored.customNodes || '',
+    chainRelayNodes: typeof stored.chainRelayNodes === 'string' ? stored.chainRelayNodes : '',
     skipUnsupportedNodes: stored.skipUnsupportedNodes !== undefined ? Boolean(stored.skipUnsupportedNodes) : true,
   };
   let schema;
@@ -379,6 +380,39 @@
     return [...group.choices];
   }
 
+  function parseChainRelayNodesList(rawText) {
+    const trimmed = String(rawText ?? '').trim();
+    if (!trimmed) return [];
+    let items;
+    if (trimmed.startsWith('[')) {
+      let parsed;
+      try {
+        parsed = JSON.parse(trimmed);
+      } catch {
+        throw new Error('自定义 Chain Relay 节点格式无效：JSON 须为字符串数组');
+      }
+      if (!Array.isArray(parsed) || parsed.some((entry) => typeof entry !== 'string')) {
+        throw new Error('自定义 Chain Relay 节点格式无效：JSON 须为字符串数组');
+      }
+      items = parsed;
+    } else {
+      items = trimmed
+        .split(/\r?\n/)
+        .map((line) => line.trim())
+        .filter((line) => line && !line.startsWith('#'));
+    }
+    const result = [];
+    const seen = new Set();
+    for (const entry of items) {
+      const name = entry.trim();
+      if (name && !seen.has(name)) {
+        seen.add(name);
+        result.push(name);
+      }
+    }
+    return result;
+  }
+
   function syncCustomNodesPanel() {
     const panel = $('#custom-nodes-panel');
     if (!panel) return;
@@ -394,6 +428,8 @@
         ? '已开启 Chain Proxy，请填写一个或多个落地节点；所有节点会自动通过 Chain Relay 策略组中转（无需手写 dialer-proxy / detour）。'
         : '当前未开启 Chain Proxy，填写的节点将作为独立 Custom Nodes 组提供给各策略组选择（关闭 Chain Proxy 不会清空已填节点）。';
     }
+    const relayPanel = $('#chain-relay-panel');
+    if (relayPanel) relayPanel.hidden = !chainOn;
   }
 
   function renderOptions() {
@@ -550,6 +586,7 @@
     ['mixed-port', 'mixedPort'],
     ['cdn', 'cdn'],
     ['custom-nodes', 'customNodes'],
+    ['chain-relay-nodes', 'chainRelayNodes'],
   ]) {
     const input = $(`#${id}`);
     input.value = state[key];
@@ -663,6 +700,7 @@
         }
       }
       if (!Array.isArray(customProxies)) throw new Error('自定义节点必须是 JSON 数组');
+      const chainRelayNodes = state.options['Chain Proxy'] ? parseChainRelayNodesList(state.chainRelayNodes) : [];
 
       const rawMixed = String(state.mixedPort ?? '').trim();
       let mixedPort = null;
@@ -697,6 +735,7 @@
           mixedPort,
           cdn: state.cdn === 'cdn',
           customProxies,
+          chainRelayNodes,
           skipUnsupportedNodes: state.skipUnsupportedNodes,
         }),
       });
@@ -767,6 +806,7 @@
       }
     }
     if (!Array.isArray(customProxies)) throw new Error('自定义节点必须是 JSON 数组');
+    const chainRelayNodes = parseChainRelayNodesList(state.chainRelayNodes);
     const rawMixed = String(state.mixedPort ?? '').trim();
     let mixedPort = null;
     if (rawMixed !== '') {
@@ -799,6 +839,7 @@
       options: state.options,
       groupDefaults: state.groupDefaults,
       customProxies,
+      chainRelayNodes,
     };
   }
   function applyLoadedPreset(raw) {
@@ -847,6 +888,14 @@
     } else if (typeof incoming.customNodes === 'string') {
       state.customNodes = incoming.customNodes;
     }
+    if (Array.isArray(incoming.chainRelayNodes)) {
+      state.chainRelayNodes = incoming.chainRelayNodes
+        .filter((item) => typeof item === 'string' && item.trim())
+        .map((item) => item.trim())
+        .join('\n');
+    } else if (typeof incoming.chainRelayNodes === 'string') {
+      state.chainRelayNodes = incoming.chainRelayNodes;
+    }
     if (incoming.skipUnsupportedNodes !== undefined) {
       state.skipUnsupportedNodes = Boolean(incoming.skipUnsupportedNodes);
     }
@@ -857,6 +906,8 @@
     $('#mixed-port').value = state.mixedPort;
     $('#cdn').value = state.cdn;
     $('#custom-nodes').value = state.customNodes;
+    const relayInput = $('#chain-relay-nodes');
+    if (relayInput) relayInput.value = state.chainRelayNodes;
     hadCustomNodes = hasCustomNodes();
     dnsSyncers.forEach((sync) => sync());
     syncSkipUnsupported();

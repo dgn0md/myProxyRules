@@ -85,6 +85,12 @@ function buildCustomOverrideScript(
   );
   source = replaceMarker(
     source,
+    /^const chainRelayNodes = \[\];$/gm,
+    () => `const chainRelayNodes = ${JSON.stringify(api.chainRelayNodes, null, 2)};`,
+    '无法定位脚本 chainRelayNodes 声明',
+  );
+  source = replaceMarker(
+    source,
     /^const groupDefaults = \{\};$/gm,
     () => `const groupDefaults = ${JSON.stringify(api.groupDefaults, null, 2)};`,
     '无法定位脚本 groupDefaults 声明',

@@ -239,6 +239,26 @@
                 ></textarea>
               </label>
             </div>
+            <div class="panel" id="chain-relay-panel" hidden>
+              <div class="panel-heading">
+                <div>
+                  <h2>自定义 Chain Relay 节点（可选）</h2>
+                  <p>
+                    留空时 <code>Chain Relay</code> 使用默认的自动组与地区组；填写后仅使用匹配到的节点作为中转候选（多于
+                    1 个节点时自动生成 <code>Chain Relay-Auto</code> 测速组，0 个匹配时
+                    <code>sing-box</code> 中止提示、其他端指向 <code>REJECT</code>）。
+                  </p>
+                </div>
+              </div>
+              <label class="full-label" for="chain-relay-nodes"
+                >节点名称列表（每行一个节点名，忽略空行与 <code>#</code> 注释；也支持 JSON 字符串数组）<textarea
+                  id="chain-relay-nodes"
+                  rows="6"
+                  spellcheck="false"
+                  placeholder="🇺🇸 Node-01&#10;🇯🇵 Node-02"
+                ></textarea>
+              </label>
+            </div>
           </section>
           <section class="page" id="page-export" hidden>
             <div class="heading">

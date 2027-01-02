@@ -4,11 +4,11 @@
  * 来源：最初基于 AIsouler/MyClash（commit 4861619be366c7bacabfed6d581bb8c450de1ca1），现由本项目独立维护。
  * 许可：MIT License；Copyright (c) 2026 dgn0md、AIsouler。
  *
- * 最新 Raw SHA-256：32b5a245e886a7883a05d2164ff2760c917a295f84060494237ca10601c666cd
+ * 最新 Raw SHA-256：33b5fb8a4b77976acbf20ed1430df8d1603ad06996aff68f0923fba9d1a92cda
  * Raw 脚本：https://raw.githubusercontent.com/dgn0md/myProxyRules/main/Script/concordScript.js
  * CDN 脚本：https://cdn.jsdelivr.net/gh/dgn0md/myProxyRules@main/Script/concordScript.cdn.js
  *
- * 缓存 CDN SHA-256：a7080843d564c6581fc070bb5f19682328aa7eaa59485e0ac00256de4d259f86
+ * 缓存 CDN SHA-256：33c4d94a0cfc9a2bb9c86a663c55358b7c3cb1e8372945931ddfbbfefd043d33
  */
 
 // --- 客户端选项和节点设置 ---
@@ -126,6 +126,9 @@ const customNodes = [];
 
 // 链式代理启用时，自定义节点的 dialer-proxy 引用目标
 const dialerProxyName = 'Chain Relay';
+
+// 可选：指定 Chain Relay 候选节点白名单（节点名数组；留空时使用默认自动组与地区组）
+const chainRelayNodes = [];
 
 // 可选：指定策略组默认出口覆盖（例如 { AI: '🇯🇵 Japan', YouTube: '🇸🇬 Singapore' }）
 const groupDefaults = {};
@@ -1582,6 +1585,57 @@ function preferFirst(members, first) {
   return target ? [target, ...members.filter((name) => name !== target)] : members;
 }
 
+function matchChainRelayCandidates(candidates, requested) {
+  if (!Array.isArray(requested) || !requested.length) return [];
+  const normalized = [];
+  const reqSeen = new Set();
+  for (const item of requested) {
+    if (typeof item !== 'string') continue;
+    const trimmed = item.trim();
+    if (trimmed && !reqSeen.has(trimmed)) {
+      reqSeen.add(trimmed);
+      normalized.push(trimmed);
+    }
+  }
+  if (!normalized.length) return [];
+  const stripSuffix = (name) => {
+    const idx = name.lastIndexOf(' · ');
+    return idx !== -1 ? name.slice(0, idx).trim() : name;
+  };
+  const suffixes = new Set();
+  let hasUnsuffixed = false;
+  for (const tag of candidates) {
+    const idx = tag.lastIndexOf(' · ');
+    if (idx !== -1) suffixes.add(tag.slice(idx + 3));
+    else hasUnsuffixed = true;
+  }
+  const singleSource = (suffixes.size === 1 && !hasUnsuffixed) || (suffixes.size === 0 && hasUnsuffixed);
+  const byExact = new Map();
+  const byClean = new Map();
+  const byBase = new Map();
+  for (const tag of candidates) {
+    if (!byExact.has(tag)) byExact.set(tag, tag);
+    const cleaned = stripInvisible(tag);
+    if (!byClean.has(cleaned)) byClean.set(cleaned, tag);
+    if (singleSource) {
+      const base = stripSuffix(cleaned);
+      if (!byBase.has(base)) byBase.set(base, tag);
+    }
+  }
+  const matched = [];
+  const seen = new Set();
+  for (const req of normalized) {
+    const reqClean = stripInvisible(req);
+    const found =
+      byExact.get(req) || byClean.get(reqClean) || (singleSource ? byBase.get(stripSuffix(reqClean)) : null);
+    if (found && !seen.has(found)) {
+      seen.add(found);
+      matched.push(found);
+    }
+  }
+  return matched;
+}
+
 /**
  * 组装服务选择器与 GLOBAL；所有服务组首位默认提供 Proxy-Auto 与 Auto (ex CN,HK)，并展示全部地区组。
  */
@@ -1610,11 +1664,28 @@ function buildPolicyGroups(filteredProxies, regionGroups, customGroup, active, o
     proxies: subscriptionNames,
   };
 
+  const hasCustomRelay = chainActive && Array.isArray(chainRelayNodes) && chainRelayNodes.length > 0;
+  const relayCandidates = hasCustomRelay ? matchChainRelayCandidates(subscriptionNames, chainRelayNodes) : [];
+  const chainRelayAutoName = `${dialerProxyName}-Auto`;
+  const chainRelayAutoGroup =
+    hasCustomRelay && relayCandidates.length > 1
+      ? {
+          ...urlTestBaseOption,
+          name: chainRelayAutoName,
+          proxies: relayCandidates,
+        }
+      : null;
   const chainGroup = chainActive
     ? {
         ...selectBaseOption,
         name: dialerProxyName,
-        proxies: [...autoOptions, ...selectGroupNames],
+        proxies: hasCustomRelay
+          ? relayCandidates.length > 1
+            ? [chainRelayAutoName, ...relayCandidates]
+            : relayCandidates.length === 1
+              ? [relayCandidates[0]]
+              : ['REJECT']
+          : [...autoOptions, ...selectGroupNames],
         icon: `${iconBaseUrl}common/Bypass.svg`,
       }
     : null;
@@ -1648,8 +1719,9 @@ function buildPolicyGroups(filteredProxies, regionGroups, customGroup, active, o
   const placeAutoAndChainGroups = () => {
     if (autoAndChainPlaced) return;
     autoAndChainPlaced = true;
-    if (chainGroup) policyGroups.push(chainGroup, customGroup, proxyAutoEntry);
-    else policyGroups.push(proxyAutoEntry);
+    if (chainGroup) {
+      policyGroups.push(chainGroup, customGroup, ...(chainRelayAutoGroup ? [chainRelayAutoGroup] : []), proxyAutoEntry);
+    } else policyGroups.push(proxyAutoEntry);
   };
 
   const activeSet = new Set(active);

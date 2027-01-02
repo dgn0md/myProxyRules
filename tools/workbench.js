@@ -799,6 +799,9 @@ async function generateExportTarget(body, { fetcher = fetchSubscription, resolve
     options: body.options || {},
     groupDefaults: body.groupDefaults || {},
     customProxies: body.customProxies || [],
+    ...(Array.isArray(body.chainRelayNodes) && body.chainRelayNodes.length
+      ? { chainRelayNodes: body.chainRelayNodes }
+      : {}),
   };
   const cdn = Boolean(body.cdn);
   const mixedPort = normalizeMixedPort(body.mixedPort);

@@ -1191,6 +1191,7 @@ function buildSingbox({
     allowLan: opts['Allow LAN'],
     ...(customOutbounds.length ? { customOutbounds } : {}),
     ...(customEndpoints.length ? { customEndpoints } : {}),
+    ...(api.chainRelayNodes.length ? { chainRelayNodes: api.chainRelayNodes } : {}),
     filterLowRate: opts['Filter Low Rate'],
     filterHighRate: opts['Filter High Rate'],
     filterInfoNodes: opts['Filter Info Nodes'],
